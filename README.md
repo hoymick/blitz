@@ -82,7 +82,14 @@ cp .env.example .env            # then add your key (see below)
 .venv/bin/uvicorn app:app --reload
 ```
 
-Open **http://127.0.0.1:8000**, pick an example, and click **Run Blitz**.
+Open **http://127.0.0.1:8000** for the landing page, or go straight to the
+workspace at **http://127.0.0.1:8000/app**. Pick an example and click
+**Run Blitz**. `/app?example=bank` (or `cart`, `password`, `vote`) opens with
+that example already loaded.
+
+The landing page's "By the numbers" figures come from a local `stats.json`
+(gitignored). It is updated after every run and fix, and shows "—" until the
+first run. Delete it to reset the totals.
 
 ### Setting `FIREWORKS_API_KEY`
 
@@ -137,6 +144,10 @@ panel here._
 - `POST /api/run`, `POST /api/fix` + `GET /api/fix/{job_id}`: the original
   JSON endpoints, still supported
 - `GET /api/examples`, `GET /api/ai-status`
+- `GET /api/stats`: real local totals (`mutants_tested`, `tests_verified`,
+  `avg_run_seconds`; `null` before the first run)
+- Pages: `/` is the landing page, `/app` is the workspace. Shared styles are in
+  `static/blitz.css`.
 
 ## Limitations
 

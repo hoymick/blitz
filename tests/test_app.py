@@ -38,3 +38,24 @@ def test_failing_original_tests_stop_the_run():
     bad = TESTS + "\ndef test_wrong():\n    assert can_vote(20) is False\n"
     d = client.post("/api/run", json={"code": CODE, "tests": bad}).json()
     assert "fail on the original" in d["error"]
+
+
+def test_pages_served():
+    landing = client.get("/")
+    assert landing.status_code == 200 and "Prove it." in landing.text
+    workspace = client.get("/app")
+    assert workspace.status_code == 200 and "Run Blitz" in workspace.text
+    assert client.get("/static/blitz.css").status_code == 200
+
+
+def test_stats_are_real_totals(tmp_path, monkeypatch):
+    monkeypatch.setenv("BLITZ_STATS_PATH", str(tmp_path / "stats.json"))
+    empty = client.get("/api/stats").json()
+    assert empty == {"runs": 0, "mutants_tested": None, "tests_verified": None, "avg_run_seconds": None}
+
+    client.post("/api/run", json={"code": CODE, "tests": TESTS})
+    after = client.get("/api/stats").json()
+    assert after["runs"] == 1
+    assert after["mutants_tested"] == 4
+    assert after["tests_verified"] == 0
+    assert after["avg_run_seconds"] is not None

@@ -19,6 +19,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import ai
+import stats
 from mutator import generate_mutants
 from runner import run_pytest
 
@@ -244,6 +245,10 @@ def _fix_flow(code, tests, mutant_dicts, score_before=None, all_mutants=None,
         results = list(pool.map(work, targets))
 
     verified = [r for r in results if r["verified"]]
+    try:
+        stats.record_fix(len(verified))
+    except OSError:
+        pass  # best-effort
     if verified:
         new_tests_text = (
             tests.rstrip("\n")

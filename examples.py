@@ -11,6 +11,9 @@ The default example is the shopping cart.
 EXAMPLES = [
     {
         "id": "cart",
+        "blurb": 'Discount, coupon, free shipping and tax, tested with one happy-path cart.',
+        "missed_line": 10,
+        "missed_note": 'subtotal > 100 → subtotal >= 100 survives',
         "name": "Shopping cart",
         "default": True,
         "code": '''def cart_total(items, coupon=False):
@@ -43,6 +46,9 @@ def test_happy_path_cart():
     },
     {
         "id": "vote",
+        "blurb": 'A voting-age check and a student discount; the boundary age 18 is never tested.',
+        "missed_line": 2,
+        "missed_note": 'age >= 18 → age > 18 survives',
         "name": "Voting age",
         "default": False,
         "code": '''def can_vote(age):
@@ -71,6 +77,9 @@ def test_discount():
     },
     {
         "id": "password",
+        "blurb": 'Length, digit, uppercase and common-password rules, tested with two passwords.',
+        "missed_line": 7,
+        "missed_note": 'len < 8 → len <= 8 survives',
         "name": "Password checker",
         "default": False,
         "code": '''COMMON_PASSWORDS = ("password1", "qwerty123", "letmein99")
@@ -104,6 +113,9 @@ def test_obviously_weak_password():
     },
     {
         "id": "bank",
+        "blurb": 'Deposit, withdraw, transfer and a daily limit; exact-balance cases are skipped.',
+        "missed_line": 11,
+        "missed_note": 'amount > balance → amount >= balance survives',
         "name": "Bank account",
         "default": False,
         "code": '''class BankAccount:

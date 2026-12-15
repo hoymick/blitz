@@ -10,10 +10,12 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import ai
 import fixer
+import stats
 from examples import get_examples
 from mutator import generate_mutants
 from runner import run_pytest
@@ -63,9 +65,22 @@ def _syntax_error(code, tests):
     return None
 
 
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
 @app.get("/")
-def index():
-    return FileResponse(ROOT / "static" / "index.html")
+def landing():
+    return FileResponse(ROOT / "static" / "landing.html")
+
+
+@app.get("/app")
+def workspace():
+    return FileResponse(ROOT / "static" / "app.html")
+
+
+@app.get("/api/stats")
+def usage_stats():
+    return stats.summary()
 
 
 @app.get("/api/ai-status")
@@ -170,6 +185,10 @@ def run_mutation(code, tests, on_event=None, smart=False):
         "mutants": judged,
         "run_ms": ms,
     }
+    try:
+        stats.record_run(len(judged), ms)
+    except OSError:
+        pass  # stats are best-effort; never break a run
     emit({"type": "done", **{k: v for k, v in summary.items() if k != "mutants"}})
     return summary
 
