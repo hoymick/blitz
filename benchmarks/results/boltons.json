@@ -1,6 +1,6 @@
 {
  "project": {
-  "root": "/Users/user/blitz/benchmarks/.work/boltons",
+  "root": "benchmarks/.work/boltons",
   "src_roots": [
    "."
   ],

@@ -1,5 +1,7 @@
 # ⚡ Blitz
 
+[![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](#badge-blitz-on-itself)
+
 **Hundreds of bug checks in seconds.**
 
 Blitz shows how strong a Python project's tests really are, and then writes
@@ -261,6 +263,19 @@ The action only uses `GITHUB_TOKEN` with `contents: write` and `pull-requests: w
 only to its own `blitz/tests-for-pr-<n>` branch, never to your branch or a protected one. For pull
 requests from forks it comments only. The Fireworks key is passed to Blitz alone; the project's
 code runs with a stripped environment and never sees the key or the GitHub token.
+
+## Badge: Blitz on itself
+
+The badge at the top is Blitz's mutation score on its own non-AI core (`blitz/mutator.py`,
+`blitz/smart_mutants.py`, `blitz/stats.py`, `blitz/badge.py`; plain AST mutants, no AI), measured on
+2026-12-15. It is low on purpose. We publish the real number: `mutator.py` scores 9/12, but
+`smart_mutants.py` (0/26) only runs against the live API, and the badge/stats tests are thin.
+Make one for your own project:
+
+```bash
+blitz run . --json blitz.json && blitz badge blitz.json --out blitz-badge.json   # commit it, then:
+# ![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/main/blitz-badge.json)
+```
 
 ## API
 

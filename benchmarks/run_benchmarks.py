@@ -59,8 +59,10 @@ def run_one(bench, swarm, max_mutants):
     data["_bench"] = {"name": bench["name"], "url": bench["url"], "commit": commit,
                       "include": bench["include"], "swarm": swarm, "max_mutants": max_mutants,
                       "wall_s": round(wall, 1), "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    out.write_text(json.dumps(data, indent=1))
-    return data
+    # don't publish this machine's absolute paths
+    text = json.dumps(data, indent=1).replace(str(ROOT) + "/", "")
+    out.write_text(text)
+    return json.loads(text)
 
 
 def row(data):

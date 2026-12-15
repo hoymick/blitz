@@ -1,6 +1,6 @@
 {
  "project": {
-  "root": "/Users/user/blitz/benchmarks/.work/toolz",
+  "root": "benchmarks/.work/toolz",
   "src_roots": [
    "."
   ],

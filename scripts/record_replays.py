@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SWARM = 5  # agents per missed mutant (the web UI default)
 OUT_DIR = ROOT / "site" / "replays"
 
 
@@ -75,19 +76,25 @@ def record(base, ex):
         fix_events = stream(base, "/api/fix/stream", {
             "code": ex["code"], "tests": ex["tests"], "mutants": missed,
             "score_before": done["score"], "all_mutants": mutants,
+            "swarm": SWARM, "ultrafast": False,
         })
         fdone = fix_events[-1]["event"] if fix_events else {}
         if fdone.get("type") != "done":
             raise SystemExit(f"fix for {ex['id']} did not finish: {fdone}")
+        if fdone.get("ai_error"):
+            raise SystemExit(f"fix for {ex['id']}: AI unavailable, not recording: {fdone['ai_error']}")
         ok = sum(1 for r in fdone["results"] if r["verified"])
-        print(f"fix: {fdone['score_before']}% -> {fdone['score_after']}% · "
-              f"{ok}/{len(fdone['results'])} verified · {fdone['total_ms']} ms")
+        sw = fdone.get("swarm") or {}
+        print(f"fix: {fdone['score_before']}% -> {fdone['score_after']}% "
+              f"(adjusted {fdone.get('adjusted_score_after')}%) · {ok}/{len(fdone['results'])} verified · "
+              f"swarm {sw.get('attempts')} attempts in {sw.get('wall_ms')} ms · {fdone['total_ms']} ms")
 
     return {
         "example_id": ex["id"],
         "name": ex["name"],
         "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "smart": True,
+        "swarm": SWARM,
         "code": ex["code"],
         "tests": ex["tests"],
         "run": [{"t": e["t"], "event": slim(e["event"])} for e in run_events],
@@ -106,6 +113,8 @@ def summarize(replay):
         "score_before": run_done["score"],
         "score_after": fix_done["score_after"] if fix_done else run_done["score"],
         "tests_verified": sum(1 for r in fix_done["results"] if r["verified"]) if fix_done else 0,
+        "likely_equivalent": fix_done.get("likely_equivalent", 0) if fix_done else 0,
+        "swarm_attempts": (fix_done.get("swarm") or {}).get("attempts", 0) if fix_done else 0,
         "models": sorted({c["model"] for c in calls}),
     }
 
