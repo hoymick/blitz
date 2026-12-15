@@ -69,7 +69,7 @@ realistic way:
 
 ## Screenshots
 
-The landing page:
+The landing page (light theme):
 
 ![Blitz landing page](landing-hero.png)
 
@@ -78,12 +78,12 @@ The swarm racing: 5 agents per missed bug, each lane writing and verifying its o
 
 ![Blitz swarm lanes racing](swarm-racing.png)
 
-After the fix (an example written for Blitz): 28% → 100%, 65 attempts in 22.0s of wall-clock (238.7s of summed call time: parallel fan-out). The Nexus panel
-groups calls by step with p50/p95 and tok/s:
+After a fix run: the Wallet & refunds example (written for Blitz), 26% → 100% and 🛡 security
+6% → 100%. The Nexus panel groups calls by step with p50/p95 and tok/s:
 
 ![Blitz workspace after a swarm fix](app-after-swarm.png)
 
-One fixed bug: the lanes (🏆 = the winner), the reason, the breaking input run on original vs
+One fixed bug: the lanes (trophy = the winner), the reason, the breaking input run on original vs
 bug, and the verified test:
 
 ![A fixed mutant card](fixed-card.png)
@@ -93,15 +93,13 @@ inputs (real web run):
 
 ![Blitz on a TypeScript example](typescript.png)
 
-⚔️ Race: the recorded live-demo race on Password checker. Blitz swarm 78.6s vs one sequential
-agent 136.5s, 8/8 verified each:
+⚔️ Race: the recorded live-demo race on Password checker. Swarm + parallel 29.3s vs one at a time
+77.0s of wall-clock, 12/12 verified each:
 
 ![Race mode](race.png)
 
-Inside a coding agent: the real recorded Claude Code run, with the Stop hook and `blitz_fix`:
-
-![Works inside your coding agent](agents-section.png)
-
+Inside a coding agent: the real recorded Claude Code run (Stop hook + `blitz_fix`) is in
+[examples/agent-demo/RUN.md](../examples/agent-demo/RUN.md).
 
 ---
 [← Back to the README](../README.md)

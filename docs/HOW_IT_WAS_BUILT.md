@@ -32,6 +32,7 @@ task spec in `docs/build-specs/`.
 | 11:26–12:10 | NEXT → F5, F4 | dogfood (Blitz tests itself); MCP server + Claude Code hook + a real agent demo; fine-tuning researched and stopped (it would cost money) |
 | 12:35–16:17 | FINAL_FEATURES | JavaScript/TypeScript (Vitest, Jest), Docker sandbox, race mode, VS Code extension |
 | 16:30–18:05 | FIX_PRBOT, JUDGE_FIX, FIX_REPOMODE | PR bot fixes from its first real run; 🛡 security mode; user-story rewrite; repo-mode fixes from a real user run; live in-browser mode |
+| after | ROUND3, REDESIGN, RUST, CATEGORY | focus + precise claims + hero run + CI + Nexus comparison + capped demo key; light-theme redesign |
 
 ## Measured outcomes
 
