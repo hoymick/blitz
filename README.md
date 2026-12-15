@@ -184,6 +184,9 @@ blitz run . --fix --swarm 5 --html report.html --json blitz.json
 blitz fix . --yes                             # run + write the verified tests into tests/test_blitz_<module>.py
 blitz run . --min-score 70                    # exit 1 below 70% (CI gate)
 blitz serve                                   # the web UI on http://127.0.0.1:8000/app
+blitz check . --diff HEAD                     # compact: score + one line per missed bug (agents, hooks)
+blitz mcp                                     # MCP server for coding agents (pip install -e ".[mcp]")
+blitz agents install claude --hook            # register it with Claude Code / codex / opencode / cursor
 ```
 
 How project mode works:
@@ -248,7 +251,7 @@ The swarm racing: 5 agents per missed bug, each lane writing and verifying its o
 
 ![Blitz swarm lanes racing](docs/swarm-racing.png)
 
-After the fix: 29% → 100%, 50 attempts in 17.1s (12.3× parallel speedup). The Nexus panel
+After the fix: 28% → 100%, 65 attempts in 22.0s (10.8× parallel speedup). The Nexus panel
 groups calls by step with p50/p95 and tok/s:
 
 ![Blitz workspace after a swarm fix](docs/app-after-swarm.png)
@@ -257,6 +260,10 @@ One fixed bug: the lanes (🏆 = the winner), the reason, the breaking input run
 bug, and the verified test:
 
 ![A fixed mutant card](docs/fixed-card.png)
+
+Inside a coding agent: the real recorded Claude Code run, with the Stop hook and `blitz_fix`:
+
+![Works inside your coding agent](docs/agents-section.png)
 
 ## Static demo site
 

@@ -1,49 +1,49 @@
 {
  "example_id": "vote",
  "name": "Voting age",
- "recorded_at": "2026-12-15T07:39:26+00:00",
+ "recorded_at": "2026-12-15T10:55:45+00:00",
  "smart": true,
  "swarm": 5,
  "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total\n",
  "tests": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n",
  "run": [
   {
-   "t": 723,
+   "t": 693,
    "event": {
     "type": "status",
     "message": "Asking Nexus for smart mutants\u2026"
    }
   },
   {
-   "t": 8644,
+   "t": 13029,
    "event": {
     "type": "ai_call",
     "call": {
      "step": "smart mutants",
      "group": "smart mutants",
      "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 7921,
+     "model": "kimi-k3p1-pro-ultrafast",
+     "ms": 12333,
      "tokens": {
-      "prompt": 339,
-      "completion": 5495,
-      "total": 5834
+      "prompt": 388,
+      "completion": 3712,
+      "total": 4100
      },
-     "tokens_per_second": 693.7,
+     "tokens_per_second": 301.0,
      "temperature": null,
      "note": null
     }
    }
   },
   {
-   "t": 8647,
+   "t": 13032,
    "event": {
     "type": "status",
     "message": "Nexus proposed 6 smart mutant(s)."
    }
   },
   {
-   "t": 8666,
+   "t": 13047,
    "event": {
     "type": "start",
     "total": 14,
@@ -116,55 +116,55 @@
       "id": 8,
       "line": 2,
       "before": "    if age >= 18:",
-      "after": "    if age == 18:",
+      "after": "    if age < 18:",
       "smart": true,
-      "why": "Using equality instead of >= prevents people older than 18 from voting."
+      "why": "The eligibility test is reversed, so minors are allowed to vote while adults are rejected."
      },
      {
       "id": 9,
-      "line": 4,
-      "before": "    return False",
-      "after": "    return None",
-      "smart": true,
-      "why": "Returning None instead of False changes the underage result and can break boolean checks."
-     },
-     {
-      "id": 10,
       "line": 7,
       "before": "def discount(price, is_student):",
       "after": "def discount(is_student, price):",
       "smart": true,
-      "why": "Swapping the parameter order makes the function interpret its arguments incorrectly."
+      "why": "Swapping the parameters breaks positional calls by interpreting the price as the student flag and vice versa."
      },
      {
-      "id": 11,
+      "id": 10,
       "line": 8,
       "before": "    total = price - 2",
       "after": "    total = price",
       "smart": true,
-      "why": "Forgetting to subtract the base discount gives every customer a higher total."
+      "why": "Omitting the subtraction silently drops the base discount."
      },
      {
-      "id": 12,
+      "id": 11,
       "line": 9,
       "before": "    if is_student:",
       "after": "    if not is_student:",
       "smart": true,
-      "why": "Inverting the student condition applies the student discount to non-students instead."
+      "why": "The inverted condition gives the student discount to non-students and withholds it from students."
      },
      {
-      "id": 13,
+      "id": 12,
       "line": 10,
       "before": "        total = total - 3",
       "after": "        total = price - 3",
       "smart": true,
-      "why": "Overwriting total with price - 3 ignores the base discount already applied."
+      "why": "Using price instead of total discards the base discount when calculating the student price."
+     },
+     {
+      "id": 13,
+      "line": 11,
+      "before": "    return total",
+      "after": "    return price",
+      "smart": true,
+      "why": "Returning the wrong variable ignores all discounts and gives back the original price."
      }
     ]
    }
   },
   {
-   "t": 9543,
+   "t": 13983,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -177,33 +177,7 @@
    }
   },
   {
-   "t": 9660,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 2,
-     "line": 3,
-     "before": "        return True",
-     "after": "        return False",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 9896,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 7,
-     "line": 10,
-     "before": "        total = total - 3",
-     "after": "        total = total + 3",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 10060,
+   "t": 13998,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -216,20 +190,7 @@
    }
   },
   {
-   "t": 10281,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 4,
-     "line": 8,
-     "before": "    total = price - 2",
-     "after": "    total = price - 3",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 10300,
+   "t": 14026,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -242,20 +203,7 @@
    }
   },
   {
-   "t": 10329,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 5,
-     "line": 8,
-     "before": "    total = price - 2",
-     "after": "    total = price + 2",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 10356,
+   "t": 14061,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -268,97 +216,149 @@
    }
   },
   {
-   "t": 10984,
+   "t": 14076,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 7,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = total + 3",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 14091,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price - 3",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 14150,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price + 2",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 14154,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 3,
+     "before": "        return True",
+     "after": "        return False",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 14867,
    "event": {
     "type": "mutant",
     "mutant": {
      "id": 8,
      "line": 2,
      "before": "    if age >= 18:",
-     "after": "    if age == 18:",
-     "why": "Using equality instead of >= prevents people older than 18 from voting.",
+     "after": "    if age < 18:",
+     "why": "The eligibility test is reversed, so minors are allowed to vote while adults are rejected.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11042,
+   "t": 14873,
    "event": {
     "type": "mutant",
     "mutant": {
      "id": 9,
-     "line": 4,
-     "before": "    return False",
-     "after": "    return None",
-     "why": "Returning None instead of False changes the underage result and can break boolean checks.",
-     "smart": true,
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 11105,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 10,
      "line": 7,
      "before": "def discount(price, is_student):",
      "after": "def discount(is_student, price):",
-     "why": "Swapping the parameter order makes the function interpret its arguments incorrectly.",
+     "why": "Swapping the parameters breaks positional calls by interpreting the price as the student flag and vice versa.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11135,
+   "t": 14877,
    "event": {
     "type": "mutant",
     "mutant": {
-     "id": 11,
-     "line": 8,
-     "before": "    total = price - 2",
-     "after": "    total = price",
-     "why": "Forgetting to subtract the base discount gives every customer a higher total.",
-     "smart": true,
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 11208,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 13,
+     "id": 12,
      "line": 10,
      "before": "        total = total - 3",
      "after": "        total = price - 3",
-     "why": "Overwriting total with price - 3 ignores the base discount already applied.",
+     "why": "Using price instead of total discards the base discount when calculating the student price.",
      "smart": true,
      "status": "missed"
     }
    }
   },
   {
-   "t": 11235,
+   "t": 14909,
    "event": {
     "type": "mutant",
     "mutant": {
-     "id": 12,
-     "line": 9,
-     "before": "    if is_student:",
-     "after": "    if not is_student:",
-     "why": "Inverting the student condition applies the student discount to non-students instead.",
+     "id": 10,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price",
+     "why": "Omitting the subtraction silently drops the base discount.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11237,
+   "t": 14912,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 11,
+     "line": 9,
+     "before": "    if is_student:",
+     "after": "    if not is_student:",
+     "why": "The inverted condition gives the student discount to non-students and withholds it from students.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 14913,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 11,
+     "before": "    return total",
+     "after": "    return price",
+     "why": "Returning the wrong variable ignores all discounts and gives back the original price.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 14916,
    "event": {
     "type": "done",
     "score": 64,
@@ -367,14 +367,14 @@
     "missed": 5,
     "timeouts": 0,
     "smart": 6,
-    "run_ms": 2592,
-    "smart_ms": 7923
+    "run_ms": 1887,
+    "smart_ms": 12336
    }
   }
  ],
  "fix": [
   {
-   "t": 52,
+   "t": 60,
    "event": {
     "type": "start",
     "missed": 5,
@@ -383,7 +383,7 @@
    }
   },
   {
-   "t": 66,
+   "t": 70,
    "event": {
     "type": "state",
     "id": 1,
@@ -391,7 +391,7 @@
    }
   },
   {
-   "t": 79,
+   "t": 76,
    "event": {
     "type": "lane",
     "id": 1,
@@ -403,7 +403,7 @@
    }
   },
   {
-   "t": 127,
+   "t": 85,
    "event": {
     "type": "lane",
     "id": 1,
@@ -415,7 +415,7 @@
    }
   },
   {
-   "t": 127,
+   "t": 98,
    "event": {
     "type": "lane",
     "id": 1,
@@ -427,7 +427,7 @@
    }
   },
   {
-   "t": 128,
+   "t": 98,
    "event": {
     "type": "lane",
     "id": 1,
@@ -439,7 +439,7 @@
    }
   },
   {
-   "t": 128,
+   "t": 99,
    "event": {
     "type": "lane",
     "id": 1,
@@ -451,75 +451,7 @@
    }
   },
   {
-   "t": 128,
-   "event": {
-    "type": "state",
-    "id": 7,
-    "state": "writing"
-   }
-  },
-  {
-   "t": 129,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 0,
-    "state": "writing",
-    "model": null,
-    "ms": null,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 129,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 1,
-    "state": "writing",
-    "model": null,
-    "ms": null,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 129,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 2,
-    "state": "writing",
-    "model": null,
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 130,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 3,
-    "state": "writing",
-    "model": null,
-    "ms": null,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 131,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 4,
-    "state": "writing",
-    "model": null,
-    "ms": null,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 131,
+   "t": 99,
    "event": {
     "type": "state",
     "id": 0,
@@ -527,7 +459,7 @@
    }
   },
   {
-   "t": 131,
+   "t": 100,
    "event": {
     "type": "lane",
     "id": 0,
@@ -539,7 +471,7 @@
    }
   },
   {
-   "t": 132,
+   "t": 100,
    "event": {
     "type": "lane",
     "id": 0,
@@ -551,7 +483,7 @@
    }
   },
   {
-   "t": 132,
+   "t": 100,
    "event": {
     "type": "lane",
     "id": 0,
@@ -563,7 +495,7 @@
    }
   },
   {
-   "t": 132,
+   "t": 101,
    "event": {
     "type": "lane",
     "id": 0,
@@ -575,7 +507,7 @@
    }
   },
   {
-   "t": 133,
+   "t": 101,
    "event": {
     "type": "lane",
     "id": 0,
@@ -587,7 +519,7 @@
    }
   },
   {
-   "t": 133,
+   "t": 101,
    "event": {
     "type": "state",
     "id": 6,
@@ -595,7 +527,7 @@
    }
   },
   {
-   "t": 133,
+   "t": 101,
    "event": {
     "type": "lane",
     "id": 6,
@@ -607,7 +539,7 @@
    }
   },
   {
-   "t": 133,
+   "t": 102,
    "event": {
     "type": "lane",
     "id": 6,
@@ -619,7 +551,7 @@
    }
   },
   {
-   "t": 134,
+   "t": 102,
    "event": {
     "type": "lane",
     "id": 6,
@@ -631,7 +563,7 @@
    }
   },
   {
-   "t": 134,
+   "t": 102,
    "event": {
     "type": "lane",
     "id": 6,
@@ -643,7 +575,7 @@
    }
   },
   {
-   "t": 136,
+   "t": 103,
    "event": {
     "type": "lane",
     "id": 6,
@@ -655,18 +587,18 @@
    }
   },
   {
-   "t": 136,
+   "t": 103,
    "event": {
     "type": "state",
-    "id": 13,
+    "id": 7,
     "state": "writing"
    }
   },
   {
-   "t": 136,
+   "t": 103,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 7,
     "lane": 0,
     "state": "writing",
     "model": null,
@@ -675,10 +607,10 @@
    }
   },
   {
-   "t": 137,
+   "t": 103,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 7,
     "lane": 1,
     "state": "writing",
     "model": null,
@@ -687,10 +619,10 @@
    }
   },
   {
-   "t": 138,
+   "t": 103,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 7,
     "lane": 2,
     "state": "writing",
     "model": null,
@@ -699,10 +631,10 @@
    }
   },
   {
-   "t": 139,
+   "t": 104,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 7,
     "lane": 3,
     "state": "writing",
     "model": null,
@@ -711,10 +643,10 @@
    }
   },
   {
-   "t": 140,
+   "t": 104,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 7,
     "lane": 4,
     "state": "writing",
     "model": null,
@@ -723,7 +655,75 @@
    }
   },
   {
-   "t": 1245,
+   "t": 104,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 104,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 105,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 105,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 105,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 105,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 1707,
    "event": {
     "type": "ai_call",
     "call": {
@@ -732,19 +732,19 @@
      "step": "swarm #1 lane 1",
      "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 1210,
+     "ms": 1653,
      "tokens": {
       "prompt": 582,
-      "completion": 229,
-      "total": 811
+      "completion": 227,
+      "total": 809
      },
-     "tokens_per_second": 189.3,
+     "tokens_per_second": 137.3,
      "temperature": 0.2
     }
    }
   },
   {
-   "t": 1246,
+   "t": 1708,
    "event": {
     "type": "lane",
     "id": 1,
@@ -756,7 +756,7 @@
    }
   },
   {
-   "t": 1252,
+   "t": 1708,
    "event": {
     "type": "state",
     "id": 1,
@@ -764,925 +764,7 @@
    }
   },
   {
-   "t": 2244,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 0,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 2211,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 2723,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #7 lane 1",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2679,
-     "tokens": {
-      "prompt": 585,
-      "completion": 341,
-      "total": 926
-     },
-     "tokens_per_second": 127.3,
-     "temperature": 0.2
-    }
-   }
-  },
-  {
-   "t": 2724,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 0,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 2730,
-   "event": {
-    "type": "state",
-    "id": 7,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 3244,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #6 lane 5",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3168,
-     "tokens": {
-      "prompt": 584,
-      "completion": 470,
-      "total": 1054
-     },
-     "tokens_per_second": 148.4,
-     "temperature": 0.9
-    }
-   }
-  },
-  {
-   "t": 3246,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 4,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 3250,
-   "event": {
-    "type": "state",
-    "id": 6,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 3253,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #1 lane 5",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3203,
-     "tokens": {
-      "prompt": 581,
-      "completion": 487,
-      "total": 1068
-     },
-     "tokens_per_second": 152.0,
-     "temperature": 0.9
-    }
-   }
-  },
-  {
-   "t": 3259,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 4,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 3265,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #7 lane 4",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3214,
-     "tokens": {
-      "prompt": 586,
-      "completion": 408,
-      "total": 994
-     },
-     "tokens_per_second": 126.9,
-     "temperature": 0.72
-    }
-   }
-  },
-  {
-   "t": 3273,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 3,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 3329,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #13 lane 5",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2085,
-     "tokens": {
-      "prompt": 584,
-      "completion": 634,
-      "total": 1218
-     },
-     "tokens_per_second": 304.1,
-     "temperature": 0.9
-    }
-   }
-  },
-  {
-   "t": 3330,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 4,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 3335,
-   "event": {
-    "type": "state",
-    "id": 13,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 3365,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #1 lane 4",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3326,
-     "tokens": {
-      "prompt": 583,
-      "completion": 193,
-      "total": 776
-     },
-     "tokens_per_second": 58.0,
-     "temperature": 0.72
-    }
-   }
-  },
-  {
-   "t": 3367,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 3,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 3858,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #0 lane 2",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3792,
-     "tokens": {
-      "prompt": 583,
-      "completion": 285,
-      "total": 868
-     },
-     "tokens_per_second": 75.2,
-     "temperature": 0.38
-    }
-   }
-  },
-  {
-   "t": 3879,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 1,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 3898,
-   "event": {
-    "type": "state",
-    "id": 0,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 4075,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 0,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 4032,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 4750,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #6 lane 3",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4676,
-     "tokens": {
-      "prompt": 594,
-      "completion": 416,
-      "total": 1010
-     },
-     "tokens_per_second": 89.0,
-     "temperature": 0.55
-    }
-   }
-  },
-  {
-   "t": 4768,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 2,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 4994,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 3,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 4945,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 5006,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 4,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 4932,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 5010,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 4,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 4969,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 5107,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 4,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 4982,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 5155,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 3,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 5117,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 5651,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 1,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 5596,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 5963,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 2,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 5895,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 6036,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #6 lane 2",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 5970,
-     "tokens": {
-      "prompt": 586,
-      "completion": 258,
-      "total": 844
-     },
-     "tokens_per_second": 43.2,
-     "temperature": 0.38
-    }
-   }
-  },
-  {
-   "t": 6036,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 1,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 6565,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #0 lane 4",
-     "requested_model": "auto",
-     "model": "kimi-k3p1-pro-ultrafast",
-     "ms": 6506,
-     "tokens": {
-      "prompt": 620,
-      "completion": 132,
-      "total": 752
-     },
-     "tokens_per_second": 20.3,
-     "temperature": 0.72
-    }
-   }
-  },
-  {
-   "t": 6566,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 3,
-    "state": "verifying",
-    "model": "kimi-k3p1-pro-ultrafast",
-    "ms": null,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 6575,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #1 lane 2",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 6539,
-     "tokens": {
-      "prompt": 583,
-      "completion": 292,
-      "total": 875
-     },
-     "tokens_per_second": 44.7,
-     "temperature": 0.38
-    }
-   }
-  },
-  {
-   "t": 6579,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 1,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 6835,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #0 lane 3",
-     "requested_model": "auto",
-     "model": "glm-5p3-flash",
-     "ms": 6778,
-     "tokens": {
-      "prompt": 554,
-      "completion": 82,
-      "total": 636
-     },
-     "tokens_per_second": 12.1,
-     "temperature": 0.55
-    }
-   }
-  },
-  {
-   "t": 6835,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 2,
-    "state": "verifying",
-    "model": "glm-5p3-flash",
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 6877,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #13 lane 3",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 6796,
-     "tokens": {
-      "prompt": 594,
-      "completion": 390,
-      "total": 984
-     },
-     "tokens_per_second": 57.4,
-     "temperature": 0.55
-    }
-   }
-  },
-  {
-   "t": 6878,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 2,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 7228,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 1,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 7162,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 7585,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #1 lane 3",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 7548,
-     "tokens": {
-      "prompt": 591,
-      "completion": 244,
-      "total": 835
-     },
-     "tokens_per_second": 32.3,
-     "temperature": 0.55
-    }
-   }
-  },
-  {
-   "t": 7586,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 2,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 8029,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 1,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 7993,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 8070,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 3,
-    "state": "verified",
-    "model": "kimi-k3p1-pro-ultrafast",
-    "ms": 8012,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 8190,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 2,
-    "state": "verified",
-    "model": "glm-5p3-flash",
-    "ms": 8133,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 8254,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 2,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 8175,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 8775,
-   "event": {
-    "type": "lane",
-    "id": 1,
-    "lane": 2,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 8739,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 8776,
-   "event": {
-    "type": "result",
-    "result": {
-     "id": 1,
-     "line": 2,
-     "before": "    if age >= 18:",
-     "after": "    if age > 18:",
-     "file": null,
-     "module": null,
-     "smart": false,
-     "verified": true,
-     "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True",
-     "reason": "The existing tests check ages 30 and 10 but never check the exact boundary age of 18, where the original and mutant behave differently.",
-     "attempts": 5,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 8745,
-     "detail": null,
-     "lanes": [
-      {
-       "lane": 0,
-       "angle": "boundary value",
-       "temperature": 0.2,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 2211,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 1,
-       "angle": "exact equality",
-       "temperature": 0.38,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 7993,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
-      },
-      {
-       "lane": 2,
-       "angle": "error case",
-       "temperature": 0.55,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 8739,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_1_boundary():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 3,
-       "angle": "minimal input",
-       "temperature": 0.72,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 5117,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary():\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 4,
-       "angle": "property-style",
-       "temperature": 0.9,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 4969,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 5,
-        "asserts": 3,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_1_boundary_invariant():\n    from code_under_test import can_vote\n\n    assert can_vote(17) is False\n    assert can_vote(18) is True\n    assert can_vote(19) is True"
-      }
-     ],
-     "winner": 0,
-     "breaking": null,
-     "equivalence": null
-    }
-   }
-  },
-  {
-   "t": 9009,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #7 lane 3",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 8963,
-     "tokens": {
-      "prompt": 594,
-      "completion": 267,
-      "total": 861
-     },
-     "tokens_per_second": 29.8,
-     "temperature": 0.55
-    }
-   }
-  },
-  {
-   "t": 9010,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 2,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 9210,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #6 lane 4",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 9117,
-     "tokens": {
-      "prompt": 586,
-      "completion": 768,
-      "total": 1354
-     },
-     "tokens_per_second": 84.2,
-     "temperature": 0.72
-    }
-   }
-  },
-  {
-   "t": 9211,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 3,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "minimal input"
-   }
-  },
-  {
-   "t": 9217,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #13 lane 2",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 9115,
-     "tokens": {
-      "prompt": 586,
-      "completion": 395,
-      "total": 981
-     },
-     "tokens_per_second": 43.3,
-     "temperature": 0.38
-    }
-   }
-  },
-  {
-   "t": 9224,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 1,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "exact equality"
-   }
-  },
-  {
-   "t": 9257,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #6 lane 1",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 9193,
-     "tokens": {
-      "prompt": 585,
-      "completion": 332,
-      "total": 917
-     },
-     "tokens_per_second": 36.1,
-     "temperature": 0.2
-    }
-   }
-  },
-  {
-   "t": 9257,
-   "event": {
-    "type": "lane",
-    "id": 6,
-    "lane": 0,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 9522,
+   "t": 2353,
    "event": {
     "type": "ai_call",
     "call": {
@@ -1691,19 +773,19 @@
      "step": "swarm #0 lane 1",
      "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 9468,
+     "ms": 2289,
      "tokens": {
       "prompt": 582,
-      "completion": 284,
-      "total": 866
+      "completion": 266,
+      "total": 848
      },
-     "tokens_per_second": 30.0,
+     "tokens_per_second": 116.2,
      "temperature": 0.2
     }
    }
   },
   {
-   "t": 9523,
+   "t": 2353,
    "event": {
     "type": "lane",
     "id": 0,
@@ -1715,31 +797,39 @@
    }
   },
   {
-   "t": 10425,
+   "t": 2359,
+   "event": {
+    "type": "state",
+    "id": 0,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 2437,
    "event": {
     "type": "ai_call",
     "call": {
      "group": "swarm",
      "note": null,
-     "step": "swarm #7 lane 2",
+     "step": "swarm #1 lane 2",
      "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 10365,
+     "ms": 2382,
      "tokens": {
-      "prompt": 586,
-      "completion": 291,
-      "total": 877
+      "prompt": 583,
+      "completion": 402,
+      "total": 985
      },
-     "tokens_per_second": 28.1,
+     "tokens_per_second": 168.8,
      "temperature": 0.38
     }
    }
   },
   {
-   "t": 10426,
+   "t": 2438,
    "event": {
     "type": "lane",
-    "id": 7,
+    "id": 1,
     "lane": 1,
     "state": "verifying",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
@@ -1748,19 +838,7 @@
    }
   },
   {
-   "t": 10645,
-   "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 2,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 10598,
-    "angle": "error case"
-   }
-  },
-  {
-   "t": 10767,
+   "t": 2779,
    "event": {
     "type": "ai_call",
     "call": {
@@ -1769,19 +847,19 @@
      "step": "swarm #7 lane 5",
      "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 10716,
+     "ms": 2693,
      "tokens": {
       "prompt": 584,
-      "completion": 484,
-      "total": 1068
+      "completion": 538,
+      "total": 1122
      },
-     "tokens_per_second": 45.2,
+     "tokens_per_second": 199.8,
      "temperature": 0.9
     }
    }
   },
   {
-   "t": 10768,
+   "t": 2780,
    "event": {
     "type": "lane",
     "id": 7,
@@ -1793,43 +871,763 @@
    }
   },
   {
-   "t": 10845,
+   "t": 2789,
+   "event": {
+    "type": "state",
+    "id": 7,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 2841,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 1,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2789,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 3560,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3498,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 3611,
+   "event": {
+    "type": "lane",
+    "id": 1,
     "lane": 1,
     "state": "verified",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 10767,
+    "ms": 3557,
     "angle": "exact equality"
    }
   },
   {
-   "t": 10849,
+   "t": 3682,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1975,
+     "tokens": {
+      "prompt": 584,
+      "completion": 634,
+      "total": 1218
+     },
+     "tokens_per_second": 321.0,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 3683,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 3690,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3806,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3737,
+     "tokens": {
+      "prompt": 581,
+      "completion": 620,
+      "total": 1201
+     },
+     "tokens_per_second": 165.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 3807,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4013,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3928,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4842,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4743,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4977,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4908,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 5285,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5211,
+     "tokens": {
+      "prompt": 594,
+      "completion": 281,
+      "total": 875
+     },
+     "tokens_per_second": 53.9,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 5286,
    "event": {
     "type": "lane",
     "id": 6,
-    "lane": 3,
-    "state": "verified",
+    "lane": 2,
+    "state": "verifying",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 10779,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 5293,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5709,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5650,
+     "tokens": {
+      "prompt": 583,
+      "completion": 246,
+      "total": 829
+     },
+     "tokens_per_second": 43.5,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 5715,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
     "angle": "minimal input"
    }
   },
   {
-   "t": 10936,
+   "t": 6322,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6260,
+     "tokens": {
+      "prompt": 581,
+      "completion": 1103,
+      "total": 1684
+     },
+     "tokens_per_second": 176.2,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 6323,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 6366,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6291,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 6719,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6660,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6763,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6695,
+     "tokens": {
+      "prompt": 583,
+      "completion": 218,
+      "total": 801
+     },
+     "tokens_per_second": 32.6,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 6765,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6777,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6699,
+     "tokens": {
+      "prompt": 583,
+      "completion": 303,
+      "total": 886
+     },
+     "tokens_per_second": 45.2,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 6780,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7111,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7037,
+     "tokens": {
+      "prompt": 586,
+      "completion": 316,
+      "total": 902
+     },
+     "tokens_per_second": 44.9,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7111,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7500,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7438,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 7538,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7460,
+     "tokens": {
+      "prompt": 584,
+      "completion": 454,
+      "total": 1038
+     },
+     "tokens_per_second": 60.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 7539,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 7681,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7597,
+     "tokens": {
+      "prompt": 594,
+      "completion": 326,
+      "total": 920
+     },
+     "tokens_per_second": 42.9,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 7699,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 7700,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7628,
+     "tokens": {
+      "prompt": 585,
+      "completion": 386,
+      "total": 971
+     },
+     "tokens_per_second": 50.6,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 7713,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 8132,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8068,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8229,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8161,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 8462,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8390,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8586,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8505,
+     "tokens": {
+      "prompt": 586,
+      "completion": 256,
+      "total": 842
+     },
+     "tokens_per_second": 30.1,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 8587,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8603,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8526,
+     "tokens": {
+      "prompt": 586,
+      "completion": 395,
+      "total": 981
+     },
+     "tokens_per_second": 46.3,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 8603,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 8615,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8530,
+     "tokens": {
+      "prompt": 586,
+      "completion": 387,
+      "total": 973
+     },
+     "tokens_per_second": 45.4,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 8616,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 8976,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8909,
+     "tokens": {
+      "prompt": 591,
+      "completion": 243,
+      "total": 834
+     },
+     "tokens_per_second": 27.3,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 8976,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8988,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8910,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 9177,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9095,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 9230,
    "event": {
     "type": "lane",
     "id": 6,
     "lane": 0,
     "state": "verified",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 10873,
+    "ms": 9160,
     "angle": "boundary value"
    }
   },
   {
-   "t": 10937,
+   "t": 9997,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 9895,
+     "tokens": {
+      "prompt": 586,
+      "completion": 410,
+      "total": 996
+     },
+     "tokens_per_second": 41.4,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 10006,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 10088,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10008,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 10160,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10084,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10160,
    "event": {
     "type": "result",
     "result": {
@@ -1841,11 +1639,11 @@
      "module": null,
      "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(10, True) == discount(10, False) - 3",
-     "reason": "The existing tests never call `discount` with `is_student=True`, so the student discount amount is untested.",
+     "test_code": "def test_blitz_6_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+     "reason": "The existing discount test only covers `is_student=False`, so it never exercises the student discount branch where the mutation occurs.",
      "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 10874,
+     "ms": 10090,
      "detail": null,
      "lanes": [
       {
@@ -1854,7 +1652,7 @@
        "temperature": 0.2,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 10873,
+       "ms": 9160,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -1863,7 +1661,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_6_student_discount_boundary():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
+       "test_code": "def test_blitz_6_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
       },
       {
        "lane": 1,
@@ -1871,7 +1669,7 @@
        "temperature": 0.38,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 7162,
+       "ms": 8390,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -1880,7 +1678,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount_exact():\n    assert discount(10, True) == 5"
+       "test_code": "def test_blitz_6_student_discount_exact():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
       },
       {
        "lane": 2,
@@ -1888,7 +1686,7 @@
        "temperature": 0.55,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 5895,
+       "ms": 6291,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -1905,7 +1703,7 @@
        "temperature": 0.72,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 10779,
+       "ms": 10084,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -1914,7 +1712,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount():\n    assert discount(0, True) == -5"
+       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount():\n    assert discount(5, True) == 0"
       },
       {
        "lane": 4,
@@ -1922,7 +1720,7 @@
        "temperature": 0.9,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 4932,
+       "ms": 8910,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -1931,41 +1729,243 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(10, True) == discount(10, False) - 3"
+       "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n    assert discount(10, True) == discount(10, False) - 3"
       }
      ],
-     "winner": 4,
+     "winner": 2,
      "breaking": null,
      "equivalence": null
     }
    }
   },
   {
-   "t": 11272,
+   "t": 10174,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10091,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10409,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10344,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 10410,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 0,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age >= 19:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+     "reason": "The existing tests only check ages 30 and 10, so they never probe the exact boundary age of 18 where the original and mutant disagree.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10347,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 3498,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8068,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_0_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10344,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8161,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_0_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 4908,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_0_voting_age_property():\n    from code_under_test import can_vote\n\n    assert all(can_vote(age) is True for age in range(18, 100))"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 10956,
    "event": {
     "type": "ai_call",
     "call": {
      "group": "swarm",
      "note": null,
-     "step": "swarm #13 lane 4",
+     "step": "swarm #12 lane 1",
      "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 11146,
+     "ms": 10866,
+     "tokens": {
+      "prompt": 585,
+      "completion": 486,
+      "total": 1071
+     },
+     "tokens_per_second": 44.7,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 10957,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 11067,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10987,
+     "tokens": {
+      "prompt": 585,
+      "completion": 493,
+      "total": 1078
+     },
+     "tokens_per_second": 44.9,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 11067,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 11092,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10993,
      "tokens": {
       "prompt": 586,
-      "completion": 487,
-      "total": 1073
+      "completion": 475,
+      "total": 1061
      },
-     "tokens_per_second": 43.7,
+     "tokens_per_second": 43.2,
      "temperature": 0.72
     }
    }
   },
   {
-   "t": 11278,
+   "t": 11101,
    "event": {
     "type": "lane",
-    "id": 13,
+    "id": 12,
     "lane": 3,
     "state": "verifying",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
@@ -1974,109 +1974,109 @@
    }
   },
   {
-   "t": 11336,
+   "t": 11306,
    "event": {
     "type": "lane",
-    "id": 0,
-    "lane": 0,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 11284,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 11556,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #13 lane 1",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 11480,
-     "tokens": {
-      "prompt": 585,
-      "completion": 342,
-      "total": 927
-     },
-     "tokens_per_second": 29.8,
-     "temperature": 0.2
-    }
-   }
-  },
-  {
-   "t": 11557,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 0,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 11953,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "group": "swarm",
-     "note": null,
-     "step": "swarm #0 lane 5",
-     "requested_model": "auto",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 11891,
-     "tokens": {
-      "prompt": 581,
-      "completion": 549,
-      "total": 1130
-     },
-     "tokens_per_second": 46.2,
-     "temperature": 0.9
-    }
-   }
-  },
-  {
-   "t": 11953,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 4,
-    "state": "verifying",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": null,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 12262,
-   "event": {
-    "type": "lane",
-    "id": 7,
+    "id": 12,
     "lane": 1,
     "state": "verified",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 12217,
+    "ms": 11212,
     "angle": "exact equality"
    }
   },
   {
-   "t": 12672,
+   "t": 11879,
    "event": {
-    "type": "lane",
-    "id": 7,
-    "lane": 4,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 12621,
-    "angle": "property-style"
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 11821,
+     "tokens": {
+      "prompt": 591,
+      "completion": 381,
+      "total": 972
+     },
+     "tokens_per_second": 32.2,
+     "temperature": 0.55
+    }
    }
   },
   {
-   "t": 12673,
+   "t": 11880,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 11900,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 11803,
+     "tokens": {
+      "prompt": 594,
+      "completion": 359,
+      "total": 953
+     },
+     "tokens_per_second": 30.4,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 11910,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12464,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12373,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 12563,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12485,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 12564,
    "event": {
     "type": "result",
     "result": {
@@ -2088,11 +2088,11 @@
      "module": null,
      "smart": false,
      "verified": true,
-     "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(10, True) == 5",
-     "reason": "The existing discount test only uses is_student=False, so it never executes the student-discount branch that the mutant changes.",
+     "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+     "reason": "The existing discount test only checks the non-student path, so it never executes the changed student-discount line.",
      "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 12629,
+     "ms": 12486,
      "detail": null,
      "lanes": [
       {
@@ -2101,7 +2101,7 @@
        "temperature": 0.2,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 4032,
+       "ms": 12485,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2118,7 +2118,7 @@
        "temperature": 0.38,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 12217,
+       "ms": 10008,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2135,7 +2135,7 @@
        "temperature": 0.55,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 10598,
+       "ms": 9095,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2144,7 +2144,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
+       "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
       },
       {
        "lane": 3,
@@ -2152,7 +2152,7 @@
        "temperature": 0.72,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 4945,
+       "ms": 10091,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2161,7 +2161,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(0, True) == -5"
+       "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(0, True) == -5"
       },
       {
        "lane": 4,
@@ -2169,16 +2169,152 @@
        "temperature": 0.9,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 12621,
+       "ms": 3928,
        "verified": true,
        "detail": null,
        "metrics": {
-        "lines": 4,
+        "lines": 5,
         "asserts": 1,
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_7_student_discount_relationship():\n    from code_under_test import discount\n\n    price = 10\n    assert discount(price, True) == discount(price, False) - 3"
+       "test_code": "def test_blitz_7_student_discount_relationship():\n    from code_under_test import discount\n\n    regular_total = discount(10, False)\n    student_total = discount(10, True)\n    assert student_total == regular_total - 3"
+      }
+     ],
+     "winner": 2,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 12601,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12504,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 13226,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13169,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 13226,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 1,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age > 18:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True",
+     "reason": "The existing tests check ages 30 and 10 but never the exact boundary age of 18, where the comparison changes behavior.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13174,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 2789,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 3557,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_1_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 13169,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 6660,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary():\n    assert can_vote(18) is True"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 7438,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_1_boundary_property():\n    from code_under_test import can_vote\n    assert can_vote(18) == can_vote(19) == True"
       }
      ],
      "winner": 0,
@@ -2188,35 +2324,23 @@
    }
   },
   {
-   "t": 12926,
+   "t": 13232,
    "event": {
     "type": "lane",
-    "id": 13,
-    "lane": 3,
+    "id": 12,
+    "lane": 2,
     "state": "verified",
     "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 12801,
-    "angle": "minimal input"
+    "ms": 13136,
+    "angle": "error case"
    }
   },
   {
-   "t": 13242,
-   "event": {
-    "type": "lane",
-    "id": 13,
-    "lane": 0,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 13167,
-    "angle": "boundary value"
-   }
-  },
-  {
-   "t": 13242,
+   "t": 13233,
    "event": {
     "type": "result",
     "result": {
-     "id": 13,
+     "id": 12,
      "line": 10,
      "before": "        total = total - 3",
      "after": "        total = price - 3",
@@ -2224,11 +2348,11 @@
      "module": null,
      "smart": true,
      "verified": true,
-     "test_code": "from code_under_test import discount\n\n\ndef test_blitz_13_student_discount_is_extra_reduction():\n    assert discount(10, True) == discount(10, False) - 3",
-     "reason": "The existing discount test only uses `is_student=False`, so it never exercises the student-only subtraction that the mutant changes.",
+     "test_code": "def test_blitz_12_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(20, True) == discount(20, False) - 3",
+     "reason": "The existing discount test only checks the non-student case, so it never exercises the `is_student` branch containing the mutated line.",
      "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 13167,
+     "ms": 13145,
      "detail": null,
      "lanes": [
       {
@@ -2237,7 +2361,7 @@
        "temperature": 0.2,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 13167,
+       "ms": 12373,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2246,7 +2370,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+       "test_code": "def test_blitz_12_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
       },
       {
        "lane": 1,
@@ -2254,7 +2378,7 @@
        "temperature": 0.38,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 10767,
+       "ms": 11212,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2263,7 +2387,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_13_student_discount_exact_value():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
+       "test_code": "def test_blitz_12_student_discount_exact():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
       },
       {
        "lane": 2,
@@ -2271,7 +2395,7 @@
        "temperature": 0.55,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 8175,
+       "ms": 13136,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2280,7 +2404,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_12_student_discount():\n    assert discount(10, True) == 5"
       },
       {
        "lane": 3,
@@ -2288,7 +2412,7 @@
        "temperature": 0.72,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 12801,
+       "ms": 12504,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2297,7 +2421,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(0, True) == -5"
+       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_12_student_discount():\n    assert discount(0, True) == -5"
       },
       {
        "lane": 4,
@@ -2305,7 +2429,7 @@
        "temperature": 0.9,
        "model": "deepseek-v4p1-flash-1017-ultrafast",
        "note": null,
-       "ms": 4982,
+       "ms": 4743,
        "verified": true,
        "detail": null,
        "metrics": {
@@ -2314,7 +2438,7 @@
         "nondeterministic": false,
         "clear_name": true
        },
-       "test_code": "from code_under_test import discount\n\n\ndef test_blitz_13_student_discount_is_extra_reduction():\n    assert discount(10, True) == discount(10, False) - 3"
+       "test_code": "def test_blitz_12_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(20, True) == discount(20, False) - 3"
       }
      ],
      "winner": 4,
@@ -2324,143 +2448,7 @@
    }
   },
   {
-   "t": 13346,
-   "event": {
-    "type": "lane",
-    "id": 0,
-    "lane": 4,
-    "state": "verified",
-    "model": "deepseek-v4p1-flash-1017-ultrafast",
-    "ms": 13285,
-    "angle": "property-style"
-   }
-  },
-  {
-   "t": 13348,
-   "event": {
-    "type": "result",
-    "result": {
-     "id": 0,
-     "line": 2,
-     "before": "    if age >= 18:",
-     "after": "    if age >= 19:",
-     "file": null,
-     "module": null,
-     "smart": false,
-     "verified": true,
-     "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) == True",
-     "reason": "The existing tests only check ages 30 and 10, so they never exercise the exact boundary age of 18.",
-     "attempts": 5,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 13294,
-     "detail": null,
-     "lanes": [
-      {
-       "lane": 0,
-       "angle": "boundary value",
-       "temperature": 0.2,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 11284,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_0_voting_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 1,
-       "angle": "exact equality",
-       "temperature": 0.38,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 5596,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) == True"
-      },
-      {
-       "lane": 2,
-       "angle": "error case",
-       "temperature": 0.55,
-       "model": "glm-5p3-flash",
-       "note": null,
-       "ms": 8133,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "from code_under_test import can_vote\n\ndef test_blitz_0_boundary_18():\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 3,
-       "angle": "minimal input",
-       "temperature": 0.72,
-       "model": "kimi-k3p1-pro-ultrafast",
-       "note": null,
-       "ms": 8012,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 3,
-        "asserts": 1,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary():\n    assert can_vote(18) is True"
-      },
-      {
-       "lane": 4,
-       "angle": "property-style",
-       "temperature": 0.9,
-       "model": "deepseek-v4p1-flash-1017-ultrafast",
-       "note": null,
-       "ms": 13285,
-       "verified": true,
-       "detail": null,
-       "metrics": {
-        "lines": 4,
-        "asserts": 2,
-        "nondeterministic": false,
-        "clear_name": true
-       },
-       "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(17) is False\n    assert can_vote(18) is True"
-      }
-     ],
-     "winner": 1,
-     "breaking": null,
-     "equivalence": null
-    }
-   }
-  },
-  {
-   "t": 13566,
-   "event": {
-    "type": "breaking",
-    "id": 1,
-    "breaking": {
-     "call": "can_vote(18)",
-     "original": "True",
-     "mutant": "False"
-    }
-   }
-  },
-  {
-   "t": 13575,
+   "t": 13579,
    "event": {
     "type": "breaking",
     "id": 6,
@@ -2475,16 +2463,40 @@
    "t": 13580,
    "event": {
     "type": "breaking",
-    "id": 13,
+    "id": 0,
     "breaking": {
-     "call": "discount(10, True)",
-     "original": "5",
-     "mutant": "7"
+     "call": "can_vote(18)",
+     "original": "True",
+     "mutant": "False"
     }
    }
   },
   {
-   "t": 13588,
+   "t": 13597,
+   "event": {
+    "type": "breaking",
+    "id": 12,
+    "breaking": {
+     "call": "discount(20, True)",
+     "original": "15",
+     "mutant": "17"
+    }
+   }
+  },
+  {
+   "t": 13638,
+   "event": {
+    "type": "breaking",
+    "id": 1,
+    "breaking": {
+     "call": "can_vote(18)",
+     "original": "True",
+     "mutant": "False"
+    }
+   }
+  },
+  {
+   "t": 13645,
    "event": {
     "type": "breaking",
     "id": 7,
@@ -2496,19 +2508,7 @@
    }
   },
   {
-   "t": 13589,
-   "event": {
-    "type": "breaking",
-    "id": 0,
-    "breaking": {
-     "call": "can_vote(18)",
-     "original": "True",
-     "mutant": "False"
-    }
-   }
-  },
-  {
-   "t": 15811,
+   "t": 15525,
    "event": {
     "type": "done",
     "results": [
@@ -2521,11 +2521,11 @@
       "module": null,
       "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True",
-      "reason": "The existing tests check ages 30 and 10 but never check the exact boundary age of 18, where the original and mutant behave differently.",
+      "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True",
+      "reason": "The existing tests check ages 30 and 10 but never the exact boundary age of 18, where the comparison changes behavior.",
       "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 8745,
+      "ms": 13174,
       "detail": null,
       "lanes": [
        {
@@ -2534,7 +2534,7 @@
         "temperature": 0.2,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 2211,
+        "ms": 2789,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2543,7 +2543,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True"
+        "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True"
        },
        {
         "lane": 1,
@@ -2551,7 +2551,7 @@
         "temperature": 0.38,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 7993,
+        "ms": 3557,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2560,7 +2560,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
+        "test_code": "def test_blitz_1_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
        },
        {
         "lane": 2,
@@ -2568,7 +2568,7 @@
         "temperature": 0.55,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 8739,
+        "ms": 13169,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2577,7 +2577,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_1_boundary():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True"
+        "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True"
        },
        {
         "lane": 3,
@@ -2585,7 +2585,7 @@
         "temperature": 0.72,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 5117,
+        "ms": 6660,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2602,16 +2602,16 @@
         "temperature": 0.9,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 4969,
+        "ms": 7438,
         "verified": true,
         "detail": null,
         "metrics": {
-         "lines": 5,
-         "asserts": 3,
+         "lines": 3,
+         "asserts": 1,
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_1_boundary_invariant():\n    from code_under_test import can_vote\n\n    assert can_vote(17) is False\n    assert can_vote(18) is True\n    assert can_vote(19) is True"
+        "test_code": "def test_blitz_1_boundary_property():\n    from code_under_test import can_vote\n    assert can_vote(18) == can_vote(19) == True"
        }
       ],
       "winner": 0,
@@ -2619,116 +2619,6 @@
        "call": "can_vote(18)",
        "original": "True",
        "mutant": "False"
-      },
-      "equivalence": null
-     },
-     {
-      "id": 7,
-      "line": 10,
-      "before": "        total = total - 3",
-      "after": "        total = total + 3",
-      "file": null,
-      "module": null,
-      "smart": false,
-      "verified": true,
-      "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(10, True) == 5",
-      "reason": "The existing discount test only uses is_student=False, so it never executes the student-discount branch that the mutant changes.",
-      "attempts": 5,
-      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 12629,
-      "detail": null,
-      "lanes": [
-       {
-        "lane": 0,
-        "angle": "boundary value",
-        "temperature": 0.2,
-        "model": "deepseek-v4p1-flash-1017-ultrafast",
-        "note": null,
-        "ms": 4032,
-        "verified": true,
-        "detail": null,
-        "metrics": {
-         "lines": 3,
-         "asserts": 1,
-         "nondeterministic": false,
-         "clear_name": true
-        },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(10, True) == 5"
-       },
-       {
-        "lane": 1,
-        "angle": "exact equality",
-        "temperature": 0.38,
-        "model": "deepseek-v4p1-flash-1017-ultrafast",
-        "note": null,
-        "ms": 12217,
-        "verified": true,
-        "detail": null,
-        "metrics": {
-         "lines": 3,
-         "asserts": 1,
-         "nondeterministic": false,
-         "clear_name": true
-        },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount_exact():\n    assert discount(10, True) == 5"
-       },
-       {
-        "lane": 2,
-        "angle": "error case",
-        "temperature": 0.55,
-        "model": "deepseek-v4p1-flash-1017-ultrafast",
-        "note": null,
-        "ms": 10598,
-        "verified": true,
-        "detail": null,
-        "metrics": {
-         "lines": 3,
-         "asserts": 1,
-         "nondeterministic": false,
-         "clear_name": true
-        },
-        "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
-       },
-       {
-        "lane": 3,
-        "angle": "minimal input",
-        "temperature": 0.72,
-        "model": "deepseek-v4p1-flash-1017-ultrafast",
-        "note": null,
-        "ms": 4945,
-        "verified": true,
-        "detail": null,
-        "metrics": {
-         "lines": 3,
-         "asserts": 1,
-         "nondeterministic": false,
-         "clear_name": true
-        },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(0, True) == -5"
-       },
-       {
-        "lane": 4,
-        "angle": "property-style",
-        "temperature": 0.9,
-        "model": "deepseek-v4p1-flash-1017-ultrafast",
-        "note": null,
-        "ms": 12621,
-        "verified": true,
-        "detail": null,
-        "metrics": {
-         "lines": 4,
-         "asserts": 1,
-         "nondeterministic": false,
-         "clear_name": true
-        },
-        "test_code": "def test_blitz_7_student_discount_relationship():\n    from code_under_test import discount\n\n    price = 10\n    assert discount(price, True) == discount(price, False) - 3"
-       }
-      ],
-      "winner": 0,
-      "breaking": {
-       "call": "discount(10, True)",
-       "original": "5",
-       "mutant": "11"
       },
       "equivalence": null
      },
@@ -2741,11 +2631,11 @@
       "module": null,
       "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) == True",
-      "reason": "The existing tests only check ages 30 and 10, so they never exercise the exact boundary age of 18.",
+      "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+      "reason": "The existing tests only check ages 30 and 10, so they never probe the exact boundary age of 18 where the original and mutant disagree.",
       "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 13294,
+      "ms": 10347,
       "detail": null,
       "lanes": [
        {
@@ -2754,7 +2644,7 @@
         "temperature": 0.2,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 11284,
+        "ms": 3498,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2763,7 +2653,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_0_voting_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
+        "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
        },
        {
         "lane": 1,
@@ -2771,7 +2661,7 @@
         "temperature": 0.38,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 5596,
+        "ms": 8068,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2780,15 +2670,15 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) == True"
+        "test_code": "def test_blitz_0_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) == True"
        },
        {
         "lane": 2,
         "angle": "error case",
         "temperature": 0.55,
-        "model": "glm-5p3-flash",
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 8133,
+        "ms": 10344,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2797,15 +2687,15 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import can_vote\n\ndef test_blitz_0_boundary_18():\n    assert can_vote(18) is True"
+        "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) is True"
        },
        {
         "lane": 3,
         "angle": "minimal input",
         "temperature": 0.72,
-        "model": "kimi-k3p1-pro-ultrafast",
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 8012,
+        "ms": 8161,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2814,7 +2704,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0_boundary():\n    assert can_vote(18) is True"
+        "test_code": "def test_blitz_0_boundary():\n    from code_under_test import can_vote\n    assert can_vote(18) is True"
        },
        {
         "lane": 4,
@@ -2822,19 +2712,19 @@
         "temperature": 0.9,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 13285,
+        "ms": 4908,
         "verified": true,
         "detail": null,
         "metrics": {
-         "lines": 4,
-         "asserts": 2,
+         "lines": 3,
+         "asserts": 1,
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(17) is False\n    assert can_vote(18) is True"
+        "test_code": "def test_blitz_0_voting_age_property():\n    from code_under_test import can_vote\n\n    assert all(can_vote(age) is True for age in range(18, 100))"
        }
       ],
-      "winner": 1,
+      "winner": 0,
       "breaking": {
        "call": "can_vote(18)",
        "original": "True",
@@ -2851,11 +2741,11 @@
       "module": null,
       "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(10, True) == discount(10, False) - 3",
-      "reason": "The existing tests never call `discount` with `is_student=True`, so the student discount amount is untested.",
+      "test_code": "def test_blitz_6_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+      "reason": "The existing discount test only covers `is_student=False`, so it never exercises the student discount branch where the mutation occurs.",
       "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 10874,
+      "ms": 10090,
       "detail": null,
       "lanes": [
        {
@@ -2864,7 +2754,7 @@
         "temperature": 0.2,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 10873,
+        "ms": 9160,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2873,7 +2763,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_6_student_discount_boundary():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
+        "test_code": "def test_blitz_6_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
        },
        {
         "lane": 1,
@@ -2881,7 +2771,7 @@
         "temperature": 0.38,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 7162,
+        "ms": 8390,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2890,7 +2780,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount_exact():\n    assert discount(10, True) == 5"
+        "test_code": "def test_blitz_6_student_discount_exact():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
        },
        {
         "lane": 2,
@@ -2898,7 +2788,7 @@
         "temperature": 0.55,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 5895,
+        "ms": 6291,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2915,7 +2805,7 @@
         "temperature": 0.72,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 10779,
+        "ms": 10084,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2924,7 +2814,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount():\n    assert discount(0, True) == -5"
+        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_6_student_discount():\n    assert discount(5, True) == 0"
        },
        {
         "lane": 4,
@@ -2932,7 +2822,7 @@
         "temperature": 0.9,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 4932,
+        "ms": 8910,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2941,10 +2831,10 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(10, True) == discount(10, False) - 3"
+        "test_code": "def test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n    assert discount(10, True) == discount(10, False) - 3"
        }
       ],
-      "winner": 4,
+      "winner": 2,
       "breaking": {
        "call": "discount(10, True)",
        "original": "5",
@@ -2953,19 +2843,19 @@
       "equivalence": null
      },
      {
-      "id": 13,
+      "id": 7,
       "line": 10,
       "before": "        total = total - 3",
-      "after": "        total = price - 3",
+      "after": "        total = total + 3",
       "file": null,
       "module": null,
-      "smart": true,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import discount\n\n\ndef test_blitz_13_student_discount_is_extra_reduction():\n    assert discount(10, True) == discount(10, False) - 3",
-      "reason": "The existing discount test only uses `is_student=False`, so it never exercises the student-only subtraction that the mutant changes.",
+      "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+      "reason": "The existing discount test only checks the non-student path, so it never executes the changed student-discount line.",
       "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 13167,
+      "ms": 12486,
       "detail": null,
       "lanes": [
        {
@@ -2974,7 +2864,7 @@
         "temperature": 0.2,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 13167,
+        "ms": 12485,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -2983,7 +2873,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(10, True) == 5"
        },
        {
         "lane": 1,
@@ -2991,7 +2881,7 @@
         "temperature": 0.38,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 10767,
+        "ms": 10008,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -3000,7 +2890,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_13_student_discount_exact_value():\n    from code_under_test import discount\n\n    assert discount(10, True) == 5"
+        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_7_student_discount_exact():\n    assert discount(10, True) == 5"
        },
        {
         "lane": 2,
@@ -3008,7 +2898,7 @@
         "temperature": 0.55,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 8175,
+        "ms": 9095,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -3017,7 +2907,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+        "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
        },
        {
         "lane": 3,
@@ -3025,7 +2915,7 @@
         "temperature": 0.72,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 12801,
+        "ms": 10091,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -3034,7 +2924,7 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "def test_blitz_13_student_discount():\n    from code_under_test import discount\n    assert discount(0, True) == -5"
+        "test_code": "def test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(0, True) == -5"
        },
        {
         "lane": 4,
@@ -3042,7 +2932,49 @@
         "temperature": 0.9,
         "model": "deepseek-v4p1-flash-1017-ultrafast",
         "note": null,
-        "ms": 4982,
+        "ms": 3928,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_7_student_discount_relationship():\n    from code_under_test import discount\n\n    regular_total = discount(10, False)\n    student_total = discount(10, True)\n    assert student_total == regular_total - 3"
+       }
+      ],
+      "winner": 2,
+      "breaking": {
+       "call": "discount(10, True)",
+       "original": "5",
+       "mutant": "11"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 12,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = price - 3",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "verified": true,
+      "test_code": "def test_blitz_12_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(20, True) == discount(20, False) - 3",
+      "reason": "The existing discount test only checks the non-student case, so it never exercises the `is_student` branch containing the mutated line.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 13145,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12373,
         "verified": true,
         "detail": null,
         "metrics": {
@@ -3051,43 +2983,111 @@
          "nondeterministic": false,
          "clear_name": true
         },
-        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_13_student_discount_is_extra_reduction():\n    assert discount(10, True) == discount(10, False) - 3"
+        "test_code": "def test_blitz_12_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 11212,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_12_student_discount_exact():\n    from code_under_test import discount\n    assert discount(10, True) == 5"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 13136,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_12_student_discount():\n    assert discount(10, True) == 5"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12504,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import discount\n\n\ndef test_blitz_12_student_discount():\n    assert discount(0, True) == -5"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 4743,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_12_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(20, True) == discount(20, False) - 3"
        }
       ],
       "winner": 4,
       "breaking": {
-       "call": "discount(10, True)",
-       "original": "5",
-       "mutant": "7"
+       "call": "discount(20, True)",
+       "original": "15",
+       "mutant": "17"
       },
       "equivalence": null
      }
     ],
-    "new_tests_text": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n\n\ndef test_blitz_1_boundary_age():\n    from code_under_test import can_vote\n\n    assert can_vote(18) is True\n\n\nfrom code_under_test import discount\n\n\ndef test_blitz_7_student_discount():\n    assert discount(10, True) == 5\n\n\nfrom code_under_test import can_vote\n\n\ndef test_blitz_0_boundary_age():\n    assert can_vote(18) == True\n\n\ndef test_blitz_6_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(10, True) == discount(10, False) - 3\n\n\nfrom code_under_test import discount\n\n\ndef test_blitz_13_student_discount_is_extra_reduction():\n    assert discount(10, True) == discount(10, False) - 3\n",
+    "new_tests_text": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n\n\nfrom code_under_test import can_vote\n\n\ndef test_blitz_1_boundary_age():\n    assert can_vote(18) is True\n\n\ndef test_blitz_0_boundary_age():\n    from code_under_test import can_vote\n    assert can_vote(18) is True\n\n\ndef test_blitz_6_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5\n\n\ndef test_blitz_7_student_discount():\n    from code_under_test import discount\n    assert discount(10, True) == 5\n\n\ndef test_blitz_12_student_discount_relationship():\n    from code_under_test import discount\n\n    assert discount(20, True) == discount(20, False) - 3\n",
     "score_before": 64,
     "score_after": 100,
     "adjusted_score_before": 64,
     "adjusted_score_after": 100,
     "likely_equivalent": 0,
     "total_mutants": 14,
-    "total_ms": 15779,
+    "total_ms": 15473,
     "swarm": {
      "agents": 5,
      "bugs": 5,
      "attempts": 25,
      "verified_candidates": 25,
-     "wall_ms": 13319,
-     "sum_call_ms": 168944,
-     "speedup": 12.7,
-     "p50_ms": 6778,
-     "p95_ms": 11413,
+     "wall_ms": 13184,
+     "sum_call_ms": 175801,
+     "speedup": 13.3,
+     "p50_ms": 7460,
+     "p95_ms": 11641,
      "ultrafast_requested": false,
      "fallback_note": null
     },
     "phases": {
-     "swarm_ms": 13319,
-     "explain_ms": 239,
-     "rescore_ms": 2219
+     "swarm_ms": 13184,
+     "explain_ms": 410,
+     "rescore_ms": 1877
     },
     "ai_calls": [
      {
@@ -3096,283 +3096,13 @@
       "step": "swarm #1 lane 1",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 1210,
+      "ms": 1653,
       "tokens": {
        "prompt": 582,
-       "completion": 229,
-       "total": 811
+       "completion": 227,
+       "total": 809
       },
-      "tokens_per_second": 189.3,
-      "temperature": 0.2
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #7 lane 1",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2679,
-      "tokens": {
-       "prompt": 585,
-       "completion": 341,
-       "total": 926
-      },
-      "tokens_per_second": 127.3,
-      "temperature": 0.2
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #6 lane 5",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3168,
-      "tokens": {
-       "prompt": 584,
-       "completion": 470,
-       "total": 1054
-      },
-      "tokens_per_second": 148.4,
-      "temperature": 0.9
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #1 lane 5",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3203,
-      "tokens": {
-       "prompt": 581,
-       "completion": 487,
-       "total": 1068
-      },
-      "tokens_per_second": 152.0,
-      "temperature": 0.9
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #7 lane 4",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3214,
-      "tokens": {
-       "prompt": 586,
-       "completion": 408,
-       "total": 994
-      },
-      "tokens_per_second": 126.9,
-      "temperature": 0.72
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #13 lane 5",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2085,
-      "tokens": {
-       "prompt": 584,
-       "completion": 634,
-       "total": 1218
-      },
-      "tokens_per_second": 304.1,
-      "temperature": 0.9
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #1 lane 4",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3326,
-      "tokens": {
-       "prompt": 583,
-       "completion": 193,
-       "total": 776
-      },
-      "tokens_per_second": 58.0,
-      "temperature": 0.72
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #0 lane 2",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3792,
-      "tokens": {
-       "prompt": 583,
-       "completion": 285,
-       "total": 868
-      },
-      "tokens_per_second": 75.2,
-      "temperature": 0.38
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #6 lane 3",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4676,
-      "tokens": {
-       "prompt": 594,
-       "completion": 416,
-       "total": 1010
-      },
-      "tokens_per_second": 89.0,
-      "temperature": 0.55
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #6 lane 2",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 5970,
-      "tokens": {
-       "prompt": 586,
-       "completion": 258,
-       "total": 844
-      },
-      "tokens_per_second": 43.2,
-      "temperature": 0.38
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #0 lane 4",
-      "requested_model": "auto",
-      "model": "kimi-k3p1-pro-ultrafast",
-      "ms": 6506,
-      "tokens": {
-       "prompt": 620,
-       "completion": 132,
-       "total": 752
-      },
-      "tokens_per_second": 20.3,
-      "temperature": 0.72
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #1 lane 2",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 6539,
-      "tokens": {
-       "prompt": 583,
-       "completion": 292,
-       "total": 875
-      },
-      "tokens_per_second": 44.7,
-      "temperature": 0.38
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #0 lane 3",
-      "requested_model": "auto",
-      "model": "glm-5p3-flash",
-      "ms": 6778,
-      "tokens": {
-       "prompt": 554,
-       "completion": 82,
-       "total": 636
-      },
-      "tokens_per_second": 12.1,
-      "temperature": 0.55
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #13 lane 3",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 6796,
-      "tokens": {
-       "prompt": 594,
-       "completion": 390,
-       "total": 984
-      },
-      "tokens_per_second": 57.4,
-      "temperature": 0.55
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #1 lane 3",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 7548,
-      "tokens": {
-       "prompt": 591,
-       "completion": 244,
-       "total": 835
-      },
-      "tokens_per_second": 32.3,
-      "temperature": 0.55
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #7 lane 3",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 8963,
-      "tokens": {
-       "prompt": 594,
-       "completion": 267,
-       "total": 861
-      },
-      "tokens_per_second": 29.8,
-      "temperature": 0.55
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #6 lane 4",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 9117,
-      "tokens": {
-       "prompt": 586,
-       "completion": 768,
-       "total": 1354
-      },
-      "tokens_per_second": 84.2,
-      "temperature": 0.72
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #13 lane 2",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 9115,
-      "tokens": {
-       "prompt": 586,
-       "completion": 395,
-       "total": 981
-      },
-      "tokens_per_second": 43.3,
-      "temperature": 0.38
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #6 lane 1",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 9193,
-      "tokens": {
-       "prompt": 585,
-       "completion": 332,
-       "total": 917
-      },
-      "tokens_per_second": 36.1,
+      "tokens_per_second": 137.3,
       "temperature": 0.2
      },
      {
@@ -3381,28 +3111,28 @@
       "step": "swarm #0 lane 1",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 9468,
+      "ms": 2289,
       "tokens": {
        "prompt": 582,
-       "completion": 284,
-       "total": 866
+       "completion": 266,
+       "total": 848
       },
-      "tokens_per_second": 30.0,
+      "tokens_per_second": 116.2,
       "temperature": 0.2
      },
      {
       "group": "swarm",
       "note": null,
-      "step": "swarm #7 lane 2",
+      "step": "swarm #1 lane 2",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 10365,
+      "ms": 2382,
       "tokens": {
-       "prompt": 586,
-       "completion": 291,
-       "total": 877
+       "prompt": 583,
+       "completion": 402,
+       "total": 985
       },
-      "tokens_per_second": 28.1,
+      "tokens_per_second": 168.8,
       "temperature": 0.38
      },
      {
@@ -3411,44 +3141,29 @@
       "step": "swarm #7 lane 5",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 10716,
+      "ms": 2693,
       "tokens": {
        "prompt": 584,
-       "completion": 484,
-       "total": 1068
+       "completion": 538,
+       "total": 1122
       },
-      "tokens_per_second": 45.2,
+      "tokens_per_second": 199.8,
       "temperature": 0.9
      },
      {
       "group": "swarm",
       "note": null,
-      "step": "swarm #13 lane 4",
+      "step": "swarm #12 lane 5",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 11146,
+      "ms": 1975,
       "tokens": {
-       "prompt": 586,
-       "completion": 487,
-       "total": 1073
+       "prompt": 584,
+       "completion": 634,
+       "total": 1218
       },
-      "tokens_per_second": 43.7,
-      "temperature": 0.72
-     },
-     {
-      "group": "swarm",
-      "note": null,
-      "step": "swarm #13 lane 1",
-      "requested_model": "auto",
-      "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 11480,
-      "tokens": {
-       "prompt": 585,
-       "completion": 342,
-       "total": 927
-      },
-      "tokens_per_second": 29.8,
-      "temperature": 0.2
+      "tokens_per_second": 321.0,
+      "temperature": 0.9
      },
      {
       "group": "swarm",
@@ -3456,14 +3171,299 @@
       "step": "swarm #0 lane 5",
       "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 11891,
+      "ms": 3737,
       "tokens": {
        "prompt": 581,
-       "completion": 549,
-       "total": 1130
+       "completion": 620,
+       "total": 1201
       },
-      "tokens_per_second": 46.2,
+      "tokens_per_second": 165.9,
       "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5211,
+      "tokens": {
+       "prompt": 594,
+       "completion": 281,
+       "total": 875
+      },
+      "tokens_per_second": 53.9,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5650,
+      "tokens": {
+       "prompt": 583,
+       "completion": 246,
+       "total": 829
+      },
+      "tokens_per_second": 43.5,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6260,
+      "tokens": {
+       "prompt": 581,
+       "completion": 1103,
+       "total": 1684
+      },
+      "tokens_per_second": 176.2,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6695,
+      "tokens": {
+       "prompt": 583,
+       "completion": 218,
+       "total": 801
+      },
+      "tokens_per_second": 32.6,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6699,
+      "tokens": {
+       "prompt": 583,
+       "completion": 303,
+       "total": 886
+      },
+      "tokens_per_second": 45.2,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7037,
+      "tokens": {
+       "prompt": 586,
+       "completion": 316,
+       "total": 902
+      },
+      "tokens_per_second": 44.9,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7460,
+      "tokens": {
+       "prompt": 584,
+       "completion": 454,
+       "total": 1038
+      },
+      "tokens_per_second": 60.9,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7597,
+      "tokens": {
+       "prompt": 594,
+       "completion": 326,
+       "total": 920
+      },
+      "tokens_per_second": 42.9,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7628,
+      "tokens": {
+       "prompt": 585,
+       "completion": 386,
+       "total": 971
+      },
+      "tokens_per_second": 50.6,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8505,
+      "tokens": {
+       "prompt": 586,
+       "completion": 256,
+       "total": 842
+      },
+      "tokens_per_second": 30.1,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8526,
+      "tokens": {
+       "prompt": 586,
+       "completion": 395,
+       "total": 981
+      },
+      "tokens_per_second": 46.3,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8530,
+      "tokens": {
+       "prompt": 586,
+       "completion": 387,
+       "total": 973
+      },
+      "tokens_per_second": 45.4,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8909,
+      "tokens": {
+       "prompt": 591,
+       "completion": 243,
+       "total": 834
+      },
+      "tokens_per_second": 27.3,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 9895,
+      "tokens": {
+       "prompt": 586,
+       "completion": 410,
+       "total": 996
+      },
+      "tokens_per_second": 41.4,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10866,
+      "tokens": {
+       "prompt": 585,
+       "completion": 486,
+       "total": 1071
+      },
+      "tokens_per_second": 44.7,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10987,
+      "tokens": {
+       "prompt": 585,
+       "completion": 493,
+       "total": 1078
+      },
+      "tokens_per_second": 44.9,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10993,
+      "tokens": {
+       "prompt": 586,
+       "completion": 475,
+       "total": 1061
+      },
+      "tokens_per_second": 43.2,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 11821,
+      "tokens": {
+       "prompt": 591,
+       "completion": 381,
+       "total": 972
+      },
+      "tokens_per_second": 32.2,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 11803,
+      "tokens": {
+       "prompt": 594,
+       "completion": 359,
+       "total": 953
+      },
+      "tokens_per_second": 30.4,
+      "temperature": 0.55
      }
     ],
     "ai_error": null

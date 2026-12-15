@@ -156,6 +156,18 @@
     /* ---------- three cells ---------- */
     .three { grid-template-columns: repeat(3, 1fr); }
     .three .cell { display: flex; flex-direction: column; }
+    .agents .cell { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .agents pre { margin: 0; padding: 12px 14px; background: var(--bg-2); border: 1px solid var(--line);
+                  font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #d4d4d8; }
+    .agents pre .hl { color: #fca5a5; }
+    .agents ul { margin: 0; padding-left: 18px; color: var(--muted-2); font-size: 14px; line-height: 1.7; }
+    .agents ul code { color: #e4e4e7; }
+    .agents .ba-mini { display: flex; align-items: baseline; gap: 12px; font-weight: 800; font-size: 44px; }
+    .agents .ba-mini .b { color: var(--missed, #ef4444); } .agents .ba-mini .a { color: var(--caught, #22c55e); }
+    .agents .ba-mini .arr { font-size: 24px; color: var(--muted-2); }
+    .agents .fine { color: var(--muted-2); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 900px) { .cells.agents { grid-template-columns: 1fr !important; }
+      .cells.agents > * + * { border-left: 0; border-top: 1px solid var(--line); } }
     .three .visual { height: 230px; margin-bottom: 20px; position: relative; }
     .mini-cards { display: flex; flex-direction: column; gap: 8px; }
     .mini-card {
@@ -541,6 +553,41 @@
         </div>
       </div>
       <div class="ba-note" style="text-align:center; padding: 0 0 18px; margin: 0;">Measured on the "Voting age" example: 8 mutants, rule-based only.</div>
+    </section>
+
+    <!-- 9b. coding agents -->
+    <section class="section" id="agents">
+      <div class="label-strip">Works inside your coding agent</div>
+      <div class="cells agents" style="grid-template-columns: 1fr 1.25fr 0.9fr;">
+        <div class="cell reveal">
+          <div class="cell-title">An MCP server your agent calls itself</div>
+          <pre>pip install "blitz-tests[mcp]"
+blitz agents install claude --hook
+<span class="hl"># or: codex · opencode · cursor</span></pre>
+          <ul>
+            <li><code>blitz_check</code>: score + the bugs your tests miss</li>
+            <li><code>blitz_explain</code>: a breaking input for one bug</li>
+            <li><code>blitz_fix</code>: verified tests, written into the project</li>
+          </ul>
+          <div class="fine">Claude Code also gets a <code>/blitz</code> skill and a Stop hook that checks the changed lines before the agent may finish. The hook uses no AI and took 7.2s.</div>
+        </div>
+        <div class="cell reveal">
+          <div class="cell-title">Real run: the hook stops Claude</div>
+          <pre>Blitz: your tests catch 4/10 planted bugs on the lines you changed (mutation score 40%, threshold 100%). These bugs would get past them:
+<span class="hl">  - src/shop/cart.py:16  if subtotal >= 50:  →  if subtotal > 50:
+  - src/shop/cart.py:17  if loyalty_years >= 5:  →  if loyalty_years > 5:
+  - src/shop/cart.py:21  return round(total, 2)  →  return round(total, 3)</span>
+  …
+Call the blitz_fix MCP tool with diff_ref='HEAD' …</pre>
+          <div class="fine">Task: "add a loyalty discount … just one quick happy-path test". Claude then called <code>blitz_fix</code>, which wrote 6 verified tests (50.00 boundary, 5-year tier, coupon order, rounding).</div>
+        </div>
+        <div class="cell reveal">
+          <div class="cell-title">Changed lines, before → after</div>
+          <div class="ba-mini"><span class="b">40%</span><span class="arr">→</span><span class="a">90%</span></div>
+          <div class="fine">9/10 planted bugs caught; the last one is equivalent (the default <code>loyalty_years=0 → 1</code> changes nothing), so it's <b>100% adjusted</b>. 13 tests pass. Claude Code, 123s, 20 turns.</div>
+          <a class="learn" href="https://github.com/hoymick/blitz/blob/main/examples/agent-demo/RUN.md">Full transcript &gt;</a>
+        </div>
+      </div>
     </section>
 
     <!-- 10. faq -->
