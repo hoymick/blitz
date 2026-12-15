@@ -1,0 +1,252 @@
+"""Level 2: AI writes the missing tests for missed mutants.
+
+A fix job runs in the background: for each missed mutant (up to 8 at a
+time) the model is asked for one new pytest test, which is then verified
+against the original code and the mutant. Verified tests are combined and
+all mutants re-run to compute the new score. The UI polls the job to show
+per-mutant progress.
+"""
+
+import re
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+import ai
+from mutator import generate_mutants
+from runner import run_pytest
+
+MAX_PARALLEL = 8
+
+# run_pytest status -> mutant status
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+
+_jobs = {}
+_lock = threading.Lock()
+
+_PROMPT_TEMPLATE = """You are helping improve a pytest test suite using mutation testing.
+
+The module under test is imported as `code_under_test`. Here is its original source:
+
+```python
+{code}
+```
+
+Here are the existing tests:
+
+```python
+{tests}
+```
+
+A "mutant" is a copy of that module with exactly one small change. In this mutant, line {line} was changed:
+
+- original line: {before}
+- mutated line:  {after}
+
+The existing tests have a gap: they still PASS against the mutant, so they cannot tell the original code apart from the mutated code.
+
+Write ONE new pytest test function, named exactly `test_blitz_{id}`, that:
+- imports from `code_under_test`
+- PASSES when run against the original code above
+- FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
+
+Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check the exact boundary age of 18.").
+
+Reply in exactly this format and nothing else:
+
+REASON: <one plain-English sentence>
+
+```python
+<the single test function>
+```"""
+
+_RETRY_TEMPLATE = """
+
+Your previous attempt failed verification:
+
+{error}
+
+Think about why it failed, then try again with a corrected test function."""
+
+
+def build_prompt(code, tests, mutant):
+    return _PROMPT_TEMPLATE.format(
+        code=code.strip(),
+        tests=tests.strip(),
+        line=mutant["line"],
+        before=mutant["before"].strip(),
+        after=mutant["after"].strip(),
+        id=mutant["id"],
+    )
+
+
+def parse_reply(text):
+    """Extract (reason, test_code) from a model reply; strip markdown fences."""
+    reason = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("reason:"):
+            reason = stripped.split(":", 1)[1].strip()
+            break
+    match = re.search(r"```(?:python)?\s*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
+    test_code = match.group(1).strip() if match else None
+    return reason, test_code
+
+
+def fix_mutant(code, tests, mutant, chat_fn):
+    """Ask the AI for a test that catches `mutant`, then verify it.
+
+    Up to 2 attempts; a failed first attempt is retried with the error
+    output included. Returns the per-mutant result dict.
+    """
+    mid = mutant["id"]
+    started = time.perf_counter()
+    result = {
+        "id": mid,
+        "line": mutant["line"],
+        "before": mutant["before"],
+        "after": mutant["after"],
+        "verified": False,
+        "test_code": None,
+        "reason": None,
+        "attempts": 0,
+        "model_used": None,
+        "ms": None,
+        "detail": None,
+    }
+    prompt = build_prompt(code, tests, mutant)
+    feedback = ""
+    for attempt in (1, 2):
+        result["attempts"] = attempt
+        full_prompt = prompt + ("" if not feedback else _RETRY_TEMPLATE.format(error=feedback))
+        try:
+            reply, call = chat_fn(full_prompt, step=f"write test for mutant #{mid} (attempt {attempt})")
+        except Exception as exc:  # network/API failure
+            result["detail"] = f"AI call failed: {exc}"
+            break
+        result["model_used"] = call.get("model")
+        reason, test_code = parse_reply(reply)
+        result["test_code"] = test_code
+        result["reason"] = reason
+        if not test_code or f"def test_blitz_{mid}" not in test_code:
+            feedback = (
+                "Your reply did not include a fenced Python code block that "
+                f"defines a function named `test_blitz_{mid}`."
+            )
+            continue
+
+        combined = tests.rstrip("\n") + "\n\n\n" + test_code + "\n"
+        status_orig, output_orig = run_pytest(code, combined)
+        if status_orig != "pass":
+            feedback = (
+                "The new test does not pass on the ORIGINAL code "
+                f"(pytest status: {status_orig}). pytest output:\n"
+                f"{(output_orig or '')[-1200:].strip()}"
+            )
+            continue
+        status_mut, _ = run_pytest(mutant["code"], combined)
+        if status_mut != "fail":
+            feedback = (
+                "The new test still passes on the MUTANT code, so it does not "
+                "catch the bug. Make sure it checks a value where the original "
+                "and the mutated line behave differently."
+            )
+            continue
+        result["verified"] = True
+        break
+    result["ms"] = int((time.perf_counter() - started) * 1000)
+    return result
+
+
+def _judge_all(mutants, tests):
+    """Run every mutant against `tests`; return the score as a percentage."""
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        statuses = list(
+            pool.map(lambda m: _STATUS_MAP[run_pytest(m["code"], tests)[0]], mutants)
+        )
+    caught = statuses.count("caught")
+    return round(caught / len(statuses) * 100) if statuses else 0
+
+
+def start_fix_job(code, tests, missed_ids, score_before=None):
+    """Start a background fix job; returns the job id."""
+    job_id = uuid.uuid4().hex[:12]
+    job = {
+        "id": job_id,
+        "done": False,
+        "error": None,
+        # mutant id (as string) -> "queued" | "writing" | "verified" | "failed"
+        "states": {str(i): "queued" for i in missed_ids},
+        "results": [],
+        "ai_calls": [],
+        "score_before": score_before,
+        "score_after": None,
+        "new_tests_text": None,
+        "total_ms": None,
+    }
+    with _lock:
+        _jobs[job_id] = job
+    thread = threading.Thread(target=_run_job, args=(job, code, tests, missed_ids), daemon=True)
+    thread.start()
+    return job_id
+
+
+def _run_job(job, code, tests, missed_ids):
+    started = time.perf_counter()
+    try:
+        mutants, _ = generate_mutants(code)
+        by_id = {m["id"]: m for m in mutants}
+        targets = [by_id[i] for i in missed_ids if i in by_id]
+        if not targets:
+            raise ValueError("None of the missed mutants match the current code.")
+
+        if job["score_before"] is None:
+            job["score_before"] = _judge_all(mutants, tests)
+
+        call_lock = threading.Lock()
+
+        def chat_fn(prompt, step):
+            reply, record = ai.chat(prompt, step)
+            with call_lock:
+                job["ai_calls"].append(record)
+            return reply, record
+
+        def work(mutant):
+            with _lock:
+                job["states"][str(mutant["id"])] = "writing"
+            result = fix_mutant(code, tests, mutant, chat_fn)
+            with _lock:
+                job["states"][str(mutant["id"])] = "verified" if result["verified"] else "failed"
+                job["results"].append(result)
+            return result
+
+        with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+            results = list(pool.map(work, targets))
+
+        with _lock:
+            job["results"] = results
+
+        verified = [r for r in results if r["verified"]]
+        if verified:
+            new_tests_text = (
+                tests.rstrip("\n")
+                + "\n\n\n"
+                + "\n\n\n".join(r["test_code"] for r in verified)
+                + "\n"
+            )
+            job["new_tests_text"] = new_tests_text
+            job["score_after"] = _judge_all(mutants, new_tests_text)
+        else:
+            job["new_tests_text"] = tests
+            job["score_after"] = job["score_before"]
+    except Exception as exc:
+        job["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        job["total_ms"] = int((time.perf_counter() - started) * 1000)
+        job["done"] = True
+
+
+def get_job(job_id):
+    with _lock:
+        return _jobs.get(job_id)

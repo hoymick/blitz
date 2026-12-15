@@ -11,7 +11,7 @@ TEST_TIMEOUT_SECONDS = 10
 def run_pytest(code, tests):
     """Run `tests` against `code`.
 
-    Returns "pass", "fail" or "timeout".
+    Returns (status, output) where status is "pass", "fail" or "timeout".
     """
     with tempfile.TemporaryDirectory(prefix="blitz-") as tmp:
         folder = Path(tmp)
@@ -35,5 +35,6 @@ def run_pytest(code, tests):
                 timeout=TEST_TIMEOUT_SECONDS,
             )
         except subprocess.TimeoutExpired:
-            return "timeout"
-        return "pass" if result.returncode == 0 else "fail"
+            return "timeout", ""
+        output = (result.stdout or "") + (result.stderr or "")
+        return ("pass" if result.returncode == 0 else "fail"), output

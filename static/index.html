@@ -57,7 +57,7 @@
       tab-size: 4;
     }
     textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    .actions { display: flex; gap: 12px; margin: 16px 0 24px; }
+    .actions { display: flex; gap: 12px; margin: 16px 0 24px; flex-wrap: wrap; }
     button {
       border: 1px solid var(--border);
       background: var(--panel);
@@ -70,7 +70,24 @@
     }
     button:hover { border-color: var(--accent); }
     button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; }
-    button.primary:disabled { opacity: 0.5; cursor: wait; }
+    button.fix { border-color: var(--timeout); }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    button.mini {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 7px;
+    }
+    .banner {
+      display: none;
+      background: rgba(241, 196, 15, 0.1);
+      border: 1px solid var(--timeout);
+      color: #f5d76e;
+      padding: 10px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
     .error {
       display: none;
       background: rgba(231, 76, 60, 0.12);
@@ -87,9 +104,18 @@
       align-items: baseline;
       gap: 16px;
       margin-bottom: 10px;
+      flex-wrap: wrap;
     }
     .score { font-size: 44px; font-weight: 800; }
     .score-label { color: var(--muted); }
+    .fix-result {
+      display: none;
+      font-size: 22px;
+      font-weight: 700;
+      margin-left: 12px;
+    }
+    .fix-result .arrow { color: var(--muted); font-weight: 400; }
+    .fix-result .after { color: var(--caught); }
     .bar {
       height: 12px;
       background: var(--panel);
@@ -105,7 +131,7 @@
     .counts .timeout { color: var(--timeout); font-weight: 700; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
       gap: 14px;
       margin-top: 20px;
     }
@@ -115,11 +141,11 @@
       border-radius: 10px;
       background: var(--panel);
       padding: 12px 14px;
-      font-family: monospace;
     }
     .card.caught { border-left-color: var(--caught); }
     .card.missed { border-left-color: var(--missed); }
     .card.timeout { border-left-color: var(--timeout); }
+    .card.writing { border-left-color: var(--accent); }
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -127,17 +153,22 @@
       margin-bottom: 10px;
       font-size: 12px;
       color: var(--muted);
+      font-family: sans-serif;
     }
     .badge {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-size: 11px;
+      white-space: nowrap;
     }
-    .caught .badge { color: var(--caught); }
-    .missed .badge { color: var(--missed); }
+    .caught .badge, .badge.verified { color: var(--caught); }
+    .missed .badge, .badge.failed { color: var(--missed); }
     .timeout .badge { color: var(--timeout); }
-    .code-line {
+    .badge.writing { color: var(--accent); }
+    .badge.writing::after { content: "…"; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+    .code-line, .test-code {
       font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
       font-size: 12.5px;
       padding: 4px 8px;
@@ -148,6 +179,39 @@
     .before { background: rgba(231, 76, 60, 0.12); color: #ffb3a7; }
     .after { background: rgba(46, 204, 113, 0.12); color: #9be8b8; margin-top: 4px; }
     .arrow { color: var(--muted); font-size: 12px; padding: 2px 8px; }
+    .reason {
+      font-style: italic;
+      color: var(--muted);
+      font-size: 13px;
+      margin: 10px 0 6px;
+      font-family: sans-serif;
+    }
+    .test-code {
+      background: #10131b;
+      border: 1px solid var(--border);
+      margin: 6px 0;
+    }
+    .card .mini { margin-top: 6px; }
+    .nexus {
+      display: none;
+      margin-top: 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      padding: 16px 18px;
+    }
+    .nexus h2 { font-size: 16px; margin: 0 0 4px; }
+    .nexus .powered { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+    .nexus table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .nexus th, .nexus td {
+      text-align: left;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .nexus th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .nexus td.ms { text-align: right; font-variant-numeric: tabular-nums; }
+    .nexus .total { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .nexus .total strong { color: var(--text); }
   </style>
 </head>
 <body>
@@ -156,6 +220,7 @@
     <p>How strong are your tests? Blitz breaks your code on purpose and checks whether your tests notice.</p>
   </header>
   <main>
+    <div id="ai-banner" class="banner"></div>
     <div class="editors">
       <div class="editor">
         <label for="code">Your code</label>
@@ -169,17 +234,31 @@
     <div class="actions">
       <button id="load-example">Load example</button>
       <button id="run" class="primary">Run Blitz</button>
+      <button id="fix" class="fix" style="display: none;">⚡ Write missing tests</button>
+      <button id="copy-all" style="display: none;">Copy all new tests</button>
     </div>
     <div id="error" class="error"></div>
     <section id="summary" class="summary">
       <div class="score-row">
         <span id="score" class="score">—</span>
         <span class="score-label">of mutants caught</span>
+        <span id="fix-result" class="fix-result"></span>
       </div>
       <div class="bar"><div id="bar-fill" class="bar-fill" style="width: 0%"></div></div>
       <div id="counts" class="counts"></div>
     </section>
     <section id="grid" class="grid"></section>
+    <section id="nexus" class="nexus">
+      <h2>Nexus panel</h2>
+      <div class="powered">Powered by Fireworks Nexus Auto</div>
+      <table>
+        <thead>
+          <tr><th>Step</th><th>Model used</th><th class="ms">Time (ms)</th><th class="ms">Tokens</th></tr>
+        </thead>
+        <tbody id="nexus-body"></tbody>
+      </table>
+      <div id="nexus-total" class="total"></div>
+    </section>
   </main>
 
   <script>
@@ -212,12 +291,24 @@ def test_discount():
     const codeEl = document.getElementById("code");
     const testsEl = document.getElementById("tests");
     const runBtn = document.getElementById("run");
+    const fixBtn = document.getElementById("fix");
+    const copyAllBtn = document.getElementById("copy-all");
+    const aiBanner = document.getElementById("ai-banner");
     const errorEl = document.getElementById("error");
     const summaryEl = document.getElementById("summary");
     const scoreEl = document.getElementById("score");
     const barFill = document.getElementById("bar-fill");
     const countsEl = document.getElementById("counts");
     const gridEl = document.getElementById("grid");
+    const fixResultEl = document.getElementById("fix-result");
+    const nexusEl = document.getElementById("nexus");
+    const nexusBody = document.getElementById("nexus-body");
+    const nexusTotal = document.getElementById("nexus-total");
+
+    let aiEnabled = null;
+    let currentRun = null;   // { code, tests, data } from the last successful /api/run
+    let fixState = {};       // mutant id -> { status, result? } during/after a fix job
+    let newTestsText = null;
 
     document.getElementById("load-example").addEventListener("click", () => {
       codeEl.value = EXAMPLE_CODE;
@@ -234,36 +325,99 @@ def test_discount():
     function showError(message) {
       errorEl.textContent = message;
       errorEl.style.display = "block";
-      summaryEl.style.display = "none";
-      gridEl.innerHTML = "";
     }
 
-    function render(data) {
-      errorEl.style.display = "none";
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // --- AI status ---------------------------------------------------------
+    async function initAiStatus() {
+      let status = null;
+      try {
+        const res = await fetch("/api/ai-status");
+        status = await res.json();
+      } catch {
+        status = null;
+      }
+      aiEnabled = !!(status && status.enabled);
+      if (!aiEnabled) {
+        aiBanner.textContent = (status && status.message) ||
+          "Add FIREWORKS_API_KEY to .env to enable AI test writing";
+        aiBanner.style.display = "block";
+      }
+    }
+
+    // --- Level 1: run -------------------------------------------------------
+    function renderSummary(data) {
       summaryEl.style.display = "block";
       scoreEl.textContent = data.score + "%";
       barFill.style.width = data.score + "%";
       barFill.style.background = data.score >= 80 ? "var(--caught)"
         : data.score >= 50 ? "var(--timeout)" : "var(--missed)";
-
-      let counts = `<span class="caught">${data.caught} caught</span> · ` +
+      countsEl.innerHTML =
+        `<span class="caught">${data.caught} caught</span> · ` +
         `<span class="missed">${data.missed} missed</span> · ` +
         `<span class="timeout">${data.timeouts} timed out</span> · ` +
         `${data.total} mutants total`;
-      countsEl.innerHTML = counts;
+    }
 
-      const cards = data.mutants.map((m) => `
-        <div class="card ${m.status}">
+    function cardHtml(mutant) {
+      const fix = fixState[mutant.id];
+      let cls = mutant.status;
+      let badge = `<span class="badge">${mutant.status}</span>`;
+      let body = `
+        <div class="code-line before">${escapeHtml(mutant.before)}</div>
+        <div class="arrow">↓ mutated to</div>
+        <div class="code-line after">${escapeHtml(mutant.after)}</div>`;
+
+      if (fix) {
+        if (fix.status === "writing") {
+          cls = "writing";
+          badge = `<span class="badge writing">writing test</span>`;
+        } else if (fix.status === "verified") {
+          cls = "missed verified-card";
+          badge = `<span class="badge verified">verified ✅</span>`;
+        } else {
+          cls = "missed";
+          badge = `<span class="badge failed">couldn't verify</span>`;
+        }
+        const r = fix.result;
+        if (fix.status === "verified" && r) {
+          body += `
+            <div class="reason">${escapeHtml(r.reason || "—")}</div>
+            <div class="test-code">${escapeHtml(r.test_code || "")}</div>
+            <button class="mini" data-copy="${mutant.id}">Copy test</button>`;
+        } else if (fix.status === "failed" && r && r.detail) {
+          body += `<div class="reason">${escapeHtml(r.detail)}</div>`;
+        }
+      }
+
+      return `
+        <div class="card ${cls}" data-id="${mutant.id}">
           <div class="card-head">
-            <span>line ${m.line}</span>
-            <span class="badge">${m.status}</span>
+            <span>line ${mutant.line} · mutant #${mutant.id}</span>
+            ${badge}
           </div>
-          <div class="code-line before">${escapeHtml(m.before)}</div>
-          <div class="arrow">↓ mutated to</div>
-          <div class="code-line after">${escapeHtml(m.after)}</div>
-        </div>
-      `).join("");
-      gridEl.innerHTML = cards;
+          ${body}
+        </div>`;
+    }
+
+    function renderGrid() {
+      if (!currentRun) return;
+      gridEl.innerHTML = currentRun.data.mutants.map(cardHtml).join("");
+      gridEl.querySelectorAll("button[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = Number(btn.dataset.copy);
+          const r = fixState[id] && fixState[id].result;
+          if (r) await copyText(r.test_code || "");
+        });
+      });
     }
 
     runBtn.addEventListener("click", async () => {
@@ -272,6 +426,12 @@ def test_discount():
       gridEl.innerHTML = "";
       errorEl.style.display = "none";
       summaryEl.style.display = "none";
+      fixBtn.style.display = "none";
+      copyAllBtn.style.display = "none";
+      fixResultEl.style.display = "none";
+      nexusEl.style.display = "none";
+      fixState = {};
+      newTestsText = null;
       try {
         const response = await fetch("/api/run", {
           method: "POST",
@@ -282,7 +442,10 @@ def test_discount():
         if (data.error) {
           showError(data.error);
         } else {
-          render(data);
+          currentRun = { code: codeEl.value, tests: testsEl.value, data };
+          renderSummary(data);
+          renderGrid();
+          if (data.missed > 0 && aiEnabled) fixBtn.style.display = "inline-block";
         }
       } catch (err) {
         showError("Something went wrong talking to the server: " + err);
@@ -291,6 +454,121 @@ def test_discount():
         runBtn.textContent = "Run Blitz";
       }
     });
+
+    // --- Level 2: AI writes the missing tests -------------------------------
+    function applyJob(job) {
+      for (const [id, status] of Object.entries(job.states || {})) {
+        fixState[Number(id)] = { status, result: null };
+      }
+      for (const r of job.results || []) {
+        fixState[r.id] = { status: r.verified ? "verified" : "failed", result: r };
+      }
+      renderGrid();
+      renderNexus(job);
+    }
+
+    function renderNexus(job) {
+      const calls = job.ai_calls || [];
+      if (calls.length === 0 && !job.done) return;
+      nexusEl.style.display = "block";
+      nexusBody.innerHTML = calls.map((c) => {
+        const t = c.tokens || {};
+        const tokens = t.total != null
+          ? `${t.total} (${t.prompt ?? "?"} in / ${t.completion ?? "?"} out)`
+          : "—";
+        return `<tr>
+          <td>${escapeHtml(c.step)}</td>
+          <td>${escapeHtml(c.model || "—")}</td>
+          <td class="ms">${c.ms}</td>
+          <td class="ms">${escapeHtml(tokens)}</td>
+        </tr>`;
+      }).join("");
+      if (job.done && job.total_ms != null) {
+        nexusTotal.innerHTML = `Total time: <strong>${job.total_ms} ms</strong> for ${calls.length} AI call${calls.length === 1 ? "" : "s"}`;
+      }
+    }
+
+    function finishJob(job) {
+      if (job.error) {
+        showError(job.error);
+        return;
+      }
+      const before = job.score_before;
+      const after = job.score_after;
+      if (after != null) {
+        fixResultEl.innerHTML =
+          `Score ${before}% <span class="arrow">→</span> <span class="after">${after}%</span>`;
+        fixResultEl.style.display = "inline";
+        scoreEl.textContent = after + "%";
+        barFill.style.width = after + "%";
+        barFill.style.background = after >= 80 ? "var(--caught)"
+          : after >= 50 ? "var(--timeout)" : "var(--missed)";
+      }
+      newTestsText = job.new_tests_text;
+      const verifiedCount = (job.results || []).filter((r) => r.verified).length;
+      if (verifiedCount > 0) copyAllBtn.style.display = "inline-block";
+    }
+
+    async function pollJob(jobId) {
+      let job;
+      try {
+        const res = await fetch("/api/fix/" + jobId);
+        job = await res.json();
+      } catch (err) {
+        showError("Lost contact with the server: " + err);
+        fixBtn.disabled = false;
+        return;
+      }
+      if (job.error && !job.states) { showError(job.error); fixBtn.disabled = false; return; }
+      applyJob(job);
+      if (!job.done) {
+        setTimeout(() => pollJob(jobId), 800);
+        return;
+      }
+      finishJob(job);
+      fixBtn.disabled = false;
+    }
+
+    fixBtn.addEventListener("click", async () => {
+      if (!currentRun) return;
+      fixBtn.disabled = true;
+      errorEl.style.display = "none";
+      fixResultEl.style.display = "none";
+      copyAllBtn.style.display = "none";
+      nexusEl.style.display = "none";
+      fixState = {};
+      const missed = currentRun.data.mutants.filter((m) => m.status === "missed");
+      for (const m of missed) fixState[m.id] = { status: "queued", result: null };
+      renderGrid();
+      try {
+        const response = await fetch("/api/fix", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: currentRun.code,
+            tests: currentRun.tests,
+            mutants: missed,
+            score_before: currentRun.data.score,
+          }),
+        });
+        const data = await response.json();
+        if (data.error) {
+          showError(data.error);
+          fixBtn.disabled = false;
+          return;
+        }
+        pollJob(data.job_id);
+      } catch (err) {
+        showError("Something went wrong talking to the server: " + err);
+        fixBtn.disabled = false;
+      }
+    });
+
+    copyAllBtn.addEventListener("click", async () => {
+      if (newTestsText) await copyText(newTestsText);
+    });
+
+    initAiStatus();
   </script>
 </body>
 </html>
