@@ -309,7 +309,7 @@ class SnippetTarget:
 
     def rescore(self, mutants, verified_results):
         text = self.combine([r["test_code"] for r in verified_results])
-        with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=getattr(self, "max_workers", MAX_PARALLEL)) as pool:
             return list(pool.map(lambda m: _STATUS_MAP[run_pytest(m["code"], text)[0]], mutants))
 
     def compare(self, setup, call, mutant):
@@ -477,8 +477,10 @@ def _percentile(values, pct):
 
 
 def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafast=False,
-             emit=None, equivalence=True):
+             emit=None, equivalence=True, sequential=False):
     """Swarm-fix `targets` (missed mutants); re-score over `pool_mutants`.
+
+    `sequential=True` is the race baseline: one AI call at a time, one verification at a time.
 
     Returns the summary dict (also emitted as the final "done" event by callers).
     """
@@ -514,7 +516,9 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
             emit({"type": "state", "id": ev["id"], "state": "verifying"})
 
     t_swarm = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=max(1, min(64, n_lanes * len(targets)))) as pool:
+    if sequential:
+        target.max_workers = 1
+    with ThreadPoolExecutor(max_workers=1 if sequential else max(1, min(64, n_lanes * len(targets)))) as pool:
         futures = {}
         for m in targets:
             started_at[m["id"]] = time.perf_counter()
@@ -562,7 +566,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
             emit({"type": "result", "result": res})
         return res
 
-    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+    with ThreadPoolExecutor(max_workers=1 if sequential else MAX_PARALLEL) as pool:
         list(pool.map(explain, list(results.values())))
     explain_ms = int((time.perf_counter() - t_explain) * 1000)
 
@@ -655,8 +659,50 @@ def _snippet_targets(code, mutant_dicts, all_mutants, language="python"):
     return targets, pool
 
 
+def stream_race(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
+                swarm=DEFAULT_SWARM, language="python"):
+    """Race: the same fix job twice, at the same time.
+
+    lane "blitz":    the swarm, all calls in parallel through Nexus Auto (the normal path)
+    lane "baseline": one agent, one AI call at a time, sequential verification and re-score
+    Every event is tagged with `race_lane`; the final "race_done" event has the measured times.
+    """
+    emit = emit or (lambda ev: None)
+    lock = threading.Lock()
+    out = {}
+
+    def lane(name, kwargs):
+        def lane_emit(ev):
+            with lock:
+                emit({**ev, "race_lane": name})   # `lane` is taken: the swarm agent index
+        t0 = time.perf_counter()
+        summary = stream_fix(code, tests, mutant_dicts, score_before, all_mutants, emit=lane_emit,
+                             language=language, **kwargs)
+        out[name] = {"ms": int((time.perf_counter() - t0) * 1000), "summary": summary}
+
+    emit({"type": "race_start", "missed": len(mutant_dicts), "swarm": swarm})
+    threads = [threading.Thread(target=lane, args=("blitz", {"swarm": swarm})),
+               threading.Thread(target=lane, args=("baseline", {"swarm": 1, "sequential": True}))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    def brief(name):
+        s = (out.get(name) or {}).get("summary") or {}
+        res = s.get("results") or []
+        return {"ms": (out.get(name) or {}).get("ms"), "verified": sum(1 for r in res if r.get("verified")),
+                "total": len(res), "score_after": s.get("score_after"), "attempts": (s.get("swarm") or {}).get("attempts"),
+                "ai_calls": len(s.get("ai_calls") or [])}
+    fast, slow = brief("blitz"), brief("baseline")
+    speedup = round(slow["ms"] / fast["ms"], 1) if fast["ms"] and slow["ms"] else None
+    done = {"type": "race_done", "blitz": fast, "baseline": slow, "speedup": speedup}
+    emit(done)
+    return done
+
+
 def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
-               swarm=1, ultrafast=False, equivalence=True, language="python"):
+               swarm=1, ultrafast=False, equivalence=True, language="python", sequential=False):
     emit = emit or (lambda ev: None)
     emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before,
           "swarm": max(1, min(MAX_LANES, int(swarm or 1)))})
@@ -669,7 +715,8 @@ def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, e
             statuses = target.rescore(pool, [])
             score_before = round(statuses.count("caught") / len(statuses) * 100)
         summary = fix_flow(target, targets, pool, score_before,
-                           swarm=swarm, ultrafast=ultrafast, emit=emit, equivalence=equivalence)
+                           swarm=swarm, ultrafast=ultrafast, emit=emit, equivalence=equivalence,
+                           sequential=sequential)
     except Exception as exc:  # noqa: BLE001
         emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
         return None

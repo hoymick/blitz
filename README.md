@@ -27,6 +27,8 @@ reaches you.
   or the code under test, are rejected.
 - **Breaking inputs.** Every fixed bug shows the concrete call that exposes it, e.g.
   `password_ok('Abcdefg1') → original True, bug False`.
+- **⚔️ Race mode.** The same fix job as Blitz swarm vs one sequential agent, with live timers and
+  a measured "Blitz was X× faster".
 - **🔒 Sandbox.** `--sandbox docker` runs every test in a throwaway container: no network,
   read-only, non-root, CPU/memory/pid limits. The overhead is measured and published.
 - **JavaScript / TypeScript.** Vitest and Jest projects, and TS snippets in the web app, use the
@@ -304,6 +306,30 @@ A real recorded run is in [examples/agent-demo/RUN.md](examples/agent-demo/RUN.m
 asked for a loyalty discount with "just one quick happy-path test". The hook stops it at
 **40%** (4/10) on the changed lines. Claude calls `blitz_fix`, and finishes at **90%** (100%
 adjusted: the survivor is an equivalent default value), with 13 tests passing.
+
+## ⚔️ Race mode
+
+Switch on **⚔️ Race** in `/app` and Blitz runs the same fix job twice at the same time:
+
+- **⚡ Blitz swarm:** N agents per missed bug, all calls in parallel through Nexus Auto, and
+  parallel verification and re-scoring.
+- **🐢 Baseline:** one agent, one AI call at a time, then sequential verification and re-scoring.
+
+Both lanes get two big live timers and verified-test counters. When both finish, the verdict
+*"Blitz was X.X× faster"* is computed from the server's own timings.
+
+Measured (sandboxed web server, swarm 5):
+
+| Example | Blitz swarm | Baseline | Verified (both) | Speed-up |
+|---|---|---|---|---|
+| Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
+| Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
+
+To be honest about the comparison: both lanes use Nexus Auto, because this key's plan can't call a
+"non-Ultra-fast" model directly. The race measures what parallel agents plus parallel
+verification buy over one sequential agent. The swarm also makes 5× the AI calls (25 vs 5) to
+pick the simplest verified test. With both lanes sharing one machine, the speed-up is lower than
+the swarm's own call parallelism (4.6–12×).
 
 ## Sandboxed execution
 

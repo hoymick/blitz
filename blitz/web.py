@@ -368,6 +368,28 @@ def fix_stream(request: FixRequest):
     return _sse_stream(worker)
 
 
+@app.post("/api/race/stream")
+def race_stream(request: FixRequest):
+    """⚔️ Race: the swarm (parallel, Nexus Auto) vs one agent making one call at a time."""
+    if not ai.is_enabled():
+        message = {"type": "error", "error": ai.MISSING_KEY_MESSAGE}
+        return _sse_stream(lambda emit: emit(message))
+    language = resolve_language(request.code, request.tests, request.language)
+    error = _syntax_error(request.code, request.tests, language)
+    if error:
+        return _sse_stream(lambda emit: emit({**error, "type": "error"}))
+    mutant_dicts = [m for m in request.mutants if isinstance(m.get("id"), int)]
+    if not mutant_dicts:
+        return _sse_stream(lambda emit: emit({"type": "error", "error": "No missed mutants were provided."}))
+
+    def worker(emit):
+        fixer.stream_race(request.code, request.tests, mutant_dicts, request.score_before,
+                          all_mutants=request.all_mutants, emit=emit,
+                          swarm=max(2, request.swarm or fixer.DEFAULT_SWARM), language=language)
+
+    return _sse_stream(worker)
+
+
 # --- project (repo) mode ---------------------------------------------------------
 
 class ProjectRunRequest(BaseModel):

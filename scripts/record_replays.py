@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SWARM = 5  # agents per missed mutant (the web UI default)
+RACE_EXAMPLES = {"password"}  # also record a ⚔️ race (swarm vs one agent, one call at a time)
 OUT_DIR = ROOT / "site" / "replays"
 
 
@@ -89,6 +90,19 @@ def record(base, ex):
               f"(adjusted {fdone.get('adjusted_score_after')}%) · {ok}/{len(fdone['results'])} verified · "
               f"swarm {sw.get('attempts')} attempts in {sw.get('wall_ms')} ms · {fdone['total_ms']} ms")
 
+    race_events = []
+    if missed and ex["id"] in RACE_EXAMPLES:
+        race_events = stream(base, "/api/race/stream", {
+            "code": ex["code"], "tests": ex["tests"], "mutants": missed,
+            "score_before": done["score"], "all_mutants": mutants, "swarm": SWARM,
+        })
+        rdone = race_events[-1]["event"] if race_events else {}
+        if rdone.get("type") != "race_done":
+            raise SystemExit(f"race for {ex['id']} did not finish: {rdone}")
+        print(f"race: blitz {rdone['blitz']['ms']} ms ({rdone['blitz']['verified']} verified) vs "
+              f"baseline {rdone['baseline']['ms']} ms ({rdone['baseline']['verified']} verified) "
+              f"→ {rdone['speedup']}× faster")
+
     return {
         "example_id": ex["id"],
         "name": ex["name"],
@@ -99,6 +113,7 @@ def record(base, ex):
         "tests": ex["tests"],
         "run": [{"t": e["t"], "event": slim(e["event"])} for e in run_events],
         "fix": fix_events,
+        **({"race": race_events} if race_events else {}),
     }
 
 
@@ -115,6 +130,7 @@ def summarize(replay):
         "tests_verified": sum(1 for r in fix_done["results"] if r["verified"]) if fix_done else 0,
         "likely_equivalent": fix_done.get("likely_equivalent", 0) if fix_done else 0,
         "swarm_attempts": (fix_done.get("swarm") or {}).get("attempts", 0) if fix_done else 0,
+        "race": next((e["event"] for e in replay.get("race", []) if e["event"]["type"] == "race_done"), None),
         "models": sorted({c["model"] for c in calls}),
     }
 

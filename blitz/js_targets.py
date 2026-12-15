@@ -48,7 +48,7 @@ class JsSnippetTarget:
 
     def rescore(self, mutants, verified_results):
         files = [self.tests] + [r["test_code"] for r in verified_results]
-        with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=getattr(self, "max_workers", MAX_PARALLEL)) as pool:
             return list(pool.map(
                 lambda m: _STATUS_MAP[js_runtime.run_snippet_tests(m["code"], files, self.language)[0]], mutants))
 

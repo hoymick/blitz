@@ -88,6 +88,11 @@
         return sse((await loadReplay(await currentId())).run);
       case "/api/fix/stream":
         return sse((await loadReplay(await currentId())).fix);
+      case "/api/race/stream": {
+        const rep = await loadReplay(await currentId());
+        if (rep.race) return sse(rep.race);
+        return sse([{ t: 0, event: { type: "error", error: "No race was recorded for this example — try Password checker." } }]);
+      }
       default:
         return json({ error: "Not available in the static demo." }, 404);
     }

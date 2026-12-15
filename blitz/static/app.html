@@ -147,6 +147,19 @@
       height: 2px;
       background: var(--accent);
     }
+    .race-panel { display: none; grid-template-columns: 1fr auto 1fr; border-top: 1px solid var(--line); }
+    .race-panel.visible { display: grid; }
+    .race-lane { padding: 16px 22px; }
+    .race-lane + .race-vs, .race-vs + .race-lane { border-left: 1px solid var(--line); }
+    .race-name { font-weight: 700; font-size: 14px; }
+    .race-name span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+    .race-time { font-family: var(--mono); font-size: 44px; font-weight: 800; letter-spacing: -1px; margin: 4px 0; color: #e4e4e7; }
+    #race-blitz-lane .race-time { color: #c4b5fd; }
+    .race-lane.finished .race-time { color: #22c55e; }
+    #race-baseline-lane.finished .race-time { color: #fbbf24; }
+    .race-stats { font-family: var(--mono); font-size: 12px; color: var(--muted-2); }
+    .race-vs { align-self: center; padding: 0 22px; font-weight: 800; font-size: 18px; color: var(--muted); text-align: center; max-width: 220px; }
+    .race-vs.won { color: #22c55e; font-size: 22px; }
     .ed-tabs .file { margin-left: auto; align-self: center; padding: 0 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
     .ed-tabs .lang-badge { align-self: center; margin-left: 12px; padding: 2px 8px; border: 1px solid var(--line);
       font-family: var(--mono); font-size: 11px; color: #c4b5fd; background: rgba(139, 92, 246, 0.08); }
@@ -415,6 +428,11 @@
               <span class="track"></span> ⚡ Ultra-fast first
             </label>
             <div class="hint">Asks for the Ultra-fast router for test writing; falls back to <code>auto</code> if your plan doesn't include it.</div>
+            <label class="switch" id="race-switch">
+              <input type="checkbox" id="race" />
+              <span class="track"></span> ⚔️ Race
+            </label>
+            <div class="hint">Runs the same fix job twice at once: the Blitz swarm (parallel calls through Nexus Auto) against one agent making one call at a time. Shows the measured speed-up.</div>
           </div>
         </div>
         <div class="side-block">
@@ -495,6 +513,19 @@
           <div class="scorebar"><div id="scorebar"></div></div>
           <div class="timing" id="timing"></div>
           <div class="swarm-line" id="swarm-line"></div>
+          <div class="race-panel" id="race-panel">
+            <div class="race-lane" id="race-blitz-lane">
+              <div class="race-name">⚡ Blitz swarm <span>parallel · Nexus Auto</span></div>
+              <div class="race-time" id="race-blitz-time">0.0s</div>
+              <div class="race-stats"><b id="race-blitz-verified">0</b>/<span id="race-blitz-total">0</span> verified · <span id="race-blitz-calls">0</span> AI calls</div>
+            </div>
+            <div class="race-vs" id="race-verdict">Racing…</div>
+            <div class="race-lane" id="race-baseline-lane">
+              <div class="race-name">🐢 Baseline <span>1 agent · 1 call at a time</span></div>
+              <div class="race-time" id="race-baseline-time">0.0s</div>
+              <div class="race-stats"><b id="race-baseline-verified">0</b>/<span id="race-baseline-total">0</span> verified · <span id="race-baseline-calls">0</span> AI calls</div>
+            </div>
+          </div>
           <div class="chips" id="chips">
             <button class="chip-btn active" data-filter="all">All<span class="n" id="n-all"></span></button>
             <button class="chip-btn" data-filter="missed">Missed<span class="n" id="n-missed"></span></button>
@@ -1098,40 +1129,7 @@
     });
 
     // ---------- fix ----------
-    fixBtn.addEventListener("click", async () => {
-      if (!state.run) return;
-      fixBtn.disabled = true;
-      clearError();
-      copyAllBtn.style.display = "none";
-      state.calls = state.calls.filter((c) => c.step === "smart mutants");
-      state.fixMs = null;
-      const missed = state.run.mutants.filter((m) => m.status === "missed");
-      state.fix = {};
-      state.lanes = {};
-      state.equiv = {};
-      state.breaking = {};
-      for (const m of missed) state.fix[m.id] = { status: "writing", result: null };
-      renderGrid();
-      renderCalls(null);
-      log("fixed", `Writing tests for ${missed.length} missed mutant${missed.length === 1 ? "" : "s"} (in parallel)`);
-      startElapsed();
-      try {
-        const isProject = state.run.mode === "project";
-        await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", isProject ? {
-          session_id: state.run.sessionId,
-          mutants: missed.map((m) => m.id),
-          swarm: Number($("swarm").value),
-          ultrafast: $("ultrafast").checked,
-        } : {
-          code: state.run.code,
-          tests: state.run.tests,
-          mutants: missed,
-          score_before: state.scoreBefore,
-          all_mutants: state.run.mutants,
-          swarm: Number($("swarm").value),
-          ultrafast: $("ultrafast").checked,
-          language: state.run.language || state.language,
-        }, (ev) => {
+    function onFixEvent(ev) {
           if (ev.type === "error") {
             showError(ev.error);
             log("missed", ev.error);
@@ -1193,7 +1191,113 @@
             renderGrid();
             log("fixed", `Score ${ev.score_before}% → ${ev.score_after}% · ${ok}/${ev.results.length} tests verified`);
           }
-        });
+    }
+
+    // ---------- ⚔️ race: Blitz swarm vs one agent, one call at a time ----------
+    const race = { t0: 0, timer: null, lanes: {} };
+    function fmt(ms) { return (ms / 1000).toFixed(1) + "s"; }
+    function startRace(n) {
+      race.t0 = performance.now();
+      race.lanes = { blitz: { done: false, ms: 0, verified: 0, calls: 0 }, baseline: { done: false, ms: 0, verified: 0, calls: 0 } };
+      $("race-panel").classList.add("visible");
+      $("race-verdict").textContent = "Racing…";
+      $("race-verdict").classList.remove("won");
+      for (const k of ["blitz", "baseline"]) {
+        $(`race-${k}-total`).textContent = n;
+        $(`race-${k}-lane`).classList.remove("finished");
+      }
+      clearInterval(race.timer);
+      race.timer = setInterval(renderRace, 100);
+      renderRace();
+    }
+    function renderRace() {
+      const now = performance.now() - race.t0;
+      for (const k of ["blitz", "baseline"]) {
+        const l = race.lanes[k];
+        if (!l) continue;
+        $(`race-${k}-time`).textContent = fmt(l.done ? l.ms : now);
+        $(`race-${k}-verified`).textContent = l.verified;
+        $(`race-${k}-calls`).textContent = l.calls;
+      }
+    }
+    function raceLaneEvent(k, ev) {
+      const l = race.lanes[k];
+      if (!l) return;
+      if (ev.type === "ai_call") l.calls++;
+      if (ev.type === "result" && ev.result && ev.result.verified) l.verified++;
+      if (ev.type === "done") {
+        l.done = true;
+        l.ms = performance.now() - race.t0;
+        $(`race-${k}-lane`).classList.add("finished");
+        log(k === "blitz" ? "fixed" : "accent", `⚔️ ${k === "blitz" ? "Blitz swarm" : "Baseline"} finished in ${fmt(l.ms)}`);
+      }
+      renderRace();
+    }
+    function finishRace(ev) {
+      clearInterval(race.timer);
+      // the server's own measurement is the source of truth
+      for (const k of ["blitz", "baseline"]) {
+        const l = race.lanes[k], m = ev[k] || {};
+        l.done = true;
+        if (m.ms != null) l.ms = m.ms;
+        if (m.verified != null) l.verified = m.verified;
+        if (m.ai_calls != null) l.calls = m.ai_calls;
+        $(`race-${k}-lane`).classList.add("finished");
+      }
+      renderRace();
+      const v = $("race-verdict");
+      v.textContent = ev.speedup ? `Blitz was ${ev.speedup.toFixed(1)}× faster` : "Race finished";
+      v.classList.add("won");
+      log("fixed", `⚔️ Race: Blitz ${fmt(ev.blitz.ms)} vs baseline ${fmt(ev.baseline.ms)} → ${ev.speedup}× faster`);
+    }
+
+    fixBtn.addEventListener("click", async () => {
+      if (!state.run) return;
+      fixBtn.disabled = true;
+      clearError();
+      copyAllBtn.style.display = "none";
+      state.calls = state.calls.filter((c) => c.step === "smart mutants");
+      state.fixMs = null;
+      const missed = state.run.mutants.filter((m) => m.status === "missed");
+      state.fix = {};
+      state.lanes = {};
+      state.equiv = {};
+      state.breaking = {};
+      for (const m of missed) state.fix[m.id] = { status: "writing", result: null };
+      renderGrid();
+      renderCalls(null);
+      log("fixed", `Writing tests for ${missed.length} missed mutant${missed.length === 1 ? "" : "s"} (in parallel)`);
+      startElapsed();
+      try {
+        const isProject = state.run.mode === "project";
+        const raceOn = !!($("race") && $("race").checked);
+        const body = isProject ? {
+          session_id: state.run.sessionId,
+          mutants: missed.map((m) => m.id),
+          swarm: Number($("swarm").value),
+          ultrafast: $("ultrafast").checked,
+        } : {
+          code: state.run.code,
+          tests: state.run.tests,
+          mutants: missed,
+          score_before: state.scoreBefore,
+          all_mutants: state.run.mutants,
+          swarm: Number($("swarm").value),
+          ultrafast: $("ultrafast").checked,
+          language: state.run.language || state.language,
+        };
+        if (raceOn && !isProject) {
+          startRace(missed.length);
+          await streamSSE("/api/race/stream", body, (ev) => {
+            if (ev.type === "race_done") return finishRace(ev);
+            if (ev.type === "race_start") return;
+            if (ev.race_lane === "baseline") return raceLaneEvent("baseline", ev);
+            if (ev.race_lane === "blitz") raceLaneEvent("blitz", ev);
+            onFixEvent(ev);
+          });
+        } else {
+          await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", body, onFixEvent);
+        }
       } catch (err) {
         showError("Something went wrong talking to the server: " + err);
       } finally {
@@ -1288,6 +1392,7 @@
     initExamples();
     initAiStatus();
     initSandboxStatus();
+    if (new URLSearchParams(location.search).get("race") === "1" && $("race")) $("race").checked = true;
     renderGrid();
   </script>
 

@@ -172,3 +172,39 @@ def test_usage_cap_is_not_retried_and_message_is_clear():
     assert not ai._is_quota_error(Exc("Error code: 429 - too many requests"))
     msg = ai._quota_message(e)
     assert "usage cap" in msg and "7:35 AM UTC" in msg and "Convert" not in msg
+
+
+def test_race_runs_both_lanes_and_measures(monkeypatch):
+    from blitz import fixer
+    from blitz.mutator import generate_mutants
+    code = "def f(x):\n    return x > 1\n"
+    tests = "from code_under_test import f\n\ndef test_a():\n    assert f(5)\n"
+    muts, _ = generate_mutants(code)
+    target = next(m for m in muts if m["after"].strip() == "return x >= 1")
+    concurrent, peak = [0], [0]
+    import threading
+    lock = threading.Lock()
+
+    def fake_chat(prompt, step, temperature=None, model=None, group=None):
+        with lock:
+            concurrent[0] += 1
+            peak[0] = max(peak[0], concurrent[0])
+        import time
+        time.sleep(0.05)
+        with lock:
+            concurrent[0] -= 1
+        return (f"REASON: 1 is never tested.\n```python\nfrom code_under_test import f\n\n"
+                f"def test_blitz_{target['id']}_one():\n    assert f(1) is False\n```\n",
+                {"step": step, "model": "stub", "ms": 50, "tokens": {}})
+
+    monkeypatch.setattr(fixer.ai, "chat", fake_chat)
+    events = []
+    done = fixer.stream_race(code, tests, [{"id": target["id"]}], None, all_mutants=muts,
+                             emit=events.append, swarm=3)
+    lanes = {e.get("race_lane") for e in events if e["type"] == "done"}
+    assert lanes == {"blitz", "baseline"}
+    assert done["blitz"]["verified"] == done["baseline"]["verified"] == 1
+    assert done["blitz"]["ai_calls"] == 3 and done["baseline"]["ai_calls"] == 1
+    assert done["speedup"] == round(done["baseline"]["ms"] / done["blitz"]["ms"], 1)
+    # swarm lane events keep their own `lane` (agent index) next to `race_lane`
+    assert any(e["type"] == "lane" and isinstance(e["lane"], int) and e["race_lane"] == "blitz" for e in events)
