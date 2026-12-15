@@ -9,6 +9,26 @@ which bugs got past them. Fireworks Nexus Auto then writes a new test for each
 bug that got through, and Blitz verifies every one of those tests before it
 reaches you.
 
+## Live demo
+
+**https://blitz-tests.pages.dev** — no install needed. The demo replays four
+real Blitz runs recorded with Fireworks Nexus Auto, at their original timing
+(mutants, live activity, Nexus calls and the score going to 100%). It is a
+static site with no backend, so the demo doesn't run any code.
+
+### Run it yourself
+
+```bash
+git clone https://github.com/hoymick/blitz && cd blitz
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env          # add FIREWORKS_API_KEY=... to enable the AI steps
+.venv/bin/uvicorn app:app --reload
+```
+
+Then open http://127.0.0.1:8000/app and click **Run Blitz**. Without a key,
+everything except the AI steps still works.
+
 ## The problem
 
 AI now writes code faster than anyone can write tests for it. Test suites go
@@ -132,8 +152,33 @@ realistic way:
 
 ## Screenshots
 
-_Placeholder: add screenshots of the run grid, the fix flow and the Nexus
-panel here._
+The landing page:
+
+![Blitz landing page](docs/landing-hero.png)
+
+The workspace after an AI fix run: score 50% → 100%, fixed mutants in purple,
+the highlighted line in the editor, and the live activity log:
+
+![Blitz workspace after a fix run](docs/app-after-fix.png)
+
+The Nexus panel: every call with the model Nexus picked, ms, tokens,
+tokens/second, and a thin time bar:
+
+![Blitz Nexus panel](docs/nexus-panel.png)
+
+## Static demo site
+
+`site/` is the deployable static build (used by the live demo):
+
+```bash
+.venv/bin/uvicorn app:app --port 8000        # the demo records from the real app
+.venv/bin/python scripts/record_replays.py   # real runs -> site/replays/*.json
+.venv/bin/python scripts/build_site.py       # -> site/index.html, demo.html, ...
+npx wrangler pages deploy site --project-name blitz-tests
+```
+
+`demo.html` replays the recordings through the same UI code as `/app`; it
+never calls a backend. Re-record after changing examples or the UI.
 
 ## API
 

@@ -26,3 +26,4 @@ htmlcov/
 # Local usage stats (landing page numbers)
 stats.json
 stats.tmp
+.wrangler/

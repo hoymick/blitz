@@ -570,9 +570,18 @@
       $("ai-dot").style.background = color;
       $("ai-pill-dot").style.background = color;
       if (state.aiEnabled) {
-        $("ai-text").textContent = "Nexus connected";
-        $("ai-pill-text").textContent = "Nexus connected";
-        $("ai-hint").textContent = "AI steps use Fireworks Nexus Auto (model \"auto\").";
+        const replay = window.BLITZ_MODE === "replay";
+        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : "Nexus connected";
+        $("ai-pill-text").textContent = replay ? "Replay mode" : "Nexus connected";
+        $("ai-hint").textContent = replay
+          ? "Every event plays back at the timing it was recorded with Fireworks Nexus Auto."
+          : "AI steps use Fireworks Nexus Auto (model \"auto\").";
+        if (replay) {
+          // recordings were made with smart mutants on; editors are read-only
+          $("smart").checked = true;
+          $("smart").disabled = true;
+          codeEl.readOnly = testsEl.readOnly = true;
+        }
       } else {
         $("ai-text").textContent = "AI off";
         $("ai-pill-text").textContent = "AI off";
@@ -928,7 +937,7 @@
   <script type="module">
     // CodeMirror 6 upgrade; textareas stay if this fails.
     try {
-      const [{ EditorView, basicSetup }, { python }, { oneDark }, { StateField, StateEffect }, { Decoration }] =
+      const [{ EditorView, basicSetup }, { python }, { oneDark }, { StateField, StateEffect, EditorState }, { Decoration }] =
         await Promise.all([
           import("https://esm.sh/codemirror@6.0.1"),
           import("https://esm.sh/@codemirror/lang-python@6"),
@@ -958,7 +967,10 @@
         textarea.parentNode.insertBefore(host, textarea.nextSibling);
         const view = new EditorView({
           doc: textarea.value,
-          extensions: [basicSetup, python(), oneDark, hlField, EditorView.decorations.from(hlField), EditorView.lineWrapping],
+          extensions: [
+            basicSetup, python(), oneDark, hlField, EditorView.decorations.from(hlField), EditorView.lineWrapping,
+            ...(window.BLITZ_MODE === "replay" ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
+          ],
           parent: host,
         });
         return {

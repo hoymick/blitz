@@ -1,0 +1,925 @@
+{
+ "example_id": "vote",
+ "name": "Voting age",
+ "recorded_at": "2026-12-15T03:40:20+00:00",
+ "smart": true,
+ "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total\n",
+ "tests": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n",
+ "run": [
+  {
+   "t": 476,
+   "event": {
+    "type": "status",
+    "message": "Asking Nexus for smart mutants\u2026"
+   }
+  },
+  {
+   "t": 6039,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "smart mutants",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5559,
+     "tokens": {
+      "prompt": 339,
+      "completion": 3665,
+      "total": 4004
+     },
+     "tokens_per_second": 659.3
+    }
+   }
+  },
+  {
+   "t": 6044,
+   "event": {
+    "type": "status",
+    "message": "Nexus proposed 6 smart mutant(s)."
+   }
+  },
+  {
+   "t": 6054,
+   "event": {
+    "type": "start",
+    "total": 14,
+    "mutants": [
+     {
+      "id": 0,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age >= 19:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 1,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age > 18:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 2,
+      "line": 3,
+      "before": "        return True",
+      "after": "        return False",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 3,
+      "line": 4,
+      "before": "    return False",
+      "after": "    return True",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 4,
+      "line": 8,
+      "before": "    total = price - 2",
+      "after": "    total = price - 3",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 5,
+      "line": 8,
+      "before": "    total = price - 2",
+      "after": "    total = price + 2",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 6,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = total - 4",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 7,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = total + 3",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 8,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age >= 21:",
+      "smart": true,
+      "why": "Uses an incorrect minimum voting age of 21 instead of 18."
+     },
+     {
+      "id": 9,
+      "line": 7,
+      "before": "def discount(price, is_student):",
+      "after": "def discount(price, is_student=True):",
+      "smart": true,
+      "why": "Gives a default student status of True, so callers omitting the flag get the extra discount."
+     },
+     {
+      "id": 10,
+      "line": 8,
+      "before": "    total = price - 2",
+      "after": "    total = price",
+      "smart": true,
+      "why": "Forgets to apply the base $2 discount for all customers."
+     },
+     {
+      "id": 11,
+      "line": 9,
+      "before": "    if is_student:",
+      "after": "    if not is_student:",
+      "smart": true,
+      "why": "Applies the student discount to non-students by reversing the condition."
+     },
+     {
+      "id": 12,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = price - 3",
+      "smart": true,
+      "why": "Uses the original price instead of the running total, discarding the base discount."
+     },
+     {
+      "id": 13,
+      "line": 11,
+      "before": "    return total",
+      "after": "    return price",
+      "smart": true,
+      "why": "Returns the original price instead of the discounted total."
+     }
+    ]
+   }
+  },
+  {
+   "t": 7075,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age > 18:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7077,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 0,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age >= 19:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7094,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 7,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = total + 3",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7104,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 6,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = total - 4",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7115,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 3,
+     "line": 4,
+     "before": "    return False",
+     "after": "    return True",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7127,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price - 3",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7136,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 3,
+     "before": "        return True",
+     "after": "        return False",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7137,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price + 2",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7866,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 9,
+     "line": 7,
+     "before": "def discount(price, is_student):",
+     "after": "def discount(price, is_student=True):",
+     "why": "Gives a default student status of True, so callers omitting the flag get the extra discount.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7871,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 8,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age >= 21:",
+     "why": "Uses an incorrect minimum voting age of 21 instead of 18.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7875,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 12,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = price - 3",
+     "why": "Uses the original price instead of the running total, discarding the base discount.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7909,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 10,
+     "line": 8,
+     "before": "    total = price - 2",
+     "after": "    total = price",
+     "why": "Forgets to apply the base $2 discount for all customers.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7920,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 11,
+     "line": 9,
+     "before": "    if is_student:",
+     "after": "    if not is_student:",
+     "why": "Applies the student discount to non-students by reversing the condition.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7922,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 11,
+     "before": "    return total",
+     "after": "    return price",
+     "why": "Returns the original price instead of the discounted total.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7924,
+   "event": {
+    "type": "done",
+    "score": 50,
+    "total": 14,
+    "caught": 7,
+    "missed": 7,
+    "timeouts": 0,
+    "smart": 6,
+    "run_ms": 1885
+   }
+  }
+ ],
+ "fix": [
+  {
+   "t": 22,
+   "event": {
+    "type": "start",
+    "missed": 7,
+    "score_before": 50
+   }
+  },
+  {
+   "t": 23,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 24,
+   "event": {
+    "type": "state",
+    "id": 0,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 25,
+   "event": {
+    "type": "state",
+    "id": 7,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 26,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 26,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 27,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 27,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 1905,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #1 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1896,
+     "tokens": {
+      "prompt": 398,
+      "completion": 305,
+      "total": 703
+     },
+     "tokens_per_second": 160.9
+    }
+   }
+  },
+  {
+   "t": 1906,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 2935,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 1,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age > 18:",
+     "verified": true,
+     "test_code": "def test_blitz_1():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+     "reason": "The existing tests only check ages 30 and 10, so they never verify the exact boundary age of 18 where the mutant differs.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2926,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 3373,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #0 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 3362,
+     "tokens": {
+      "prompt": 370,
+      "completion": 56,
+      "total": 426
+     },
+     "tokens_per_second": 16.7
+    }
+   }
+  },
+  {
+   "t": 3377,
+   "event": {
+    "type": "state",
+    "id": 0,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3658,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #7 (attempt 1)",
+     "model": "glm-5p3-flash",
+     "ms": 3645,
+     "tokens": {
+      "prompt": 374,
+      "completion": 94,
+      "total": 468
+     },
+     "tokens_per_second": 25.8
+    }
+   }
+  },
+  {
+   "t": 3659,
+   "event": {
+    "type": "state",
+    "id": 7,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4250,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #8 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4231,
+     "tokens": {
+      "prompt": 398,
+      "completion": 291,
+      "total": 689
+     },
+     "tokens_per_second": 68.8
+    }
+   }
+  },
+  {
+   "t": 4250,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4563,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 0,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age >= 19:",
+     "verified": true,
+     "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0():\n    assert can_vote(18) is True",
+     "reason": "Your tests never check the exact boundary age of 18, so raising the threshold to 19 goes unnoticed.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 4552,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4750,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 7,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = total + 3",
+     "verified": true,
+     "test_code": "def test_blitz_7():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+     "reason": "Your tests only check the non-student path, so they never exercise the student branch where the `- 3` adjustment is applied.",
+     "attempts": 1,
+     "model_used": "glm-5p3-flash",
+     "ms": 4738,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4762,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #12 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4742,
+     "tokens": {
+      "prompt": 402,
+      "completion": 280,
+      "total": 682
+     },
+     "tokens_per_second": 59.0
+    }
+   }
+  },
+  {
+   "t": 4763,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4778,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #9 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4762,
+     "tokens": {
+      "prompt": 414,
+      "completion": 739,
+      "total": 1153
+     },
+     "tokens_per_second": 155.2
+    }
+   }
+  },
+  {
+   "t": 4779,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5248,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #6 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5234,
+     "tokens": {
+      "prompt": 402,
+      "completion": 525,
+      "total": 927
+     },
+     "tokens_per_second": 100.3
+    }
+   }
+  },
+  {
+   "t": 5249,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5341,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 8,
+     "line": 2,
+     "before": "    if age >= 18:",
+     "after": "    if age >= 21:",
+     "verified": true,
+     "test_code": "def test_blitz_8():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+     "reason": "The existing tests only check ages far from the boundary, so they never verify the exact cutoff where 18 is accepted but 21 is not.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5322,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5973,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 12,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = price - 3",
+     "verified": true,
+     "test_code": "def test_blitz_12():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+     "reason": "The existing tests never call `discount` with `is_student=True`, so the student-discount branch is never executed.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5952,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5978,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 9,
+     "line": 7,
+     "before": "def discount(price, is_student):",
+     "after": "def discount(price, is_student=True):",
+     "verified": true,
+     "test_code": "def test_blitz_9():\n    import inspect\n    from code_under_test import discount\n    assert inspect.signature(discount).parameters[\"is_student\"].default is inspect.Parameter.empty",
+     "reason": "The existing test always passes `is_student` explicitly, so it never checks the default value used when the argument is omitted.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5962,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 6547,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 10,
+     "before": "        total = total - 3",
+     "after": "        total = total - 4",
+     "verified": true,
+     "test_code": "def test_blitz_6():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+     "reason": "The existing tests only call discount with is_student=False, so they never exercise the student-discount branch where the mutation occurs.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6533,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 8631,
+   "event": {
+    "type": "done",
+    "results": [
+     {
+      "id": 1,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age > 18:",
+      "verified": true,
+      "test_code": "def test_blitz_1():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+      "reason": "The existing tests only check ages 30 and 10, so they never verify the exact boundary age of 18 where the mutant differs.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2926,
+      "detail": null
+     },
+     {
+      "id": 0,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age >= 19:",
+      "verified": true,
+      "test_code": "from code_under_test import can_vote\n\n\ndef test_blitz_0():\n    assert can_vote(18) is True",
+      "reason": "Your tests never check the exact boundary age of 18, so raising the threshold to 19 goes unnoticed.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 4552,
+      "detail": null
+     },
+     {
+      "id": 7,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = total + 3",
+      "verified": true,
+      "test_code": "def test_blitz_7():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+      "reason": "Your tests only check the non-student path, so they never exercise the student branch where the `- 3` adjustment is applied.",
+      "attempts": 1,
+      "model_used": "glm-5p3-flash",
+      "ms": 4738,
+      "detail": null
+     },
+     {
+      "id": 6,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = total - 4",
+      "verified": true,
+      "test_code": "def test_blitz_6():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+      "reason": "The existing tests only call discount with is_student=False, so they never exercise the student-discount branch where the mutation occurs.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6533,
+      "detail": null
+     },
+     {
+      "id": 9,
+      "line": 7,
+      "before": "def discount(price, is_student):",
+      "after": "def discount(price, is_student=True):",
+      "verified": true,
+      "test_code": "def test_blitz_9():\n    import inspect\n    from code_under_test import discount\n    assert inspect.signature(discount).parameters[\"is_student\"].default is inspect.Parameter.empty",
+      "reason": "The existing test always passes `is_student` explicitly, so it never checks the default value used when the argument is omitted.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5962,
+      "detail": null
+     },
+     {
+      "id": 8,
+      "line": 2,
+      "before": "    if age >= 18:",
+      "after": "    if age >= 21:",
+      "verified": true,
+      "test_code": "def test_blitz_8():\n    from code_under_test import can_vote\n    assert can_vote(18) is True",
+      "reason": "The existing tests only check ages far from the boundary, so they never verify the exact cutoff where 18 is accepted but 21 is not.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5322,
+      "detail": null
+     },
+     {
+      "id": 12,
+      "line": 10,
+      "before": "        total = total - 3",
+      "after": "        total = price - 3",
+      "verified": true,
+      "test_code": "def test_blitz_12():\n    from code_under_test import discount\n    assert discount(10, True) == 5",
+      "reason": "The existing tests never call `discount` with `is_student=True`, so the student-discount branch is never executed.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5952,
+      "detail": null
+     }
+    ],
+    "new_tests_text": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n\n\ndef test_blitz_1():\n    from code_under_test import can_vote\n    assert can_vote(18) is True\n\n\nfrom code_under_test import can_vote\n\n\ndef test_blitz_0():\n    assert can_vote(18) is True\n\n\ndef test_blitz_7():\n    from code_under_test import discount\n    assert discount(10, True) == 5\n\n\ndef test_blitz_6():\n    from code_under_test import discount\n    assert discount(10, True) == 5\n\n\ndef test_blitz_9():\n    import inspect\n    from code_under_test import discount\n    assert inspect.signature(discount).parameters[\"is_student\"].default is inspect.Parameter.empty\n\n\ndef test_blitz_8():\n    from code_under_test import can_vote\n    assert can_vote(18) is True\n\n\ndef test_blitz_12():\n    from code_under_test import discount\n    assert discount(10, True) == 5\n",
+    "score_before": 50,
+    "score_after": 100,
+    "total_ms": 8626,
+    "ai_calls": [
+     {
+      "step": "write test for mutant #1 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1896,
+      "tokens": {
+       "prompt": 398,
+       "completion": 305,
+       "total": 703
+      },
+      "tokens_per_second": 160.9
+     },
+     {
+      "step": "write test for mutant #0 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 3362,
+      "tokens": {
+       "prompt": 370,
+       "completion": 56,
+       "total": 426
+      },
+      "tokens_per_second": 16.7
+     },
+     {
+      "step": "write test for mutant #7 (attempt 1)",
+      "model": "glm-5p3-flash",
+      "ms": 3645,
+      "tokens": {
+       "prompt": 374,
+       "completion": 94,
+       "total": 468
+      },
+      "tokens_per_second": 25.8
+     },
+     {
+      "step": "write test for mutant #8 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4231,
+      "tokens": {
+       "prompt": 398,
+       "completion": 291,
+       "total": 689
+      },
+      "tokens_per_second": 68.8
+     },
+     {
+      "step": "write test for mutant #12 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4742,
+      "tokens": {
+       "prompt": 402,
+       "completion": 280,
+       "total": 682
+      },
+      "tokens_per_second": 59.0
+     },
+     {
+      "step": "write test for mutant #9 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4762,
+      "tokens": {
+       "prompt": 414,
+       "completion": 739,
+       "total": 1153
+      },
+      "tokens_per_second": 155.2
+     },
+     {
+      "step": "write test for mutant #6 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5234,
+      "tokens": {
+       "prompt": 402,
+       "completion": 525,
+       "total": 927
+      },
+      "tokens_per_second": 100.3
+     }
+    ]
+   }
+  }
+ ]
+}

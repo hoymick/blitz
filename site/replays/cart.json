@@ -1,0 +1,1279 @@
+{
+ "example_id": "cart",
+ "name": "Shopping cart",
+ "recorded_at": "2026-12-15T03:40:04+00:00",
+ "smart": true,
+ "code": "def cart_total(items, coupon=False):\n    \"\"\"Total price for a cart of (name, price, qty) tuples.\n\n    10% off orders over $100, $10 off with a coupon, free shipping\n    over $50 (otherwise $5), plus 8% tax rounded to cents.\n    \"\"\"\n    subtotal = 0\n    for name, price, qty in items:\n        subtotal = subtotal + price * qty\n    if subtotal > 100:\n        subtotal = subtotal * 0.9\n    if coupon:\n        subtotal = subtotal - 10\n    if subtotal > 50:\n        shipping = 0\n    else:\n        shipping = 5\n    tax = round(subtotal * 0.08, 2)\n    return subtotal + shipping + tax\n",
+ "tests": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n",
+ "run": [
+  {
+   "t": 692,
+   "event": {
+    "type": "status",
+    "message": "Asking Nexus for smart mutants\u2026"
+   }
+  },
+  {
+   "t": 7039,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "smart mutants",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6349,
+     "tokens": {
+      "prompt": 458,
+      "completion": 4059,
+      "total": 4517
+     },
+     "tokens_per_second": 639.3
+    }
+   }
+  },
+  {
+   "t": 7047,
+   "event": {
+    "type": "status",
+    "message": "Nexus proposed 6 smart mutant(s)."
+   }
+  },
+  {
+   "t": 7072,
+   "event": {
+    "type": "start",
+    "total": 20,
+    "mutants": [
+     {
+      "id": 0,
+      "line": 1,
+      "before": "def cart_total(items, coupon=False):",
+      "after": "def cart_total(items, coupon=True):",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 1,
+      "line": 7,
+      "before": "    subtotal = 0",
+      "after": "    subtotal = 1",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 2,
+      "line": 9,
+      "before": "        subtotal = subtotal + price * qty",
+      "after": "        subtotal = subtotal - price * qty",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 3,
+      "line": 10,
+      "before": "    if subtotal > 100:",
+      "after": "    if subtotal > 101:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 4,
+      "line": 10,
+      "before": "    if subtotal > 100:",
+      "after": "    if subtotal >= 100:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 5,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal - 11",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal + 10",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 7,
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal > 51:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 8,
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal >= 50:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 9,
+      "line": 15,
+      "before": "        shipping = 0",
+      "after": "        shipping = 1",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 10,
+      "line": 17,
+      "before": "        shipping = 5",
+      "after": "        shipping = 6",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 11,
+      "line": 18,
+      "before": "    tax = round(subtotal * 0.08, 2)",
+      "after": "    tax = round(subtotal * 0.08, 3)",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 12,
+      "line": 19,
+      "before": "    return subtotal + shipping + tax",
+      "after": "    return subtotal - shipping + tax",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 13,
+      "line": 19,
+      "before": "    return subtotal + shipping + tax",
+      "after": "    return subtotal + shipping - tax",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 14,
+      "line": 8,
+      "before": "    for name, price, qty in items:",
+      "after": "    for name, price, qty in items[1:]:",
+      "smart": true,
+      "why": "Skips the first item in the cart when summing the subtotal."
+     },
+     {
+      "id": 15,
+      "line": 9,
+      "before": "        subtotal = subtotal + price * qty",
+      "after": "        subtotal = subtotal + price + qty",
+      "smart": true,
+      "why": "Adds price and quantity instead of multiplying them."
+     },
+     {
+      "id": 16,
+      "line": 11,
+      "before": "        subtotal = subtotal * 0.9",
+      "after": "        subtotal = subtotal * 0.09",
+      "smart": true,
+      "why": "Uses a 9% discount factor instead of a 10% discount factor."
+     },
+     {
+      "id": 17,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal - 0.10",
+      "smart": true,
+      "why": "Treats the $10 coupon as $0.10."
+     },
+     {
+      "id": 18,
+      "line": 18,
+      "before": "    tax = round(subtotal * 0.08, 2)",
+      "after": "    tax = round(subtotal * 0.08)",
+      "smart": true,
+      "why": "Rounds tax to whole dollars instead of cents."
+     },
+     {
+      "id": 19,
+      "line": 19,
+      "before": "    return subtotal + shipping + tax",
+      "after": "    return subtotal + tax",
+      "smart": true,
+      "why": "Forgets to include shipping in the returned total."
+     }
+    ]
+   }
+  },
+  {
+   "t": 8774,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 3,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal > 101:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8788,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 6,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal + 10",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8799,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal >= 100:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8850,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 9,
+     "before": "        subtotal = subtotal + price * qty",
+     "after": "        subtotal = subtotal - price * qty",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 8965,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 7,
+     "before": "    subtotal = 0",
+     "after": "    subtotal = 1",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 8979,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal - 11",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8989,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 0,
+     "line": 1,
+     "before": "def cart_total(items, coupon=False):",
+     "after": "def cart_total(items, coupon=True):",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9137,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 7,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal > 51:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 10530,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 8,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal >= 50:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 10641,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 9,
+     "line": 15,
+     "before": "        shipping = 0",
+     "after": "        shipping = 1",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 10671,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 11,
+     "line": 18,
+     "before": "    tax = round(subtotal * 0.08, 2)",
+     "after": "    tax = round(subtotal * 0.08, 3)",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 10818,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 10,
+     "line": 17,
+     "before": "        shipping = 5",
+     "after": "        shipping = 6",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 10853,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 12,
+     "line": 19,
+     "before": "    return subtotal + shipping + tax",
+     "after": "    return subtotal - shipping + tax",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 10865,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 19,
+     "before": "    return subtotal + shipping + tax",
+     "after": "    return subtotal + shipping - tax",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 10888,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 14,
+     "line": 8,
+     "before": "    for name, price, qty in items:",
+     "after": "    for name, price, qty in items[1:]:",
+     "why": "Skips the first item in the cart when summing the subtotal.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 10914,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 15,
+     "line": 9,
+     "before": "        subtotal = subtotal + price * qty",
+     "after": "        subtotal = subtotal + price + qty",
+     "why": "Adds price and quantity instead of multiplying them.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 11490,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 17,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal - 0.10",
+     "why": "Treats the $10 coupon as $0.10.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 11495,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 16,
+     "line": 11,
+     "before": "        subtotal = subtotal * 0.9",
+     "after": "        subtotal = subtotal * 0.09",
+     "why": "Uses a 9% discount factor instead of a 10% discount factor.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 11550,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 18,
+     "line": 18,
+     "before": "    tax = round(subtotal * 0.08, 2)",
+     "after": "    tax = round(subtotal * 0.08)",
+     "why": "Rounds tax to whole dollars instead of cents.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 11670,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 19,
+     "line": 19,
+     "before": "    return subtotal + shipping + tax",
+     "after": "    return subtotal + tax",
+     "why": "Forgets to include shipping in the returned total.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 11675,
+   "event": {
+    "type": "done",
+    "score": 50,
+    "total": 20,
+    "caught": 10,
+    "missed": 10,
+    "timeouts": 0,
+    "smart": 6,
+    "run_ms": 4633
+   }
+  }
+ ],
+ "fix": [
+  {
+   "t": 68,
+   "event": {
+    "type": "start",
+    "missed": 10,
+    "score_before": 50
+   }
+  },
+  {
+   "t": 76,
+   "event": {
+    "type": "state",
+    "id": 3,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 77,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 77,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 78,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 78,
+   "event": {
+    "type": "state",
+    "id": 7,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 79,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 79,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 80,
+   "event": {
+    "type": "state",
+    "id": 11,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 2852,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #4 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2792,
+     "tokens": {
+      "prompt": 515,
+      "completion": 638,
+      "total": 1153
+     },
+     "tokens_per_second": 228.5
+    }
+   }
+  },
+  {
+   "t": 2853,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3054,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #6 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2994,
+     "tokens": {
+      "prompt": 523,
+      "completion": 868,
+      "total": 1391
+     },
+     "tokens_per_second": 289.9
+    }
+   }
+  },
+  {
+   "t": 3056,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3194,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #3 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 3141,
+     "tokens": {
+      "prompt": 480,
+      "completion": 246,
+      "total": 726
+     },
+     "tokens_per_second": 78.3
+    }
+   }
+  },
+  {
+   "t": 3195,
+   "event": {
+    "type": "state",
+    "id": 3,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3507,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #9 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3437,
+     "tokens": {
+      "prompt": 509,
+      "completion": 516,
+      "total": 1025
+     },
+     "tokens_per_second": 150.1
+    }
+   }
+  },
+  {
+   "t": 3508,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4240,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #5 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 4176,
+     "tokens": {
+      "prompt": 484,
+      "completion": 183,
+      "total": 667
+     },
+     "tokens_per_second": 43.8
+    }
+   }
+  },
+  {
+   "t": 4248,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4764,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 4,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal >= 100:",
+     "verified": true,
+     "test_code": "def test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
+     "reason": "The existing tests never use a cart whose subtotal is exactly $100, so they cannot detect the changed boundary from `>` to `>=`.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4698,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4765,
+   "event": {
+    "type": "state",
+    "id": 17,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 4884,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal + 10",
+     "verified": true,
+     "test_code": "def test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8",
+     "reason": "The existing tests never set `coupon=True`, so they never execute the coupon branch where the mutation occurs.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4825,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4885,
+   "event": {
+    "type": "state",
+    "id": 16,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 4909,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 3,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal > 101:",
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17",
+     "reason": "Your tests only use a small cart whose subtotal is well below $100, so they never exercise the discount boundary where a subtotal just over $100 (like exactly $101) should get the 10% discount.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 4857,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5151,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #7 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 5085,
+     "tokens": {
+      "prompt": 480,
+      "completion": 328,
+      "total": 808
+     },
+     "tokens_per_second": 64.5
+    }
+   }
+  },
+  {
+   "t": 5152,
+   "event": {
+    "type": "state",
+    "id": 7,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5184,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 9,
+     "line": 15,
+     "before": "        shipping = 0",
+     "after": "        shipping = 1",
+     "verified": true,
+     "test_code": "def test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
+     "reason": "The existing test never exercises the free-shipping branch for orders over $50, so it never detects the changed shipping value.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5113,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5279,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #8 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 5212,
+     "tokens": {
+      "prompt": 480,
+      "completion": 222,
+      "total": 702
+     },
+     "tokens_per_second": 42.6
+    }
+   }
+  },
+  {
+   "t": 5280,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5703,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 5,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal - 11",
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60",
+     "reason": "The existing tests never pass a coupon, so the coupon discount branch (line 13) is never executed at all.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 5641,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5913,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #11 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5839,
+     "tokens": {
+      "prompt": 543,
+      "completion": 2319,
+      "total": 2862
+     },
+     "tokens_per_second": 397.2
+    }
+   }
+  },
+  {
+   "t": 5914,
+   "event": {
+    "type": "state",
+    "id": 11,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6434,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 7,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal > 51:",
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54",
+     "reason": "The existing tests never exercise a subtotal between $50 and $51, the exact boundary where the free-shipping threshold changes.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 6370,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 6447,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #16 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1564,
+     "tokens": {
+      "prompt": 531,
+      "completion": 871,
+      "total": 1402
+     },
+     "tokens_per_second": 556.9
+    }
+   }
+  },
+  {
+   "t": 6448,
+   "event": {
+    "type": "state",
+    "id": 16,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6575,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 8,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal >= 50:",
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0",
+     "reason": "Your tests never exercise a cart whose post-discount subtotal is exactly $50, so the boundary between free and $5 shipping goes unchecked.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 6508,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 7202,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 11,
+     "line": 18,
+     "before": "    tax = round(subtotal * 0.08, 2)",
+     "after": "    tax = round(subtotal * 0.08, 3)",
+     "verified": true,
+     "test_code": "def test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6",
+     "reason": "The existing test uses a cart subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from two to three decimals does not change the result.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7129,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 7604,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 16,
+     "line": 11,
+     "before": "        subtotal = subtotal * 0.9",
+     "after": "        subtotal = subtotal * 0.09",
+     "verified": true,
+     "test_code": "def test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9",
+     "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2721,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 8742,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #17 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3982,
+     "tokens": {
+      "prompt": 527,
+      "completion": 2516,
+      "total": 3043
+     },
+     "tokens_per_second": 631.8
+    }
+   }
+  },
+  {
+   "t": 8742,
+   "event": {
+    "type": "state",
+    "id": 17,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 9747,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 17,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal - 0.10",
+     "verified": true,
+     "test_code": "def test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8",
+     "reason": "The existing test never sets `coupon=True`, so it never executes the line where the coupon discount is applied.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4987,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 12615,
+   "event": {
+    "type": "done",
+    "results": [
+     {
+      "id": 3,
+      "line": 10,
+      "before": "    if subtotal > 100:",
+      "after": "    if subtotal > 101:",
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17",
+      "reason": "Your tests only use a small cart whose subtotal is well below $100, so they never exercise the discount boundary where a subtotal just over $100 (like exactly $101) should get the 10% discount.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 4857,
+      "detail": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal + 10",
+      "verified": true,
+      "test_code": "def test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8",
+      "reason": "The existing tests never set `coupon=True`, so they never execute the coupon branch where the mutation occurs.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4825,
+      "detail": null
+     },
+     {
+      "id": 4,
+      "line": 10,
+      "before": "    if subtotal > 100:",
+      "after": "    if subtotal >= 100:",
+      "verified": true,
+      "test_code": "def test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
+      "reason": "The existing tests never use a cart whose subtotal is exactly $100, so they cannot detect the changed boundary from `>` to `>=`.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4698,
+      "detail": null
+     },
+     {
+      "id": 5,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal - 11",
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60",
+      "reason": "The existing tests never pass a coupon, so the coupon discount branch (line 13) is never executed at all.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 5641,
+      "detail": null
+     },
+     {
+      "id": 7,
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal > 51:",
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54",
+      "reason": "The existing tests never exercise a subtotal between $50 and $51, the exact boundary where the free-shipping threshold changes.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 6370,
+      "detail": null
+     },
+     {
+      "id": 8,
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal >= 50:",
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0",
+      "reason": "Your tests never exercise a cart whose post-discount subtotal is exactly $50, so the boundary between free and $5 shipping goes unchecked.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 6508,
+      "detail": null
+     },
+     {
+      "id": 9,
+      "line": 15,
+      "before": "        shipping = 0",
+      "after": "        shipping = 1",
+      "verified": true,
+      "test_code": "def test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
+      "reason": "The existing test never exercises the free-shipping branch for orders over $50, so it never detects the changed shipping value.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5113,
+      "detail": null
+     },
+     {
+      "id": 11,
+      "line": 18,
+      "before": "    tax = round(subtotal * 0.08, 2)",
+      "after": "    tax = round(subtotal * 0.08, 3)",
+      "verified": true,
+      "test_code": "def test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6",
+      "reason": "The existing test uses a cart subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from two to three decimals does not change the result.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7129,
+      "detail": null
+     },
+     {
+      "id": 17,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal - 0.10",
+      "verified": true,
+      "test_code": "def test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8",
+      "reason": "The existing test never sets `coupon=True`, so it never executes the line where the coupon discount is applied.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4987,
+      "detail": null
+     },
+     {
+      "id": 16,
+      "line": 11,
+      "before": "        subtotal = subtotal * 0.9",
+      "after": "        subtotal = subtotal * 0.09",
+      "verified": true,
+      "test_code": "def test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9",
+      "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2721,
+      "detail": null
+     }
+    ],
+    "new_tests_text": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17\n\n\ndef test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8\n\n\ndef test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0\n\n\ndef test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8\n\n\ndef test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6\n\n\ndef test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8\n\n\ndef test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9\n",
+    "score_before": 50,
+    "score_after": 100,
+    "total_ms": 12606,
+    "ai_calls": [
+     {
+      "step": "write test for mutant #4 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2792,
+      "tokens": {
+       "prompt": 515,
+       "completion": 638,
+       "total": 1153
+      },
+      "tokens_per_second": 228.5
+     },
+     {
+      "step": "write test for mutant #6 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2994,
+      "tokens": {
+       "prompt": 523,
+       "completion": 868,
+       "total": 1391
+      },
+      "tokens_per_second": 289.9
+     },
+     {
+      "step": "write test for mutant #3 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 3141,
+      "tokens": {
+       "prompt": 480,
+       "completion": 246,
+       "total": 726
+      },
+      "tokens_per_second": 78.3
+     },
+     {
+      "step": "write test for mutant #9 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3437,
+      "tokens": {
+       "prompt": 509,
+       "completion": 516,
+       "total": 1025
+      },
+      "tokens_per_second": 150.1
+     },
+     {
+      "step": "write test for mutant #5 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 4176,
+      "tokens": {
+       "prompt": 484,
+       "completion": 183,
+       "total": 667
+      },
+      "tokens_per_second": 43.8
+     },
+     {
+      "step": "write test for mutant #7 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 5085,
+      "tokens": {
+       "prompt": 480,
+       "completion": 328,
+       "total": 808
+      },
+      "tokens_per_second": 64.5
+     },
+     {
+      "step": "write test for mutant #8 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 5212,
+      "tokens": {
+       "prompt": 480,
+       "completion": 222,
+       "total": 702
+      },
+      "tokens_per_second": 42.6
+     },
+     {
+      "step": "write test for mutant #11 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5839,
+      "tokens": {
+       "prompt": 543,
+       "completion": 2319,
+       "total": 2862
+      },
+      "tokens_per_second": 397.2
+     },
+     {
+      "step": "write test for mutant #16 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1564,
+      "tokens": {
+       "prompt": 531,
+       "completion": 871,
+       "total": 1402
+      },
+      "tokens_per_second": 556.9
+     },
+     {
+      "step": "write test for mutant #17 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3982,
+      "tokens": {
+       "prompt": 527,
+       "completion": 2516,
+       "total": 3043
+      },
+      "tokens_per_second": 631.8
+     }
+    ]
+   }
+  }
+ ]
+}

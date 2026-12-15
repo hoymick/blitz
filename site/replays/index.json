@@ -1,0 +1,93 @@
+{
+ "examples": [
+  {
+   "id": "cart",
+   "name": "Shopping cart",
+   "default": true,
+   "blurb": "Discount, coupon, free shipping and tax, tested with one happy-path cart.",
+   "missed_line": 10,
+   "missed_note": "subtotal > 100 \u2192 subtotal >= 100 survives",
+   "code": "def cart_total(items, coupon=False):\n    \"\"\"Total price for a cart of (name, price, qty) tuples.\n\n    10% off orders over $100, $10 off with a coupon, free shipping\n    over $50 (otherwise $5), plus 8% tax rounded to cents.\n    \"\"\"\n    subtotal = 0\n    for name, price, qty in items:\n        subtotal = subtotal + price * qty\n    if subtotal > 100:\n        subtotal = subtotal * 0.9\n    if coupon:\n        subtotal = subtotal - 10\n    if subtotal > 50:\n        shipping = 0\n    else:\n        shipping = 5\n    tax = round(subtotal * 0.08, 2)\n    return subtotal + shipping + tax\n",
+   "tests": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n",
+   "recorded_at": "2026-12-15T03:40:04+00:00",
+   "summary": {
+    "mutants": 20,
+    "run_ms": 4633,
+    "score_before": 50,
+    "score_after": 100,
+    "tests_verified": 10,
+    "models": [
+     "deepseek-v4p1-flash-1017-ultrafast",
+     "glm-5p3"
+    ]
+   }
+  },
+  {
+   "id": "vote",
+   "name": "Voting age",
+   "default": false,
+   "blurb": "A voting-age check and a student discount; the boundary age 18 is never tested.",
+   "missed_line": 2,
+   "missed_note": "age >= 18 \u2192 age > 18 survives",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total\n",
+   "tests": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n",
+   "recorded_at": "2026-12-15T03:40:20+00:00",
+   "summary": {
+    "mutants": 14,
+    "run_ms": 1885,
+    "score_before": 50,
+    "score_after": 100,
+    "tests_verified": 7,
+    "models": [
+     "deepseek-v4p1-flash-1017-ultrafast",
+     "glm-5p3",
+     "glm-5p3-flash"
+    ]
+   }
+  },
+  {
+   "id": "password",
+   "name": "Password checker",
+   "default": false,
+   "blurb": "Length, digit, uppercase and common-password rules, tested with two passwords.",
+   "missed_line": 7,
+   "missed_note": "len < 8 \u2192 len <= 8 survives",
+   "code": "COMMON_PASSWORDS = (\"password1\", \"qwerty123\", \"letmein99\")\n\n\ndef password_ok(password):\n    \"\"\"A good password: 8-64 chars, a digit, an uppercase letter,\n    and not one of the common passwords.\"\"\"\n    if len(password) < 8:\n        return False\n    if len(password) > 64:\n        return False\n    if not any(ch.isdigit() for ch in password):\n        return False\n    if not any(ch.isupper() for ch in password):\n        return False\n    if password.lower() in COMMON_PASSWORDS:\n        return False\n    return True\n",
+   "tests": "from code_under_test import password_ok\n\n\ndef test_strong_password():\n    assert password_ok(\"Str0ngPass!\") is True\n\n\ndef test_obviously_weak_password():\n    assert password_ok(\"abcdefgh\") is False\n",
+   "recorded_at": "2026-12-15T03:40:50+00:00",
+   "summary": {
+    "mutants": 18,
+    "run_ms": 2451,
+    "score_before": 28,
+    "score_after": 100,
+    "tests_verified": 13,
+    "models": [
+     "deepseek-v4p1-flash-1017-ultrafast",
+     "glm-5p3"
+    ]
+   }
+  },
+  {
+   "id": "bank",
+   "name": "Bank account",
+   "default": false,
+   "blurb": "Deposit, withdraw, transfer and a daily limit; exact-balance cases are skipped.",
+   "missed_line": 11,
+   "missed_note": "amount > balance \u2192 amount >= balance survives",
+   "code": "class BankAccount:\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"insufficient funds\")\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError(\"daily limit exceeded\")\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)\n",
+   "tests": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n",
+   "recorded_at": "2026-12-15T03:41:11+00:00",
+   "summary": {
+    "mutants": 15,
+    "run_ms": 2126,
+    "score_before": 47,
+    "score_after": 100,
+    "tests_verified": 8,
+    "models": [
+     "deepseek-v4p1-flash-1017-ultrafast",
+     "glm-5p3"
+    ]
+   }
+  }
+ ]
+}

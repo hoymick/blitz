@@ -1,0 +1,1022 @@
+{
+ "example_id": "bank",
+ "name": "Bank account",
+ "recorded_at": "2026-12-15T03:41:11+00:00",
+ "smart": true,
+ "code": "class BankAccount:\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"insufficient funds\")\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError(\"daily limit exceeded\")\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)\n",
+ "tests": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n",
+ "run": [
+  {
+   "t": 653,
+   "event": {
+    "type": "status",
+    "message": "Asking Nexus for smart mutants\u2026"
+   }
+  },
+  {
+   "t": 7598,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "smart mutants",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6936,
+     "tokens": {
+      "prompt": 442,
+      "completion": 4587,
+      "total": 5029
+     },
+     "tokens_per_second": 661.3
+    }
+   }
+  },
+  {
+   "t": 7604,
+   "event": {
+    "type": "status",
+    "message": "Nexus proposed 6 smart mutant(s)."
+   }
+  },
+  {
+   "t": 7633,
+   "event": {
+    "type": "start",
+    "total": 15,
+    "mutants": [
+     {
+      "id": 0,
+      "line": 2,
+      "before": "    def __init__(self, balance=0, daily_limit=500):",
+      "after": "    def __init__(self, balance=1, daily_limit=500):",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 1,
+      "line": 2,
+      "before": "    def __init__(self, balance=0, daily_limit=500):",
+      "after": "    def __init__(self, balance=0, daily_limit=501):",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 2,
+      "line": 5,
+      "before": "        self.spent_today = 0",
+      "after": "        self.spent_today = 1",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 3,
+      "line": 8,
+      "before": "        self.balance = self.balance + amount",
+      "after": "        self.balance = self.balance - amount",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 4,
+      "line": 11,
+      "before": "        if amount > self.balance:",
+      "after": "        if amount >= self.balance:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 5,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if self.spent_today - amount > self.daily_limit:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if self.spent_today + amount >= self.daily_limit:",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 7,
+      "line": 15,
+      "before": "        self.balance = self.balance - amount",
+      "after": "        self.balance = self.balance + amount",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 8,
+      "line": 16,
+      "before": "        self.spent_today = self.spent_today + amount",
+      "after": "        self.spent_today = self.spent_today - amount",
+      "smart": false,
+      "why": null
+     },
+     {
+      "id": 9,
+      "line": 4,
+      "before": "        self.daily_limit = daily_limit",
+      "after": "        self.daily_limit = 500",
+      "smart": true,
+      "why": "Hardcodes the daily limit instead of using the constructor argument."
+     },
+     {
+      "id": 10,
+      "line": 8,
+      "before": "        self.balance = self.balance + amount",
+      "after": "        self.balance = amount",
+      "smart": true,
+      "why": "Overwrites the balance with the deposit instead of adding to it."
+     },
+     {
+      "id": 11,
+      "line": 11,
+      "before": "        if amount > self.balance:",
+      "after": "        if self.balance > amount:",
+      "smart": true,
+      "why": "Reverses the insufficient-funds comparison, raising when the balance is sufficient."
+     },
+     {
+      "id": 12,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if amount > self.daily_limit:",
+      "smart": true,
+      "why": "Ignores money already spent today when checking the daily limit."
+     },
+     {
+      "id": 13,
+      "line": 18,
+      "before": "    def transfer(self, other, amount):",
+      "after": "    def transfer(self, amount, other):",
+      "smart": true,
+      "why": "Swaps transfer's parameters so callers pass account and amount in the wrong positions."
+     },
+     {
+      "id": 14,
+      "line": 20,
+      "before": "        other.deposit(amount)",
+      "after": "        self.deposit(amount)",
+      "smart": true,
+      "why": "Deposits the transferred amount back into the source account instead of the target."
+     }
+    ]
+   }
+  },
+  {
+   "t": 8495,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=0, daily_limit=501):",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8530,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 11,
+     "before": "        if amount > self.balance:",
+     "after": "        if amount >= self.balance:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8613,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 3,
+     "line": 8,
+     "before": "        self.balance = self.balance + amount",
+     "after": "        self.balance = self.balance - amount",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 8656,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 5,
+     "before": "        self.spent_today = 0",
+     "after": "        self.spent_today = 1",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8777,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 0,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=1, daily_limit=500):",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 8825,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 6,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today + amount >= self.daily_limit:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8855,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today - amount > self.daily_limit:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8949,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 7,
+     "line": 15,
+     "before": "        self.balance = self.balance - amount",
+     "after": "        self.balance = self.balance + amount",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9429,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 8,
+     "line": 16,
+     "before": "        self.spent_today = self.spent_today + amount",
+     "after": "        self.spent_today = self.spent_today - amount",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 9513,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 9,
+     "line": 4,
+     "before": "        self.daily_limit = daily_limit",
+     "after": "        self.daily_limit = 500",
+     "why": "Hardcodes the daily limit instead of using the constructor argument.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 9645,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 10,
+     "line": 8,
+     "before": "        self.balance = self.balance + amount",
+     "after": "        self.balance = amount",
+     "why": "Overwrites the balance with the deposit instead of adding to it.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9675,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 12,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if amount > self.daily_limit:",
+     "why": "Ignores money already spent today when checking the daily limit.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 9701,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 11,
+     "line": 11,
+     "before": "        if amount > self.balance:",
+     "after": "        if self.balance > amount:",
+     "why": "Reverses the insufficient-funds comparison, raising when the balance is sufficient.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9711,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 18,
+     "before": "    def transfer(self, other, amount):",
+     "after": "    def transfer(self, amount, other):",
+     "why": "Swaps transfer's parameters so callers pass account and amount in the wrong positions.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9720,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 14,
+     "line": 20,
+     "before": "        other.deposit(amount)",
+     "after": "        self.deposit(amount)",
+     "why": "Deposits the transferred amount back into the source account instead of the target.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9723,
+   "event": {
+    "type": "done",
+    "score": 47,
+    "total": 15,
+    "caught": 7,
+    "missed": 8,
+    "timeouts": 0,
+    "smart": 6,
+    "run_ms": 2126
+   }
+  }
+ ],
+ "fix": [
+  {
+   "t": 108,
+   "event": {
+    "type": "start",
+    "missed": 8,
+    "score_before": 47
+   }
+  },
+  {
+   "t": 111,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 111,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 112,
+   "event": {
+    "type": "state",
+    "id": 2,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 113,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 113,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 2644,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #1 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2548,
+     "tokens": {
+      "prompt": 635,
+      "completion": 890,
+      "total": 1525
+     },
+     "tokens_per_second": 349.3
+    }
+   }
+  },
+  {
+   "t": 2645,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3388,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #8 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3282,
+     "tokens": {
+      "prompt": 629,
+      "completion": 411,
+      "total": 1040
+     },
+     "tokens_per_second": 125.2
+    }
+   }
+  },
+  {
+   "t": 3389,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3839,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 1,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=0, daily_limit=501):",
+     "verified": true,
+     "test_code": "def test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"",
+     "reason": "The existing tests never check the exact default daily-limit boundary, so they miss that 501 is allowed instead of rejected.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3743,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4470,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 8,
+     "line": 16,
+     "before": "        self.spent_today = self.spent_today + amount",
+     "after": "        self.spent_today = self.spent_today - amount",
+     "verified": true,
+     "test_code": "def test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30",
+     "reason": "The existing tests never check the `spent_today` value after a withdrawal, so they cannot detect that it was decremented instead of incremented.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4364,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 4722,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #5 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4617,
+     "tokens": {
+      "prompt": 629,
+      "completion": 1269,
+      "total": 1898
+     },
+     "tokens_per_second": 274.9
+    }
+   }
+  },
+  {
+   "t": 4723,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4846,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #12 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4735,
+     "tokens": {
+      "prompt": 617,
+      "completion": 766,
+      "total": 1383
+     },
+     "tokens_per_second": 161.8
+    }
+   }
+  },
+  {
+   "t": 4851,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5782,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 5,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today - amount > self.daily_limit:",
+     "verified": true,
+     "test_code": "def test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
+     "reason": "The existing tests never trigger the daily-limit check with a withdrawal that would exceed the limit, so the changed arithmetic is never exercised.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5678,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 5801,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #9 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 5694,
+     "tokens": {
+      "prompt": 552,
+      "completion": 121,
+      "total": 673
+     },
+     "tokens_per_second": 21.3
+    }
+   }
+  },
+  {
+   "t": 5802,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6049,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 12,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if amount > self.daily_limit:",
+     "verified": true,
+     "test_code": "def test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
+     "reason": "The existing tests never make multiple withdrawals whose combined amount exceeds the daily limit.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5939,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 6213,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #4 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 6115,
+     "tokens": {
+      "prompt": 548,
+      "completion": 161,
+      "total": 709
+     },
+     "tokens_per_second": 26.3
+    }
+   }
+  },
+  {
+   "t": 6214,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6824,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 9,
+     "line": 4,
+     "before": "        self.daily_limit = daily_limit",
+     "after": "        self.daily_limit = 500",
+     "verified": true,
+     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass",
+     "reason": "The tests never use a custom daily_limit (they always rely on the default 500), so a mutant that hardcodes 500 into daily_limit behaves identically under them.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 6717,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 6932,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #6 (attempt 1)",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6830,
+     "tokens": {
+      "prompt": 629,
+      "completion": 625,
+      "total": 1254
+     },
+     "tokens_per_second": 91.5
+    }
+   }
+  },
+  {
+   "t": 6932,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 7250,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 4,
+     "line": 11,
+     "before": "        if amount > self.balance:",
+     "after": "        if amount >= self.balance:",
+     "verified": true,
+     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
+     "reason": "The existing tests never withdraw the exact full balance, so they miss the boundary between \"more than the balance\" (rejected) and \"exactly the balance\" (allowed).",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 7152,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 7402,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "write test for mutant #2 (attempt 1)",
+     "model": "glm-5p3",
+     "ms": 7302,
+     "tokens": {
+      "prompt": 556,
+      "completion": 122,
+      "total": 678
+     },
+     "tokens_per_second": 16.7
+    }
+   }
+  },
+  {
+   "t": 7403,
+   "event": {
+    "type": "state",
+    "id": 2,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 7939,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today + amount >= self.daily_limit:",
+     "verified": true,
+     "test_code": "def test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100",
+     "reason": "The existing tests never exercise the exact daily-limit boundary where spent_today plus amount equals daily_limit.",
+     "attempts": 1,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7837,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 8417,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 2,
+     "line": 5,
+     "before": "        self.spent_today = 0",
+     "after": "        self.spent_today = 1",
+     "verified": true,
+     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass",
+     "reason": "Your tests never check `spent_today` directly or make a withdrawal large enough that the extra 1 unit of spending would push it over the daily limit boundary.",
+     "attempts": 1,
+     "model_used": "glm-5p3",
+     "ms": 8317,
+     "detail": null
+    }
+   }
+  },
+  {
+   "t": 10546,
+   "event": {
+    "type": "done",
+    "results": [
+     {
+      "id": 1,
+      "line": 2,
+      "before": "    def __init__(self, balance=0, daily_limit=500):",
+      "after": "    def __init__(self, balance=0, daily_limit=501):",
+      "verified": true,
+      "test_code": "def test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"",
+      "reason": "The existing tests never check the exact default daily-limit boundary, so they miss that 501 is allowed instead of rejected.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3743,
+      "detail": null
+     },
+     {
+      "id": 4,
+      "line": 11,
+      "before": "        if amount > self.balance:",
+      "after": "        if amount >= self.balance:",
+      "verified": true,
+      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
+      "reason": "The existing tests never withdraw the exact full balance, so they miss the boundary between \"more than the balance\" (rejected) and \"exactly the balance\" (allowed).",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 7152,
+      "detail": null
+     },
+     {
+      "id": 2,
+      "line": 5,
+      "before": "        self.spent_today = 0",
+      "after": "        self.spent_today = 1",
+      "verified": true,
+      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass",
+      "reason": "Your tests never check `spent_today` directly or make a withdrawal large enough that the extra 1 unit of spending would push it over the daily limit boundary.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 8317,
+      "detail": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if self.spent_today + amount >= self.daily_limit:",
+      "verified": true,
+      "test_code": "def test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100",
+      "reason": "The existing tests never exercise the exact daily-limit boundary where spent_today plus amount equals daily_limit.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7837,
+      "detail": null
+     },
+     {
+      "id": 5,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if self.spent_today - amount > self.daily_limit:",
+      "verified": true,
+      "test_code": "def test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
+      "reason": "The existing tests never trigger the daily-limit check with a withdrawal that would exceed the limit, so the changed arithmetic is never exercised.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5678,
+      "detail": null
+     },
+     {
+      "id": 8,
+      "line": 16,
+      "before": "        self.spent_today = self.spent_today + amount",
+      "after": "        self.spent_today = self.spent_today - amount",
+      "verified": true,
+      "test_code": "def test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30",
+      "reason": "The existing tests never check the `spent_today` value after a withdrawal, so they cannot detect that it was decremented instead of incremented.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4364,
+      "detail": null
+     },
+     {
+      "id": 9,
+      "line": 4,
+      "before": "        self.daily_limit = daily_limit",
+      "after": "        self.daily_limit = 500",
+      "verified": true,
+      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass",
+      "reason": "The tests never use a custom daily_limit (they always rely on the default 500), so a mutant that hardcodes 500 into daily_limit behaves identically under them.",
+      "attempts": 1,
+      "model_used": "glm-5p3",
+      "ms": 6717,
+      "detail": null
+     },
+     {
+      "id": 12,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if amount > self.daily_limit:",
+      "verified": true,
+      "test_code": "def test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
+      "reason": "The existing tests never make multiple withdrawals whose combined amount exceeds the daily limit.",
+      "attempts": 1,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5939,
+      "detail": null
+     }
+    ],
+    "new_tests_text": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n\n\ndef test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100\n\n\ndef test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass\n",
+    "score_before": 47,
+    "score_after": 100,
+    "total_ms": 10460,
+    "ai_calls": [
+     {
+      "step": "write test for mutant #1 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2548,
+      "tokens": {
+       "prompt": 635,
+       "completion": 890,
+       "total": 1525
+      },
+      "tokens_per_second": 349.3
+     },
+     {
+      "step": "write test for mutant #8 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3282,
+      "tokens": {
+       "prompt": 629,
+       "completion": 411,
+       "total": 1040
+      },
+      "tokens_per_second": 125.2
+     },
+     {
+      "step": "write test for mutant #5 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4617,
+      "tokens": {
+       "prompt": 629,
+       "completion": 1269,
+       "total": 1898
+      },
+      "tokens_per_second": 274.9
+     },
+     {
+      "step": "write test for mutant #12 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4735,
+      "tokens": {
+       "prompt": 617,
+       "completion": 766,
+       "total": 1383
+      },
+      "tokens_per_second": 161.8
+     },
+     {
+      "step": "write test for mutant #9 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 5694,
+      "tokens": {
+       "prompt": 552,
+       "completion": 121,
+       "total": 673
+      },
+      "tokens_per_second": 21.3
+     },
+     {
+      "step": "write test for mutant #4 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 6115,
+      "tokens": {
+       "prompt": 548,
+       "completion": 161,
+       "total": 709
+      },
+      "tokens_per_second": 26.3
+     },
+     {
+      "step": "write test for mutant #6 (attempt 1)",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6830,
+      "tokens": {
+       "prompt": 629,
+       "completion": 625,
+       "total": 1254
+      },
+      "tokens_per_second": 91.5
+     },
+     {
+      "step": "write test for mutant #2 (attempt 1)",
+      "model": "glm-5p3",
+      "ms": 7302,
+      "tokens": {
+       "prompt": 556,
+       "completion": 122,
+       "total": 678
+      },
+      "tokens_per_second": 16.7
+     }
+    ]
+   }
+  }
+ ]
+}
