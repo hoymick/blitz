@@ -336,6 +336,9 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
     angle_name, angle_hint = ANGLES[lane % len(ANGLES)]
     temperature = round(0.2 + 0.7 * (lane / (n_lanes - 1)), 2) if n_lanes > 1 else None
     prompt = lang.build_prompt(info, mutant)
+    if mutant.get("impact"):
+        prompt += (f"\n\nThis is a SECURITY bug. If it shipped: {mutant['impact']}. Write the test a security "
+                   "reviewer would want: prove the protection works (e.g. the call is refused / raises).")
     if n_lanes > 1:
         prompt += _ANGLE_TEMPLATE.format(name=angle_name, hint=angle_hint)
     max_attempts = 2 if n_lanes == 1 else 1
@@ -406,6 +409,7 @@ def _result(mutant, lanes, winner, ms):
         "id": mutant["id"], "line": mutant["line"], "before": mutant["before"],
         "after": mutant["after"], "file": mutant.get("file"), "module": mutant.get("module"),
         "smart": mutant.get("smart", False),
+        "security": mutant.get("security", False), "kind": mutant.get("kind"), "impact": mutant.get("impact"),
         "verified": winner is not None,
         "test_code": winner["test_code"] if winner else (lanes[-1]["test_code"] if lanes else None),
         "reason": winner["reason"] if winner else next((l["reason"] for l in lanes if l["reason"]), None),
@@ -596,6 +600,15 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     caught_before = round(score_before * total / 100) if score_before is not None else None
     adjusted_before = round(caught_before / denominator * 100) if denominator > 0 and caught_before is not None else None
 
+    sec_idx = [i for i, m in enumerate(pool_mutants) if m.get("security")]
+    security = None
+    if sec_idx:
+        before_caught = sum(1 for i in sec_idx if pool_mutants[i].get("status") == "caught")
+        after_caught = (sum(1 for i in sec_idx if statuses[i] == "caught") if statuses is not None
+                        else before_caught + sum(1 for r in verified if r.get("security")))
+        security = {"total": len(sec_idx), "caught_before": before_caught, "caught_after": after_caught,
+                    "score_before": round(before_caught / len(sec_idx) * 100),
+                    "score_after": round(after_caught / len(sec_idx) * 100)}
     sum_swarm_ms = sum(c["ms"] for c in swarm_calls)
     total_ms = int((time.perf_counter() - t_start) * 1000)
     return {
@@ -623,6 +636,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
         },
         "phases": {"swarm_ms": swarm_ms, "explain_ms": explain_ms, "rescore_ms": rescore_ms},
         "ai_calls": calls,
+        "security": security,
         # when no AI call succeeded, surface why (e.g. usage cap) instead of a silent 0
         "ai_error": None if swarm_calls else next(
             (l["detail"].removeprefix("AI call failed: ") for r in ordered for l in r["lanes"]
@@ -639,18 +653,21 @@ def _snippet_target(code, tests, language="python"):
     return JsSnippetTarget(code, tests, language)
 
 
-def _snippet_targets(code, mutant_dicts, all_mutants, language="python"):
+def _snippet_targets(code, mutant_dicts, all_mutants, language="python", security=False):
     if language in (None, "python"):
         ast_mutants, _ = generate_mutants(code)
     else:
         from blitz import js_runtime
         ast_mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))
+    if security:  # deterministic: same ids as the run that produced `mutant_dicts`
+        from blitz.security import add_security_mutants
+        ast_mutants = add_security_mutants(code, ast_mutants, language or "python")
     by_id = {m["id"]: m for m in ast_mutants}
 
     def resolve(d):
         mid = d.get("id")
         if isinstance(mid, int) and mid in by_id and not d.get("smart"):
-            return {**by_id[mid], **{k: d[k] for k in ("smart", "why") if k in d}}
+            return {**by_id[mid], **{k: d[k] for k in ("smart", "why", "status") if k in d}}
         return d if d.get("code") else None
 
     targets = [t for t in (resolve(d) for d in mutant_dicts) if t]
@@ -660,7 +677,7 @@ def _snippet_targets(code, mutant_dicts, all_mutants, language="python"):
 
 
 def stream_race(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
-                swarm=DEFAULT_SWARM, language="python"):
+                swarm=DEFAULT_SWARM, language="python", security=False):
     """Race: the same fix job twice, at the same time.
 
     lane "blitz":    the swarm, all calls in parallel through Nexus Auto (the normal path)
@@ -677,7 +694,7 @@ def stream_race(code, tests, mutant_dicts, score_before=None, all_mutants=None, 
                 emit({**ev, "race_lane": name})   # `lane` is taken: the swarm agent index
         t0 = time.perf_counter()
         summary = stream_fix(code, tests, mutant_dicts, score_before, all_mutants, emit=lane_emit,
-                             language=language, **kwargs)
+                             language=language, security=security, **kwargs)
         out[name] = {"ms": int((time.perf_counter() - t0) * 1000), "summary": summary}
 
     emit({"type": "race_start", "missed": len(mutant_dicts), "swarm": swarm})
@@ -702,12 +719,13 @@ def stream_race(code, tests, mutant_dicts, score_before=None, all_mutants=None, 
 
 
 def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
-               swarm=1, ultrafast=False, equivalence=True, language="python", sequential=False):
+               swarm=1, ultrafast=False, equivalence=True, language="python", sequential=False,
+               security=False):
     emit = emit or (lambda ev: None)
     emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before,
           "swarm": max(1, min(MAX_LANES, int(swarm or 1)))})
     try:
-        targets, pool = _snippet_targets(code, mutant_dicts, all_mutants, language)
+        targets, pool = _snippet_targets(code, mutant_dicts, all_mutants, language, security)
         if not targets:
             raise ValueError("None of the missed mutants match the current code.")
         target = _snippet_target(code, tests, language)

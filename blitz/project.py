@@ -574,7 +574,21 @@ class Project:
         self.baseline_ms = baseline_ms
         self.test_imports = {t: test_imports(self.ws.base / t) for t in self.info["tests"]}
 
-    def plan(self, smart=False, emit_calls=None):
+    def _with_security(self, text, muts, rel, language="python"):
+        """Add 🛡 security mutants; sampling never drops them."""
+        from blitz.security import add_security_mutants
+        allm = add_security_mutants(text, muts, language, rel)
+        sec = [m for m in allm if m.get("security")]
+        rest = [m for m in allm if not m.get("security")]
+        return sec, rest
+
+    def _sample(self, muts):
+        if len(muts) > self.max_mutants_per_file:  # spread the sample across the file
+            step = len(muts) / self.max_mutants_per_file
+            muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+        return muts
+
+    def plan(self, smart=False, emit_calls=None, security=False):
         """Generate mutants for every selected source file."""
         next_id = 0
         smart_jobs = []
@@ -591,12 +605,14 @@ class Project:
                 muts, _ = generate_mutants(text)
             except SyntaxError:
                 continue
+            sec = []
+            if security:
+                sec, muts = self._with_security(text, muts, rel)
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
-            if len(muts) > self.max_mutants_per_file:  # spread the sample across the file
-                step = len(muts) / self.max_mutants_per_file
-                muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+                sec = [m for m in sec if m["line"] in lines]
+            muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                 next_id += 1
@@ -614,7 +630,8 @@ class Project:
                         emit_calls(rec)
                     return reply, rec
                 try:
-                    extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing)
+                    extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
+                                                            security=security)
                 except Exception:  # noqa: BLE001 - AI failure: no smart mutants for this file
                     extra = []
                 if self.diff:
@@ -700,6 +717,10 @@ class Project:
             "smart": sum(1 for m in counted if m.get("smart")),
             "run_ms": ms, "by_file": by_file,
         }
+        if any(m.get("security") for m in judged):
+            from blitz.security import security_score
+            sc, st, ss = security_score(judged)
+            summary.update(security_caught=sc, security_total=st, security_score=ss)
         self.judged = judged
         self.emit({"type": "done", **summary})
         return summary
@@ -926,7 +947,8 @@ def open_project(path, **kwargs):
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
-                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None):
+                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None,
+                security=False):
     """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
 
     `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
@@ -944,7 +966,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
     try:
         project.setup()
         t_plan = time.perf_counter()
-        project.plan(smart=smart, emit_calls=emit_call)
+        project.plan(smart=smart, emit_calls=emit_call, security=security)
         smart_ms = int((time.perf_counter() - t_plan) * 1000)
         if not project.mutants:
             raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))

@@ -307,7 +307,7 @@ class JsProject(Project):
                 importers.add(src)
         return sorted(t for t, imps in self.test_imports.items() if imps & importers)
 
-    def plan(self, smart=False, emit_calls=None):
+    def plan(self, smart=False, emit_calls=None, security=False):
         next_id = 0
         smart_jobs = []
         for rel in self.info["sources"]:
@@ -322,12 +322,14 @@ class JsProject(Project):
                 muts = js_runtime.generate_mutants(text, rel)
             except SyntaxError:
                 continue
+            sec = []
+            if security:
+                sec, muts = self._with_security(text, muts, rel, self.lang_name(rel))
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
-            if len(muts) > self.max_mutants_per_file:
-                step = len(muts) / self.max_mutants_per_file
-                muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+                sec = [m for m in sec if m["line"] in lines]
+            muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
                 next_id += 1
@@ -347,7 +349,7 @@ class JsProject(Project):
                     return reply, rec
                 try:
                     extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
-                                                            lang=self.lang_for(rel))
+                                                            lang=self.lang_for(rel), security=security)
                 except Exception:  # noqa: BLE001
                     extra = []
                 if self.diff:

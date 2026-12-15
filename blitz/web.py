@@ -48,6 +48,7 @@ class RunRequest(BaseModel):
     tests: str
     smart: bool = False
     language: str | None = None   # python | typescript | javascript (auto-detected if missing)
+    security: bool = False        # 🛡 add security mutants + a separate Security score
 
 
 class FixRequest(BaseModel):
@@ -60,6 +61,7 @@ class FixRequest(BaseModel):
     ultrafast: bool = False   # request the Ultra-fast router for test writing
     equivalence: bool = True  # run equivalent-mutant detection
     language: str | None = None
+    security: bool = False
 
 
 LANGUAGES = ("python", "typescript", "javascript")
@@ -137,7 +139,7 @@ def examples():
 
 # --- mutation run core ------------------------------------------------------
 
-def run_mutation(code, tests, on_event=None, smart=False, language="python"):
+def run_mutation(code, tests, on_event=None, smart=False, language="python", security=False):
     """Full mutation run. Returns the summary dict (or {"error": ...}).
 
     `on_event` receives SSE-style event dicts; it is called from the
@@ -159,8 +161,14 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
     if not mutants:
         emit({"type": "error", "error": "No mutants could be generated from your code."})
         return {"error": "No mutants could be generated from your code."}
+    if security:
+        from blitz.security import add_security_mutants
+        mutants = add_security_mutants(code, mutants, language)
     capped = len(mutants) > MAX_MUTANTS
-    mutants = mutants[:MAX_MUTANTS]
+    if capped:  # never drop the security mutants
+        keep = [m for m in mutants if m.get("security")]
+        rest = [m for m in mutants if not m.get("security")][: max(0, MAX_MUTANTS - len(keep))]
+        mutants = sorted(keep + rest, key=lambda m: m["id"])
 
     original_status, original_out = run_tests(code, tests)
     if original_status == "timeout":
@@ -195,9 +203,10 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
                                                       js_runtime.snippet_filename(language))))
             extra, _, smart_error = generate_smart_mutants(
                 code, chat_fn,
-                start_id=len(mutants),
+                start_id=max(m["id"] for m in mutants) + 1,
                 existing_codes=existing,
                 lang=lang,
+                security=security,
             )
             mutants.extend(extra[: MAX_MUTANTS - len(mutants)])
             if smart_error:
@@ -218,7 +227,8 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
             {
                 "id": m["id"], "line": m["line"], "before": m["before"],
                 "after": m["after"], "smart": m.get("smart", False),
-                "why": m.get("why"),
+                "why": m.get("why"), "security": m.get("security", False),
+                "kind": m.get("kind"), "impact": m.get("impact"),
             }
             for m in mutants
         ],
@@ -249,6 +259,10 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
         "smart_ms": smart_ms,
         "language": language,
     }
+    if security:
+        from blitz.security import security_score
+        sc, st, ss = security_score(judged)
+        summary.update(security_caught=sc, security_total=st, security_score=ss)
     try:
         stats.record_run(len(judged), ms)
     except OSError:
@@ -265,7 +279,8 @@ def run(request: RunRequest):
     error = _syntax_error(request.code, request.tests, language)
     if error:
         return error
-    return run_mutation(request.code, request.tests, smart=request.smart, language=language)
+    return run_mutation(request.code, request.tests, smart=request.smart, language=language,
+                        security=request.security)
 
 
 @app.post("/api/fix")
@@ -337,7 +352,7 @@ def run_stream(request: RunRequest):
         return _sse_stream(lambda emit: emit(error))
     return _sse_stream(
         lambda emit: run_mutation(request.code, request.tests, on_event=emit, smart=request.smart,
-                                  language=language)
+                                  language=language, security=request.security)
     )
 
 
@@ -362,7 +377,7 @@ def fix_stream(request: FixRequest):
             request.code, request.tests, mutant_dicts,
             request.score_before, all_mutants=request.all_mutants, emit=emit,
             swarm=request.swarm, ultrafast=request.ultrafast, equivalence=request.equivalence,
-            language=language,
+            language=language, security=request.security,
         )
 
     return _sse_stream(worker)
@@ -385,7 +400,8 @@ def race_stream(request: FixRequest):
     def worker(emit):
         fixer.stream_race(request.code, request.tests, mutant_dicts, request.score_before,
                           all_mutants=request.all_mutants, emit=emit,
-                          swarm=max(2, request.swarm or fixer.DEFAULT_SWARM), language=language)
+                          swarm=max(2, request.swarm or fixer.DEFAULT_SWARM), language=language,
+                          security=request.security)
 
     return _sse_stream(worker)
 
@@ -393,6 +409,7 @@ def race_stream(request: FixRequest):
 # --- project (repo) mode ---------------------------------------------------------
 
 class ProjectRunRequest(BaseModel):
+    security: bool = False
     url: str | None = None
     branch: str | None = None
     subfolder: str | None = None
@@ -446,7 +463,8 @@ def project_stream(request: ProjectRunRequest):
                                           emit=emit)
             project_obj.setup()
             t_plan = time.perf_counter()
-            project_obj.plan(smart=request.smart and ai.is_enabled(), emit_calls=emit_call)
+            project_obj.plan(smart=request.smart and ai.is_enabled(), emit_calls=emit_call,
+                             security=request.security)
             smart_ms = int((time.perf_counter() - t_plan) * 1000) if request.smart else None
             if not project_obj.mutants:
                 raise project.ProjectError("No mutants could be generated from the selected files.")

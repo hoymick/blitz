@@ -114,6 +114,8 @@ def _summary(out, show_all=False):
             why = r["equivalence"].get("why") or ""
         elif m.get("why"):
             why = "🧠 " + m["why"]
+        if m.get("security"):
+            why = f"[bold yellow]🛡 {m.get('impact') or m.get('kind')}[/]" + (f"\n{why}" if why else "")
         table.add_row(f"{m.get('file') or ''}:{m['line']}",
                       f"[red]{m['before'].strip()}[/]\n[green]{m['after'].strip()}[/]",
                       f"[{STATUS_STYLE.get(status, 'white')}]{status}[/]", why)
@@ -125,6 +127,11 @@ def _summary(out, show_all=False):
     line = f"[bold]Score {run['score']}%[/]" + (f" → [bold green]{after}%[/]" if after is not None else "")
     if fix.get("likely_equivalent"):
         line += f"  ·  adjusted {fix['adjusted_score_after']}% ({fix['likely_equivalent']} likely equivalent)"
+    if run.get("security_total"):
+        sec = fix.get("security") or {}
+        line += (f"\n[bold yellow]🛡 Security score {run['security_score']}%[/]"
+                 + (f" → [bold green]{sec['score_after']}%[/]" if sec.get("score_after") is not None else "")
+                 + f" ({run['security_caught']}/{run['security_total']} security bugs caught)")
     detail = (f"{run['caught']} caught · {run['missed']} missed · {run['timeouts']} timeout · {run['total']} mutants"
               + (f" ({run['smart']} 🧠 AI)" if run.get("smart") else "")
               + (f" · {run['skipped']} skipped (budget)" if run.get("skipped") else "")
@@ -183,7 +190,8 @@ def cmd_run(args, write=False):
                               max_mutants_per_file=args.max_mutants, diff_ref=args.diff, smart=smart,
                               fix=want_fix, swarm=args.swarm, ultrafast=args.ultrafast,
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
-                              emit=view, keep=write, only_lines=_parse_lines(args.line))
+                              emit=view, keep=write, only_lines=_parse_lines(args.line),
+                              security=args.security)
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -241,7 +249,7 @@ def cmd_check(args):
     try:
         out = run_project(Path(args.path), diff_ref=args.diff, smart=bool(args.smart and ai.is_enabled()),
                           max_files=args.max_files, max_mutants_per_file=args.max_mutants,
-                          budget_seconds=args.budget, include=args.include)
+                          budget_seconds=args.budget, include=args.include, security=args.security)
     except ProjectError as exc:
         console.print(f"[red]✗[/] {exc}")
         return 2
@@ -249,13 +257,19 @@ def cmd_check(args):
     missed = [m for m in out["mutants"] if m["status"] == "missed"]
     if args.json_out:
         print(json.dumps({"score": run["score"], "caught": run["caught"], "missed": run["missed"],
+                          "security_score": run.get("security_score"),
                           "total": run["total"], "missed_mutants": [
-                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart")}
+                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart",
+                                                     "security", "kind", "impact")}
                               for m in missed]}))
     else:
         print(f"Blitz mutation score {run['score']}% ({run['caught']}/{run['total']} planted bugs caught)")
+        if run.get("security_total"):
+            print(f"Security score {run['security_score']}% ({run['security_caught']}/{run['security_total']} "
+                  "security bugs caught)")
         for m in missed:
-            print(f"  missed #{m['id']} {m['file']}:{m['line']}  {m['before'].strip()}  ->  {m['after'].strip()}")
+            tag = f"  🛡 {m.get('impact')}" if m.get("security") else ""
+            print(f"  missed #{m['id']} {m['file']}:{m['line']}  {m['before'].strip()}  ->  {m['after'].strip()}{tag}")
     return 1 if args.min_score is not None and run["score"] < args.min_score else 0
 
 
@@ -338,6 +352,9 @@ def build_parser():
         p.add_argument("-q", "--quiet", action="store_true")
         p.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None,
                        help="run every test in a throwaway Docker container (no network, read-only, limits)")
+        p.add_argument("--security", action="store_true",
+                       help="🛡 also plant security bugs (auth, validation, money, idempotency, lockout, "
+                            "secret leaks) and report a separate Security score")
 
     p_run = sub.add_parser("run", help="judge a project's tests (optionally --fix)")
     run_args(p_run)
@@ -359,6 +376,7 @@ def build_parser():
     p_check.add_argument("--json", dest="json_out", action="store_true")
     p_check.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
     p_check.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None)
+    p_check.add_argument("--security", action="store_true", help="🛡 also plant security bugs")
     sub.add_parser("mcp", help="MCP server for coding agents (stdio)")
     p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")
     p_hook.add_argument("event", choices=["claude-stop"])
