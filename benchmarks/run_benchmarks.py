@@ -30,6 +30,8 @@ BENCHMARKS = [
     # a small FastAPI app from a real user run (requirements pin pytest 8.3.4)
     {"name": "fastapi-book-project", "url": "https://github.com/jeffmaine/fastapi-book-project",
      "include": ["api/routes/*.py"], "args": ["--sandbox", "docker"]},   # its pins need Python ≤ 3.13
+    # Rust (cargo test); mutants that don't compile are reported separately and not counted
+    {"name": "semver", "url": "https://github.com/dtolnay/semver", "include": ["src/parse.rs"]},
     # JavaScript / TypeScript (Vitest, pnpm lockfile)
     {"name": "ufo", "url": "https://github.com/unjs/ufo", "language": "TypeScript · Vitest",
      "include": ["src/utils.ts", "src/query.ts", "src/parse.ts"]},
@@ -127,6 +129,7 @@ def write_markdown(all_data):
         "use a fixed angle and temperature order. The AI's outputs (smart mutants, tests) vary between runs, so "
         "re-runs give similar but not identical numbers. Each mutant runs only the tests that import its module. "
         "\"Score\" is the mutation score on the sampled mutants before and after adding Blitz's verified tests. "
+        "For Rust, mutants that don't compile are reported separately (see the JSON `run.uncompiled`) and not counted. "
         "Measured "
         + ", ".join(sorted({d['_bench']['measured_at'][:10] for d in all_data})) + ".",
     ]

@@ -40,7 +40,7 @@ MAX_MUTANTS = 60             # per run, AST + smart combined
 ROOT = Path(__file__).resolve().parent
 
 # run_pytest status -> mutant status
-_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled"}
 
 
 class RunRequest(BaseModel):
@@ -64,7 +64,7 @@ class FixRequest(BaseModel):
     security: bool = False
 
 
-LANGUAGES = ("python", "typescript", "javascript")
+LANGUAGES = ("python", "typescript", "javascript", "rust")
 
 
 def resolve_language(code, tests, language=None):
@@ -81,6 +81,15 @@ def _syntax_error(code, tests, language="python"):
             "error": f"Code + tests are {size // 1024} KB; Blitz accepts up "
             f"to {MAX_INPUT_BYTES // 1024} KB per run."
         }
+    if language == "rust":
+        from blitz import rust_lang
+        if not rust_lang.available():
+            return {"error": "Rust needs cargo and rustc on the server (install with rustup: https://rustup.rs)."}
+        for label, text in (("code", code), ("tests", tests)):
+            tree = rust_lang.parse(text)
+            if tree.root_node.has_error:
+                return {"error": f"Your {label} {'is' if label == 'code' else 'are'} not valid Rust."}
+        return None
     if language != "python":
         if not js_runtime.node_available():
             return {"error": "TypeScript/JavaScript needs Node.js 18+ and npm on the server."}
@@ -139,6 +148,11 @@ def examples():
 
 # --- mutation run core ------------------------------------------------------
 
+def _has_err(code):
+    from blitz import rust_lang
+    return rust_lang.parse(code).root_node.has_error
+
+
 def run_mutation(code, tests, on_event=None, smart=False, language="python", security=False):
     """Full mutation run. Returns the summary dict (or {"error": ...}).
 
@@ -151,6 +165,13 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python", sec
     if is_py:
         mutants, _ = generate_mutants(code)
         run_tests, parallel, limit_s = run_pytest, MAX_PARALLEL_MUTANTS, 10
+    elif language == "rust":
+        from blitz import rust_lang
+        mutants = rust_lang.generate_mutants(code)
+
+        def run_tests(c, t):
+            return rust_lang.run_snippet_tests(c, t)
+        parallel, limit_s = 4, rust_lang.RUST_TEST_TIMEOUT_SECONDS
     else:
         mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))
 
@@ -200,9 +221,14 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python", sec
             emit({"type": "ai_call", "call": record})
             return reply, record
 
-        existing = ({m["code"] for m in mutants} if is_py else
-                    set(js_runtime.normalize_many([m["code"] for m in mutants],
-                                                  js_runtime.snippet_filename(language))))
+        if is_py:
+            existing = {m["code"] for m in mutants}
+        elif language == "rust":
+            from blitz import rust_lang
+            existing = {n for n in (rust_lang.normalize(m["code"]) if not _has_err(m["code"]) else None for m in mutants) if n}
+        else:
+            existing = set(js_runtime.normalize_many([m["code"] for m in mutants],
+                                                     js_runtime.snippet_filename(language)))
         start_id = max(m["id"] for m in mutants) + 1
         room = MAX_MUTANTS - len(mutants)
 
@@ -256,13 +282,15 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python", sec
     smart_ms = smart_box["ms"]
     judged.sort(key=lambda m: m["id"])
 
-    caught = sum(1 for m in judged if m["status"] == "caught")
+    counted = [m for m in judged if m["status"] != "uncompiled"]   # didn't compile: not counted
+    caught = sum(1 for m in counted if m["status"] == "caught")
     summary = {
-        "score": round(caught / len(judged) * 100),
-        "total": len(judged),
+        "score": round(caught / len(counted) * 100) if counted else 0,
+        "total": len(counted),
         "caught": caught,
-        "missed": sum(1 for m in judged if m["status"] == "missed"),
-        "timeouts": sum(1 for m in judged if m["status"] == "timeout"),
+        "missed": sum(1 for m in counted if m["status"] == "missed"),
+        "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
+        "uncompiled": len(judged) - len(counted),
         "smart": sum(1 for m in judged if m.get("smart")),
         "mutants": judged,
         "run_ms": ms,

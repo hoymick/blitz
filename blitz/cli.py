@@ -212,7 +212,8 @@ def cmd_run(args, write=False):
                 console.print("[yellow]No verified tests to write.[/]")
             else:
                 for rel, text in files.items():
-                    n = text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                    n = (text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                         + len(re.findall(r"#\[test\]", text)))
                     console.print(f"[bold]{rel}[/] ({n} tests)")
                 ok = args.yes or (sys.stdin.isatty() and console.input("Write these files into the project? [y/N] ").strip().lower() in ("y", "yes"))
                 if ok:

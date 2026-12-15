@@ -71,6 +71,7 @@ AI outputs vary between runs.
 | [more-itertools](https://github.com/more-itertools/more-itertools/tree/a54fa18cd4c8be04382216eb026ec686fda69e3d) `a54fa18` | 62 | 73% → **79%** | 7 | 2517 s |
 | [fastapi-book-project](https://github.com/jeffmaine/fastapi-book-project/tree/4edf4c3d3cbb9701a1c8ceb1560d740a4563df6c) `4edf4c3` | 12 | 42% → **92%** | 6 | 99 s |
 | [ufo](https://github.com/unjs/ufo/tree/f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6) `f06c800` (TypeScript) | 76 | 88% → **97%** | 7 | 237 s |
+| [semver](https://github.com/dtolnay/semver/tree/9e60e4c214ce1d6df47e0db031eb5bf9453789d4) `9e60e4c` (Rust) | 25 (+6 that didn't compile, not counted) | 92% → **92%** | 0 | 230 s |
 
 "Score" is the mutation score on the sampled mutants. Every verified test passes on the
 project's code and fails on its bug. Full table and JSON: [benchmarks/results.md](benchmarks/results.md). Exact commands and what is
@@ -111,6 +112,8 @@ More: [docs/cli.md](docs/cli.md).
 - **VS Code:** squiggles on missed bugs, and "Write the missing test". See
   [docs/vscode.md](docs/vscode.md).
 - **JavaScript / TypeScript:** Vitest and Jest. See [docs/typescript.md](docs/typescript.md).
+- **Rust:** Cargo crates, `cargo test`, tree-sitter mutants (uncompiled mutants aren't counted). See
+  [docs/rust.md](docs/rust.md).
 - **🛡 Security mode:** plants bugs like a removed permission check or refund limit, and reports a
   separate Security score. See [docs/security.md](docs/security.md).
 - **Docker sandbox:** every test runs in a throwaway container. See
