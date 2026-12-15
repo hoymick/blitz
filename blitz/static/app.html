@@ -791,10 +791,12 @@
       $("ai-pill-dot").style.background = color;
       if (state.aiEnabled) {
         const replay = window.BLITZ_MODE === "replay", liveMode = window.BLITZ_MODE === "live";
-        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : liveMode ? "Your Fireworks key" : "Nexus connected";
-        $("ai-pill-text").textContent = replay ? "Replay mode" : liveMode ? "Live · your key" : "Nexus connected";
+        const demoKey = liveMode && status.demo;
+        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : demoKey ? "Demo key (capped)" : liveMode ? "Your Fireworks key" : "Nexus connected";
+        $("ai-pill-text").textContent = replay ? "Replay mode" : demoKey ? "Live · demo key, capped" : liveMode ? "Live · your key" : "Nexus connected";
         $("ai-hint").textContent = replay
           ? "Every event plays back at the timing it was recorded with Fireworks Nexus Auto."
+          : demoKey ? "Bundled examples only: a capped demo key (5 calls / 10 min, one agent per bug). Paste your own key for custom code."
           : liveMode ? "AI calls go straight from this page to api.fireworks.ai with your key (kept in memory only)."
           : "AI steps use Fireworks Nexus Auto (model \"auto\").";
         if (!replay) { $("smart").disabled = false; $("smart-switch").classList.remove("disabled"); }

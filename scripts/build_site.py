@@ -98,6 +98,8 @@ LIVE_BANNER = f"""
                style="width:90px;background:var(--bg-2);border:1px solid var(--line);color:var(--text);padding:5px 8px;font:12px var(--mono)" />
         <button class="btn sm primary" id="live-use-key">Use key</button>
       </span>
+      <span id="live-progress" style="width:100%;font-size:12px;color:#86efac;font-family:var(--mono)">Loading Python…</span>
+      <span id="live-demo-note" style="width:100%;font-size:12px;color:var(--muted)"></span>
       <span id="live-key-note" style="width:100%;font-size:12px;color:var(--muted)">Your key stays in this tab's memory and is
         sent only to api.fireworks.ai (it's never stored or sent to us). Without a key, everything except the AI steps works.</span>
     </div>
@@ -113,6 +115,30 @@ def build_live():
     html = replace(html, 'href="/"', 'href="index.html"', count_min=2, label="live")
     html = replace(html, "  </nav>\n", "  </nav>\n" + LIVE_BANNER, label="live")
     return html
+
+
+def build_demo_data():
+    """The demo-AI allow-list (functions/api/_demo_data.json): every prompt the Pages Function may
+    send, built here from Blitz's own templates. The function only looks prompts up by example id +
+    mutant id: it never forwards text from the browser."""
+    import json
+    sys.path.insert(0, str(ROOT / "site_src" / "py"))
+    sys.path.insert(0, str(ROOT))
+    import blitz_live  # noqa: E402
+    from blitz.examples import get_examples  # noqa: E402
+    data = {"examples": {}}
+    for ex in get_examples():
+        if ex.get("language") not in (None, "python"):
+            continue
+        muts = blitz_live.mutants(ex["code"], True)   # AST + security: a superset of both toggles
+        data["examples"][ex["id"]] = {
+            "code_sha": __import__("hashlib").sha256((ex["code"] + "\0" + ex["tests"]).encode()).hexdigest(),
+            "mutants": {str(m["id"]): blitz_live.lane_prompt(ex["code"], ex["tests"], m, 0, 1)["prompt"] for m in muts},
+        }
+    out = ROOT / "functions" / "api" / "_demo_data.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, separators=(",", ":")))
+    return out
 
 
 def main():
@@ -133,7 +159,8 @@ def main():
         shutil.copy(ROOT / "blitz" / f"{m}.py", pydir / f"{m}.py")
     shutil.copy(SRC / "py" / "blitz_live.py", SITE / "py" / "blitz_live.py")
     shutil.copy(SRC / "_headers", SITE / "_headers")
-    print("built:", ", ".join(sorted(p.name for p in SITE.iterdir())))
+    demo = build_demo_data()
+    print("built:", ", ".join(sorted(p.name for p in SITE.iterdir())), "+", demo.relative_to(ROOT))
 
 
 if __name__ == "__main__":

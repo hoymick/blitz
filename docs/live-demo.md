@@ -51,6 +51,23 @@ npx wrangler pages deploy site --project-name blitz-tests
 `demo.html` replays the recordings through the same UI code as `/app`; it
 never calls a backend. Re-record after changing examples or the UI.
 
+## Demo key for the bundled examples (capped)
+
+`live.html` can write tests for the **bundled examples** without a key of your own, through a
+Cloudflare Pages Function (`functions/api/demo-ai.js`) that holds a capped demo key:
+
+- **It never forwards your text.** The browser sends only an example id and a mutant id. The
+  function looks the prompt up in `functions/api/_demo_data.json`, which the build generates from
+  Blitz's own templates, and calls Fireworks with `model="auto"` (max 900 output tokens).
+- **Covers:** rule-based and 🛡 security mutants of the bundled Python examples, one agent per
+  bug, no retries. Custom code and AI-proposed mutants need your own key.
+- **Caps:** 5 calls per IP per 10 minutes and 300 calls per day for everyone, counted in Workers KV
+  (eventually consistent, so the caps are approximate). There's a kill switch,
+  `DEMO_AI_ENABLED`. When a cap is hit, you get a message and a "run it locally" pointer.
+- **Status:** the key is a Cloudflare secret (`FIREWORKS_DEMO_KEY`), not in the repo. Until it's
+  set, the function answers "demo key is off" and the page asks for your own key.
+- **Loading:** the page shows Pyodide's loading progress, e.g. "Downloading Python (Pyodide,
+  ~10 MB…)", then "Loading pytest…", then "Python ready ✓".
 
 ---
 [← Back to the README](../README.md)
