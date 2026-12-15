@@ -48,6 +48,17 @@ def test_relevant_tests_by_import():
     assert project.relevant_tests("pkg.a", imports) == ["tests/test_a.py", "tests/test_all.py"]
 
 
+def test_relevant_tests_ignores_sibling_submodule_imports():
+    mods = {"pkg", "pkg.a", "pkg.b"}
+    imports = {
+        "tests/test_b.py": {"pkg", "pkg.b"},              # from pkg import b  -> not a test of pkg.a
+        "tests/test_reexport.py": {"pkg", "pkg.helper"},  # from pkg import helper (re-export) -> counts
+        "tests/test_plain.py": {"pkg"},                   # import pkg -> counts
+    }
+    assert project.relevant_tests("pkg.a", imports, mods.__contains__) == [
+        "tests/test_plain.py", "tests/test_reexport.py"]
+
+
 def test_run_project_judges_mutants_with_relevant_tests(proj):
     out = run_project(proj, include=["fees.py"])
     run = out["run"]
@@ -115,3 +126,16 @@ def test_testpaths_limit_the_suite(proj):
     (proj / "other" / "test_other.py").write_text("def test_y():\n    assert False\n")
     (proj / "pyproject.toml").write_text((proj / "pyproject.toml").read_text() + '\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
     assert detect(proj)["tests"] == ["tests/test_fees.py"]
+
+
+def test_workspaces_never_contain_dotenv_secrets(proj):
+    (proj / ".env").write_text("FIREWORKS_API_KEY=fw_secret\n")
+    (proj / ".env.local").write_text("X=1\n")
+    (proj / ".env.example").write_text("FIREWORKS_API_KEY=\n")
+    ws = project.Workspaces(proj, 1)
+    try:
+        for root in [ws.base, *ws.paths]:
+            assert not (root / ".env").exists() and not (root / ".env.local").exists()
+        assert (ws.base / ".env.example").exists()
+    finally:
+        ws.cleanup()

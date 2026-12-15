@@ -54,3 +54,12 @@ Commit: 85a90b7 (F1 A–D).
 | Re-record replays | `scripts/record_replays.py` against the live app with smart mutants on and swarm 5; refuses to record if the AI is unavailable | cart 45% → 100% (55 attempts in 21.1s) · vote 64% → 100% (25 in 13.3s) · password 29% → 100% (50 in 17.1s, 12.3× speedup) · bank 47% → 100% (40 in 13.2s) | 205b6a9 |
 | Rebuild + redeploy | `scripts/build_site.py`; `wrangler pages deploy site --project-name blitz-tests` | local + live (https://blitz-tests.pages.dev): 4 demos replay with swarm lanes, 🏆 winners, breaking inputs; 0 backend requests, 0 console errors | 205b6a9 |
 | Screenshots | `docs/swarm-racing.png`, `docs/app-after-swarm.png`, `docs/fixed-card.png` (from the replay) | — | 205b6a9 |
+
+## Task 6 — Next plan (BLITZ_NEXT.md)
+
+| Part | What changed | Measured | Commit |
+|---|---|---|---|
+| 1. Dogfood | `blitz run . --no-smart --fix --swarm 3` on Blitz's core (mutator, smart_mutants with a stubbed chat function, stats, badge, runner). All 40 verified tests reviewed: duplicates merged into parametrised tables (→ 23 tests in `tests/test_blitz_*.py`), 3 dropped (SIGALRM timing trick, fake `str` subclass, JSON-indent pinning). Badge + README updated | before **47%** (35/74) → after **86%** (64/74), measured without AI; fix run: 43 missed, 40 verified, 1 likely equivalent, 2646s | DOG_HASH |
+| Fix found by dogfood | **Secret exposure:** project workspaces copied `.env`, so code under test could read the key from disk (safe_env only stripped the environment). Dotenv files (except `.env.example`-style) are no longer copied; test added | — | DOG_HASH |
+| Fix found by dogfood | Relevant-test scan: `from blitz import ai` counted as a test of every `blitz.*` module (whole suite per mutant). Parent-package imports now only count if they could reach the module | judging the 74 mutants: 1296s → 42s once each module has its own tests | DOG_HASH |
+| Fix found by dogfood | Diff mode also counts untracked new `.py` files as changed (agents create files) | — | DOG_HASH |

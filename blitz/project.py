@@ -178,15 +178,37 @@ def test_imports(path):
     return names
 
 
-def relevant_tests(module, test_import_map):
-    """Tests importing the module, a submodule of it, or one of its parent packages."""
+def relevant_tests(module, test_import_map, is_module=None):
+    """Tests importing the module, a submodule of it, or one of its parent packages.
+
+    A parent-package import only counts if it could reach the module: `import pkg`, or
+    `from pkg import name` where `name` is not itself a submodule (it may be re-exported
+    from `pkg/__init__`). `from pkg import other_submodule` does not count, so
+    `from blitz import ai` isn't treated as a test of `blitz.mutator`. `is_module(name)`
+    says whether a dotted name is a source module; without it every parent import counts.
+    """
     hits = []
     for test, names in test_import_map.items():
         for n in names:
-            if n == module or n.startswith(module + ".") or module.startswith(n + "."):
+            if n == module or n.startswith(module + "."):
                 hits.append(test)
                 break
+            if module.startswith(n + "."):
+                children = [c for c in names if c.startswith(n + ".") and c.count(".") == n.count(".") + 1]
+                if is_module is None or not children or any(not is_module(c) for c in children):
+                    hits.append(test)
+                    break
     return sorted(hits)
+
+
+def module_exists(root, src_roots, name):
+    """Is the dotted `name` a module or package under one of the source roots?"""
+    rel = Path(*name.split("."))
+    for s in src_roots:
+        base = Path(root) / s / rel
+        if base.with_suffix(".py").is_file() or (base / "__init__.py").is_file():
+            return True
+    return False
 
 
 # --- git diff (diff mode) -------------------------------------------------------
@@ -215,6 +237,19 @@ def changed_lines(root, ref=None):
             if m:
                 start, count = int(m.group(1)), int(m.group(2) or 1)
                 result[current].update(range(start, start + count))
+    # untracked new files (e.g. just written by a coding agent) are entirely "changed"
+    try:
+        new = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", "*.py"],
+                             capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
+        for rel in new.stdout.splitlines() if new.returncode == 0 else []:
+            try:
+                n = len((root / rel).read_text(encoding="utf-8", errors="replace").splitlines())
+            except OSError:
+                continue
+            if n:
+                result.setdefault(rel, set()).update(range(1, n + 1))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     return {k: v for k, v in result.items() if v}, ref
 
 
@@ -371,10 +406,19 @@ def ensure_venv(root, emit=None):
 
 # --- workspaces ------------------------------------------------------------------
 
+_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules",
+              ".mypy_cache", ".ruff_cache"}
+_SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def is_secret_file(name):
+    """Dotenv files hold keys (FIREWORKS_API_KEY, ...): never copy them where user code runs."""
+    return (name == ".env" or name.startswith(".env.") or name.endswith(".env")) and name not in _SAFE_ENV_FILES
+
+
 def _copy_tree(src, dst):
     def ignore(d, names):
-        return [n for n in names if n in {".git", "__pycache__", ".pytest_cache", ".venv", "venv",
-                                          ".tox", ".nox", "node_modules", ".mypy_cache", ".ruff_cache"}]
+        return [n for n in names if n in _SKIP_DIRS or is_secret_file(n)]
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
 
 
@@ -499,7 +543,10 @@ class Project:
             text = (self.root / rel).read_text(encoding="utf-8", errors="replace")
             self.sources_text[rel] = text
             mod = module_name(rel, self.info["src_roots"])
-            rel_tests = relevant_tests(mod, self.test_imports) or list(self.info["tests"])
+            rel_tests = relevant_tests(
+                mod, self.test_imports,
+                lambda name: module_exists(self.root, self.info["src_roots"], name),
+            ) or list(self.info["tests"])
             self.file_tests[rel] = rel_tests
             try:
                 muts, _ = generate_mutants(text)
