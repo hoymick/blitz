@@ -16,7 +16,8 @@ Measured on examples written for Blitz (swarm 5); the last column is one-at-a-ti
 | Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
 | Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
 | Password checker (8 missed, sandboxed recording) | 78.6s | 136.5s | 8/8 | **1.7×** |
-| Password checker (13 missed, the current live-demo race, no sandbox) | 32.8s | 110.6s | 13/13 | **3.4×** |
+| Password checker (13 missed, an earlier live-demo race, no sandbox) | 32.8s | 110.6s | 13/13 | **3.4×** |
+| Password checker (12 missed, the current live-demo race, no sandbox) | 29.3s | 77.0s | 12/12 | **2.6×** |
 
 To be honest about the comparison: both lanes use Nexus Auto, because this key's plan can't call a
 "non-Ultra-fast" model directly. The race measures what parallel agents plus parallel

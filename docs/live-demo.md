@@ -10,7 +10,7 @@
   and the score going up. They were recorded **without the Docker sandbox**, so they play back
   at full speed, and the badge says so. A recorded **⚔️ race** is at
   [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1)
-  (swarm + parallel 32.8s vs one-at-a-time 110.6s of wall-clock, 13/13 verified each; Password checker, an example written for Blitz).
+  (swarm + parallel 29.3s vs one-at-a-time 77.0s of wall-clock, 12/12 verified each; Password checker, an example written for Blitz).
 - **🧪 Live in your browser: [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html).**
   It runs real mutation testing on your own Python code and pytest tests, in the page, with no server
   and no shared key. Blitz's own engine (mutator, security operators, prompts, verification rules)

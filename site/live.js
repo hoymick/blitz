@@ -18,7 +18,8 @@
   const INIT_TIMEOUT_MS = 180000;   // first load of Pyodide + pytest
   const AI_CONCURRENCY = 8;
 
-  const live = (window.BlitzLive = { key: null, model: "auto", lastRun: null });
+  const live = (window.BlitzLive = { key: null, model: "auto", lastRun: null, demo: { enabled: false } });
+  const DEMO_URL = "/api/demo-ai";
 
   // ---- worker with per-call timeouts ------------------------------------------------
   let worker = null, ready = null, seq = 0;
@@ -28,6 +29,11 @@
   function startWorker() {
     worker = new Worker("live-worker.js", { type: "module" });
     worker.onmessage = (e) => {
+      if (e.data.progress) {
+        const el = document.getElementById("live-progress");
+        if (el) el.textContent = e.data.progress;
+        return;
+      }
       const p = pending.get(e.data.id);
       if (!p) return;
       pending.delete(e.data.id);
@@ -92,6 +98,30 @@
     };
     return [((data.choices || [])[0] || {}).message?.content || "", record];
   }
+  // the capped demo key: the server looks the prompt up by example + mutant id (no text is sent)
+  async function demoChat(example, mutantId, step) {
+    const t0 = performance.now();
+    const res = await realFetch(DEMO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ example, mutant_id: mutantId }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || `demo key: HTTP ${res.status}`);
+      err.capped = res.status === 429;
+      throw err;
+    }
+    if (typeof data.remaining_ip === "number") live.demo.remaining_ip = data.remaining_ip;
+    const u = data.usage || {}, ms = Math.round(performance.now() - t0);
+    return [data.reply || "", { step, group: "swarm", requested_model: "auto", model: data.model || "auto", ms,
+      tokens: { prompt: u.prompt_tokens ?? null, completion: u.completion_tokens ?? null, total: u.total_tokens ?? null },
+      tokens_per_second: u.completion_tokens && ms ? Math.round((u.completion_tokens / (ms / 1000)) * 10) / 10 : null,
+      temperature: null, note: "demo key, capped" }];
+  }
+  async function exampleIdFor(code, tests) {
+    const idx = await loadIndex();
+    const ex = idx.examples.find((e) => e.code === code && e.tests === tests);
+    return ex ? ex.id : null;
+  }
+
   function limit(n) {
     let active = 0;
     const q = [];
@@ -190,7 +220,7 @@
     const caught = judged.filter((m) => m.status === "caught").length;
     const sec = judged.filter((m) => m.security);
     const secCaught = sec.filter((m) => m.status === "caught").length;
-    live.lastRun = { code, tests, mutants: judged, security: !!req.security };
+    live.lastRun = { code, tests, mutants: judged, security: !!req.security, example: await exampleIdFor(code, tests) };
     emit({ type: "done", score: pct(caught, judged.length), total: judged.length, caught,
       missed: judged.filter((m) => m.status === "missed").length,
       timeouts: judged.filter((m) => m.status === "timeout").length,
@@ -202,11 +232,23 @@
   // ---- /api/fix/stream -------------------------------------------------------------------
   async function fixFlow(req, emit) {
     const run = live.lastRun;
-    if (!live.key) throw new Error("Paste your Fireworks key above to let the AI write tests.");
     if (!run || run.code !== req.code || run.tests !== req.tests) throw new Error("Run Blitz first (the code changed).");
+    const useDemo = !live.key;
+    if (useDemo && !(live.demo.enabled && run.example && (live.demo.examples || []).includes(run.example))) {
+      throw new Error(live.demo.enabled
+        ? "The demo key covers the bundled examples only. Paste your own Fireworks key for custom code."
+        : "Paste your Fireworks key above to let the AI write tests (the demo key is off).");
+    }
     const byId = Object.fromEntries(run.mutants.map((m) => [m.id, m]));
-    const targets = req.mutants.map((m) => byId[m.id]).filter(Boolean);
-    const nLanes = Math.max(1, Math.min(5, Number(req.swarm) || 1));
+    let targets = req.mutants.map((m) => byId[m.id]).filter(Boolean);
+    let nLanes = Math.max(1, Math.min(5, Number(req.swarm) || 1));
+    if (useDemo) {   // capped: one agent per bug, no retries, at most the calls left in this window
+      nLanes = 1;
+      targets = targets.filter((m) => !m.smart).slice(0, Math.max(0, live.demo.remaining_ip ?? 5));
+      if (!targets.length) throw new Error("Demo key: 5 AI calls per 10 minutes are used up. Wait a few minutes, " +
+        "paste your own Fireworks key, or run Blitz locally (github.com/hoymick/blitz).");
+      emit({ type: "status", message: `Demo key, capped: writing tests for ${targets.length} bug(s), one agent each.` });
+    }
     const scoreBefore = req.score_before;
     emit({ type: "start", missed: targets.length, score_before: scoreBefore, swarm: nLanes });
     const tStart = performance.now(), calls = [];
@@ -221,13 +263,14 @@
       const st = (s) => emit({ type: "lane", id: m.id, lane: i, state: s, model: cand.model, ms: cand.ms, angle: cand.angle });
       const t0 = performance.now();
       let feedback = "";
-      const attempts = nLanes === 1 ? 2 : 1;
+      const attempts = nLanes === 1 && !useDemo ? 2 : 1;
       for (let a = 1; a <= attempts; a++) {
         st("writing");
         let reply, rec;
         try {
-          [reply, rec] = await ai(() => chat(lp.prompt + (feedback ? lp.retry.replace("{error}", feedback) : ""),
-            nLanes > 1 ? `swarm #${m.id} lane ${i + 1}` : `write test for mutant #${m.id} (attempt ${a})`, lp.temperature, "swarm"));
+          const step = nLanes > 1 ? `swarm #${m.id} lane ${i + 1}` : `write test for mutant #${m.id} (attempt ${a})`;
+          [reply, rec] = await ai(() => useDemo ? demoChat(run.example, m.id, step)
+            : chat(lp.prompt + (feedback ? lp.retry.replace("{error}", feedback) : ""), step, lp.temperature, "swarm"));
         } catch (e) {
           cand.detail = `AI call failed: ${e.message}`;
           break;
@@ -333,8 +376,9 @@
         return json({ examples: idx.examples.filter((e) => (e.language || "python") === "python") });
       }
       case "/api/ai-status":
-        return json(live.key ? { enabled: true, message: null }
-          : { enabled: false, message: "Paste your Fireworks key above to enable the AI steps (kept in this page only)." });
+        if (live.key) return json({ enabled: true, message: null });
+        if (live.demo.enabled) return json({ enabled: true, demo: true, message: null });
+        return json({ enabled: false, message: "Paste your Fireworks key above to enable the AI steps (kept in this page only)." });
       case "/api/sandbox":
         return json({ sandboxed: null });
       case "/api/stats":
@@ -361,5 +405,14 @@
       if (typeof window.initAiStatus === "function") window.initAiStatus();
     });
     startWorker().catch(() => {});   // warm up Python while the user reads
+    realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false })).catch(() => ({ enabled: false }))
+      .then((d) => {
+        live.demo = d || { enabled: false };
+        const n = document.getElementById("live-demo-note");
+        if (n) n.textContent = live.demo.enabled
+          ? `Demo key available for the bundled examples: ${live.demo.remaining_ip} of 5 AI calls left in this 10-minute window (300/day for everyone).`
+          : "No demo key right now: paste your own key for the AI steps.";
+        if (typeof window.initAiStatus === "function") window.initAiStatus();
+      });
   });
 })();

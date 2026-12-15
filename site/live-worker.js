@@ -7,10 +7,15 @@ const MODULES = ["__init__", "mutator", "security", "smart_mutants", "fixer", "l
 
 let ready = null;
 
+const progress = (text) => self.postMessage({ progress: text });
+
 async function init() {
+  progress("Downloading Python (Pyodide, ~10 MB, cached after the first visit)…");
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");   // module worker
   const py = await loadPyodide({ indexURL: PYODIDE });
+  progress("Loading pytest…");
   await py.loadPackage(["pytest"]);
+  progress("Loading Blitz's engine…");
   py.FS.mkdirTree("/lib/blitzpkg/blitz");
   py.FS.mkdirTree("/work");
   const base = new URL("py/", self.location.href);
@@ -23,6 +28,7 @@ async function init() {
   py.FS.writeFile("/lib/blitzpkg/dotenv.py",
     "def find_dotenv(*a, **k):\n    return ''\n\ndef load_dotenv(*a, **k):\n    return False\n");
   py.runPython("import sys; sys.path.insert(0, '/lib/blitzpkg'); sys.dont_write_bytecode = True; import blitz_live");
+  progress("Python ready ✓");
   return py;
 }
 

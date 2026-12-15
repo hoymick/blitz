@@ -156,6 +156,18 @@
     /* ---------- three cells ---------- */
     .three { grid-template-columns: repeat(3, 1fr); }
     .three .cell { display: flex; flex-direction: column; }
+    .steps3 { grid-template-columns: repeat(3, 1fr) !important; }
+    .hero-shot { border-top: 1px solid var(--line); padding: 18px; display: flex; justify-content: center; }
+    .hero-shot img { max-width: 100%; border: 1px solid var(--line); }
+    .measured { padding: 18px 24px; }
+    .measured table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .measured th, .measured td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    .measured th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .measured .fine { color: var(--muted-2); font-size: 13px; margin-top: 10px; }
+    .quick { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 18px 24px; }
+    .quick code { background: var(--bg-2); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; }
+    .also { padding: 0 24px 18px; color: var(--muted-2); font-size: 14px; line-height: 1.9; }
+    .also a { color: #c4b5fd; }
     .why3 { grid-template-columns: repeat(3, 1fr); }
     .why3 .cell { display: flex; gap: 14px; align-items: baseline; padding: 22px 26px; }
     .why3 .n { font-family: var(--mono); color: #c4b5fd; font-weight: 800; font-size: 20px; }
@@ -364,7 +376,7 @@
     <div class="column inner" style="border:0; background:transparent;">
       <a class="brand" href="index.html"><span class="prompt">&gt;_</span> Blitz</a>
       <div class="spacer"></div>
-      <a class="navlink" href="#workflow">Workflow</a>
+      <a class="navlink" href="#measured">Results</a>
       <a class="navlink" href="#how">How it works</a>
       <a class="navlink" href="#faq">FAQ</a>
       <a class="btn primary" href="demo.html?example=cart">Open the app</a>
@@ -404,13 +416,37 @@
       <div class="cell reveal"><div class="n">3</div><div class="t">Blitz shows the difference in seconds, and closes it with verified tests.</div></div>
     </section>
 
-    <!-- 3. model strip -->
+    <!-- 7. the hero flow -->
+    <section class="section" id="how">
+      <div class="label-strip">Check → Fix → proven tests</div>
+      <div class="cells steps steps3">
+        <div class="step reveal">
+          <div class="num">01 · Check</div>
+          <div class="t">Plant bugs, run your tests</div>
+          <div class="d">One-change mutants (rules + realistic ones from Nexus Auto). Blitz shows exactly which bugs get past your tests.</div>
+          <span class="conn">→</span>
+        </div>
+        <div class="step reveal">
+          <div class="num">02 · Fix</div>
+          <div class="t">Agents write candidate tests</div>
+          <div class="d">For every missed bug, several agents write a test in parallel.</div>
+          <span class="conn">→</span>
+        </div>
+        <div class="step reveal">
+          <div class="num">03 · Proven tests</div>
+          <div class="t">Kept only if it catches the bug</div>
+          <div class="d">A test must pass on your code and fail on the bug. Each comes with the input that proves it.</div>
+        </div>
+      </div>
+      <div class="hero-shot"><img src="hero-run.png" alt="Blitz after a fix run: score, swarm and verified tests" loading="lazy" /></div>
+    </section>
+
+    <!-- 3. how Nexus is used -->
     <section class="section cells models">
-      <div>Nexus Auto routes to:</div>
-      <div>DeepSeek V4.1 Flash Ultra-fast</div>
-      <div>Kimi K3.1 Pro Ultra-fast</div>
-      <div>GLM 5.3 Flash</div>
-      <div>…picked per task</div>
+      <div>Every call: <code>model="auto"</code></div>
+      <div>Smart mutants · swarm · equivalence</div>
+      <div>60/60 answered by Ultra-fast DeepSeek</div>
+      <div title="Password checker, an example written for Blitz (the screenshot above)">Example: 60 calls in 20.8 s wall (188.6 s summed)</div>
     </section>
 
     <!-- 4. use cases -->
@@ -433,148 +469,42 @@
       </div>
     </section>
 
-    <!-- 5. your workflow -->
-    <section class="section" id="workflow">
-      <div class="label-strip">Your workflow</div>
-      <div class="cells flow4">
-        <div class="cell reveal">
-          <div class="step-n">01 · Check</div>
-          <div class="cell-title">Would your tests catch a bug?</div>
-          <ul>
-            <li>Rule-based mutants + 🧠 AI "smart" mutants, judged live</li>
-            <li>🛡 Security mode: a vanished permission check, refund limit, lockout… with a separate Security score (fintech example: <b>8%</b>)</li>
-            <li>Python (pytest) and TypeScript / JavaScript (Vitest, Jest)</li>
-          </ul>
-        </div>
-        <div class="cell reveal">
-          <div class="step-n">02 · Fix</div>
-          <div class="cell-title">Get the missing tests, verified</div>
-          <ul>
-            <li>A swarm of agents writes candidates in parallel; each must pass on your code and fail on the bug</li>
-            <li>Every fix shows the breaking input it proves</li>
-            <li>⚔️ Race: swarm vs one agent, measured <b>1.7–3.4× faster</b></li>
-          </ul>
-        </div>
-        <div class="cell reveal">
-          <div class="step-n">03 · Guard every PR</div>
-          <div class="cell-title">Only the lines you changed</div>
-          <ul>
-            <li>GitHub Action: sticky score comment + a PR with verified tests</li>
-            <li>🔒 Docker sandbox: no network, read-only, non-root</li>
-            <li>Real repos: boltons, toolz, more-itertools, unjs/ufo benchmarked</li>
-          </ul>
-        </div>
-        <div class="cell reveal">
-          <div class="step-n">04 · Inside your agent</div>
-          <div class="cell-title">Claude Code, Codex, Cursor, VS Code</div>
-          <ul>
-            <li>MCP server: <code>blitz_check</code>, <code>blitz_fix</code>, <code>blitz_explain</code></li>
-            <li>A Stop hook stopped Claude at <b>40%</b>; <code>blitz_fix</code> took it to 90%</li>
-            <li>VS Code: squiggles on save + "⚡ Write the missing test"</li>
-          </ul>
-        </div>
+    <!-- 8. measured -->
+    <section class="section" id="measured">
+      <div class="label-strip">Measured on real open-source projects</div>
+      <div class="measured">
+        <table>
+          <thead><tr><th>Project @ commit</th><th>Mutants</th><th>Score before → after</th><th>Verified tests</th></tr></thead>
+          <tbody>
+            <tr><td>boltons <code>d31d821</code></td><td>68</td><td>66% → <b>94%</b></td><td>19</td></tr>
+            <tr><td>toolz <code>451af60</code></td><td>81</td><td>89% → <b>96%</b></td><td>6</td></tr>
+            <tr><td>more-itertools <code>a54fa18</code></td><td>62</td><td>73% → <b>79%</b></td><td>7</td></tr>
+            <tr><td>fastapi-book-project <code>4edf4c3</code></td><td>12</td><td>42% → <b>92%</b></td><td>6</td></tr>
+            <tr><td>unjs/ufo <code>f06c800</code> (TypeScript)</td><td>76</td><td>88% → <b>97%</b></td><td>7</td></tr>
+          </tbody>
+        </table>
+        <div class="fine">Up to 25 sampled mutants per file (<code>--max-mutants 25</code>), swarm 3, pinned commits.
+          Every verified test passes on the project's code and fails on its bug.
+          <a href="https://github.com/hoymick/blitz/blob/main/benchmarks/results.md">Full results &gt;</a></div>
       </div>
     </section>
 
-    <!-- 7. how it works -->
-    <section class="section" id="how">
-      <div class="label-strip">How it works</div>
-      <div class="cells steps">
-        <div class="step reveal">
-          <div class="num">01</div>
-          <div class="t">Paste code + tests</div>
-          <div class="d">A Python module and its pytest tests — or pick an example.</div>
-          <span class="conn">→</span>
-        </div>
-        <div class="step reveal">
-          <div class="num">02</div>
-          <div class="t">Blitz plants bugs</div>
-          <div class="d">Rule-based and AI mutants, each a single change.</div>
-          <span class="conn">→</span>
-        </div>
-        <div class="step reveal">
-          <div class="num">03</div>
-          <div class="t">Your tests are judged</div>
-          <div class="d">pytest runs on every mutant, 8 at a time, results stream live.</div>
-          <span class="conn">→</span>
-        </div>
-        <div class="step reveal">
-          <div class="num">04</div>
-          <div class="t">AI writes &amp; verifies</div>
-          <div class="d">A new test for every bug that got through, checked before you see it.</div>
-        </div>
+    <!-- 9. quickstart + also works in -->
+    <section class="section" id="start">
+      <div class="label-strip">Quickstart</div>
+      <div class="quick">
+        <a class="btn primary" href="demo.html?example=cart"><span class="glyph">&gt;_</span> Open the app</a>
+        <code>pip install -e . &amp;&amp; blitz run path/to/project</code>
+        <a class="btn" href="https://github.com/hoymick/blitz#quickstart">Install guide</a>
       </div>
-    </section>
-
-    <!-- 8. by the numbers -->
-    <section class="section">
-      <div class="label-strip">By the numbers</div>
-      <div class="cells numbers">
-        <div class="cell reveal"><div class="big-num none" id="n-mutants">—</div><div class="lbl">mutants tested</div></div>
-        <div class="cell reveal"><div class="big-num none" id="n-tests">—</div><div class="lbl">tests written &amp; verified</div></div>
-        <div class="cell reveal"><div class="big-num none" id="n-secs">—</div><div class="lbl">average run, seconds</div></div>
-      </div>
-      <div class="numbers-note" id="numbers-note">Real totals from the recorded demo runs.</div>
-    </section>
-
-    <!-- 9. before / after -->
-    <section class="section">
-      <div class="label-strip">Before / after</div>
-      <div class="cells ba">
-        <div class="cell before reveal">
-          <div class="tag">Before Blitz</div>
-          <div class="score">50%</div>
-          <div class="what">Tests pass, bugs hide.</div>
-          <div class="dots">
-            <i class="d g"></i><i class="d r"></i><i class="d r"></i><i class="d g"></i>
-            <i class="d r"></i><i class="d g"></i><i class="d g"></i><i class="d r"></i>
-          </div>
-        </div>
-        <div class="cell after reveal">
-          <div class="tag">After Blitz</div>
-          <div class="score">100%</div>
-          <div class="what">4 tests written, all 4 verified.</div>
-          <div class="dots">
-            <i class="d g"></i><i class="d g"></i><i class="d g"></i><i class="d g"></i>
-            <i class="d g"></i><i class="d g"></i><i class="d g"></i><i class="d g"></i>
-          </div>
-        </div>
-      </div>
-      <div class="ba-note" style="text-align:center; padding: 0 0 18px; margin: 0;">Measured on the "Voting age" example: 8 mutants, rule-based only.</div>
-    </section>
-
-    <!-- 9b. coding agents -->
-    <section class="section" id="agents">
-      <div class="label-strip">Works inside your coding agent</div>
-      <div class="cells agents" style="grid-template-columns: 1fr 1.25fr 0.9fr;">
-        <div class="cell reveal">
-          <div class="cell-title">An MCP server your agent calls itself</div>
-          <pre>pip install "blitz-tests[mcp]"
-blitz agents install claude --hook
-<span class="hl"># or: codex · opencode · cursor</span></pre>
-          <ul>
-            <li><code>blitz_check</code>: score + the bugs your tests miss</li>
-            <li><code>blitz_explain</code>: a breaking input for one bug</li>
-            <li><code>blitz_fix</code>: verified tests, written into the project</li>
-          </ul>
-          <div class="fine">Claude Code also gets a <code>/blitz</code> skill and a Stop hook that checks the changed lines before the agent may finish. The hook uses no AI and took 7.2s.</div>
-        </div>
-        <div class="cell reveal">
-          <div class="cell-title">Real run: the hook stops Claude</div>
-          <pre>Blitz: your tests catch 4/10 planted bugs on the lines you changed (mutation score 40%, threshold 100%). These bugs would get past them:
-<span class="hl">  - src/shop/cart.py:16  if subtotal >= 50:  →  if subtotal > 50:
-  - src/shop/cart.py:17  if loyalty_years >= 5:  →  if loyalty_years > 5:
-  - src/shop/cart.py:21  return round(total, 2)  →  return round(total, 3)</span>
-  …
-Call the blitz_fix MCP tool with diff_ref='HEAD' …</pre>
-          <div class="fine">Task: "add a loyalty discount … just one quick happy-path test". Claude then called <code>blitz_fix</code>, which wrote 6 verified tests (50.00 boundary, 5-year tier, coupon order, rounding).</div>
-        </div>
-        <div class="cell reveal">
-          <div class="cell-title">Changed lines, before → after</div>
-          <div class="ba-mini"><span class="b">40%</span><span class="arr">→</span><span class="a">90%</span></div>
-          <div class="fine">9/10 planted bugs caught; the last one is equivalent (the default <code>loyalty_years=0 → 1</code> changes nothing), so it's <b>100% adjusted</b>. 13 tests pass. Claude Code, 123s, 20 turns.</div>
-          <a class="learn" href="https://github.com/hoymick/blitz/blob/main/examples/agent-demo/RUN.md">Full transcript &gt;</a>
-        </div>
+      <div class="also">Also works in:
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/pr-bot.md">pull requests</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/agents.md">your coding agent (MCP)</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/vscode.md">VS Code</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/typescript.md">TypeScript</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/security.md">🛡 security mode</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/sandbox.md">Docker sandbox</a> ·
+        <a href="https://github.com/hoymick/blitz/blob/main/docs/race.md">⚔️ race</a>
       </div>
     </section>
 
@@ -713,24 +643,6 @@ Call the blitz_fix MCP tool with diff_ref='HEAD' …</pre>
         tabsEl.appendChild(tab);
       }
       if (examples.length) select(examples[0]);
-    })();
-
-    // ---------- real numbers ----------
-    (async () => {
-      try {
-        const s = await (await fetch("/api/stats")).json();
-        const put = (id, v) => {
-          const el = document.getElementById(id);
-          el.textContent = v == null ? "—" : v;
-          el.classList.toggle("none", v == null);
-        };
-        put("n-mutants", s.mutants_tested == null ? null : Number(s.mutants_tested).toLocaleString());
-        put("n-tests", s.tests_verified == null ? null : Number(s.tests_verified).toLocaleString());
-        put("n-secs", s.avg_run_seconds == null ? null : s.avg_run_seconds.toFixed(1));
-        document.getElementById("numbers-note").textContent = s.runs
-          ? `Real totals from ${s.runs} recorded run${s.runs === 1 ? "" : "s"} (smart mutants on).`
-          : "No runs yet. These fill in with real totals after your first run.";
-      } catch { /* keep the "—" placeholders */ }
     })();
 
     // ---------- reveal on scroll ----------

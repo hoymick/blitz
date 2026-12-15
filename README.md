@@ -50,8 +50,9 @@ script (*human baseline: not yet measured*) are in [docs/hero-run.md](docs/hero-
 - **Models seen** in the recorded benchmark runs: `deepseek-v4p1-flash-1017-ultrafast`,
   `glm-5p3`, `glm-5p3-flash` and `kimi-k3p1-pro-ultrafast`. Most swarm calls were answered by
   the Ultra-fast DeepSeek model.
-- **Parallel fan-out**, measured on the Password checker (an example written for Blitz): 55
-  swarm calls finished in 18.8 s of wall-clock, while the call times add up to 226.7 s.
+- **Parallel fan-out**, measured on the Password checker (an example written for Blitz; the
+  screenshot above): 60 swarm calls finished in 20.8 s of wall-clock, while the call times add up to
+  188.6 s. 60/60 were answered by the Ultra-fast DeepSeek model.
 - **Measured, the same fix job three ways** ([docs/nexus.md](docs/nexus.md)): on the Password checker (8
   missed bugs), Nexus Auto + swarm took **12.8 s**, Auto one-at-a-time 38.7 s and the `firerouter` route
   17.6 s. All three verified 8/8. Auto's calls (p50 4.8 s, Ultra-fast DeepSeek) beat firerouter's (8.6 s).
