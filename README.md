@@ -596,5 +596,9 @@ blitz run . --json blitz.json && blitz badge blitz.json --out blitz-badge.json  
 
 ---
 
-Built during the Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) with
-Claude Code routed through Fireworks Nexus.
+**How it was built:** in one day with Claude Code (an AI coding agent) routed through Fireworks
+Nexus Auto, directed by task specs the builder wrote with AI assistance. See
+[docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) for who did what, the timeline, measured
+outcomes, what was hard and the honest limitations. The specs are in
+[docs/build-specs/](docs/build-specs/), and every measured number has a row in
+[BUILD_LOG.md](BUILD_LOG.md).
