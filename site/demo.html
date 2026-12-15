@@ -149,6 +149,16 @@
       height: 2px;
       background: var(--accent);
     }
+    .saved { display: none; border-top: 1px solid var(--line); padding: 12px 22px; gap: 8px; flex-direction: column; }
+    .saved.visible { display: flex; }
+    .saved-m { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; }
+    .saved-m b { font-family: var(--mono); font-size: 22px; color: #e4e4e7; margin-right: 6px; }
+    .saved-m span { color: var(--muted-2); font-size: 13px; }
+    .saved .tag { margin-left: auto; font: 600 10px var(--mono); color: #86efac; border: 1px solid rgba(134,239,172,.4); padding: 1px 6px; }
+    .saved-e { font-size: 13px; color: var(--muted-2); }
+    .saved-e b { color: #fcd34d; }
+    .saved-e .est { font-style: italic; }
+    .saved-e input { width: 46px; background: var(--bg-2); border: 1px solid var(--line); color: #e4e4e7; font: inherit; padding: 0 4px; }
     .race-panel { display: none; grid-template-columns: 1fr auto 1fr; border-top: 1px solid var(--line); }
     .race-panel.visible { display: grid; }
     .race-lane { padding: 16px 22px; }
@@ -218,6 +228,8 @@
     .score-head {
       display: grid;
       grid-template-columns: 1.5fr repeat(5, 1fr);
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
       border-bottom: 1px solid var(--line);
     }
     .score-head > * + * { border-left: 1px solid var(--line); }
@@ -242,7 +254,7 @@
     .scorebar { height: 3px; background: var(--line); }
     .scorebar > div { height: 100%; width: 0; transition: width 0.6s ease, background 0.3s; }
     .timing { padding: 10px 18px; font-family: var(--mono); font-size: 12px; color: var(--muted-2); border-bottom: 1px solid var(--line); min-height: 38px; }
-    @media (max-width: 1000px) { .score-head { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 1000px) { .score-head { grid-template-columns: repeat(3, 1fr); grid-auto-flow: row; } }
 
     .chips { display: flex; gap: 6px; padding: 12px 16px 0; flex-wrap: wrap; }
     .chip-btn {
@@ -293,6 +305,11 @@
     .badge.writing, .badge.verifying { color: #c4b5fd; }
     .badge.writing::after, .badge.verifying::after { content: "…"; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0.3; } }
+    .sec-tag { font: 700 9.5px var(--font); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.1); border-radius: 4px; padding: 1px 5px; }
+    .why.sec { color: #fcd34d; }
+    .card.security { box-shadow: inset 2px 0 0 #fbbf24; }
+    .v.sec { color: #fbbf24; }
     .ai-tag {
       font: 700 9.5px var(--font);
       color: var(--ai);
@@ -440,6 +457,11 @@
               <span class="track"></span> ⚡ Ultra-fast first
             </label>
             <div class="hint">Asks for the Ultra-fast router for test writing; falls back to <code>auto</code> if your plan doesn't include it.</div>
+            <label class="switch" id="security-switch">
+              <input type="checkbox" id="security" />
+              <span class="track"></span> 🛡 Security
+            </label>
+            <div class="hint">Also plants security bugs: a removed permission check, missing input validation, a refund limit, a double-charge (idempotency) check, a login lockout, a secret in an error message. Shows a separate Security score.</div>
             <label class="switch" id="race-switch">
               <input type="checkbox" id="race" />
               <span class="track"></span> ⚔️ Race
@@ -520,11 +542,23 @@
             <div class="stat"><div class="v missed" id="s-missed">0</div><div class="k">missed</div></div>
             <div class="stat"><div class="v fixed" id="s-fixed">0</div><div class="k">fixed</div></div>
             <div class="stat"><div class="v ai" id="s-ai">0</div><div class="k">🧠 AI</div></div>
+            <div class="stat" id="s-sec-cell" style="display:none" title="Security score: the share of planted security bugs (authorization, validation, money rules, idempotency, lockout, secret leaks) your tests catch — counted separately from the mutation score."><div class="v sec" id="s-sec">—</div><div class="k">🛡 security</div></div>
             <div class="stat"><div class="v time" id="s-time">—</div><div class="k">wall-clock</div></div>
           </div>
           <div class="scorebar"><div id="scorebar"></div></div>
           <div class="timing" id="timing"></div>
           <div class="swarm-line" id="swarm-line"></div>
+          <div class="saved" id="saved">
+            <div class="saved-m">
+              <div><b id="sv-tests">0</b><span>tests written &amp; verified</span></div>
+              <div><b id="sv-mutants">0</b><span>planted bugs checked</span></div>
+              <div><b id="sv-time">0s</b><span>Blitz wall-clock</span></div>
+              <div class="tag">measured</div>
+            </div>
+            <div class="saved-e">≈ <b id="sv-est">0 min</b> of hand-written tests.
+              <span class="est">Estimate, not a measurement: assumes ~<input id="sv-min" type="number" min="1" max="120" value="5" title="edit the assumption"> min
+              to write and check one test by hand.</span></div>
+          </div>
           <div class="race-panel" id="race-panel">
             <div class="race-lane" id="race-blitz-lane">
               <div class="race-name">⚡ Blitz swarm <span>parallel · Nexus Auto</span></div>
@@ -543,6 +577,7 @@
             <button class="chip-btn" data-filter="missed">Missed<span class="n" id="n-missed"></span></button>
             <button class="chip-btn" data-filter="fixed">Fixed<span class="n" id="n-fixed"></span></button>
             <button class="chip-btn" data-filter="ai">🧠 AI<span class="n" id="n-ai"></span></button>
+            <button class="chip-btn" data-filter="security">🛡 Security<span class="n" id="n-sec"></span></button>
           </div>
         </section>
 
@@ -756,9 +791,10 @@
         pill.title = "Every test run executes in a throwaway Docker container: no network, read-only image, " +
           "tmpfs workspace, non-root user, CPU/memory/pid limits, wall-clock timeout.";
       } else {
-        $("sandbox-pill-text").textContent = "⚠ Not sandboxed";
+        $("sandbox-pill-text").textContent = replay ? "Recorded without the sandbox" : "⚠ Not sandboxed";
         pill.style.color = "#fcd34d";
-        pill.title = st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).";
+        pill.title = replay ? "These demo runs were recorded with plain processes (no Docker sandbox) so they play back at full speed. With Docker, the local app sandboxes every test run."
+          : (st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).");
       }
     }
 
@@ -770,12 +806,14 @@
       $("ai-dot").style.background = color;
       $("ai-pill-dot").style.background = color;
       if (state.aiEnabled) {
-        const replay = window.BLITZ_MODE === "replay";
-        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : "Nexus connected";
-        $("ai-pill-text").textContent = replay ? "Replay mode" : "Nexus connected";
+        const replay = window.BLITZ_MODE === "replay", liveMode = window.BLITZ_MODE === "live";
+        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : liveMode ? "Your Fireworks key" : "Nexus connected";
+        $("ai-pill-text").textContent = replay ? "Replay mode" : liveMode ? "Live · your key" : "Nexus connected";
         $("ai-hint").textContent = replay
           ? "Every event plays back at the timing it was recorded with Fireworks Nexus Auto."
+          : liveMode ? "AI calls go straight from this page to api.fireworks.ai with your key (kept in memory only)."
           : "AI steps use Fireworks Nexus Auto (model \"auto\").";
+        if (!replay) { $("smart").disabled = false; $("smart-switch").classList.remove("disabled"); }
         if (replay) {
           // recordings were made with smart mutants on; editors are read-only
           $("smart").checked = true;
@@ -790,7 +828,12 @@
       } else {
         $("ai-text").textContent = "AI off";
         $("ai-pill-text").textContent = "AI off";
-        $("ai-hint").innerHTML = "Add <code>FIREWORKS_API_KEY</code> to <code>.env</code> to enable AI test writing.";
+        if (window.BLITZ_MODE === "live" && status && status.message) {
+          $("ai-pill-text").textContent = "Live · AI off";
+          $("ai-hint").textContent = status.message;
+        } else {
+          $("ai-hint").innerHTML = "Add <code>FIREWORKS_API_KEY</code> to <code>.env</code> to enable AI test writing.";
+        }
         $("smart").checked = false;
         $("smart").disabled = true;
         $("smart-switch").classList.add("disabled");
@@ -808,6 +851,7 @@
         setEditorValue("code", ex.code);
         setEditorValue("tests", ex.tests);
         setLanguage(ex.language || detectLanguage(ex.code, ex.tests));
+        $("security").checked = !!ex.security;
         const url = new URL(location.href);
         url.searchParams.set("example", ex.id);
         history.replaceState(null, "", url);
@@ -834,6 +878,14 @@
       $("s-missed").textContent = Math.max(0, s.missed - fixed);
       $("s-fixed").textContent = fixed;
       $("s-ai").textContent = s.smart || 0;
+      const sec = state.run.mutants.filter((m) => m.security && m.status !== "pending");
+      $("s-sec-cell").style.display = sec.length ? "" : "none";
+      if (sec.length) {
+        const ok = sec.filter((m) => m.status === "caught" || isFixed(m.id)).length;
+        $("s-sec").textContent = Math.round(ok / sec.length * 100) + "%";
+        $("s-sec-cell").title = `Security score: ${ok}/${sec.length} planted security bugs caught` +
+          " (authorization, validation, money rules, idempotency, lockout, secret leaks).";
+      }
       const parts = [];
       if (state.runMs != null) parts.push((state.runMs / 1000).toFixed(1) + "s");
       if (state.fixMs != null) parts.push((state.fixMs / 1000).toFixed(1) + "s");
@@ -863,6 +915,7 @@
       if (state.filter === "missed") return ms.filter((m) => m.status === "missed" && !isFixed(m.id));
       if (state.filter === "fixed") return ms.filter((m) => isFixed(m.id));
       if (state.filter === "ai") return ms.filter((m) => m.smart);
+      if (state.filter === "security") return ms.filter((m) => m.security);
       return ms;
     }
     function updateCounts() {
@@ -871,6 +924,8 @@
       $("n-missed").textContent = ms.filter((m) => m.status === "missed" && !isFixed(m.id)).length || "";
       $("n-fixed").textContent = ms.filter((m) => isFixed(m.id)).length || "";
       $("n-ai").textContent = ms.filter((m) => m.smart).length || "";
+      $("n-sec").textContent = ms.filter((m) => m.security).length || "";
+      document.querySelector('[data-filter="security"]').style.display = ms.some((m) => m.security) ? "" : "none";
     }
     function raceHtml(id, result) {
       const live = state.lanes[id] || {};
@@ -898,7 +953,8 @@
       let cls = m.status, badge = `<span class="badge ${m.status}">${m.status}</span>`;
       let tags = "";
       let extra = "";
-      if (m.smart && m.why) extra += `<div class="why ai">🧠 ${esc(m.why)}</div>`;
+      if (m.security && m.impact) extra += `<div class="why sec">🛡 If this shipped: ${esc(m.impact)}</div>`;
+      else if (m.smart && m.why) extra += `<div class="why ai">🧠 ${esc(m.why)}</div>`;
       if (f) {
         const r = f.result;
         if (f.status === "writing" || f.status === "verifying") {
@@ -937,9 +993,10 @@
         }
       }
       const anim = state.seen.has(m.id) ? "" : ` anim" style="animation-delay:${Math.min(i * 15, 360)}ms`;
-      return `<div class="card ${cls}${anim}" data-line="${m.line}">
+      return `<div class="card ${cls}${m.security ? " security" : ""}${anim}" data-line="${m.line}">
           <div class="card-head">
             <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}</span>
+            ${m.security ? `<span class="sec-tag">🛡 ${esc(({auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak"})[m.kind] || "security")}</span>` : ""}
             ${m.smart ? `<span class="ai-tag">🧠 AI</span>` : ""}${tags}
             <span class="sp"></span>${badge}
           </div>
@@ -1047,6 +1104,7 @@
       $("adj").style.display = "none";
       fixBtn.style.display = copyAllBtn.style.display = downloadBtn.style.display = "none";
       resultsEl.classList.remove("visible");
+      $("saved").classList.remove("visible");
       timingEl.textContent = "";
       gridEl.innerHTML = "";
       emptyEl.style.display = "none";
@@ -1057,7 +1115,8 @@
       try {
         const projectMode = currentTab === "project";
         let url = "/api/run/stream";
-        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart, language: state.language };
+        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart, language: state.language,
+                        security: $("security").checked };
         if (projectMode) {
           const include = $("repo-include").value.trim();
           url = "/api/project/stream";
@@ -1068,6 +1127,7 @@
             upload_id: state.uploadId || null,
             include: include ? include.split(/[\s,]+/) : null,
             max_files: Number($("repo-max").value) || 5,
+            security: $("security").checked,
             smart,
           };
           state.uploadId = null;
@@ -1087,8 +1147,11 @@
             log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "project") {
             const i = ev.info;
+            const inc = i.include_matches ? Object.entries(i.include_matches).map(([pat, files]) =>
+              `  "${pat}" → ${files.length ? files.length + " file(s)" : "no match ⚠"}`).join("\n") + "\n" : "";
             $("detected").textContent = `Detected ${i.sources.length} source file(s) to mutate, ${i.tests.length} test file(s)` +
-              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + i.sources.map((f) => "  · " + f).join("\n");
+              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + (inc ? "Only files:\n" + inc : "") +
+              i.sources.map((f) => "  · " + f).join("\n");
             $("detected").classList.add("visible");
             log("accent", `Project: ${i.sources.length} source file(s), ${i.tests.length} test file(s)`);
           } else if (ev.type === "baseline") {
@@ -1099,6 +1162,7 @@
             state.run = {
               mode: projectMode ? "project" : "snippet",
               language: projectMode ? null : state.language,
+              security: !projectMode && $("security").checked,
               code: projectMode ? null : getEditorValue("code"),
               tests: projectMode ? null : getEditorValue("tests"),
               mutants: ev.mutants.map((m) => ({ ...m, status: "pending" })),
@@ -1109,6 +1173,13 @@
             scoreEl.textContent = "…";
             log("accent", `Planted ${ev.total} mutants, running ${(LANG_META[state.run.language || state.language] || LANG_META.python).fw} on each`);
             renderGrid();
+          } else if (ev.type === "add") {
+            // smart mutants arrive while the rule-based ones are already being judged
+            if (state.run) {
+              for (const m of ev.mutants) state.run.mutants.push({ ...m, status: "pending" });
+              log("ai", `🧠 Nexus added ${ev.mutants.length} smart mutant${ev.mutants.length === 1 ? "" : "s"}, judging them now`);
+              scheduleRender();
+            }
           } else if (ev.type === "mutant") {
             if (!state.run) return;
             const i = state.run.mutants.findIndex((m) => m.id === ev.mutant.id);
@@ -1141,6 +1212,25 @@
     });
 
     // ---------- fix ----------
+    // ---------- time saved: measured numbers + a clearly labelled estimate ----------
+    const svMin = $("sv-min");
+    svMin.value = localStorage.getItem("blitz-min-per-test") || "5";
+    function renderSaved() {
+      const ev = state.fixSummary;
+      if (!ev || !state.run) return;
+      const verified = (ev.results || []).filter((r) => r.verified).length;
+      const mutants = (state.run.summary && state.run.summary.total) || state.run.mutants.length;
+      const ms = (state.runMs || 0) + (ev.total_ms || 0);
+      const per = Math.max(1, Number(svMin.value) || 5);
+      $("sv-tests").textContent = verified;
+      $("sv-mutants").textContent = mutants;
+      $("sv-time").textContent = (ms / 1000).toFixed(1) + "s";
+      const est = verified * per;
+      $("sv-est").textContent = est >= 90 ? `${(est / 60).toFixed(1)} h` : `${est} min`;
+      $("saved").classList.add("visible");
+    }
+    svMin.addEventListener("input", () => { localStorage.setItem("blitz-min-per-test", svMin.value); renderSaved(); });
+
     function onFixEvent(ev) {
           if (ev.type === "error") {
             showError(ev.error);
@@ -1187,6 +1277,7 @@
             renderStats();
             renderCalls(ev.total_ms);
             state.fixSummary = ev;
+            renderSaved();
             const sw = ev.swarm || {}, ph = ev.phases || {};
             timingEl.textContent = `AI fix: ${(ev.total_ms / 1000).toFixed(1)}s total · swarm ${(ph.swarm_ms / 1000).toFixed(1)}s · ` +
               `explain ${(ph.explain_ms / 1000).toFixed(1)}s · re-score ${(ph.rescore_ms / 1000).toFixed(1)}s`;
@@ -1297,6 +1388,7 @@
           swarm: Number($("swarm").value),
           ultrafast: $("ultrafast").checked,
           language: state.run.language || state.language,
+          security: !!state.run.security,
         };
         if (raceOn && !isProject) {
           startRace(missed.length);
@@ -1398,7 +1490,14 @@
         $("zip-status").textContent = `✓ ${f.name} ready — hit Run Blitz`;
       } catch (err) { $("zip-status").textContent = "✗ upload failed"; }
     });
-    if (window.BLITZ_MODE === "replay") $("project-tab").style.display = "none";
+    if (window.BLITZ_MODE === "replay" || window.BLITZ_MODE === "live") $("project-tab").style.display = "none";
+    if (window.BLITZ_MODE === "live") {   // needs the local server: repo mode, race, Ultra-fast router
+      for (const id of ["race-switch", "ultra-switch"]) {
+        const el = $(id);
+        if (el) { el.style.display = "none"; if (el.nextElementSibling) el.nextElementSibling.style.display = "none"; }
+      }
+      $("swarm").max = 5;
+    }
 
     // ---------- boot ----------
     initExamples();

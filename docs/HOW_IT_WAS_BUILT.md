@@ -48,7 +48,7 @@ Each of these numbers has a row in `BUILD_LOG.md` with the commit that measured 
   | jeffmaine/fastapi-book-project (from a real user run) | 42% → 92% |
 
 - **Dogfood:** Blitz on its own core went from 47% to 86%. It wrote 40 verified tests; after review
-  23 were kept and 3 dropped.
+  23 were kept and 3 dropped. Re-measured after the sandbox + security code: 83% (the badge).
 - **🛡 Security mode**, fintech example: Security score 8% → 100% (12/12 security bugs get a
   verified test).
 - **A real Claude Code run:** the Blitz Stop hook stopped the agent at 40% on its changed lines,
@@ -56,7 +56,7 @@ Each of these numbers has a row in `BUILD_LOG.md` with the commit that measured 
 - **PR bot** on its own repo (PR #1): the first run failed with a 403 on PR creation. After the
   fix it's a green check with a sticky comment ("0% → 100%").
 - **Sandbox:** +0.2–0.4 s per mutant (2.1–3.5×), with the same scores.
-- **Race:** the swarm is 1.7–1.9× faster than one sequential agent.
+- **Race:** the swarm is 1.7–3.4× faster than one sequential agent.
 - **Live in the browser** (Pyodide): 8 mutants judged in 1.4 s.
 
 ## What was hard (and fixed because measuring exposed it)
@@ -72,7 +72,9 @@ Each of these numbers has a row in `BUILD_LOG.md` with the commit that measured 
   existing tests.
 - **Dependency pins.** Blitz forced `pytest==8.4.2` against a project's `pytest==8.3.4`. Now the
   project's pins win.
-- **Sandbox contention.** Dozens of simultaneous containers timed out. There's now a cap of 6.
+- **Sandbox contention.** Dozens of simultaneous containers timed out. There's now a cap of 6. The
+  same thing happened without the sandbox (50+ pytest processes for a big swarm), so verification
+  now has a CPU-sized slot limit while AI calls stay wide.
 - **Race events.** Race events clobbered the swarm's `lane` field, and a server reload killed
   long runs.
 - **Platform limits.** The Nexus plan's 5-hour usage cap stopped the AI mid-session. The

@@ -45,6 +45,11 @@ ANGLES = [
 
 _jobs = {}
 _lock = threading.Lock()
+# AI calls run wide (they wait on the network), but verification runs pytest twice per candidate
+# and is CPU-bound: a 5-agent swarm on 10 bugs would start 50+ pytest processes at once and
+# starve them into timeouts. Candidates queue for one of these slots instead.
+import os as _os  # noqa: E402
+VERIFY_SLOTS = threading.BoundedSemaphore(max(2, (_os.cpu_count() or 4)))
 
 
 # --- prompts -------------------------------------------------------------------
@@ -378,7 +383,8 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
             cand["detail"] = "rejected: inspects implementation, not behaviour"
             continue
         state("verifying")
-        ok, feedback = target.verify(test_code, mutant)
+        with VERIFY_SLOTS:
+            ok, feedback = target.verify(test_code, mutant)
         if ok:
             cand["verified"], cand["detail"] = True, None
             cand["metrics"] = lang.metrics(test_code, mid)

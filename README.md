@@ -66,24 +66,27 @@ estimate, and its assumption (~5 min per test by default) is shown and editable.
 
 ## Live demo
 
-**https://blitz-tests.pages.dev** — no install needed. The demo replays five
-real Blitz runs (four Python, one TypeScript) recorded with Fireworks Nexus Auto in the Docker
-sandbox, at their original timing. You see the mutants, the 5-agent swarm racing per bug,
-breaking inputs, equivalence verdicts, Nexus calls and the score going up. A recorded
-**⚔️ race** is at [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1).
-It is a static site with no backend: **demo.html** is a replay and never runs code.
+**https://blitz-tests.pages.dev** — no install needed. Two modes, always labelled:
 
-**🧪 Live in your browser: [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html).**
-It runs real mutation testing on your own Python code and pytest tests, in the page, with no server
-and no shared key. Blitz's own engine (mutator, security operators, prompts, verification rules)
-runs with pytest inside a Web Worker via [Pyodide](https://pyodide.org) (Python in WebAssembly).
-A stuck test is a timeout: the worker is killed and restarted. The AI steps (smart mutants, the
-test-writing swarm) are optional. Paste your own Fireworks key: it stays in the tab's memory and
-goes straight to `api.fireworks.ai`, which allows browser requests. Limits: Python only, 20 KB of
-code + tests, 40 mutants, one pytest run at a time, no equivalence check (that runs in the
-CLI/local app). Measured: Voting age, 8 mutants in 1.4s (first load of Pyodide ≈ 10s); Shopping
-cart with your key, swarm 5: 40% → 100% in 44s, 🛡 security 0% → 100%. The page always says which
-mode you're in: **"Live in your browser"** or **"Replay of a recorded run"**.
+- **▶ Replay of a recorded run** (`demo.html`). Six real Blitz runs (five Python, one TypeScript,
+  including the 🛡 fintech example) recorded with Fireworks Nexus Auto at their original timing:
+  mutants, the 5-agent swarm racing per bug, breaking inputs, equivalence verdicts, Nexus calls
+  and the score going up. They were recorded **without the Docker sandbox**, so they play back
+  at full speed, and the badge says so. A recorded **⚔️ race** is at
+  [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1)
+  (Blitz 32.8s vs one sequential agent 110.6s, **3.4×**, 13/13 verified each).
+- **🧪 Live in your browser: [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html).**
+  It runs real mutation testing on your own Python code and pytest tests, in the page, with no server
+  and no shared key. Blitz's own engine (mutator, security operators, prompts, verification rules)
+  runs with pytest inside a Web Worker via [Pyodide](https://pyodide.org) (Python in WebAssembly).
+  A stuck test is a timeout: the worker is killed and restarted. The AI steps (smart mutants, the
+  test-writing swarm) are optional. Paste your own Fireworks key: it stays in the tab's memory and
+  goes straight to `api.fireworks.ai`, which allows browser requests. Limits: Python only, 20 KB of
+  code + tests, 40 mutants, one pytest run at a time, no equivalence check (that runs in the
+  CLI/local app). Measured: Voting age, 8 mutants in 1.4s (first load of Pyodide ≈ 10s); Shopping
+  cart with your key, swarm 5: 40% → 100% in 44s, 🛡 security 0% → 100%. On the deployed site: the
+  wallet example judged 40 mutants in 9.0s (🛡 security 8%); Voting age with a key 50% → 100% in 10.5s. The page always says which
+  mode you're in: **"Live in your browser"** or **"Replay of a recorded run"**.
 
 ### Run it yourself
 
@@ -429,7 +432,8 @@ Measured (sandboxed web server, swarm 5):
 |---|---|---|---|---|
 | Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
 | Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
-| Password checker (8 missed, the recorded live-demo race) | 78.6s | 136.5s | 8/8 | **1.7×** |
+| Password checker (8 missed, sandboxed recording) | 78.6s | 136.5s | 8/8 | **1.7×** |
+| Password checker (13 missed, the current live-demo race, no sandbox) | 32.8s | 110.6s | 13/13 | **3.4×** |
 
 To be honest about the comparison: both lanes use Nexus Auto, because this key's plan can't call a
 "non-Ultra-fast" model directly. The race measures what parallel agents plus parallel

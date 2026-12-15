@@ -779,9 +779,10 @@
         pill.title = "Every test run executes in a throwaway Docker container: no network, read-only image, " +
           "tmpfs workspace, non-root user, CPU/memory/pid limits, wall-clock timeout.";
       } else {
-        $("sandbox-pill-text").textContent = "⚠ Not sandboxed";
+        $("sandbox-pill-text").textContent = replay ? "Recorded without the sandbox" : "⚠ Not sandboxed";
         pill.style.color = "#fcd34d";
-        pill.title = st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).";
+        pill.title = replay ? "These demo runs were recorded with plain processes (no Docker sandbox) so they play back at full speed. With Docker, the local app sandboxes every test run."
+          : (st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).");
       }
     }
 
