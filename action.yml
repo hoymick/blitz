@@ -1,0 +1,136 @@
+name: "Blitz — mutation testing PR bot"
+description: >-
+  Mutation-tests the lines a pull request changes, comments the bugs your tests
+  miss, and opens a PR with AI-written tests that are verified to catch them
+  (Fireworks Nexus Auto).
+author: hoymick
+branding:
+  icon: zap
+  color: purple
+
+inputs:
+  fireworks-api-key:
+    description: "Fireworks API key (pass a secret: secrets.FIREWORKS_API_KEY). Never logged."
+    required: true
+  path:
+    description: "Project folder to test, relative to the repo root."
+    default: "."
+  min-score:
+    description: "Fail the check if the mutation score on changed lines is below this (0-100). Empty = never fail."
+    default: ""
+  swarm:
+    description: "AI agents per missed mutant (1-8)."
+    default: "3"
+  smart:
+    description: "Also ask the AI for realistic 'smart' mutants (true/false)."
+    default: "true"
+  fix:
+    description: "'pr' = comment + open a PR with the verified tests; 'comment' = comment only; 'off' = no AI test writing."
+    default: "pr"
+  max-files:
+    description: "Max changed source files to mutate."
+    default: "10"
+  python-version:
+    description: "Python used to run Blitz and the project's tests."
+    default: "3.12"
+  github-token:
+    description: "Token for the comment / PR (needs contents: write, pull-requests: write)."
+    default: ${{ github.token }}
+
+outputs:
+  score:
+    description: "Mutation score on the changed lines before Blitz's tests."
+    value: ${{ steps.blitz.outputs.score }}
+  score-after:
+    description: "Score after adding the verified tests."
+    value: ${{ steps.blitz.outputs.score_after }}
+  test-pr-url:
+    description: "URL of the PR with verified tests (fix: pr)."
+    value: ${{ steps.pr.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Blitz
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "${{ github.action_path }}"
+
+    - name: Run Blitz on the changed lines
+      id: blitz
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      env:
+        FIREWORKS_API_KEY: ${{ inputs.fireworks-api-key }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FIX_MODE: ${{ inputs.fix }}
+        SMART: ${{ inputs.smart }}
+        SWARM: ${{ inputs.swarm }}
+        MAX_FILES: ${{ inputs.max-files }}
+      run: |
+        set +e
+        cmd=run
+        args=(--diff "${BASE_SHA:-HEAD~1}" --swarm "$SWARM" --max-files "$MAX_FILES"
+              --json "$RUNNER_TEMP/blitz.json" --html "$RUNNER_TEMP/blitz-report.html")
+        if [ "$SMART" = "true" ]; then args+=(--smart); else args+=(--no-smart); fi
+        case "$FIX_MODE" in
+          pr) cmd=fix; args+=(--yes) ;;
+          comment) args+=(--fix) ;;
+        esac
+        blitz "$cmd" . "${args[@]}" 2> >(tee "$RUNNER_TEMP/blitz-stderr.txt" >&2)
+        echo "exit=$?" >> "$GITHUB_OUTPUT"
+        if [ -f "$RUNNER_TEMP/blitz.json" ]; then
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+        import json, os
+        d = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "blitz.json")))
+        print(f"score={d['run']['score']}")
+        print(f"score_after={(d.get('fix') or {}).get('score_after', d['run']['score'])}")
+        PY
+        fi
+        exit 0
+
+    - name: Upload the HTML report
+      id: artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: blitz-report
+        path: ${{ runner.temp }}/blitz-report.html
+        if-no-files-found: ignore
+
+    - name: Open a PR with the verified tests
+      id: pr
+      if: >-
+        inputs.fix == 'pr' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        !startsWith(github.head_ref, 'blitz/')
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        python -m blitz.github open-pr --json "$RUNNER_TEMP/blitz.json" \
+          --pr "${{ github.event.pull_request.number }}" \
+          --head-ref "${{ github.event.pull_request.head.ref }}" \
+          --path "${{ inputs.path }}"
+
+    - name: Post / update the sticky PR comment
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        python -m blitz.github comment --json "$RUNNER_TEMP/blitz.json" \
+          --pr "${{ github.event.pull_request.number }}" \
+          --error-file "$RUNNER_TEMP/blitz-stderr.txt" \
+          --artifact-url "${{ steps.artifact.outputs.artifact-url }}" \
+          --test-pr-url "${{ steps.pr.outputs.url }}"
+
+    - name: Enforce min-score
+      if: ${{ inputs.min-score != '' && steps.blitz.outputs.score != '' }}
+      shell: bash
+      run: |
+        if [ "${{ steps.blitz.outputs.score }}" -lt "${{ inputs.min-score }}" ]; then
+          echo "::error::Blitz mutation score ${{ steps.blitz.outputs.score }}% is below min-score ${{ inputs.min-score }}%"
+          exit 1
+        fi

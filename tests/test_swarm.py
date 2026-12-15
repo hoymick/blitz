@@ -150,3 +150,11 @@ def test_introspection_tests_are_rejected(monkeypatch):
     assert not res["verified"]
     assert all("inspects implementation" in l["detail"] for l in res["lanes"])
     assert res["equivalence"]["verdict"] == "likely_equivalent"
+
+
+def test_patching_builtins_or_module_under_test_is_rejected():
+    assert fixer.inspects_implementation('monkeypatch.setattr(builtins, "max", lambda a, b: a)')
+    assert fixer.inspects_implementation('monkeypatch.setattr("shipfast.fees.ZONE_BASE", {})', "shipfast.fees")
+    assert fixer.inspects_implementation("monkeypatch.setattr(fees, 'PER_KG', 0)", "shipfast.fees")
+    assert not fixer.inspects_implementation("monkeypatch.setattr(time, 'time', lambda: 0)", "shipfast.fees")
+    assert not fixer.inspects_implementation("assert shipping_fee('eu', 3, 10) == 11.49", "shipfast.fees")

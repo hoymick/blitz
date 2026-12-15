@@ -75,7 +75,7 @@ Write ONE new pytest test function whose name starts with `test_blitz_{id}` (you
 - PASSES when run against the original code above
 - FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
 - is deterministic: no randomness, current time, sleeping or network access
-- tests observable BEHAVIOUR only: call the code and check results, return values, raised errors or state; never inspect source code, bytecode (`__code__`, `co_consts`), `inspect`/`dis`, stack frames or local variables (`sys.settrace`, `sys._getframe`, `f_locals`), function attributes like `__defaults__`, or read the module's file
+- tests observable BEHAVIOUR only: call the code and check results, return values, raised errors or state; never inspect source code, bytecode (`__code__`, `co_consts`), `inspect`/`dis`, stack frames or local variables (`sys.settrace`, `sys._getframe`, `f_locals`), function attributes like `__defaults__`, or read the module's file; never monkeypatch built-ins (`builtins.max`, ...) or the module under test's own functions/constants
 
 Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check the exact boundary age of 18.").
 
@@ -149,12 +149,23 @@ _INTROSPECTION = re.compile(
     r"|\binspect\.|\bimport inspect\b|\bfrom inspect\b|\bgetsource|\bimport dis\b|\bdis\.|\bfrom dis\b"
     r"|\bast\.parse\b|__file__|code_under_test\.py|\.py[\"']\s*\)"
     r"|\bsettrace\b|\bsetprofile\b|_getframe|currentframe|\bf_locals\b|\bf_globals\b|\bf_back\b|\bget_referrers\b"
+    r"|\bbuiltins\b|__builtins__"
 )
 
 
-def inspects_implementation(test_code):
-    """True if a test looks at source/bytecode/function internals instead of behaviour."""
-    return bool(_INTROSPECTION.search(test_code or ""))
+def inspects_implementation(test_code, module=None):
+    """True if a test looks at source/bytecode/function internals instead of behaviour,
+    patches built-ins, or monkeypatches the module under test itself."""
+    code = test_code or ""
+    if _INTROSPECTION.search(code):
+        return True
+    if module:
+        last = re.escape(module.rsplit(".", 1)[-1])
+        full = re.escape(module)
+        if re.search(rf"(setattr|patch|patch\.object)\(\s*['\"]{full}[.'\"]", code) or \
+                re.search(rf"(setattr|patch\.object)\(\s*{last}\s*,", code):
+            return True
+    return False
 
 
 def candidate_metrics(test_code, mid):
@@ -345,10 +356,10 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
                         f"a test function whose name starts with `test_blitz_{mid}`.")
             cand["detail"] = "no valid test function in reply"
             continue
-        if inspects_implementation(test_code):
-            feedback = ("The test inspects the implementation (source code, bytecode, __code__, inspect, "
-                        "__defaults__ or the module file) instead of behaviour. Call the code and check "
-                        "what it returns, raises or changes.")
+        if inspects_implementation(test_code, info.get("module")):
+            feedback = ("The test inspects or patches the implementation (source, bytecode, stack frames, "
+                        "built-ins, or the module under test itself) instead of testing behaviour. Call the "
+                        "code and check what it returns, raises or changes.")
             cand["detail"] = "rejected: inspects implementation, not behaviour"
             continue
         state("verifying")
