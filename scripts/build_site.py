@@ -63,10 +63,7 @@ def build_landing():
     html = replace(html, '"/app?example=" + ', '"demo.html?example=" + ', label="landing")
     html = html.replace('href="/app?', 'href="demo.html?')   # deep links (race, TS example)
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
-    html = replace(html, "Real totals from runs on this machine.",
-                   "Real totals from the recorded demo runs.", label="landing")
-    html = replace(html, "run${s.runs === 1 ? \"\" : \"s\"} on this machine.`",
-                   "recorded run${s.runs === 1 ? \"\" : \"s\"} (smart mutants on).`", label="landing")
+    html = html.replace('src="/static/hero-run.png"', 'src="hero-run.png"')
     assert "/app" not in html.replace("/approve", ""), "landing still links to /app"
     return html
 
@@ -124,6 +121,7 @@ def main():
     (SITE / "index.html").write_text(build_landing())
     (SITE / "demo.html").write_text(build_demo())
     shutil.copy(STATIC / "blitz.css", SITE / "blitz.css")
+    shutil.copy(STATIC / "hero-run.png", SITE / "hero-run.png")
     shutil.copy(SRC / "replay.js", SITE / "replay.js")
     (SITE / "live.html").write_text(build_live())
     shutil.copy(SRC / "live.js", SITE / "live.js")

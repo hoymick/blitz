@@ -1,5 +1,23 @@
 # Blitz inside your coding agent
 
+## Summary
+
+```bash
+.venv/bin/pip install -e ".[mcp]"
+blitz agents install claude --hook     # or codex | opencode | cursor; shows the diff, asks first
+```
+
+Your agent can then call `blitz_check` (score + missed bugs), `blitz_explain` (a breaking input)
+and `blitz_fix` (verified tests, optionally written into the project). The Claude Code Stop
+hook runs `blitz hook claude-stop`. It checks only the changed lines, with AST mutants and no
+AI, and blocks the agent once if the score is under the threshold. Full setup for every agent:
+[docs/agents.md](agents.md).
+
+A real recorded run is in [examples/agent-demo/RUN.md](../examples/agent-demo/RUN.md). Claude is
+asked for a loyalty discount with "just one quick happy-path test". The hook stops it at
+**40%** (4/10) on the changed lines. Claude calls `blitz_fix`, and finishes at **90%** (100%
+adjusted: the survivor is an equivalent default value), with 13 tests passing.
+
 Coding agents write tests that go green. Blitz tells them whether those tests would actually
 catch a bug, and gives them verified tests for the ones that wouldn't. It runs as an
 **MCP server** (`blitz mcp`, stdio), so Claude Code, Codex, OpenCode and Cursor can call it
