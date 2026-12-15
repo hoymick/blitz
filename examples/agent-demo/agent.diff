@@ -1,0 +1,85 @@
+diff --git a/src/shop/cart.py b/src/shop/cart.py
+index f8fa8c4..d1dafff 100644
+--- a/src/shop/cart.py
++++ b/src/shop/cart.py
+@@ -1,12 +1,21 @@
+ """Shopping cart totals."""
+ 
+ 
+-def cart_total(items, coupon=None):
++def cart_total(items, coupon=None, loyalty_years=0):
+     """Total of `items` (a list of (unit_price, quantity) pairs), rounded to cents.
+ 
+     The coupon "SAVE5" takes 5.00 off subtotals of 20.00 or more.
++
++    Loyalty customers get a percentage off the amount after the coupon, on
++    subtotals of 50.00 or more: 10% for 3+ years, 15% for 5+ years.
+     """
+     subtotal = sum(price * qty for price, qty in items)
++    total = subtotal
+     if coupon == "SAVE5" and subtotal >= 20:
+-        subtotal -= 5
+-    return round(subtotal, 2)
++        total -= 5
++    if subtotal >= 50:
++        if loyalty_years >= 5:
++            total *= 0.85
++        elif loyalty_years >= 3:
++            total *= 0.90
++    return round(total, 2)
+diff --git a/tests/test_blitz_shop_cart.py b/tests/test_blitz_shop_cart.py
+new file mode 100644
+index 0000000..886fa3e
+--- /dev/null
++++ b/tests/test_blitz_shop_cart.py
+@@ -0,0 +1,32 @@
++"""Tests written by Blitz for `shop.cart`.
++
++Each test was verified: it passes on the current code and fails on the planted bug it targets.
++"""
++
++from shop.cart import cart_total
++
++
++def test_blitz_3_loyalty_boundary_at_fifty():
++
++    assert cart_total([(50.00, 1)], loyalty_years=3) == 45.0
++
++
++def test_blitz_5_loyalty_boundary():
++    assert cart_total([(60.00, 1)], loyalty_years=5) == 51.0
++
++
++def test_blitz_9_rounding_precision():
++    assert cart_total([(1.234, 1)]) == 1.23
++
++
++def test_blitz_11_coupon_loyalty_boundary():
++    assert cart_total([(50.00, 1)], coupon="SAVE5", loyalty_years=3) == 40.5
++
++
++def test_blitz_12_loyalty_after_coupon():
++
++    assert cart_total([(60.00, 1)], coupon="SAVE5", loyalty_years=5) == 46.75
++
++
++def test_blitz_13_loyalty_five_years_no_stacking():
++    assert cart_total([(100.00, 1)], loyalty_years=5) == 85.0
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+index e2e667d..f6f6b80 100644
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -19,3 +19,13 @@ def test_save5_coupon_below_threshold():
+ 
+ def test_unknown_coupon_is_ignored():
+     assert cart_total([(30.00, 1)], coupon="NOPE") == 30.0
++
++
++def test_loyalty_discount():
++    assert cart_total([(60.00, 1)], loyalty_years=3) == 54.0
++
++
++def test_loyalty_discount_rounds_only_at_the_end():
++    # 60.0056 * 0.85 = 51.00476 -> 51.00; rounding the subtotal to cents first
++    # would give 60.01 * 0.85 = 51.0085 -> 51.01.
++    assert cart_total([(60.0056, 1)], loyalty_years=5) == 51.0

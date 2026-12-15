@@ -381,15 +381,21 @@ def ensure_venv(root, emit=None):
         # Its code is still imported from the workspace copy on PYTHONPATH, which shadows this install.
         if any((Path(root) / n).exists() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
             remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+            # build from a throwaway copy: pip writes *.egg-info / build/ next to the sources,
+            # and Blitz must never change the user's project
+            build_root = Path(tempfile.mkdtemp(prefix="blitz-meta-"))
             try:
+                _copy_tree(root, build_root / "p")
                 meta = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-deps",
-                                       "--disable-pip-version-check", str(Path(root).resolve())],
+                                       "--disable-pip-version-check", str(build_root / "p")],
                                       capture_output=True, text=True, timeout=max(30, remaining),
                                       env=safe_env(for_pip=True))
                 if meta.returncode != 0:
                     emit({"type": "status", "message": "Couldn't install the project's own metadata (continuing)."})
             except subprocess.TimeoutExpired:
                 emit({"type": "status", "message": "Installing the project's metadata timed out (continuing)."})
+            finally:
+                shutil.rmtree(build_root, ignore_errors=True)
     except subprocess.TimeoutExpired as exc:
         shutil.rmtree(venv, ignore_errors=True)
         raise ProjectError(f"Installing dependencies took longer than {INSTALL_TIMEOUT}s.") from exc
@@ -707,27 +713,65 @@ class Project:
 
 
 def merge_test_sources(codes, title):
-    """Combine test snippets into one module: dedupe top-level imports, keep the rest as written."""
-    imports, bodies = [], []
+    """Combine verified test snippets into one readable module.
+
+    - top-level imports are deduped and hoisted,
+    - imports inside a test that repeat a top-level import are dropped,
+    - tests whose body is identical to an earlier one are skipped (the swarm often writes the
+      same assertion for neighbouring mutants; identical code catches the same bugs).
+    """
+    parsed, imports = [], []
     for code in codes:
         try:
             tree = ast.parse(code)
         except SyntaxError:
-            bodies.append(code.strip())
+            parsed.append((code, None))
             continue
-        rest = []
+        parsed.append((code, tree))
         for node in tree.body:
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 line = ast.unparse(node)
                 if line not in imports:
                     imports.append(line)
-            else:
-                rest.append(ast.get_source_segment(code, node) or ast.unparse(node))
-        bodies.append("\n\n".join(rest))
+    top = set(imports)
+
+    bodies, seen = [], set()
+    for code, tree in parsed:
+        if tree is None:
+            bodies.append(code.strip())
+            continue
+        src = code.splitlines()
+        for node in tree.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                continue
+            start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+            lines = src[start - 1:node.end_lineno]
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                drop = set()
+                for stmt in node.body:
+                    if isinstance(stmt, (ast.Import, ast.ImportFrom)) and ast.unparse(stmt) in top:
+                        drop.update(range(stmt.lineno, stmt.end_lineno + 1))
+                kept_stmts = [st for st in node.body
+                              if not (isinstance(st, (ast.Import, ast.ImportFrom)) and ast.unparse(st) in top)]
+                key = (ast.dump(node.args), tuple(ast.dump(d) for d in node.decorator_list),
+                       tuple(ast.dump(st) for st in kept_stmts))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if drop and kept_stmts:
+                    kept = []
+                    for i, l in enumerate(lines, start):
+                        if i in drop or (not l.strip() and kept and kept[-1].rstrip().endswith(":")):
+                            continue  # the import, or a blank line it leaves right after `def ...:`
+                        kept.append(l)
+                    lines = kept
+            text = "\n".join(lines).strip("\n")
+            if text.strip():
+                bodies.append(text)
     header = (f'"""{title}\n\nEach test was verified: it passes on the current code and fails on the '
               'planted bug it targets.\n"""\n\n')
     imports.sort(key=lambda l: (not l.startswith("import "), l))
-    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(b for b in bodies if b) + "\n"
+    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(bodies) + "\n"
 
 
 class ProjectTarget:

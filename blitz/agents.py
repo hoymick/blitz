@@ -171,7 +171,23 @@ def _hook_reason(out, threshold):
     return "\n".join(lines)
 
 
-def claude_stop_hook(stdin_text, cwd, threshold=DEFAULT_THRESHOLD, run=None):
+def claude_stop_hook(stdin_text, cwd, threshold=DEFAULT_THRESHOLD, run=None, log=None):
+    """Like `_claude_stop_hook`, and appends each decision to `log` (JSON lines) if given."""
+    import time as _time
+    started = _time.time()
+    info = {}
+    result = _claude_stop_hook(stdin_text, cwd, threshold, run, info)
+    if log:
+        entry = {"at": _time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(_time.time() - started, 1),
+                 "threshold": threshold, **info,
+                 "decision": (result or {}).get("decision") or ("note" if result else "allow"),
+                 "reason": (result or {}).get("reason")}
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry) + "\n")
+    return result
+
+
+def _claude_stop_hook(stdin_text, cwd, threshold, run, info):
     """Return the JSON to print (or None to let Claude stop).
 
     Blocks at most once per stop (`stop_hook_active`), only when Python lines changed vs HEAD,
@@ -185,6 +201,7 @@ def claude_stop_hook(stdin_text, cwd, threshold=DEFAULT_THRESHOLD, run=None):
     except json.JSONDecodeError:
         payload = {}
     if payload.get("stop_hook_active"):
+        info["skipped"] = "stop_hook_active"
         return None
     root = Path(payload.get("cwd") or cwd)
     try:
@@ -202,6 +219,9 @@ def claude_stop_hook(stdin_text, cwd, threshold=DEFAULT_THRESHOLD, run=None):
             return None
         return {"hookSpecificOutput": {"hookEventName": "Stop",
                                        "additionalContext": f"Blitz couldn't check the tests: {msg[:500]}"}}
+    info.update(score=out["run"]["score"], caught=out["run"]["caught"], total=out["run"]["total"],
+                missed=[f"{m['file']}:{m['line']} {m['before'].strip()} -> {m['after'].strip()}"
+                        for m in out["mutants"] if m["status"] == "missed"])
     if not out["run"]["total"] or out["run"]["score"] >= threshold or not out["run"]["missed"]:
         return None
     return {"decision": "block", "reason": _hook_reason(out, threshold)}

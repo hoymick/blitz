@@ -259,7 +259,7 @@ def cmd_mcp(args):
 
 def cmd_hook(args):
     from blitz import agents
-    result = agents.claude_stop_hook(sys.stdin.read(), Path.cwd(), threshold=args.threshold)
+    result = agents.claude_stop_hook(sys.stdin.read(), Path.cwd(), threshold=args.threshold, log=args.log)
     if result:
         print(json.dumps(result))
     return 0  # never fail the agent because of the hook itself
@@ -345,6 +345,7 @@ def build_parser():
     p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")
     p_hook.add_argument("event", choices=["claude-stop"])
     p_hook.add_argument("--threshold", type=int, default=80)
+    p_hook.add_argument("--log", default=None, help="append each decision as a JSON line to this file")
     p_agents = sub.add_parser("agents", help="register Blitz with a coding agent")
     agents_sub = p_agents.add_subparsers(dest="agents_command", required=True)
     p_install = agents_sub.add_parser("install", help="write project config for claude|codex|opencode|cursor")

@@ -30,6 +30,11 @@ reaches you.
 - **Real repos.** The CLI (`blitz run|fix|serve|badge`) and the web **Project** tab work on whole
   projects (local folder, public GitHub URL or `.zip`). Each project gets a cached isolated venv,
   and only the relevant tests run per mutant. Diff mode (`--diff REF`) tests only changed lines.
+- **🤖 Inside your coding agent.** `blitz mcp` is an MCP server (`blitz_check`, `blitz_fix`,
+  `blitz_explain`); `blitz agents install claude|codex|opencode|cursor` registers it. Claude
+  Code also gets a `/blitz` skill and a Stop hook. In a real run, the hook stopped Claude at
+  40% on its changed lines and `blitz_fix` took it to 90% (100% adjusted). See
+  [docs/agents.md](docs/agents.md).
 - **PR bot.** A GitHub Action posts a sticky score comment on each pull request and opens a PR
   with the verified tests.
 - **[Benchmarks](benchmarks/results.md)** on boltons, toolz and more-itertools, plus a
@@ -266,6 +271,24 @@ npx wrangler pages deploy site --project-name blitz-tests
 
 `demo.html` replays the recordings through the same UI code as `/app`; it
 never calls a backend. Re-record after changing examples or the UI.
+
+## Works inside your coding agent
+
+```bash
+.venv/bin/pip install -e ".[mcp]"
+blitz agents install claude --hook     # or codex | opencode | cursor; shows the diff, asks first
+```
+
+Your agent can then call `blitz_check` (score + missed bugs), `blitz_explain` (a breaking input)
+and `blitz_fix` (verified tests, optionally written into the project). The Claude Code Stop
+hook runs `blitz hook claude-stop`. It checks only the changed lines, with AST mutants and no
+AI, and blocks the agent once if the score is under the threshold. Full setup for every agent:
+[docs/agents.md](docs/agents.md).
+
+A real recorded run is in [examples/agent-demo/RUN.md](examples/agent-demo/RUN.md). Claude is
+asked for a loyalty discount with "just one quick happy-path test". The hook stops it at
+**40%** (4/10) on the changed lines. Claude calls `blitz_fix`, and finishes at **90%** (100%
+adjusted: the survivor is an equivalent default value), with 13 tests passing.
 
 ## Try the PR bot
 
