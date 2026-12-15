@@ -100,8 +100,11 @@ def is_js_path(path):
 
 
 def detect_language(code, tests=""):
-    """'python', 'typescript' or 'javascript' for a pasted snippet."""
+    """'python', 'typescript', 'javascript' or 'rust' for a pasted snippet."""
     text = f"{code}\n{tests}"
+    if re.search(r"\bfn\s+\w+\s*[\(<]|\blet\s+mut\b|\bimpl\s+\w|\bpub\s+fn\b|\buse\s+\w+::|#\[test\]|\b->\s*(?:Result|Option)<|\b(?:i32|u32|usize|f64)\b", text) \
+            and not re.search(r"^\s*def \w+\(", text, re.M):
+        return "rust"
     py = len(re.findall(r"^\s*(def |class \w+.*:\s*$|from \w[\w.]* import |import \w+\s*$|elif |@pytest)", text, re.M))
     js = len(re.findall(r"\b(function\b|const |let |=>|export |import .* from ['\"]|expect\(|describe\(|"
                         r"test\(['\"`]|it\(['\"`])", text))

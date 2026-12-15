@@ -58,7 +58,7 @@ EXCLUDE_DIRS = {
     ".eggs", "htmlcov", "scripts", "bench",
 }
 CONFIG_NAMES = ("pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "pytest.ini")
-_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled"}
 
 
 class ProjectError(Exception):
@@ -567,7 +567,7 @@ def ensure_venv(root, emit=None):
 
 # --- workspaces ------------------------------------------------------------------
 
-_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules",
+_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules", "target",
               ".mypy_cache", ".ruff_cache"}
 _SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
 
@@ -871,7 +871,7 @@ class Project:
                     self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
         ms = int((time.perf_counter() - started) * 1000)
         judged.sort(key=lambda m: m["id"])
-        counted = [m for m in judged if m["status"] != "skipped"]
+        counted = [m for m in judged if m["status"] not in ("skipped", "uncompiled")]   # uncompiled: not counted
         caught = sum(1 for m in counted if m["status"] == "caught")
         by_file = {}
         for m in counted:
@@ -883,6 +883,7 @@ class Project:
             "total": len(counted), "caught": caught,
             "missed": sum(1 for m in counted if m["status"] == "missed"),
             "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
+            "uncompiled": sum(1 for m in judged if m["status"] == "uncompiled"),
             "skipped": sum(1 for m in judged if m["status"] == "skipped"),
             "smart": sum(1 for m in counted if m.get("smart")),
             "run_ms": ms, "by_file": by_file,
@@ -1116,7 +1117,10 @@ class ProjectTarget:
 def open_project(path, **kwargs):
     """Project or JsProject, by what the folder contains (package.json + vitest/jest → JS)."""
     from blitz.js_project import JsProject, is_js_project
+    from blitz.rust_project import RustProject, is_rust_project
     root = Path(path)
+    if root.is_dir() and is_rust_project(root) and not any(_is_test_file(p) for p in _walk_py(root.resolve())):
+        return RustProject(path, **kwargs)
     has_py_tests = any(_is_test_file(p) for p in _walk_py(root.resolve())) if root.is_dir() else False
     if is_js_project(root) and not has_py_tests:
         return JsProject(path, **kwargs)
@@ -1180,7 +1184,7 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
               and (mutant_ids is None or m["id"] in mutant_ids)]
     if not missed:
         return None
-    counted = [m for m in project.judged if m["status"] != "skipped"]
+    counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled")]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
     summary = fixer.fix_flow(project.target(), missed, counted, score_before,

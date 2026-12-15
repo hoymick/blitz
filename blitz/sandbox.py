@@ -205,9 +205,81 @@ def node_project_image(root, install_cmd, lockfile, emit=None):
     return build_image(tag, df, files, emit=emit, timeout=1800)
 
 
+RUST_IMAGE = "rust:1.92-slim"
+RUST_TMPFS_MB = 1536     # /work holds the crate plus a copy of the warmed target dir
+
+
+def rust_project_image(root, emit=None):
+    """Official rust image + the crate's dependencies fetched and the baseline built at image
+    build time (/deps/target). Test runs then build offline with a copy of that target dir."""
+    root = Path(root)
+    files = {}
+    for rel in ("Cargo.toml", "Cargo.lock"):
+        if (root / rel).is_file():
+            files[rel] = root / rel
+    for sub in ("src", "tests"):
+        if (root / sub).is_dir():
+            for p in sorted((root / sub).rglob("*.rs")):
+                files[p.relative_to(root).as_posix()] = p
+    for extra in ("crates",):   # workspace members (if any)
+        if (root / extra).is_dir():
+            for p in sorted((root / extra).rglob("*")):
+                if p.is_file() and p.name in ("Cargo.toml", "Cargo.lock") or p.suffix == ".rs":
+                    files[p.relative_to(root).as_posix()] = p
+    h = hashlib.sha256(b"rust-v2\0")   # bump when the Dockerfile changes
+    for rel, path in sorted(files.items()):
+        h.update(rel.encode() + b"\0" + path.read_bytes())
+    tag = f"blitz-sandbox-rustproj:{h.hexdigest()[:12]}"
+    copies = "".join(f"COPY {rel} /deps/{rel}\n" for rel in files)
+    df = (f"FROM {RUST_IMAGE}\nWORKDIR /deps\n" + copies +
+          "RUN cargo fetch && cargo build --tests --quiet && cargo test --quiet --no-run || true\n"
+          "RUN useradd -u 10001 -m blitz || true; chown -R 10001:10001 /deps\n"
+          "ENV CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUST_BACKTRACE=0 HOME=/tmp\n"
+          "USER 10001\nWORKDIR /work\n")
+    return build_image(tag, df, files, emit=emit, timeout=1800)
+
+
+RUST_SNIPPET_IMAGE = "blitz-sandbox-rust-snippet:1"
+
+
+def rust_snippet_image(emit=None):
+    """rust + a warmed target dir for a dependency-free snippet crate (no network needed)."""
+    df = (f"FROM {RUST_IMAGE}\nWORKDIR /deps\n"
+          'RUN mkdir -p src && printf \'[package]\\nname = "blitz_snippet"\\nversion = "0.0.0"\\nedition = "2021"\\n\\n'
+          '[lib]\\npath = "src/lib.rs"\\n\\n[workspace]\\n\' > Cargo.toml '
+          '&& printf \'pub fn blitz_warm() -> i32 { 1 }\\n\' > src/lib.rs '
+          '&& cargo build --quiet --offline\n'
+          "RUN useradd -u 10001 -m blitz || true; chown -R 10001:10001 /deps\n"
+          "ENV CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUST_BACKTRACE=0 HOME=/tmp\n"
+          "USER 10001\nWORKDIR /work\n")
+    return build_image(RUST_SNIPPET_IMAGE, df, emit=emit, timeout=900)
+
+
+def rust_snippet_run(src_dir, timeout, test_filter=None, nocapture=False, emit=None):
+    """Run cargo test on a snippet crate in the rust sandbox image. Returns (status, output)."""
+    image = rust_snippet_image(emit)
+    cmd = "cargo test --quiet --offline"
+    if test_filter:
+        cmd += f" {test_filter} -- --exact" + (" --nocapture" if nocapture else "")
+    script = "cp -r /src/. /work/ && cp -r /deps/target /work/target && cd /work && CARGO_TARGET_DIR=/work/target " + cmd
+    rc, out = run(image, src_dir, script, timeout + 15, tmpfs_mb=RUST_TMPFS_MB)
+    if rc is None:
+        return "timeout", ""
+    if rc == 0:
+        return "pass", out
+    if re.search(r"error\[E\d+\]|could not compile|error: expected|error: mismatched|error: cannot", out):
+        return "compile_error", out
+    return "fail", out
+
+
+def rust_script(args="", test_filter=""):
+    cmd = ["cargo", "test", "--quiet", "--offline"] + ([test_filter, "--", "--exact"] if test_filter else []) + ([args] if args else [])
+    return "cp -r /src/. /work/ && cp -r /deps/target /work/target && cd /work && CARGO_TARGET_DIR=/work/target " + " ".join(cmd)
+
+
 # --- running ------------------------------------------------------------------------------------
 
-def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
+def run(image, src_dir, script, timeout, env=None, extra_mounts=(), tmpfs_mb=None):
     """Run `script` (sh) in a fresh container. /src = src_dir (read-only), /work = tmpfs.
 
     Returns (returncode | None on timeout, combined output).
@@ -219,7 +291,7 @@ def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
             _readable(d)
     cmd = ["docker", "run", "--rm", "--name", name,
            "--network", "none", "--read-only",
-           "--tmpfs", f"/work:rw,exec,size={LIMITS['tmpfs_mb']}m,uid={uid},gid={gid}",
+           "--tmpfs", f"/work:rw,exec,size={tmpfs_mb or LIMITS['tmpfs_mb']}m,uid={uid},gid={gid}",
            "--tmpfs", f"/tmp:rw,exec,size=128m,uid={uid},gid={gid}",
            "--user", f"{uid}:{gid}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
            "--cpus", LIMITS["cpus"], "--memory", LIMITS["memory"], "--pids-limit", LIMITS["pids"],
