@@ -400,6 +400,10 @@ blitz run . --json blitz.json && blitz badge blitz.json --out blitz-badge.json  
 - Swarm speed depends on prompt size. Very large files are sent as a ±80-line excerpt, but their
   swarms are still slower (boltons `strutils.py`: 116s).
 - The Ultra-fast router id needs a plan that includes it. Otherwise Blitz uses Nexus Auto.
+- **No self-trained test-writer model (yet).** Fireworks trains a GLM 5.3 Flash LoRA for free,
+  but evaluating and serving it is billed per token, and our Nexus plan key can't call
+  non-router models, so this was stopped before spending anything. What's needed is in
+  [docs/finetune-notes.md](docs/finetune-notes.md).
 - The AST mutation operators are deliberately simple. Some mutants are
   "equivalent" (they behave the same as the original), and no test can
   catch those.
