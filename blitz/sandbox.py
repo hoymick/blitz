@@ -1,0 +1,203 @@
+"""Sandboxed execution: every test run in a throwaway Docker container.
+
+Each run gets:
+  --network none            no network at all
+  --read-only               read-only root filesystem (the image)
+  --tmpfs /work, /tmp       the workspace lives in memory (size-limited); sources are mounted
+                            read-only at /src and copied in, so nothing writes back to the host
+  --user 10001:10001        non-root
+  --cap-drop ALL, no-new-privileges
+  --cpus / --memory / --pids-limit
+  a wall-clock timeout      the container is killed when it expires
+  at most MAX_CONCURRENT containers at once (others queue), so a big swarm can't starve itself
+
+Images are built once and cached: `blitz-sandbox-python` (python + pytest),
+`blitz-sandbox-node` (node + Blitz's pinned vitest), and per-project images with the
+project's dependencies installed (keyed by a hash of its dependency files), because a
+macOS venv or node_modules can't run inside a Linux container.
+
+Modes: "off" (plain subprocesses), "docker" (required), "auto" (docker when available).
+"""
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import uuid
+from pathlib import Path
+
+PY_IMAGE = "blitz-sandbox-python:1"
+NODE_IMAGE = "blitz-sandbox-node:1"
+LIMITS = {"cpus": "1", "memory": "768m", "pids": "256", "tmpfs_mb": 256}
+UID = "10001:10001"
+
+_state = {"mode": os.environ.get("BLITZ_SANDBOX", "off"), "available": None}
+_lock = threading.Lock()
+# Docker Desktop runs containers in one VM: dozens of simultaneous `docker run`s (a 5-agent swarm
+# verifying 14 bugs) starve each other into timeouts. Runs queue for a slot instead; a run's
+# timeout only starts once its container does.
+MAX_CONCURRENT = int(os.environ.get("BLITZ_SANDBOX_CONCURRENCY", "6"))
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+_built = set()
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+# --- mode ---------------------------------------------------------------------------------
+
+def docker_available():
+    if _state["available"] is None:
+        ok = False
+        if shutil.which("docker"):
+            try:
+                ok = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True,
+                                    text=True, timeout=15).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                ok = False
+        _state["available"] = ok
+    return _state["available"]
+
+
+def configure(mode):
+    """'off' | 'docker' | 'auto'. 'docker' raises if Docker isn't usable."""
+    if mode not in ("off", "docker", "auto"):
+        raise ValueError(f"unknown sandbox mode {mode!r}")
+    if mode == "docker" and not docker_available():
+        raise SandboxError("--sandbox docker: Docker isn't running (start Docker Desktop / the docker daemon).")
+    _state["mode"] = mode
+
+
+def active():
+    mode = _state["mode"]
+    return mode == "docker" or (mode == "auto" and docker_available())
+
+
+def status():
+    on = active()
+    return {"sandboxed": on, "mode": _state["mode"], "docker": docker_available() if _state["mode"] != "off" else None,
+            "limits": LIMITS if on else None,
+            "message": None if on else "Not sandboxed: tests run as plain processes on this machine."}
+
+
+# --- images ----------------------------------------------------------------------------------
+
+_PY_DOCKERFILE = """FROM python:3.12-slim
+RUN pip install --no-cache-dir pytest==8.4.2 && useradd -u 10001 -m blitz
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
+USER 10001
+WORKDIR /work
+"""
+
+_NODE_DOCKERFILE = """FROM node:24-slim
+RUN mkdir -p /opt/blitz-js && cd /opt/blitz-js \\
+ && npm init -y >/dev/null && npm install --no-audit --no-fund --silent vitest@5.1.2 \\
+ && useradd -u 10001 -m blitz || true
+ENV HOME=/tmp CI=1 NO_COLOR=1 FORCE_COLOR=0
+USER 10001
+WORKDIR /work
+"""
+
+
+def _image_exists(tag):
+    return subprocess.run(["docker", "image", "inspect", tag], capture_output=True).returncode == 0
+
+
+def build_image(tag, dockerfile, context_files=None, emit=None, timeout=1200):
+    """Build `tag` once (cached by Docker and by this process)."""
+    with _lock:
+        if tag in _built or _image_exists(tag):
+            _built.add(tag)
+            return tag
+        if emit:
+            emit({"type": "status", "message": f"Building sandbox image {tag} (once)…"})
+        with tempfile.TemporaryDirectory(prefix="blitz-img-") as ctx:
+            (Path(ctx) / "Dockerfile").write_text(dockerfile)
+            for name, src in (context_files or {}).items():
+                dst = Path(ctx) / name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+            res = subprocess.run(["docker", "build", "-q", "-t", tag, ctx], capture_output=True, text=True,
+                                 timeout=timeout)
+        if res.returncode != 0:
+            raise SandboxError(f"docker build {tag} failed:\n{(res.stderr or res.stdout)[-1500:]}")
+        _built.add(tag)
+        return tag
+
+
+def python_image(emit=None):
+    return build_image(PY_IMAGE, _PY_DOCKERFILE, emit=emit)
+
+
+def node_image(emit=None):
+    return build_image(NODE_IMAGE, _NODE_DOCKERFILE, emit=emit)
+
+
+def python_project_image(requirements, emit=None):
+    """python + pytest + the project's dependencies (list of pip requirement strings)."""
+    key = hashlib.sha256(json.dumps(sorted(requirements)).encode()).hexdigest()[:12]
+    tag = f"blitz-sandbox-pyproj:{key}"
+    with tempfile.TemporaryDirectory() as tmp:
+        req = Path(tmp) / "requirements.txt"
+        req.write_text("\n".join(requirements) + "\n")
+        df = ("FROM python:3.12-slim\nCOPY requirements.txt /tmp/requirements.txt\n"
+              "RUN pip install --no-cache-dir pytest==8.4.2 -r /tmp/requirements.txt && useradd -u 10001 -m blitz\n"
+              "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp\nUSER 10001\nWORKDIR /work\n")
+        return build_image(tag, df, {"requirements.txt": req}, emit=emit)
+
+
+def node_project_image(root, install_cmd, lockfile, emit=None):
+    """node + the project's node_modules (installed with its own package manager) at /deps."""
+    root = Path(root)
+    h = hashlib.sha256((root / "package.json").read_bytes())
+    if lockfile:
+        h.update((root / lockfile).read_bytes())
+    tag = f"blitz-sandbox-nodeproj:{h.hexdigest()[:12]}"
+    files = {"package.json": root / "package.json"}
+    for extra in (lockfile, ".npmrc", ".yarnrc", ".yarnrc.yml", "pnpm-workspace.yaml"):
+        if extra and (root / extra).is_file():
+            files[extra] = root / extra
+    copies = "".join(f"COPY {n} /deps/{n}\n" for n in files)
+    cmd = " ".join(install_cmd)
+    df = ("FROM node:24-slim\n" + copies +
+          "RUN cd /deps && corepack enable >/dev/null 2>&1 || true; cd /deps && "
+          "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 YARN_NODE_LINKER=node-modules " + cmd + "\n"
+          "RUN useradd -u 10001 -m blitz || true\n"
+          "ENV HOME=/tmp CI=1 NO_COLOR=1 FORCE_COLOR=0 NODE_ENV=test\nUSER 10001\nWORKDIR /work\n")
+    return build_image(tag, df, files, emit=emit, timeout=1800)
+
+
+# --- running ------------------------------------------------------------------------------------
+
+def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
+    """Run `script` (sh) in a fresh container. /src = src_dir (read-only), /work = tmpfs.
+
+    Returns (returncode | None on timeout, combined output).
+    """
+    name = f"blitz-{uuid.uuid4().hex[:12]}"
+    cmd = ["docker", "run", "--rm", "--name", name,
+           "--network", "none", "--read-only",
+           "--tmpfs", f"/work:rw,exec,size={LIMITS['tmpfs_mb']}m,uid=10001,gid=10001",
+           "--tmpfs", "/tmp:rw,exec,size=128m,uid=10001,gid=10001",
+           "--user", UID, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+           "--cpus", LIMITS["cpus"], "--memory", LIMITS["memory"], "--pids-limit", LIMITS["pids"],
+           "-v", f"{Path(src_dir).resolve()}:/src:ro"]
+    for host, guest in extra_mounts:
+        cmd += ["-v", f"{host}:{guest}:ro"]
+    for k, v in (env or {}).items():
+        cmd += ["-e", f"{k}={v}"]
+    cmd += [image, "sh", "-c", script]
+    with _slots:
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["docker", "kill", name], capture_output=True)
+            return None, ""
+    return res.returncode, (res.stdout or "") + (res.stderr or "")
+
+
+COPY_IN = "cp -r /src/. /work/ 2>/dev/null; cd /work && "

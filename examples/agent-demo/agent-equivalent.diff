@@ -1,0 +1,63 @@
+diff --git a/src/shop/cart.py b/src/shop/cart.py
+index f8fa8c4..bce7393 100644
+--- a/src/shop/cart.py
++++ b/src/shop/cart.py
+@@ -1,12 +1,19 @@
+ """Shopping cart totals."""
+ 
+ 
+-def cart_total(items, coupon=None):
++def cart_total(items, coupon=None, loyalty_years=0):
+     """Total of `items` (a list of (unit_price, quantity) pairs), rounded to cents.
+ 
+-    The coupon "SAVE5" takes 5.00 off subtotals of 20.00 or more.
++    The coupon "SAVE5" takes 5.00 off subtotals of 20.00 or more. After the
++    coupon, loyalty of 3+ years takes 10% off and 5+ years takes 15% off,
++    on subtotals of 50.00 or more.
+     """
+     subtotal = sum(price * qty for price, qty in items)
+     if coupon == "SAVE5" and subtotal >= 20:
+         subtotal -= 5
++    if subtotal >= 50:
++        if loyalty_years >= 5:
++            subtotal *= 0.85
++        elif loyalty_years >= 3:
++            subtotal *= 0.90
+     return round(subtotal, 2)
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+index e2e667d..9298a1c 100644
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -19,3 +19,32 @@ def test_save5_coupon_below_threshold():
+ 
+ def test_unknown_coupon_is_ignored():
+     assert cart_total([(30.00, 1)], coupon="NOPE") == 30.0
++
++
++def test_loyalty_below_three_years_gets_no_discount():
++    assert cart_total([(60.00, 1)], loyalty_years=2) == 60.0
++
++
++def test_three_years_gets_ten_percent_off():
++    assert cart_total([(60.00, 1)], loyalty_years=3) == 54.0
++
++
++def test_five_years_gets_fifteen_percent_off():
++    assert cart_total([(60.00, 1)], loyalty_years=5) == 51.0
++
++
++def test_loyalty_needs_subtotal_of_fifty():
++    assert cart_total([(49.99, 1)], loyalty_years=5) == 49.99
++
++
++def test_loyalty_applies_at_exactly_fifty():
++    assert cart_total([(50.00, 1)], loyalty_years=3) == 45.0
++
++
++def test_no_loyalty_discount_by_default():
++    assert cart_total([(60.00, 1)]) == 60.0
++
++
++def test_loyalty_discount_applies_after_coupon():
++    # 55.00 after SAVE5, then 10% off.
++    assert cart_total([(60.00, 1)], coupon="SAVE5", loyalty_years=3) == 49.5

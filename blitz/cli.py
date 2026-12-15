@@ -11,6 +11,7 @@ Exit code: 0 ok · 1 score below --min-score · 2 usage / project error.
 
 import argparse
 import json
+import re
 import sys
 import threading
 import time
@@ -160,6 +161,15 @@ def _jsonable(out):
     return {k: v for k, v in out.items() if not k.startswith("_")}
 
 
+def _parse_lines(values):
+    out = set()
+    for v in values or []:
+        rel, _, line = v.rpartition(":")
+        if rel and line.isdigit():
+            out.add((rel.replace("\\", "/"), int(line)))
+    return out or None
+
+
 def cmd_run(args, write=False):
     path = Path(args.path).resolve()
     smart = args.smart if args.smart is not None else ai.is_enabled()
@@ -173,7 +183,7 @@ def cmd_run(args, write=False):
                               max_mutants_per_file=args.max_mutants, diff_ref=args.diff, smart=smart,
                               fix=want_fix, swarm=args.swarm, ultrafast=args.ultrafast,
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
-                              emit=view, keep=write)
+                              emit=view, keep=write, only_lines=_parse_lines(args.line))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -193,7 +203,8 @@ def cmd_run(args, write=False):
                 console.print("[yellow]No verified tests to write.[/]")
             else:
                 for rel, text in files.items():
-                    console.print(f"[bold]{rel}[/] ({text.count('def test_')} tests)")
+                    n = text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                    console.print(f"[bold]{rel}[/] ({n} tests)")
                 ok = args.yes or (sys.stdin.isatty() and console.input("Write these files into the project? [y/N] ").strip().lower() in ("y", "yes"))
                 if ok:
                     written = project.write_tests(out["fix"]["results"])
@@ -225,6 +236,81 @@ def cmd_badge(args):
     return 0
 
 
+def cmd_check(args):
+    """Compact, agent-friendly check: score + missed mutants as plain lines (or JSON)."""
+    try:
+        out = run_project(Path(args.path), diff_ref=args.diff, smart=bool(args.smart and ai.is_enabled()),
+                          max_files=args.max_files, max_mutants_per_file=args.max_mutants,
+                          budget_seconds=args.budget, include=args.include)
+    except ProjectError as exc:
+        console.print(f"[red]✗[/] {exc}")
+        return 2
+    run = out["run"]
+    missed = [m for m in out["mutants"] if m["status"] == "missed"]
+    if args.json_out:
+        print(json.dumps({"score": run["score"], "caught": run["caught"], "missed": run["missed"],
+                          "total": run["total"], "missed_mutants": [
+                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart")}
+                              for m in missed]}))
+    else:
+        print(f"Blitz mutation score {run['score']}% ({run['caught']}/{run['total']} planted bugs caught)")
+        for m in missed:
+            print(f"  missed #{m['id']} {m['file']}:{m['line']}  {m['before'].strip()}  ->  {m['after'].strip()}")
+    return 1 if args.min_score is not None and run["score"] < args.min_score else 0
+
+
+def cmd_mcp(args):
+    try:
+        from blitz_mcp.server import main as serve_mcp
+    except ImportError:
+        print("The MCP server needs the `mcp` package: pip install 'blitz-tests[mcp]'", file=sys.stderr)
+        return 2
+    serve_mcp()
+    return 0
+
+
+def cmd_hook(args):
+    from blitz import agents
+    result = agents.claude_stop_hook(sys.stdin.read(), Path.cwd(), threshold=args.threshold, log=args.log)
+    if result:
+        print(json.dumps(result))
+    return 0  # never fail the agent because of the hook itself
+
+
+def cmd_agents(args):
+    from blitz import agents
+    root = Path(args.root).resolve()
+    try:
+        changes = agents.plan(args.agent, root, command=args.server_command, hook=args.hook, threshold=args.threshold,
+                              env_file=args.env_file)
+    except ValueError as exc:
+        console.print(f"[red]✗[/] {exc}")
+        return 2
+    patch = agents.diff(root, changes)
+    if not patch:
+        console.print(f"[green]✓[/] {args.agent}: already set up in {root}")
+        return 0
+    console.print(f"[bold]Blitz → {args.agent}[/] will change these files in {root}:\n")
+    console.print(patch, markup=False, highlight=False)
+    if not args.yes:
+        if not sys.stdin.isatty():
+            console.print("[yellow]Not a terminal: re-run with --yes to write these changes.[/]")
+            return 1
+        if input("Write these changes? [y/N] ").strip().lower() not in ("y", "yes"):
+            console.print("Nothing written.")
+            return 1
+    written = agents.write(root, changes)
+    console.print(f"[green]✓[/] wrote {', '.join(written)}")
+    tips = {
+        "claude": "Restart Claude Code in this folder and approve the 'blitz' MCP server; then try /blitz.",
+        "codex": "Codex loads .codex/config.toml for trusted projects; run `codex` here and check /mcp.",
+        "opencode": "Run `opencode` here; the blitz tools appear under MCP.",
+        "cursor": "Open the folder in Cursor and enable 'blitz' under Settings → MCP.",
+    }
+    console.print(tips[args.agent] + " The key is read from FIREWORKS_API_KEY, ./.env or ~/.blitz/.env.")
+    return 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="blitz", description="Mutation testing that writes the missing tests — and verifies every one.")
     parser.add_argument("--version", action="version", version=f"blitz {__version__}")
@@ -243,11 +329,15 @@ def build_parser():
         p.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES)
         p.add_argument("--max-mutants", type=int, default=DEFAULT_MAX_MUTANTS_PER_FILE, help="per file")
         p.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
+        p.add_argument("--line", action="append", metavar="FILE:LINE", default=None,
+                       help="fix only the missed mutants on this line (repeatable; editor integrations)")
         p.add_argument("--budget", type=int, default=DEFAULT_BUDGET_SECONDS, help="seconds for judging mutants")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")
         p.add_argument("-q", "--quiet", action="store_true")
+        p.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None,
+                       help="run every test in a throwaway Docker container (no network, read-only, limits)")
 
     p_run = sub.add_parser("run", help="judge a project's tests (optionally --fix)")
     run_args(p_run)
@@ -258,6 +348,33 @@ def build_parser():
     p_serve = sub.add_parser("serve", help="start the web UI")
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
+    p_check = sub.add_parser("check", help="compact score + missed mutants (for agents and hooks)")
+    p_check.add_argument("path", nargs="?", default=".")
+    p_check.add_argument("--diff", nargs="?", const="auto", default=None, metavar="REF")
+    p_check.add_argument("--smart", action=argparse.BooleanOptionalAction, default=False)
+    p_check.add_argument("--max-files", type=int, default=10)
+    p_check.add_argument("--max-mutants", type=int, default=DEFAULT_MAX_MUTANTS_PER_FILE)
+    p_check.add_argument("--budget", type=int, default=600)
+    p_check.add_argument("--min-score", type=int, default=None)
+    p_check.add_argument("--json", dest="json_out", action="store_true")
+    p_check.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
+    p_check.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None)
+    sub.add_parser("mcp", help="MCP server for coding agents (stdio)")
+    p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")
+    p_hook.add_argument("event", choices=["claude-stop"])
+    p_hook.add_argument("--threshold", type=int, default=80)
+    p_hook.add_argument("--log", default=None, help="append each decision as a JSON line to this file")
+    p_agents = sub.add_parser("agents", help="register Blitz with a coding agent")
+    agents_sub = p_agents.add_subparsers(dest="agents_command", required=True)
+    p_install = agents_sub.add_parser("install", help="write project config for claude|codex|opencode|cursor")
+    p_install.add_argument("agent", choices=["claude", "codex", "opencode", "cursor"])
+    p_install.add_argument("--root", default=".", help="project folder (default: .)")
+    p_install.add_argument("--hook", action="store_true", help="claude: also add the Stop hook")
+    p_install.add_argument("--threshold", type=int, default=80, help="hook: block below this score")
+    p_install.add_argument("--command", dest="server_command", default=None, help="command that starts Blitz (default: this blitz)")
+    p_install.add_argument("--env-file", default=None,
+                           help="dotenv file the server reads FIREWORKS_API_KEY from (only the path is stored)")
+    p_install.add_argument("--yes", "-y", action="store_true", help="write without asking")
     p_badge = sub.add_parser("badge", help="shields.io endpoint JSON from a --json result")
     p_badge.add_argument("json")
     p_badge.add_argument("--out", default="blitz-badge.json")
@@ -267,6 +384,17 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if getattr(args, "sandbox", None):
+        from blitz import sandbox
+        try:
+            sandbox.configure(args.sandbox)
+        except sandbox.SandboxError as exc:
+            console.print(f"[red]✗[/] {exc}")
+            return 2
+        if args.command in ("run", "fix", "check") and not getattr(args, "quiet", False) and not getattr(args, "json_out", False):
+            st = sandbox.status()
+            console.print("[green]🔒 sandboxed[/] (Docker: no network, read-only, limits)" if st["sandboxed"]
+                          else "[yellow]⚠ not sandboxed[/]: Docker isn't available")
     if args.command in ("run", "fix"):
         args.fix = getattr(args, "fix", False)
         if not hasattr(args, "yes"):
@@ -279,6 +407,14 @@ def main(argv=None):
         return cmd_serve(args)
     if args.command == "badge":
         return cmd_badge(args)
+    if args.command == "check":
+        return cmd_check(args)
+    if args.command == "mcp":
+        return cmd_mcp(args)
+    if args.command == "hook":
+        return cmd_hook(args)
+    if args.command == "agents":
+        return cmd_agents(args)
     return 2
 
 

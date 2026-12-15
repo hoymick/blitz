@@ -48,6 +48,17 @@ def test_relevant_tests_by_import():
     assert project.relevant_tests("pkg.a", imports) == ["tests/test_a.py", "tests/test_all.py"]
 
 
+def test_relevant_tests_ignores_sibling_submodule_imports():
+    mods = {"pkg", "pkg.a", "pkg.b"}
+    imports = {
+        "tests/test_b.py": {"pkg", "pkg.b"},              # from pkg import b  -> not a test of pkg.a
+        "tests/test_reexport.py": {"pkg", "pkg.helper"},  # from pkg import helper (re-export) -> counts
+        "tests/test_plain.py": {"pkg"},                   # import pkg -> counts
+    }
+    assert project.relevant_tests("pkg.a", imports, mods.__contains__) == [
+        "tests/test_plain.py", "tests/test_reexport.py"]
+
+
 def test_run_project_judges_mutants_with_relevant_tests(proj):
     out = run_project(proj, include=["fees.py"])
     run = out["run"]
@@ -108,6 +119,17 @@ def test_merge_test_sources_dedupes_imports():
     compile(merged, "x", "exec")
 
 
+
+def test_merge_drops_duplicate_tests_and_redundant_inner_imports():
+    a = "from shop.cart import cart_total\n\ndef test_blitz_1_boundary():\n    from shop.cart import cart_total\n\n    assert cart_total([(50.0, 1)], loyalty_years=3) == 45.0\n"
+    b = "def test_blitz_2_exact_threshold():\n    from shop.cart import cart_total\n    assert cart_total([(50.0, 1)], loyalty_years=3) == 45.0\n"
+    c = "from shop.cart import cart_total\n\ndef test_blitz_3_five_years():\n    assert cart_total([(100.0, 1)], loyalty_years=5) == 85.0\n"
+    merged = merge_test_sources([a, b, c], "t")
+    assert merged.count("def test_") == 2 and "test_blitz_2" not in merged
+    assert merged.count("from shop.cart import cart_total") == 1
+    assert "\n\n\n\n" not in merged and ":\n\n    assert" not in merged
+    compile(merged, "merged", "exec")
+
 def test_testpaths_limit_the_suite(proj):
     (proj / "bench").mkdir()
     (proj / "bench" / "test_slow.py").write_text("def test_x():\n    open('missing.txt')\n")
@@ -115,3 +137,16 @@ def test_testpaths_limit_the_suite(proj):
     (proj / "other" / "test_other.py").write_text("def test_y():\n    assert False\n")
     (proj / "pyproject.toml").write_text((proj / "pyproject.toml").read_text() + '\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
     assert detect(proj)["tests"] == ["tests/test_fees.py"]
+
+
+def test_workspaces_never_contain_dotenv_secrets(proj):
+    (proj / ".env").write_text("FIREWORKS_API_KEY=fw_secret\n")
+    (proj / ".env.local").write_text("X=1\n")
+    (proj / ".env.example").write_text("FIREWORKS_API_KEY=\n")
+    ws = project.Workspaces(proj, 1)
+    try:
+        for root in [ws.base, *ws.paths]:
+            assert not (root / ".env").exists() and not (root / ".env.local").exists()
+        assert (ws.base / ".env.example").exists()
+    finally:
+        ws.cleanup()

@@ -15,13 +15,13 @@ import re
 
 MAX_SMART = 6
 
-_PROMPT_TEMPLATE = """You are an expert Python developer helping with mutation testing of the module below.
+_PROMPT_TEMPLATE = """You are an expert {label} developer helping with mutation testing of the module below.
 
-```python
+```{fence}
 {code}
 ```
 
-A rule-based mutator already creates these simple mutants: flipped comparison operators (>= <-> >, < <-> <=, == <-> !=), + <-> -, True <-> False, integer constants changed by 1, and removed `not`.
+A rule-based mutator already creates these simple mutants: {rules}.
 
 Propose up to {max_smart} additional REALISTIC bugs a developer might actually write by mistake that those rules do NOT cover. Examples: an off-by-one in a range or slice, using the wrong variable, swapped function arguments, a missing edge case like an empty list, a wrong default value.
 
@@ -32,13 +32,24 @@ Return STRICT JSON only — a JSON array, no prose, no markdown fences:
 Rules:
 - "before" must be exactly that line's text, including indentation.
 - "after" replaces exactly that one line and keeps the same indentation.
-- The whole module must still be valid Python.
+- The whole module must still be valid {label}.
 - Each entry must be a different, plausible bug.
 """
 
 
-def build_prompt(code):
-    return _PROMPT_TEMPLATE.format(code=code.strip(), max_smart=MAX_SMART)
+_RULES = {
+    "python": "flipped comparison operators (>= <-> >, < <-> <=, == <-> !=), + <-> -, True <-> False, "
+              "integer constants changed by 1, and removed `not`",
+    "js": "flipped comparison operators (>= <-> >, < <-> <=, === <-> !==, == <-> !=), + <-> -, += <-> -=, "
+          "&& <-> ||, true <-> false, integer constants changed by 1, and removed `!`",
+}
+
+
+def build_prompt(code, lang=None):
+    label = getattr(lang, "label", "Python")
+    return _PROMPT_TEMPLATE.format(code=code.strip(), max_smart=MAX_SMART, label=label,
+                                   fence=getattr(lang, "fence", "python"),
+                                   rules=_RULES["python" if label == "Python" else "js"])
 
 
 def _extract_json(text):
@@ -57,19 +68,20 @@ def _extract_json(text):
     return data if isinstance(data, list) else None
 
 
-def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=()):
+def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=None):
     """Ask the AI for smart mutants.
 
     Returns (mutants, ai_call_record, error_or_None). A failed call or bad
     JSON yields no mutants plus an error string; the caller keeps going.
     """
-    reply, call = chat_fn(build_prompt(code), step="smart mutants")
+    normalize = lang.normalize if lang is not None else (lambda c: ast.unparse(ast.parse(c)))
+    reply, call = chat_fn(build_prompt(code, lang), step="smart mutants")
     entries = _extract_json(reply)
     if entries is None:
         return [], call, "Nexus did not return valid JSON for smart mutants."
 
     try:
-        baseline_norm = ast.unparse(ast.parse(code))
+        baseline_norm = normalize(code)
     except SyntaxError:
         return [], call, "Original code does not parse."
 
@@ -103,7 +115,7 @@ def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=()):
         candidate_lines[idx] = after
         candidate = "\n".join(candidate_lines) + ("\n" if ends_with_newline else "")
         try:
-            normalized = ast.unparse(ast.parse(candidate))
+            normalized = normalize(candidate)
         except SyntaxError:
             continue  # broken proposal
         if normalized in seen:

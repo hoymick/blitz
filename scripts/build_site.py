@@ -56,6 +56,7 @@ def build_landing():
                    label="landing")
     html = replace(html, 'href="/app"', 'href="demo.html?example=cart"', label="landing")
     html = replace(html, '"/app?example=" + ', '"demo.html?example=" + ', label="landing")
+    html = html.replace('href="/app?', 'href="demo.html?')   # deep links (race, TS example)
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
     html = replace(html, "Real totals from runs on this machine.",
                    "Real totals from the recorded demo runs.", label="landing")

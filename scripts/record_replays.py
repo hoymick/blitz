@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SWARM = 5  # agents per missed mutant (the web UI default)
+RACE_EXAMPLES = {"password"}  # also record a ⚔️ race (swarm vs one agent, one call at a time)
 OUT_DIR = ROOT / "site" / "replays"
 
 
@@ -75,23 +77,43 @@ def record(base, ex):
         fix_events = stream(base, "/api/fix/stream", {
             "code": ex["code"], "tests": ex["tests"], "mutants": missed,
             "score_before": done["score"], "all_mutants": mutants,
+            "swarm": SWARM, "ultrafast": False,
         })
         fdone = fix_events[-1]["event"] if fix_events else {}
         if fdone.get("type") != "done":
             raise SystemExit(f"fix for {ex['id']} did not finish: {fdone}")
+        if fdone.get("ai_error"):
+            raise SystemExit(f"fix for {ex['id']}: AI unavailable, not recording: {fdone['ai_error']}")
         ok = sum(1 for r in fdone["results"] if r["verified"])
-        print(f"fix: {fdone['score_before']}% -> {fdone['score_after']}% · "
-              f"{ok}/{len(fdone['results'])} verified · {fdone['total_ms']} ms")
+        sw = fdone.get("swarm") or {}
+        print(f"fix: {fdone['score_before']}% -> {fdone['score_after']}% "
+              f"(adjusted {fdone.get('adjusted_score_after')}%) · {ok}/{len(fdone['results'])} verified · "
+              f"swarm {sw.get('attempts')} attempts in {sw.get('wall_ms')} ms · {fdone['total_ms']} ms")
+
+    race_events = []
+    if missed and ex["id"] in RACE_EXAMPLES:
+        race_events = stream(base, "/api/race/stream", {
+            "code": ex["code"], "tests": ex["tests"], "mutants": missed,
+            "score_before": done["score"], "all_mutants": mutants, "swarm": SWARM,
+        })
+        rdone = race_events[-1]["event"] if race_events else {}
+        if rdone.get("type") != "race_done":
+            raise SystemExit(f"race for {ex['id']} did not finish: {rdone}")
+        print(f"race: blitz {rdone['blitz']['ms']} ms ({rdone['blitz']['verified']} verified) vs "
+              f"baseline {rdone['baseline']['ms']} ms ({rdone['baseline']['verified']} verified) "
+              f"→ {rdone['speedup']}× faster")
 
     return {
         "example_id": ex["id"],
         "name": ex["name"],
         "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "smart": True,
+        "swarm": SWARM,
         "code": ex["code"],
         "tests": ex["tests"],
         "run": [{"t": e["t"], "event": slim(e["event"])} for e in run_events],
         "fix": fix_events,
+        **({"race": race_events} if race_events else {}),
     }
 
 
@@ -106,6 +128,9 @@ def summarize(replay):
         "score_before": run_done["score"],
         "score_after": fix_done["score_after"] if fix_done else run_done["score"],
         "tests_verified": sum(1 for r in fix_done["results"] if r["verified"]) if fix_done else 0,
+        "likely_equivalent": fix_done.get("likely_equivalent", 0) if fix_done else 0,
+        "swarm_attempts": (fix_done.get("swarm") or {}).get("attempts", 0) if fix_done else 0,
+        "race": next((e["event"] for e in replay.get("race", []) if e["event"]["type"] == "race_done"), None),
         "models": sorted({c["model"] for c in calls}),
     }
 
@@ -135,7 +160,7 @@ def main():
     # index.json: example metadata for the landing page + per-replay summaries,
     # built from whatever replay files exist (all real recordings).
     all_examples = get_json(base, "/api/examples")["examples"]
-    index = {"examples": []}
+    index = {"examples": [], "sandbox": get_json(base, "/api/sandbox")}
     for ex in all_examples:
         path = OUT_DIR / f"{ex['id']}.json"
         if not path.exists():
@@ -143,6 +168,7 @@ def main():
         replay = json.loads(path.read_text())
         index["examples"].append({
             **{k: ex[k] for k in ("id", "name", "default", "blurb", "missed_line", "missed_note")},
+            "language": ex.get("language", "python"),
             "code": replay["code"],
             "tests": replay["tests"],
             "recorded_at": replay["recorded_at"],

@@ -1,44 +1,56 @@
 {
  "example_id": "cart",
  "name": "Shopping cart",
- "recorded_at": "2026-12-15T03:40:04+00:00",
+ "recorded_at": "2026-12-15T14:19:32+00:00",
  "smart": true,
+ "swarm": 5,
  "code": "def cart_total(items, coupon=False):\n    \"\"\"Total price for a cart of (name, price, qty) tuples.\n\n    10% off orders over $100, $10 off with a coupon, free shipping\n    over $50 (otherwise $5), plus 8% tax rounded to cents.\n    \"\"\"\n    subtotal = 0\n    for name, price, qty in items:\n        subtotal = subtotal + price * qty\n    if subtotal > 100:\n        subtotal = subtotal * 0.9\n    if coupon:\n        subtotal = subtotal - 10\n    if subtotal > 50:\n        shipping = 0\n    else:\n        shipping = 5\n    tax = round(subtotal * 0.08, 2)\n    return subtotal + shipping + tax\n",
  "tests": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n",
  "run": [
   {
-   "t": 692,
+   "t": 28,
+   "event": {
+    "type": "language",
+    "language": "python"
+   }
+  },
+  {
+   "t": 4032,
    "event": {
     "type": "status",
     "message": "Asking Nexus for smart mutants\u2026"
    }
   },
   {
-   "t": 7039,
+   "t": 19941,
    "event": {
     "type": "ai_call",
     "call": {
      "step": "smart mutants",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 6349,
+     "group": "smart mutants",
+     "requested_model": "auto",
+     "model": "kimi-k3p1-pro-ultrafast",
+     "ms": 14600,
      "tokens": {
-      "prompt": 458,
-      "completion": 4059,
-      "total": 4517
+      "prompt": 509,
+      "completion": 3496,
+      "total": 4005
      },
-     "tokens_per_second": 639.3
+     "tokens_per_second": 239.5,
+     "temperature": null,
+     "note": null
     }
    }
   },
   {
-   "t": 7047,
+   "t": 19944,
    "event": {
     "type": "status",
     "message": "Nexus proposed 6 smart mutant(s)."
    }
   },
   {
-   "t": 7072,
+   "t": 19949,
    "event": {
     "type": "start",
     "total": 20,
@@ -157,35 +169,35 @@
      },
      {
       "id": 14,
-      "line": 8,
-      "before": "    for name, price, qty in items:",
-      "after": "    for name, price, qty in items[1:]:",
+      "line": 9,
+      "before": "        subtotal = subtotal + price * qty",
+      "after": "        subtotal = price * qty",
       "smart": true,
-      "why": "Skips the first item in the cart when summing the subtotal."
+      "why": "Overwriting the accumulator makes the subtotal include only the last cart item."
      },
      {
       "id": 15,
-      "line": 9,
-      "before": "        subtotal = subtotal + price * qty",
-      "after": "        subtotal = subtotal + price + qty",
+      "line": 11,
+      "before": "        subtotal = subtotal * 0.9",
+      "after": "        subtotal = subtotal - 10",
       "smart": true,
-      "why": "Adds price and quantity instead of multiplying them."
+      "why": "This applies a flat $10 discount instead of the intended 10% discount."
      },
      {
       "id": 16,
-      "line": 11,
-      "before": "        subtotal = subtotal * 0.9",
-      "after": "        subtotal = subtotal * 0.09",
+      "line": 12,
+      "before": "    if coupon:",
+      "after": "    if items:",
       "smart": true,
-      "why": "Uses a 9% discount factor instead of a 10% discount factor."
+      "why": "Checking the cart contents instead of the coupon flag applies the coupon discount to every nonempty cart."
      },
      {
       "id": 17,
-      "line": 13,
-      "before": "        subtotal = subtotal - 10",
-      "after": "        subtotal = subtotal - 0.10",
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal > 500:",
       "smart": true,
-      "why": "Treats the $10 coupon as $0.10."
+      "why": "An extra zero makes free shipping require an order over $500 instead of $50."
      },
      {
       "id": 18,
@@ -193,7 +205,7 @@
       "before": "    tax = round(subtotal * 0.08, 2)",
       "after": "    tax = round(subtotal * 0.08)",
       "smart": true,
-      "why": "Rounds tax to whole dollars instead of cents."
+      "why": "Omitting the digits argument rounds tax to whole dollars instead of cents."
      },
      {
       "id": 19,
@@ -201,13 +213,13 @@
       "before": "    return subtotal + shipping + tax",
       "after": "    return subtotal + tax",
       "smart": true,
-      "why": "Forgets to include shipping in the returned total."
+      "why": "Leaving shipping out of the return expression undercharges orders that should pay for delivery."
      }
     ]
    }
   },
   {
-   "t": 8774,
+   "t": 23165,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -220,59 +232,7 @@
    }
   },
   {
-   "t": 8788,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 6,
-     "line": 13,
-     "before": "        subtotal = subtotal - 10",
-     "after": "        subtotal = subtotal + 10",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 8799,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 4,
-     "line": 10,
-     "before": "    if subtotal > 100:",
-     "after": "    if subtotal >= 100:",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 8850,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 2,
-     "line": 9,
-     "before": "        subtotal = subtotal + price * qty",
-     "after": "        subtotal = subtotal - price * qty",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 8965,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 1,
-     "line": 7,
-     "before": "    subtotal = 0",
-     "after": "    subtotal = 1",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 8979,
+   "t": 23252,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -285,7 +245,7 @@
    }
   },
   {
-   "t": 8989,
+   "t": 23306,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -298,7 +258,59 @@
    }
   },
   {
-   "t": 9137,
+   "t": 23325,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 7,
+     "before": "    subtotal = 0",
+     "after": "    subtotal = 1",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 23567,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 9,
+     "before": "        subtotal = subtotal + price * qty",
+     "after": "        subtotal = subtotal - price * qty",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 23602,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal >= 100:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 27960,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 6,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal + 10",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 28017,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -311,20 +323,7 @@
    }
   },
   {
-   "t": 10530,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 8,
-     "line": 14,
-     "before": "    if subtotal > 50:",
-     "after": "    if subtotal >= 50:",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 10641,
+   "t": 28118,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -337,7 +336,20 @@
    }
   },
   {
-   "t": 10671,
+   "t": 28163,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 8,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal >= 50:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 28639,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -350,7 +362,7 @@
    }
   },
   {
-   "t": 10818,
+   "t": 28953,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -363,20 +375,7 @@
    }
   },
   {
-   "t": 10853,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 12,
-     "line": 19,
-     "before": "    return subtotal + shipping + tax",
-     "after": "    return subtotal - shipping + tax",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 10865,
+   "t": 31813,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -389,67 +388,80 @@
    }
   },
   {
-   "t": 10888,
+   "t": 31843,
    "event": {
     "type": "mutant",
     "mutant": {
-     "id": 14,
-     "line": 8,
-     "before": "    for name, price, qty in items:",
-     "after": "    for name, price, qty in items[1:]:",
-     "why": "Skips the first item in the cart when summing the subtotal.",
-     "smart": true,
+     "id": 12,
+     "line": 19,
+     "before": "    return subtotal + shipping + tax",
+     "after": "    return subtotal - shipping + tax",
      "status": "caught"
     }
    }
   },
   {
-   "t": 10914,
+   "t": 32262,
    "event": {
     "type": "mutant",
     "mutant": {
      "id": 15,
+     "line": 11,
+     "before": "        subtotal = subtotal * 0.9",
+     "after": "        subtotal = subtotal - 10",
+     "why": "This applies a flat $10 discount instead of the intended 10% discount.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 32386,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 14,
      "line": 9,
      "before": "        subtotal = subtotal + price * qty",
-     "after": "        subtotal = subtotal + price + qty",
-     "why": "Adds price and quantity instead of multiplying them.",
+     "after": "        subtotal = price * qty",
+     "why": "Overwriting the accumulator makes the subtotal include only the last cart item.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11490,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 17,
-     "line": 13,
-     "before": "        subtotal = subtotal - 10",
-     "after": "        subtotal = subtotal - 0.10",
-     "why": "Treats the $10 coupon as $0.10.",
-     "smart": true,
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 11495,
+   "t": 32824,
    "event": {
     "type": "mutant",
     "mutant": {
      "id": 16,
-     "line": 11,
-     "before": "        subtotal = subtotal * 0.9",
-     "after": "        subtotal = subtotal * 0.09",
-     "why": "Uses a 9% discount factor instead of a 10% discount factor.",
+     "line": 12,
+     "before": "    if coupon:",
+     "after": "    if items:",
+     "why": "Checking the cart contents instead of the coupon flag applies the coupon discount to every nonempty cart.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 33190,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 17,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal > 500:",
+     "why": "An extra zero makes free shipping require an order over $500 instead of $50.",
      "smart": true,
      "status": "missed"
     }
    }
   },
   {
-   "t": 11550,
+   "t": 34247,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -457,14 +469,14 @@
      "line": 18,
      "before": "    tax = round(subtotal * 0.08, 2)",
      "after": "    tax = round(subtotal * 0.08)",
-     "why": "Rounds tax to whole dollars instead of cents.",
+     "why": "Omitting the digits argument rounds tax to whole dollars instead of cents.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11670,
+   "t": 34375,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -472,14 +484,14 @@
      "line": 19,
      "before": "    return subtotal + shipping + tax",
      "after": "    return subtotal + tax",
-     "why": "Forgets to include shipping in the returned total.",
+     "why": "Leaving shipping out of the return expression undercharges orders that should pay for delivery.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 11675,
+   "t": 34391,
    "event": {
     "type": "done",
     "score": 50,
@@ -488,21 +500,24 @@
     "missed": 10,
     "timeouts": 0,
     "smart": 6,
-    "run_ms": 4633
+    "run_ms": 14437,
+    "smart_ms": 15909,
+    "language": "python"
    }
   }
  ],
  "fix": [
   {
-   "t": 68,
+   "t": 87,
    "event": {
     "type": "start",
     "missed": 10,
-    "score_before": 50
+    "score_before": 50,
+    "swarm": 5
    }
   },
   {
-   "t": 76,
+   "t": 116,
    "event": {
     "type": "state",
     "id": 3,
@@ -510,23 +525,67 @@
    }
   },
   {
-   "t": 77,
+   "t": 139,
    "event": {
-    "type": "state",
-    "id": 6,
-    "state": "writing"
+    "type": "lane",
+    "id": 3,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 77,
+   "t": 141,
    "event": {
-    "type": "state",
-    "id": 4,
-    "state": "writing"
+    "type": "lane",
+    "id": 3,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
    }
   },
   {
-   "t": 78,
+   "t": 143,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 145,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 147,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 149,
    "event": {
     "type": "state",
     "id": 5,
@@ -534,7 +593,203 @@
    }
   },
   {
-   "t": 78,
+   "t": 150,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 152,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 153,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 153,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 154,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 155,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 156,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 156,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 157,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 157,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 158,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 159,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 159,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 160,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 160,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 161,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 162,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 162,
    "event": {
     "type": "state",
     "id": 7,
@@ -542,7 +797,135 @@
    }
   },
   {
-   "t": 79,
+   "t": 163,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 164,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 164,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 165,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 166,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 167,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 167,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 168,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 170,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 171,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 172,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 172,
    "event": {
     "type": "state",
     "id": 8,
@@ -550,15 +933,67 @@
    }
   },
   {
-   "t": 79,
+   "t": 173,
    "event": {
-    "type": "state",
-    "id": 9,
-    "state": "writing"
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 80,
+   "t": 174,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 175,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 175,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 176,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 177,
    "event": {
     "type": "state",
     "id": 11,
@@ -566,151 +1001,135 @@
    }
   },
   {
-   "t": 2852,
+   "t": 178,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #4 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2792,
-     "tokens": {
-      "prompt": 515,
-      "completion": 638,
-      "total": 1153
-     },
-     "tokens_per_second": 228.5
-    }
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 2853,
+   "t": 178,
    "event": {
-    "type": "state",
-    "id": 4,
-    "state": "verifying"
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
    }
   },
   {
-   "t": 3054,
+   "t": 179,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #6 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2994,
-     "tokens": {
-      "prompt": 523,
-      "completion": 868,
-      "total": 1391
-     },
-     "tokens_per_second": 289.9
-    }
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
    }
   },
   {
-   "t": 3056,
+   "t": 180,
    "event": {
-    "type": "state",
-    "id": 6,
-    "state": "verifying"
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
    }
   },
   {
-   "t": 3194,
+   "t": 180,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #3 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 3141,
-     "tokens": {
-      "prompt": 480,
-      "completion": 246,
-      "total": 726
-     },
-     "tokens_per_second": 78.3
-    }
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
    }
   },
   {
-   "t": 3195,
+   "t": 181,
    "event": {
     "type": "state",
-    "id": 3,
-    "state": "verifying"
+    "id": 15,
+    "state": "writing"
    }
   },
   {
-   "t": 3507,
+   "t": 182,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #9 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3437,
-     "tokens": {
-      "prompt": 509,
-      "completion": 516,
-      "total": 1025
-     },
-     "tokens_per_second": 150.1
-    }
+    "type": "lane",
+    "id": 15,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 3508,
+   "t": 182,
    "event": {
-    "type": "state",
-    "id": 9,
-    "state": "verifying"
+    "type": "lane",
+    "id": 15,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
    }
   },
   {
-   "t": 4240,
+   "t": 183,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #5 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 4176,
-     "tokens": {
-      "prompt": 484,
-      "completion": 183,
-      "total": 667
-     },
-     "tokens_per_second": 43.8
-    }
+    "type": "lane",
+    "id": 15,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
    }
   },
   {
-   "t": 4248,
+   "t": 184,
    "event": {
-    "type": "state",
-    "id": 5,
-    "state": "verifying"
+    "type": "lane",
+    "id": 15,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
    }
   },
   {
-   "t": 4764,
+   "t": 185,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 4,
-     "line": 10,
-     "before": "    if subtotal > 100:",
-     "after": "    if subtotal >= 100:",
-     "verified": true,
-     "test_code": "def test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
-     "reason": "The existing tests never use a cart whose subtotal is exactly $100, so they cannot detect the changed boundary from `>` to `>=`.",
-     "attempts": 1,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4698,
-     "detail": null
-    }
+    "type": "lane",
+    "id": 15,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
    }
   },
   {
-   "t": 4765,
+   "t": 186,
    "event": {
     "type": "state",
     "id": 17,
@@ -718,70 +1137,182 @@
    }
   },
   {
-   "t": 4884,
+   "t": 186,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 6,
-     "line": 13,
-     "before": "        subtotal = subtotal - 10",
-     "after": "        subtotal = subtotal + 10",
-     "verified": true,
-     "test_code": "def test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8",
-     "reason": "The existing tests never set `coupon=True`, so they never execute the coupon branch where the mutation occurs.",
-     "attempts": 1,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4825,
-     "detail": null
-    }
+    "type": "lane",
+    "id": 17,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 4885,
+   "t": 187,
    "event": {
-    "type": "state",
-    "id": 16,
-    "state": "writing"
+    "type": "lane",
+    "id": 17,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
    }
   },
   {
-   "t": 4909,
+   "t": 187,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 3,
-     "line": 10,
-     "before": "    if subtotal > 100:",
-     "after": "    if subtotal > 101:",
-     "verified": true,
-     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17",
-     "reason": "Your tests only use a small cart whose subtotal is well below $100, so they never exercise the discount boundary where a subtotal just over $100 (like exactly $101) should get the 10% discount.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 4857,
-     "detail": null
-    }
+    "type": "lane",
+    "id": 17,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
    }
   },
   {
-   "t": 5151,
+   "t": 188,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 189,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 3555,
    "event": {
     "type": "ai_call",
     "call": {
-     "step": "write test for mutant #7 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 5085,
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #3 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3478,
      "tokens": {
-      "prompt": 480,
-      "completion": 328,
-      "total": 808
+      "prompt": 708,
+      "completion": 997,
+      "total": 1705
      },
-     "tokens_per_second": 64.5
+     "tokens_per_second": 286.7,
+     "temperature": 0.55
     }
    }
   },
   {
-   "t": 5152,
+   "t": 3555,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 3561,
+   "event": {
+    "type": "state",
+    "id": 3,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3756,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3657,
+     "tokens": {
+      "prompt": 715,
+      "completion": 1561,
+      "total": 2276
+     },
+     "tokens_per_second": 426.9,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 3764,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 3769,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4742,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4570,
+     "tokens": {
+      "prompt": 700,
+      "completion": 951,
+      "total": 1651
+     },
+     "tokens_per_second": 208.1,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 4753,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 4754,
    "event": {
     "type": "state",
     "id": 7,
@@ -789,7 +1320,1842 @@
    }
   },
   {
-   "t": 5184,
+   "t": 4873,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4746,
+     "tokens": {
+      "prompt": 707,
+      "completion": 2212,
+      "total": 2919
+     },
+     "tokens_per_second": 466.1,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 4874,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 4874,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4975,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4852,
+     "tokens": {
+      "prompt": 706,
+      "completion": 1163,
+      "total": 1869
+     },
+     "tokens_per_second": 239.7,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 4981,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 5068,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4954,
+     "tokens": {
+      "prompt": 700,
+      "completion": 478,
+      "total": 1178
+     },
+     "tokens_per_second": 96.5,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 5070,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 5071,
+   "event": {
+    "type": "state",
+    "id": 4,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5714,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5621,
+     "tokens": {
+      "prompt": 707,
+      "completion": 623,
+      "total": 1330
+     },
+     "tokens_per_second": 110.8,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 5715,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 5861,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5760,
+     "tokens": {
+      "prompt": 705,
+      "completion": 1122,
+      "total": 1827
+     },
+     "tokens_per_second": 194.8,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 5863,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 6858,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6743,
+     "tokens": {
+      "prompt": 698,
+      "completion": 795,
+      "total": 1493
+     },
+     "tokens_per_second": 117.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 6862,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 6942,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3387,
+     "tokens": {
+      "prompt": 698,
+      "completion": 1019,
+      "total": 1717
+     },
+     "tokens_per_second": 300.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 6943,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 7058,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #9 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2085,
+     "tokens": {
+      "prompt": 693,
+      "completion": 816,
+      "total": 1509
+     },
+     "tokens_per_second": 391.4,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 7059,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 7061,
+   "event": {
+    "type": "state",
+    "id": 9,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 7701,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7568,
+     "tokens": {
+      "prompt": 700,
+      "completion": 1896,
+      "total": 2596
+     },
+     "tokens_per_second": 250.5,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7702,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7992,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #9 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3118,
+     "tokens": {
+      "prompt": 701,
+      "completion": 1068,
+      "total": 1769
+     },
+     "tokens_per_second": 342.5,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 7994,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8061,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #9 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3349,
+     "tokens": {
+      "prompt": 693,
+      "completion": 1141,
+      "total": 1834
+     },
+     "tokens_per_second": 340.7,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 8063,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8109,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #9 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4352,
+     "tokens": {
+      "prompt": 692,
+      "completion": 3062,
+      "total": 3754
+     },
+     "tokens_per_second": 703.6,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 8114,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 8199,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8088,
+     "tokens": {
+      "prompt": 700,
+      "completion": 474,
+      "total": 1174
+     },
+     "tokens_per_second": 58.6,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 8201,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8287,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2423,
+     "tokens": {
+      "prompt": 700,
+      "completion": 611,
+      "total": 1311
+     },
+     "tokens_per_second": 252.2,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 8289,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8290,
+   "event": {
+    "type": "state",
+    "id": 8,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 8316,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #3 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8258,
+     "tokens": {
+      "prompt": 699,
+      "completion": 1375,
+      "total": 2074
+     },
+     "tokens_per_second": 166.5,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 8319,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 8806,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #9 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3737,
+     "tokens": {
+      "prompt": 691,
+      "completion": 2518,
+      "total": 3209
+     },
+     "tokens_per_second": 673.8,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 8808,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 8850,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #3 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8764,
+     "tokens": {
+      "prompt": 698,
+      "completion": 1326,
+      "total": 2024
+     },
+     "tokens_per_second": 151.3,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 8852,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 9646,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2702,
+     "tokens": {
+      "prompt": 700,
+      "completion": 678,
+      "total": 1378
+     },
+     "tokens_per_second": 250.9,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 9648,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 9667,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2809,
+     "tokens": {
+      "prompt": 708,
+      "completion": 542,
+      "total": 1250
+     },
+     "tokens_per_second": 193.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 9668,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 9907,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 9799,
+     "tokens": {
+      "prompt": 699,
+      "completion": 578,
+      "total": 1277
+     },
+     "tokens_per_second": 59.0,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 9909,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 10111,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10008,
+     "tokens": {
+      "prompt": 707,
+      "completion": 1221,
+      "total": 1928
+     },
+     "tokens_per_second": 122.0,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 10120,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10134,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3070,
+     "tokens": {
+      "prompt": 698,
+      "completion": 904,
+      "total": 1602
+     },
+     "tokens_per_second": 294.5,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 10137,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 10319,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10246,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 10404,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4686,
+     "tokens": {
+      "prompt": 699,
+      "completion": 585,
+      "total": 1284
+     },
+     "tokens_per_second": 124.8,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 10407,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 10881,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #3 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10816,
+     "tokens": {
+      "prompt": 700,
+      "completion": 1592,
+      "total": 2292
+     },
+     "tokens_per_second": 147.2,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 10882,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 11160,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3055,
+     "tokens": {
+      "prompt": 728,
+      "completion": 1424,
+      "total": 2152
+     },
+     "tokens_per_second": 466.1,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 11161,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 11163,
+   "event": {
+    "type": "state",
+    "id": 11,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 11541,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #17 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1433,
+     "tokens": {
+      "prompt": 708,
+      "completion": 703,
+      "total": 1411
+     },
+     "tokens_per_second": 490.6,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 11542,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 11543,
+   "event": {
+    "type": "state",
+    "id": 17,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 12125,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3930,
+     "tokens": {
+      "prompt": 726,
+      "completion": 2659,
+      "total": 3385
+     },
+     "tokens_per_second": 676.6,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 12126,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 12219,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #15 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3416,
+     "tokens": {
+      "prompt": 719,
+      "completion": 1376,
+      "total": 2095
+     },
+     "tokens_per_second": 402.8,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 12221,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12222,
+   "event": {
+    "type": "state",
+    "id": 15,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 12284,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #3 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 12203,
+     "tokens": {
+      "prompt": 700,
+      "completion": 1715,
+      "total": 2415
+     },
+     "tokens_per_second": 140.5,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 12285,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 12572,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #15 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3723,
+     "tokens": {
+      "prompt": 711,
+      "completion": 2292,
+      "total": 3003
+     },
+     "tokens_per_second": 615.6,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 12573,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 13061,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #17 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2932,
+     "tokens": {
+      "prompt": 700,
+      "completion": 507,
+      "total": 1207
+     },
+     "tokens_per_second": 172.9,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 13062,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 13076,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #17 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2677,
+     "tokens": {
+      "prompt": 698,
+      "completion": 614,
+      "total": 1312
+     },
+     "tokens_per_second": 229.4,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 13077,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 13340,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #15 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5024,
+     "tokens": {
+      "prompt": 711,
+      "completion": 1855,
+      "total": 2566
+     },
+     "tokens_per_second": 369.2,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 13341,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 13499,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13379,
+     "tokens": {
+      "prompt": 715,
+      "completion": 1405,
+      "total": 2120
+     },
+     "tokens_per_second": 105.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 13500,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 13541,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13407,
+     "tokens": {
+      "prompt": 708,
+      "completion": 983,
+      "total": 1691
+     },
+     "tokens_per_second": 73.3,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 13542,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 13716,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5657,
+     "tokens": {
+      "prompt": 736,
+      "completion": 3075,
+      "total": 3811
+     },
+     "tokens_per_second": 543.6,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 13717,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 13851,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #17 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4185,
+     "tokens": {
+      "prompt": 699,
+      "completion": 918,
+      "total": 1617
+     },
+     "tokens_per_second": 219.4,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 13852,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 13986,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #17 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4083,
+     "tokens": {
+      "prompt": 700,
+      "completion": 954,
+      "total": 1654
+     },
+     "tokens_per_second": 233.7,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 13987,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 14179,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6189,
+     "tokens": {
+      "prompt": 728,
+      "completion": 3548,
+      "total": 4276
+     },
+     "tokens_per_second": 573.3,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 14179,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 14377,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 14251,
+     "tokens": {
+      "prompt": 705,
+      "completion": 1182,
+      "total": 1887
+     },
+     "tokens_per_second": 82.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 14378,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 14561,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6861,
+     "tokens": {
+      "prompt": 727,
+      "completion": 5405,
+      "total": 6132
+     },
+     "tokens_per_second": 787.8,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 14563,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 14593,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 14506,
+     "tokens": {
+      "prompt": 706,
+      "completion": 2381,
+      "total": 3087
+     },
+     "tokens_per_second": 164.1,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 14594,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 14646,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 14539,
+     "tokens": {
+      "prompt": 708,
+      "completion": 705,
+      "total": 1413
+     },
+     "tokens_per_second": 48.5,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 14646,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 14763,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #7 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 14634,
+     "tokens": {
+      "prompt": 699,
+      "completion": 1562,
+      "total": 2261
+     },
+     "tokens_per_second": 106.7,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 14764,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 14902,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #15 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6618,
+     "tokens": {
+      "prompt": 710,
+      "completion": 5344,
+      "total": 6054
+     },
+     "tokens_per_second": 807.5,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 14903,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 15692,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 15596,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 16257,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #15 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6613,
+     "tokens": {
+      "prompt": 709,
+      "completion": 5460,
+      "total": 6169
+     },
+     "tokens_per_second": 825.6,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 16258,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 18443,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 18325,
+     "tokens": {
+      "prompt": 707,
+      "completion": 2101,
+      "total": 2808
+     },
+     "tokens_per_second": 114.7,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 18445,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 25176,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 25036,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 25435,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 25309,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 26588,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 26470,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 30192,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 30079,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 34461,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 34371,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 59157,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 59053,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 60157,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 60043,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 60302,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 60159,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 62919,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 62775,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 66456,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 66322,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 67667,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 67520,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 68106,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 67962,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 68461,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 68317,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 69252,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 69145,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 70684,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 70539,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 70944,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 70882,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 71386,
+   "event": {
+    "type": "lane",
+    "id": 9,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 71233,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 71392,
    "event": {
     "type": "result",
     "result": {
@@ -797,131 +3163,195 @@
      "line": 15,
      "before": "        shipping = 0",
      "after": "        shipping = 1",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
-     "reason": "The existing test never exercises the free-shipping branch for orders over $50, so it never detects the changed shipping value.",
-     "attempts": 1,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08",
+     "reason": "The existing test only covers a subtotal below $50, so it never exercises the free-shipping branch where the mutation changes shipping from 0 to 1.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 5113,
-     "detail": null
+     "ms": 71246,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 68317,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_9_free_shipping_just_over_50():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 50.01, 1)]) == pytest.approx(54.01)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 67962,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_exact():\n    assert cart_total([(\"widget\", 100, 1)]) == 108.0"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 67520,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 62775,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 71233,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_above_50_relationship():\n    total_at_50 = cart_total([(\"item\", 50, 1)])\n    total_at_60 = cart_total([(\"item\", 60, 1)])\n    assert total_at_60 - total_at_50 == pytest.approx(5.8)"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 5279,
+   "t": 71625,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #8 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 5212,
-     "tokens": {
-      "prompt": 480,
-      "completion": 222,
-      "total": 702
-     },
-     "tokens_per_second": 42.6
-    }
+    "type": "lane",
+    "id": 3,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 71539,
+    "angle": "property-style"
    }
   },
   {
-   "t": 5280,
+   "t": 72288,
    "event": {
-    "type": "state",
+    "type": "lane",
     "id": 8,
-    "state": "verifying"
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 72137,
+    "angle": "minimal input"
    }
   },
   {
-   "t": 5703,
+   "t": 72816,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 5,
-     "line": 13,
-     "before": "        subtotal = subtotal - 10",
-     "after": "        subtotal = subtotal - 11",
-     "verified": true,
-     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60",
-     "reason": "The existing tests never pass a coupon, so the coupon discount branch (line 13) is never executed at all.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 5641,
-     "detail": null
-    }
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 72670,
+    "angle": "error case"
    }
   },
   {
-   "t": 5913,
+   "t": 73865,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #11 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 5839,
-     "tokens": {
-      "prompt": 543,
-      "completion": 2319,
-      "total": 2862
-     },
-     "tokens_per_second": 397.2
-    }
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 73756,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 5914,
+   "t": 74336,
    "event": {
-    "type": "state",
-    "id": 11,
-    "state": "verifying"
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 74238,
+    "angle": "minimal input"
    }
   },
   {
-   "t": 6434,
+   "t": 74900,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 7,
-     "line": 14,
-     "before": "    if subtotal > 50:",
-     "after": "    if subtotal > 51:",
-     "verified": true,
-     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54",
-     "reason": "The existing tests never exercise a subtotal between $50 and $51, the exact boundary where the free-shipping threshold changes.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 6370,
-     "detail": null
-    }
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 74746,
+    "angle": "property-style"
    }
   },
   {
-   "t": 6447,
+   "t": 75162,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #16 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 1564,
-     "tokens": {
-      "prompt": 531,
-      "completion": 871,
-      "total": 1402
-     },
-     "tokens_per_second": 556.9
-    }
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 75017,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 6448,
-   "event": {
-    "type": "state",
-    "id": 16,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 6575,
+   "t": 75165,
    "event": {
     "type": "result",
     "result": {
@@ -929,18 +3359,551 @@
      "line": 14,
      "before": "    if subtotal > 50:",
      "after": "    if subtotal >= 50:",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0",
-     "reason": "Your tests never exercise a cart whose post-discount subtotal is exactly $50, so the boundary between free and $5 shipping goes unchecked.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 6508,
-     "detail": null
+     "test_code": "def test_blitz_8_exact_free_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0",
+     "reason": "The existing test only checks a subtotal of 27, so it never exercises the exact $50 free-shipping boundary where the mutant differs.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 75018,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 75017,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_8_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 70539,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_8_exact_free_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 72670,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8_exact_free_shipping_boundary():\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 72137,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8_free_shipping_boundary():\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 74746,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_8_free_shipping_boundary():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 50, 1)]\n    assert cart_total(items) == 59.0"
+      }
+     ],
+     "winner": 1,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 7202,
+   "t": 75601,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 75536,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 75912,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 75763,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 77178,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 77024,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 78263,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 78113,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 78441,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 78290,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 78579,
+   "event": {
+    "type": "lane",
+    "id": 3,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 78495,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 78580,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 3,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal > 101:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3_exact_boundary():\n    assert cart_total([(\"item\", 101, 1)]) == 98.17",
+     "reason": "The existing test only uses a subtotal of 27, so it never exercises the discount boundary just above $100 where the mutant differs.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 78522,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 70882,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3_discount_boundary():\n    items = [(\"item\", 101, 1)]\n    assert cart_total(items) == pytest.approx(98.17)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 75536,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3_exact_boundary():\n    assert cart_total([(\"item\", 101, 1)]) == 98.17"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10246,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3_discount_boundary_101():\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 78495,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_3_boundary():\n    from code_under_test import cart_total\n    import pytest\n\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 71539,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_3_discount_threshold_property():\n    from code_under_test import cart_total\n\n    just_over_100 = cart_total([(\"item\", 100.5, 1)])\n    comfortably_over_100 = cart_total([(\"item\", 101.5, 1)])\n    assert just_over_100 < comfortably_over_100"
+      }
+     ],
+     "winner": 1,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 79232,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 79080,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 79302,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 79148,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 81212,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 81057,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 81846,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 81695,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 82141,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 82004,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 82167,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 82044,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 82822,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 82670,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 82901,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 82752,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 86136,
+   "event": {
+    "type": "lane",
+    "id": 17,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 85982,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 86138,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 17,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal > 500:",
+     "file": null,
+     "module": null,
+     "smart": true,
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_free_shipping_above_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
+     "reason": "The existing test only uses a subtotal of $27, so it never checks the $50 free-shipping threshold where the mutant differs.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 85985,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 82670,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_shipping_threshold_above_50():\n    assert cart_total([(\"widget\", 51, 1)]) == 55.08"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 85982,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_17_free_shipping_threshold():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"widget\", 60, 1)]) == 64.8"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 77024,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_free_shipping_above_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 79148,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_shipping_threshold():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 81057,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\ndef test_blitz_17_free_shipping_over_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8"
+      }
+     ],
+     "winner": 2,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 86529,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 86401,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 86728,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 86580,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 87819,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 87671,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 87821,
    "event": {
     "type": "result",
     "result": {
@@ -948,81 +3911,863 @@
      "line": 18,
      "before": "    tax = round(subtotal * 0.08, 2)",
      "after": "    tax = round(subtotal * 0.08, 3)",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6",
-     "reason": "The existing test uses a cart subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from two to three decimals does not change the result.",
-     "attempts": 1,
+     "test_code": "def test_blitz_11_minimal_rounding():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 0.01, 1)]) == 5.01",
+     "reason": "The existing test uses a subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from 2 to 3 does not change the result.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 7129,
-     "detail": null
+     "ms": 87673,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 87671,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_11_tax_rounding_precision():\n    items = [(\"widget\", 12.34, 1)]\n    assert cart_total(items) == pytest.approx(18.33)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 86580,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_11_exact_rounding():\n    items = [(\"item\", 10.01, 1)]\n    assert cart_total(items) == 10.01 + 5 + 0.8"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 82752,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_11_small_subtotal_tax_rounding():\n    assert cart_total([(\"candy\", 0.01, 1)]) == 5.01"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 75763,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_11_minimal_rounding():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 0.01, 1)]) == 5.01"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 78113,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_11_tax_rounding_to_cents():\n    items = [(\"widget\", 10.01, 1)]\n    assert cart_total(items) == pytest.approx(15.81, abs=1e-4)"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 7604,
+   "t": 88192,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 88105,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 88193,
    "event": {
     "type": "result",
     "result": {
-     "id": 16,
-     "line": 11,
-     "before": "        subtotal = subtotal * 0.9",
-     "after": "        subtotal = subtotal * 0.09",
-     "verified": true,
-     "test_code": "def test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9",
-     "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
-     "attempts": 1,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2721,
-     "detail": null
-    }
-   }
-  },
-  {
-   "t": 8742,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #17 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3982,
-     "tokens": {
-      "prompt": 527,
-      "completion": 2516,
-      "total": 3043
-     },
-     "tokens_per_second": 631.8
-    }
-   }
-  },
-  {
-   "t": 8742,
-   "event": {
-    "type": "state",
-    "id": 17,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 9747,
-   "event": {
-    "type": "result",
-    "result": {
-     "id": 17,
+     "id": 5,
      "line": 13,
      "before": "        subtotal = subtotal - 10",
-     "after": "        subtotal = subtotal - 0.10",
+     "after": "        subtotal = subtotal - 11",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8",
-     "reason": "The existing test never sets `coupon=True`, so it never executes the line where the coupon discount is applied.",
-     "attempts": 1,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_exact_total():\n    assert cart_total([(\"x\", 20, 1)], coupon=True) == 15.8",
+     "reason": "The existing test never uses a coupon, so it never exercises the mutated discount line and cannot detect the $1 difference.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4987,
-     "detail": null
+     "ms": 88106,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 88105,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_shipping_boundary():\n    items = [(\"item\", 61, 1)]\n    assert cart_total(items, coupon=True) == pytest.approx(55.08)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 34371,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_exact_total():\n    assert cart_total([(\"x\", 20, 1)], coupon=True) == 15.8"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 15596,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_5_empty_cart_with_coupon():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 74238,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_5_coupon_exact():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 10, 1)], coupon=True) == 5.0"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 59053,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\nimport pytest\n\ndef test_blitz_5_coupon_discount_amount():\n    items = [(\"notebook\", 15, 2)]  # subtotal = 30\n    without_coupon = cart_total(items, coupon=False)\n    with_coupon = cart_total(items, coupon=True)\n    assert without_coupon - with_coupon == pytest.approx(10.80)"
+      }
+     ],
+     "winner": 1,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 12615,
+   "t": 88241,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 88134,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 88244,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 4,
+     "line": 10,
+     "before": "    if subtotal > 100:",
+     "after": "    if subtotal >= 100:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
+     "reason": "The existing test only uses a subtotal of $27, so it never checks the exact $100 boundary where `>` and `>=` behave differently.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 88140,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 73756,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_4_exact_100_boundary():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 69145,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 88134,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_4_exact_discount_boundary():\n    from code_under_test import cart_total\n\n    items = [(\"gift card\", 100, 1)]\n    assert cart_total(items) == 108.0"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 30079,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 60043,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_discount_boundary():\n    items = [(\"item\", 100, 1)]\n    assert cart_total(items) == 108.0"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 93564,
+   "event": {
+    "type": "lane",
+    "id": 7,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 93432,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 93567,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 7,
+     "line": 14,
+     "before": "    if subtotal > 50:",
+     "after": "    if subtotal > 51:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08",
+     "reason": "The existing test only checks a subtotal of 27, which is below both the original and mutated shipping thresholds, so it never exercises the boundary where the shipping decision changes.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 93435,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 93432,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_7_shipping_boundary_at_51():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 51, 1)]) == pytest.approx(55.08)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 66322,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    items = [(\"item\", 50.5, 1)]\n    expected = 50.5 + round(50.5 * 0.08, 2)\n    assert cart_total(items) == expected"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 82004,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_free_shipping_boundary():\n    assert cart_total([(\"item\", 50.5, 1)]) == 54.54"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 25036,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 60159,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_free_shipping_at_51_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 93810,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 93661,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 93948,
+   "event": {
+    "type": "lane",
+    "id": 15,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 93797,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 93949,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 15,
+     "line": 11,
+     "before": "        subtotal = subtotal * 0.9",
+     "after": "        subtotal = subtotal - 10",
+     "file": null,
+     "module": null,
+     "smart": true,
+     "verified": true,
+     "test_code": "def test_blitz_15_discount_over_100():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 125, 1)]) == 121.5",
+     "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 93800,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 93661,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_15_discount_just_over_100():\n    assert cart_total([(\"item\", 100.01, 1)]) == pytest.approx(97.209)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 81695,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 3,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_15_discount_over_100():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 125, 1)]) == 121.5"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 78290,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_15_volume_discount():\n    items = [(\"lamp\", 120, 1)]\n    assert cart_total(items) == pytest.approx(116.64)"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 79080,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_15_discount_over_100():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 93797,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_15_discount_scales_with_subtotal():\n    import pytest\n    from code_under_test import cart_total\n\n    total_200 = cart_total([(\"bulk\", 200, 1)])\n    total_300 = cart_total([(\"bulk\", 300, 1)])\n    assert total_300 - total_200 == pytest.approx(97.2)"
+      }
+     ],
+     "winner": 1,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 94343,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 94192,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 94352,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 13,
+     "before": "        subtotal = subtotal - 10",
+     "after": "        subtotal = subtotal + 10",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_boundary():\n    items = [(\"item\", 60, 1)]\n    assert cart_total(items, coupon=True) == 59.0",
+     "reason": "The existing test never sets `coupon=True`, so it never executes the mutated coupon line.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 94196,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 26470,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_boundary():\n    items = [(\"item\", 60, 1)]\n    assert cart_total(items, coupon=True) == 59.0"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 94192,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_sign():\n    items = [(\"widget\", 35, 1)]\n    assert cart_total(items, coupon=True) == 32.0"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 82044,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_6_coupon_empty_cart():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 25309,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_6_coupon_empty_cart():\n    from code_under_test import cart_total\n    import pytest\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 86401,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 4,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_reduces_total():\n    items = [(\"mug\", 30, 1)]\n    assert cart_total(items, coupon=True) < cart_total(items, coupon=False)"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 103594,
+   "event": {
+    "type": "breaking",
+    "id": 17,
+    "breaking": {
+     "call": "cart_total([('item', 60, 1)])",
+     "original": "64.8",
+     "mutant": "69.8"
+    }
+   }
+  },
+  {
+   "t": 103698,
+   "event": {
+    "type": "breaking",
+    "id": 3,
+    "breaking": {
+     "call": "cart_total([('item', 101, 1)])",
+     "original": "98.17",
+     "mutant": "109.08"
+    }
+   }
+  },
+  {
+   "t": 103859,
+   "event": {
+    "type": "breaking",
+    "id": 9,
+    "breaking": {
+     "call": "cart_total([('item', 51, 1)])",
+     "original": "55.08",
+     "mutant": "56.08"
+    }
+   }
+  },
+  {
+   "t": 103967,
+   "event": {
+    "type": "breaking",
+    "id": 11,
+    "breaking": {
+     "call": "cart_total([('item', 0.01, 1)])",
+     "original": "5.01",
+     "mutant": "5.011"
+    }
+   }
+  },
+  {
+   "t": 105214,
+   "event": {
+    "type": "breaking",
+    "id": 8,
+    "breaking": {
+     "call": "cart_total([('item', 50, 1)])",
+     "original": "59.0",
+     "mutant": "54.0"
+    }
+   }
+  },
+  {
+   "t": 105564,
+   "event": {
+    "type": "breaking",
+    "id": 4,
+    "breaking": {
+     "call": "cart_total([('item', 100, 1)])",
+     "original": "108.0",
+     "mutant": "97.2"
+    }
+   }
+  },
+  {
+   "t": 106140,
+   "event": {
+    "type": "breaking",
+    "id": 7,
+    "breaking": {
+     "call": "cart_total([('item', 51, 1)])",
+     "original": "55.08",
+     "mutant": "60.08"
+    }
+   }
+  },
+  {
+   "t": 106373,
+   "event": {
+    "type": "breaking",
+    "id": 5,
+    "breaking": {
+     "call": "cart_total([('x', 20, 1)], coupon=True)",
+     "original": "15.8",
+     "mutant": "14.72"
+    }
+   }
+  },
+  {
+   "t": 107832,
+   "event": {
+    "type": "breaking",
+    "id": 6,
+    "breaking": {
+     "call": "cart_total([('item', 60, 1)], coupon=True)",
+     "original": "59.0",
+     "mutant": "75.6"
+    }
+   }
+  },
+  {
+   "t": 108026,
+   "event": {
+    "type": "breaking",
+    "id": 15,
+    "breaking": {
+     "call": "cart_total([('item', 125, 1)])",
+     "original": "121.5",
+     "mutant": "124.2"
+    }
+   }
+  },
+  {
+   "t": 137004,
    "event": {
     "type": "done",
     "results": [
@@ -1031,248 +4776,1881 @@
       "line": 10,
       "before": "    if subtotal > 100:",
       "after": "    if subtotal > 101:",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17",
-      "reason": "Your tests only use a small cart whose subtotal is well below $100, so they never exercise the discount boundary where a subtotal just over $100 (like exactly $101) should get the 10% discount.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 4857,
-      "detail": null
-     },
-     {
-      "id": 6,
-      "line": 13,
-      "before": "        subtotal = subtotal - 10",
-      "after": "        subtotal = subtotal + 10",
-      "verified": true,
-      "test_code": "def test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8",
-      "reason": "The existing tests never set `coupon=True`, so they never execute the coupon branch where the mutation occurs.",
-      "attempts": 1,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3_exact_boundary():\n    assert cart_total([(\"item\", 101, 1)]) == 98.17",
+      "reason": "The existing test only uses a subtotal of 27, so it never exercises the discount boundary just above $100 where the mutant differs.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4825,
-      "detail": null
-     },
-     {
-      "id": 4,
-      "line": 10,
-      "before": "    if subtotal > 100:",
-      "after": "    if subtotal >= 100:",
-      "verified": true,
-      "test_code": "def test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
-      "reason": "The existing tests never use a cart whose subtotal is exactly $100, so they cannot detect the changed boundary from `>` to `>=`.",
-      "attempts": 1,
-      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4698,
-      "detail": null
+      "ms": 78522,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 70882,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3_discount_boundary():\n    items = [(\"item\", 101, 1)]\n    assert cart_total(items) == pytest.approx(98.17)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 75536,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_3_exact_boundary():\n    assert cart_total([(\"item\", 101, 1)]) == 98.17"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10246,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3_discount_boundary_101():\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 78495,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_3_boundary():\n    from code_under_test import cart_total\n    import pytest\n\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 71539,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_3_discount_threshold_property():\n    from code_under_test import cart_total\n\n    just_over_100 = cart_total([(\"item\", 100.5, 1)])\n    comfortably_over_100 = cart_total([(\"item\", 101.5, 1)])\n    assert just_over_100 < comfortably_over_100"
+       }
+      ],
+      "winner": 1,
+      "breaking": {
+       "call": "cart_total([('item', 101, 1)])",
+       "original": "98.17",
+       "mutant": "109.08"
+      },
+      "equivalence": null
      },
      {
       "id": 5,
       "line": 13,
       "before": "        subtotal = subtotal - 10",
       "after": "        subtotal = subtotal - 11",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60",
-      "reason": "The existing tests never pass a coupon, so the coupon discount branch (line 13) is never executed at all.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 5641,
-      "detail": null
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_exact_total():\n    assert cart_total([(\"x\", 20, 1)], coupon=True) == 15.8",
+      "reason": "The existing test never uses a coupon, so it never exercises the mutated discount line and cannot detect the $1 difference.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 88106,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 88105,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_shipping_boundary():\n    items = [(\"item\", 61, 1)]\n    assert cart_total(items, coupon=True) == pytest.approx(55.08)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 34371,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_exact_total():\n    assert cart_total([(\"x\", 20, 1)], coupon=True) == 15.8"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 15596,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_5_empty_cart_with_coupon():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 74238,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_5_coupon_exact():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 10, 1)], coupon=True) == 5.0"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 59053,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\nimport pytest\n\ndef test_blitz_5_coupon_discount_amount():\n    items = [(\"notebook\", 15, 2)]  # subtotal = 30\n    without_coupon = cart_total(items, coupon=False)\n    with_coupon = cart_total(items, coupon=True)\n    assert without_coupon - with_coupon == pytest.approx(10.80)"
+       }
+      ],
+      "winner": 1,
+      "breaking": {
+       "call": "cart_total([('x', 20, 1)], coupon=True)",
+       "original": "15.8",
+       "mutant": "14.72"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 4,
+      "line": 10,
+      "before": "    if subtotal > 100:",
+      "after": "    if subtotal >= 100:",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0",
+      "reason": "The existing test only uses a subtotal of $27, so it never checks the exact $100 boundary where `>` and `>=` behave differently.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 88140,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 73756,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_4_exact_100_boundary():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 69145,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 88134,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_4_exact_discount_boundary():\n    from code_under_test import cart_total\n\n    items = [(\"gift card\", 100, 1)]\n    assert cart_total(items) == 108.0"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 30079,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 60043,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_4_exact_discount_boundary():\n    items = [(\"item\", 100, 1)]\n    assert cart_total(items) == 108.0"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "cart_total([('item', 100, 1)])",
+       "original": "108.0",
+       "mutant": "97.2"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        subtotal = subtotal - 10",
+      "after": "        subtotal = subtotal + 10",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "verified": true,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_boundary():\n    items = [(\"item\", 60, 1)]\n    assert cart_total(items, coupon=True) == 59.0",
+      "reason": "The existing test never sets `coupon=True`, so it never executes the mutated coupon line.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 94196,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 26470,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_boundary():\n    items = [(\"item\", 60, 1)]\n    assert cart_total(items, coupon=True) == 59.0"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 94192,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_sign():\n    items = [(\"widget\", 35, 1)]\n    assert cart_total(items, coupon=True) == 32.0"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 82044,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_6_coupon_empty_cart():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 25309,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_6_coupon_empty_cart():\n    from code_under_test import cart_total\n    import pytest\n\n    assert cart_total([], coupon=True) == pytest.approx(-5.8)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 86401,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_reduces_total():\n    items = [(\"mug\", 30, 1)]\n    assert cart_total(items, coupon=True) < cart_total(items, coupon=False)"
+       }
+      ],
+      "winner": 0,
+      "breaking": {
+       "call": "cart_total([('item', 60, 1)], coupon=True)",
+       "original": "59.0",
+       "mutant": "75.6"
+      },
+      "equivalence": null
      },
      {
       "id": 7,
       "line": 14,
       "before": "    if subtotal > 50:",
       "after": "    if subtotal > 51:",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54",
-      "reason": "The existing tests never exercise a subtotal between $50 and $51, the exact boundary where the free-shipping threshold changes.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 6370,
-      "detail": null
-     },
-     {
-      "id": 8,
-      "line": 14,
-      "before": "    if subtotal > 50:",
-      "after": "    if subtotal >= 50:",
-      "verified": true,
-      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0",
-      "reason": "Your tests never exercise a cart whose post-discount subtotal is exactly $50, so the boundary between free and $5 shipping goes unchecked.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 6508,
-      "detail": null
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08",
+      "reason": "The existing test only checks a subtotal of 27, which is below both the original and mutated shipping thresholds, so it never exercises the boundary where the shipping decision changes.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 93435,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 93432,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_7_shipping_boundary_at_51():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 51, 1)]) == pytest.approx(55.08)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 66322,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    items = [(\"item\", 50.5, 1)]\n    expected = 50.5 + round(50.5 * 0.08, 2)\n    assert cart_total(items) == expected"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 82004,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_free_shipping_boundary():\n    assert cart_total([(\"item\", 50.5, 1)]) == 54.54"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 25036,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 60159,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_7_free_shipping_at_51_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "cart_total([('item', 51, 1)])",
+       "original": "55.08",
+       "mutant": "60.08"
+      },
+      "equivalence": null
      },
      {
       "id": 9,
       "line": 15,
       "before": "        shipping = 0",
       "after": "        shipping = 1",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
-      "reason": "The existing test never exercises the free-shipping branch for orders over $50, so it never detects the changed shipping value.",
-      "attempts": 1,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08",
+      "reason": "The existing test only covers a subtotal below $50, so it never exercises the free-shipping branch where the mutation changes shipping from 0 to 1.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 5113,
-      "detail": null
+      "ms": 71246,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 68317,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_9_free_shipping_just_over_50():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 50.01, 1)]) == pytest.approx(54.01)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 67962,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_exact():\n    assert cart_total([(\"widget\", 100, 1)]) == 108.0"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 67520,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 62775,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 71233,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_above_50_relationship():\n    total_at_50 = cart_total([(\"item\", 50, 1)])\n    total_at_60 = cart_total([(\"item\", 60, 1)])\n    assert total_at_60 - total_at_50 == pytest.approx(5.8)"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "cart_total([('item', 51, 1)])",
+       "original": "55.08",
+       "mutant": "56.08"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 8,
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal >= 50:",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "verified": true,
+      "test_code": "def test_blitz_8_exact_free_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0",
+      "reason": "The existing test only checks a subtotal of 27, so it never exercises the exact $50 free-shipping boundary where the mutant differs.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 75018,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 75017,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_8_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 70539,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_8_exact_free_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 72670,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8_exact_free_shipping_boundary():\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 72137,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_8_free_shipping_boundary():\n    assert cart_total([(\"item\", 50, 1)]) == 59.0"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 74746,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_8_free_shipping_boundary():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 50, 1)]\n    assert cart_total(items) == 59.0"
+       }
+      ],
+      "winner": 1,
+      "breaking": {
+       "call": "cart_total([('item', 50, 1)])",
+       "original": "59.0",
+       "mutant": "54.0"
+      },
+      "equivalence": null
      },
      {
       "id": 11,
       "line": 18,
       "before": "    tax = round(subtotal * 0.08, 2)",
       "after": "    tax = round(subtotal * 0.08, 3)",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6",
-      "reason": "The existing test uses a cart subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from two to three decimals does not change the result.",
-      "attempts": 1,
+      "test_code": "def test_blitz_11_minimal_rounding():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 0.01, 1)]) == 5.01",
+      "reason": "The existing test uses a subtotal whose 8% tax is already exact to two decimal places, so changing the rounding precision from 2 to 3 does not change the result.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 7129,
-      "detail": null
+      "ms": 87673,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 87671,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_11_tax_rounding_precision():\n    items = [(\"widget\", 12.34, 1)]\n    assert cart_total(items) == pytest.approx(18.33)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 86580,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_11_exact_rounding():\n    items = [(\"item\", 10.01, 1)]\n    assert cart_total(items) == 10.01 + 5 + 0.8"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 82752,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_11_small_subtotal_tax_rounding():\n    assert cart_total([(\"candy\", 0.01, 1)]) == 5.01"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 75763,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_11_minimal_rounding():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 0.01, 1)]) == 5.01"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 78113,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_11_tax_rounding_to_cents():\n    items = [(\"widget\", 10.01, 1)]\n    assert cart_total(items) == pytest.approx(15.81, abs=1e-4)"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "cart_total([('item', 0.01, 1)])",
+       "original": "5.01",
+       "mutant": "5.011"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 15,
+      "line": 11,
+      "before": "        subtotal = subtotal * 0.9",
+      "after": "        subtotal = subtotal - 10",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "verified": true,
+      "test_code": "def test_blitz_15_discount_over_100():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 125, 1)]) == 121.5",
+      "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 93800,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 93661,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_15_discount_just_over_100():\n    assert cart_total([(\"item\", 100.01, 1)]) == pytest.approx(97.209)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 81695,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_15_discount_over_100():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 125, 1)]) == 121.5"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 78290,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import cart_total\n\n\ndef test_blitz_15_volume_discount():\n    items = [(\"lamp\", 120, 1)]\n    assert cart_total(items) == pytest.approx(116.64)"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 79080,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 4,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_15_discount_over_100():\n    import pytest\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 101, 1)]) == pytest.approx(98.17)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 93797,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_15_discount_scales_with_subtotal():\n    import pytest\n    from code_under_test import cart_total\n\n    total_200 = cart_total([(\"bulk\", 200, 1)])\n    total_300 = cart_total([(\"bulk\", 300, 1)])\n    assert total_300 - total_200 == pytest.approx(97.2)"
+       }
+      ],
+      "winner": 1,
+      "breaking": {
+       "call": "cart_total([('item', 125, 1)])",
+       "original": "121.5",
+       "mutant": "124.2"
+      },
+      "equivalence": null
      },
      {
       "id": 17,
-      "line": 13,
-      "before": "        subtotal = subtotal - 10",
-      "after": "        subtotal = subtotal - 0.10",
+      "line": 14,
+      "before": "    if subtotal > 50:",
+      "after": "    if subtotal > 500:",
+      "file": null,
+      "module": null,
+      "smart": true,
       "verified": true,
-      "test_code": "def test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8",
-      "reason": "The existing test never sets `coupon=True`, so it never executes the line where the coupon discount is applied.",
-      "attempts": 1,
+      "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_free_shipping_above_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8",
+      "reason": "The existing test only uses a subtotal of $27, so it never checks the $50 free-shipping threshold where the mutant differs.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4987,
-      "detail": null
-     },
-     {
-      "id": 16,
-      "line": 11,
-      "before": "        subtotal = subtotal * 0.9",
-      "after": "        subtotal = subtotal * 0.09",
-      "verified": true,
-      "test_code": "def test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9",
-      "reason": "The existing test\u2019s subtotal is only $27, so it never enters the over-$100 discount branch where the mutation occurs.",
-      "attempts": 1,
-      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2721,
-      "detail": null
+      "ms": 85985,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 82670,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_shipping_threshold_above_50():\n    assert cart_total([(\"widget\", 51, 1)]) == 55.08"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 85982,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_17_free_shipping_threshold():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"widget\", 60, 1)]) == 64.8"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 77024,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_free_shipping_above_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 79148,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\n\ndef test_blitz_17_shipping_threshold():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 81057,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 3,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import cart_total\n\ndef test_blitz_17_free_shipping_over_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8"
+       }
+      ],
+      "winner": 2,
+      "breaking": {
+       "call": "cart_total([('item', 60, 1)])",
+       "original": "64.8",
+       "mutant": "69.8"
+      },
+      "equivalence": null
      }
     ],
-    "new_tests_text": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3():\n    items = [(\"widget\", 101, 1)]\n    assert cart_total(items) == 98.17\n\n\ndef test_blitz_6():\n    from code_under_test import cart_total\n    assert cart_total([(\"book\", 20, 1)], coupon=True) == 15.8\n\n\ndef test_blitz_4():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 100, 1)]) == 108.0\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_5():\n    items = [(\"mug\", 30, 1)]\n    # subtotal 30 -> no 10% discount -> coupon: 30-10=20 -> shipping 5 -> tax round(1.6,2)=1.6\n    assert cart_total(items, coupon=True) == 26.60\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_7():\n    # Subtotal is exactly $50.50: above $50 (free shipping in the original)\n    # but not above $51 (shipping charged in the mutant).\n    items = [(\"lamp\", 50.5, 1)]\n    # Original: 50.50 + 0 shipping + round(50.50 * 0.08, 2) = 50.50 + 4.04 = 54.54\n    # Mutant:   50.50 + 5 shipping + 4.04 = 59.54\n    assert cart_total(items) == 54.54\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_8():\n    # Subtotal is exactly $50: original charges $5 shipping, mutant gives free shipping.\n    items = [(\"widget\", 25, 2)]\n    assert cart_total(items) == 59.0\n\n\ndef test_blitz_9():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 60, 1)]) == 64.8\n\n\ndef test_blitz_11():\n    from code_under_test import cart_total\n\n    assert abs(cart_total([(\"item\", 12.34, 1)]) - 18.33) < 1e-6\n\n\ndef test_blitz_17():\n    from code_under_test import cart_total\n\n    items = [(\"item\", 20, 1)]\n    assert cart_total(items, coupon=True) == 15.8\n\n\ndef test_blitz_16():\n    from code_under_test import cart_total\n    assert abs(cart_total([(\"item\", 101, 1)]) - 98.17) < 1e-9\n",
+    "new_tests_text": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_3_exact_boundary():\n    assert cart_total([(\"item\", 101, 1)]) == 98.17\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_5_coupon_exact_total():\n    assert cart_total([(\"x\", 20, 1)], coupon=True) == 15.8\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_4_exact_100_boundary():\n    assert cart_total([(\"item\", 100, 1)]) == 108.0\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_6_coupon_boundary():\n    items = [(\"item\", 60, 1)]\n    assert cart_total(items, coupon=True) == 59.0\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_7_shipping_boundary():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_9_free_shipping_branch():\n    assert cart_total([(\"item\", 51, 1)]) == 55.08\n\n\ndef test_blitz_8_exact_free_shipping_boundary():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 50, 1)]) == 59.0\n\n\ndef test_blitz_11_minimal_rounding():\n    from code_under_test import cart_total\n\n    assert cart_total([(\"item\", 0.01, 1)]) == 5.01\n\n\ndef test_blitz_15_discount_over_100():\n    from code_under_test import cart_total\n    assert cart_total([(\"item\", 125, 1)]) == 121.5\n\n\nfrom code_under_test import cart_total\n\n\ndef test_blitz_17_free_shipping_above_50():\n    assert cart_total([(\"item\", 60, 1)]) == 64.8\n",
     "score_before": 50,
     "score_after": 100,
-    "total_ms": 12606,
+    "adjusted_score_before": 50,
+    "adjusted_score_after": 100,
+    "likely_equivalent": 0,
+    "total_mutants": 20,
+    "total_ms": 136867,
+    "swarm": {
+     "agents": 5,
+     "bugs": 10,
+     "attempts": 50,
+     "verified_candidates": 50,
+     "wall_ms": 94325,
+     "sum_call_ms": 325040,
+     "speedup": 3.4,
+     "p50_ms": 4903,
+     "p95_ms": 14524,
+     "ultrafast_requested": false,
+     "fallback_note": null
+    },
+    "phases": {
+     "swarm_ms": 94325,
+     "explain_ms": 13647,
+     "rescore_ms": 28876
+    },
     "ai_calls": [
      {
-      "step": "write test for mutant #4 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #3 lane 3",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2792,
+      "ms": 3478,
       "tokens": {
-       "prompt": 515,
-       "completion": 638,
-       "total": 1153
+       "prompt": 708,
+       "completion": 997,
+       "total": 1705
       },
-      "tokens_per_second": 228.5
+      "tokens_per_second": 286.7,
+      "temperature": 0.55
      },
      {
-      "step": "write test for mutant #6 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 3",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2994,
+      "ms": 3657,
       "tokens": {
-       "prompt": 523,
-       "completion": 868,
-       "total": 1391
+       "prompt": 715,
+       "completion": 1561,
+       "total": 2276
       },
-      "tokens_per_second": 289.9
+      "tokens_per_second": 426.9,
+      "temperature": 0.55
      },
      {
-      "step": "write test for mutant #3 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 3141,
-      "tokens": {
-       "prompt": 480,
-       "completion": 246,
-       "total": 726
-      },
-      "tokens_per_second": 78.3
-     },
-     {
-      "step": "write test for mutant #9 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 4",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3437,
+      "ms": 4570,
       "tokens": {
-       "prompt": 509,
-       "completion": 516,
-       "total": 1025
+       "prompt": 700,
+       "completion": 951,
+       "total": 1651
       },
-      "tokens_per_second": 150.1
+      "tokens_per_second": 208.1,
+      "temperature": 0.72
      },
      {
-      "step": "write test for mutant #5 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 4176,
-      "tokens": {
-       "prompt": 484,
-       "completion": 183,
-       "total": 667
-      },
-      "tokens_per_second": 43.8
-     },
-     {
-      "step": "write test for mutant #7 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 5085,
-      "tokens": {
-       "prompt": 480,
-       "completion": 328,
-       "total": 808
-      },
-      "tokens_per_second": 64.5
-     },
-     {
-      "step": "write test for mutant #8 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 5212,
-      "tokens": {
-       "prompt": 480,
-       "completion": 222,
-       "total": 702
-      },
-      "tokens_per_second": 42.6
-     },
-     {
-      "step": "write test for mutant #11 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 4",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 5839,
+      "ms": 4746,
       "tokens": {
-       "prompt": 543,
-       "completion": 2319,
-       "total": 2862
+       "prompt": 707,
+       "completion": 2212,
+       "total": 2919
       },
-      "tokens_per_second": 397.2
+      "tokens_per_second": 466.1,
+      "temperature": 0.72
      },
      {
-      "step": "write test for mutant #16 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 1",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 1564,
+      "ms": 4852,
       "tokens": {
-       "prompt": 531,
-       "completion": 871,
-       "total": 1402
+       "prompt": 706,
+       "completion": 1163,
+       "total": 1869
       },
-      "tokens_per_second": 556.9
+      "tokens_per_second": 239.7,
+      "temperature": 0.2
      },
      {
-      "step": "write test for mutant #17 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 4",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3982,
+      "ms": 4954,
       "tokens": {
-       "prompt": 527,
-       "completion": 2516,
-       "total": 3043
+       "prompt": 700,
+       "completion": 478,
+       "total": 1178
       },
-      "tokens_per_second": 631.8
+      "tokens_per_second": 96.5,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5621,
+      "tokens": {
+       "prompt": 707,
+       "completion": 623,
+       "total": 1330
+      },
+      "tokens_per_second": 110.8,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5760,
+      "tokens": {
+       "prompt": 705,
+       "completion": 1122,
+       "total": 1827
+      },
+      "tokens_per_second": 194.8,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6743,
+      "tokens": {
+       "prompt": 698,
+       "completion": 795,
+       "total": 1493
+      },
+      "tokens_per_second": 117.9,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3387,
+      "tokens": {
+       "prompt": 698,
+       "completion": 1019,
+       "total": 1717
+      },
+      "tokens_per_second": 300.9,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #9 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2085,
+      "tokens": {
+       "prompt": 693,
+       "completion": 816,
+       "total": 1509
+      },
+      "tokens_per_second": 391.4,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7568,
+      "tokens": {
+       "prompt": 700,
+       "completion": 1896,
+       "total": 2596
+      },
+      "tokens_per_second": 250.5,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #9 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3118,
+      "tokens": {
+       "prompt": 701,
+       "completion": 1068,
+       "total": 1769
+      },
+      "tokens_per_second": 342.5,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #9 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3349,
+      "tokens": {
+       "prompt": 693,
+       "completion": 1141,
+       "total": 1834
+      },
+      "tokens_per_second": 340.7,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #9 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4352,
+      "tokens": {
+       "prompt": 692,
+       "completion": 3062,
+       "total": 3754
+      },
+      "tokens_per_second": 703.6,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8088,
+      "tokens": {
+       "prompt": 700,
+       "completion": 474,
+       "total": 1174
+      },
+      "tokens_per_second": 58.6,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2423,
+      "tokens": {
+       "prompt": 700,
+       "completion": 611,
+       "total": 1311
+      },
+      "tokens_per_second": 252.2,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #3 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8258,
+      "tokens": {
+       "prompt": 699,
+       "completion": 1375,
+       "total": 2074
+      },
+      "tokens_per_second": 166.5,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #9 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3737,
+      "tokens": {
+       "prompt": 691,
+       "completion": 2518,
+       "total": 3209
+      },
+      "tokens_per_second": 673.8,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #3 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8764,
+      "tokens": {
+       "prompt": 698,
+       "completion": 1326,
+       "total": 2024
+      },
+      "tokens_per_second": 151.3,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2702,
+      "tokens": {
+       "prompt": 700,
+       "completion": 678,
+       "total": 1378
+      },
+      "tokens_per_second": 250.9,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2809,
+      "tokens": {
+       "prompt": 708,
+       "completion": 542,
+       "total": 1250
+      },
+      "tokens_per_second": 193.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 9799,
+      "tokens": {
+       "prompt": 699,
+       "completion": 578,
+       "total": 1277
+      },
+      "tokens_per_second": 59.0,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10008,
+      "tokens": {
+       "prompt": 707,
+       "completion": 1221,
+       "total": 1928
+      },
+      "tokens_per_second": 122.0,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3070,
+      "tokens": {
+       "prompt": 698,
+       "completion": 904,
+       "total": 1602
+      },
+      "tokens_per_second": 294.5,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4686,
+      "tokens": {
+       "prompt": 699,
+       "completion": 585,
+       "total": 1284
+      },
+      "tokens_per_second": 124.8,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #3 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10816,
+      "tokens": {
+       "prompt": 700,
+       "completion": 1592,
+       "total": 2292
+      },
+      "tokens_per_second": 147.2,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3055,
+      "tokens": {
+       "prompt": 728,
+       "completion": 1424,
+       "total": 2152
+      },
+      "tokens_per_second": 466.1,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #17 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1433,
+      "tokens": {
+       "prompt": 708,
+       "completion": 703,
+       "total": 1411
+      },
+      "tokens_per_second": 490.6,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3930,
+      "tokens": {
+       "prompt": 726,
+       "completion": 2659,
+       "total": 3385
+      },
+      "tokens_per_second": 676.6,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #15 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3416,
+      "tokens": {
+       "prompt": 719,
+       "completion": 1376,
+       "total": 2095
+      },
+      "tokens_per_second": 402.8,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #3 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 12203,
+      "tokens": {
+       "prompt": 700,
+       "completion": 1715,
+       "total": 2415
+      },
+      "tokens_per_second": 140.5,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #15 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3723,
+      "tokens": {
+       "prompt": 711,
+       "completion": 2292,
+       "total": 3003
+      },
+      "tokens_per_second": 615.6,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #17 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2932,
+      "tokens": {
+       "prompt": 700,
+       "completion": 507,
+       "total": 1207
+      },
+      "tokens_per_second": 172.9,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #17 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2677,
+      "tokens": {
+       "prompt": 698,
+       "completion": 614,
+       "total": 1312
+      },
+      "tokens_per_second": 229.4,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #15 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5024,
+      "tokens": {
+       "prompt": 711,
+       "completion": 1855,
+       "total": 2566
+      },
+      "tokens_per_second": 369.2,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 13379,
+      "tokens": {
+       "prompt": 715,
+       "completion": 1405,
+       "total": 2120
+      },
+      "tokens_per_second": 105.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 13407,
+      "tokens": {
+       "prompt": 708,
+       "completion": 983,
+       "total": 1691
+      },
+      "tokens_per_second": 73.3,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5657,
+      "tokens": {
+       "prompt": 736,
+       "completion": 3075,
+       "total": 3811
+      },
+      "tokens_per_second": 543.6,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #17 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4185,
+      "tokens": {
+       "prompt": 699,
+       "completion": 918,
+       "total": 1617
+      },
+      "tokens_per_second": 219.4,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #17 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4083,
+      "tokens": {
+       "prompt": 700,
+       "completion": 954,
+       "total": 1654
+      },
+      "tokens_per_second": 233.7,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6189,
+      "tokens": {
+       "prompt": 728,
+       "completion": 3548,
+       "total": 4276
+      },
+      "tokens_per_second": 573.3,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 14251,
+      "tokens": {
+       "prompt": 705,
+       "completion": 1182,
+       "total": 1887
+      },
+      "tokens_per_second": 82.9,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6861,
+      "tokens": {
+       "prompt": 727,
+       "completion": 5405,
+       "total": 6132
+      },
+      "tokens_per_second": 787.8,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 14506,
+      "tokens": {
+       "prompt": 706,
+       "completion": 2381,
+       "total": 3087
+      },
+      "tokens_per_second": 164.1,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 14539,
+      "tokens": {
+       "prompt": 708,
+       "completion": 705,
+       "total": 1413
+      },
+      "tokens_per_second": 48.5,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #7 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 14634,
+      "tokens": {
+       "prompt": 699,
+       "completion": 1562,
+       "total": 2261
+      },
+      "tokens_per_second": 106.7,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #15 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6618,
+      "tokens": {
+       "prompt": 710,
+       "completion": 5344,
+       "total": 6054
+      },
+      "tokens_per_second": 807.5,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #15 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6613,
+      "tokens": {
+       "prompt": 709,
+       "completion": 5460,
+       "total": 6169
+      },
+      "tokens_per_second": 825.6,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 18325,
+      "tokens": {
+       "prompt": 707,
+       "completion": 2101,
+       "total": 2808
+      },
+      "tokens_per_second": 114.7,
+      "temperature": 0.38
      }
-    ]
+    ],
+    "ai_error": null
    }
   }
  ]

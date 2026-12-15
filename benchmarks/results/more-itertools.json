@@ -1,6 +1,6 @@
 {
  "project": {
-  "root": "/Users/user/blitz/benchmarks/.work/more-itertools",
+  "root": "benchmarks/.work/more-itertools",
   "src_roots": [
    "."
   ],

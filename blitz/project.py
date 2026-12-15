@@ -178,26 +178,48 @@ def test_imports(path):
     return names
 
 
-def relevant_tests(module, test_import_map):
-    """Tests importing the module, a submodule of it, or one of its parent packages."""
+def relevant_tests(module, test_import_map, is_module=None):
+    """Tests importing the module, a submodule of it, or one of its parent packages.
+
+    A parent-package import only counts if it could reach the module: `import pkg`, or
+    `from pkg import name` where `name` is not itself a submodule (it may be re-exported
+    from `pkg/__init__`). `from pkg import other_submodule` does not count, so
+    `from blitz import ai` isn't treated as a test of `blitz.mutator`. `is_module(name)`
+    says whether a dotted name is a source module; without it every parent import counts.
+    """
     hits = []
     for test, names in test_import_map.items():
         for n in names:
-            if n == module or n.startswith(module + ".") or module.startswith(n + "."):
+            if n == module or n.startswith(module + "."):
                 hits.append(test)
                 break
+            if module.startswith(n + "."):
+                children = [c for c in names if c.startswith(n + ".") and c.count(".") == n.count(".") + 1]
+                if is_module is None or not children or any(not is_module(c) for c in children):
+                    hits.append(test)
+                    break
     return sorted(hits)
+
+
+def module_exists(root, src_roots, name):
+    """Is the dotted `name` a module or package under one of the source roots?"""
+    rel = Path(*name.split("."))
+    for s in src_roots:
+        base = Path(root) / s / rel
+        if base.with_suffix(".py").is_file() or (base / "__init__.py").is_file():
+            return True
+    return False
 
 
 # --- git diff (diff mode) -------------------------------------------------------
 
-def changed_lines(root, ref=None):
-    """{relpath: set(line numbers)} of added/changed lines in .py files vs `ref`."""
+def changed_lines(root, ref=None, patterns=("*.py",)):
+    """{relpath: set(line numbers)} of added/changed lines in matching files vs `ref`."""
     root = Path(root)
     if ref is None:
         ref = "origin/main" if _git_ok(root, "rev-parse", "--verify", "-q", "origin/main") else "HEAD~1"
     try:
-        out = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--relative", "--no-color", ref, "--", "*.py"],
+        out = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--relative", "--no-color", ref, "--", *patterns],
                              capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ProjectError(f"git diff failed: {exc}") from exc
@@ -215,6 +237,19 @@ def changed_lines(root, ref=None):
             if m:
                 start, count = int(m.group(1)), int(m.group(2) or 1)
                 result[current].update(range(start, start + count))
+    # untracked new files (e.g. just written by a coding agent) are entirely "changed"
+    try:
+        new = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", *patterns],
+                             capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
+        for rel in new.stdout.splitlines() if new.returncode == 0 else []:
+            try:
+                n = len((root / rel).read_text(encoding="utf-8", errors="replace").splitlines())
+            except OSError:
+                continue
+            if n:
+                result.setdefault(rel, set()).update(range(1, n + 1))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     return {k: v for k, v in result.items() if v}, ref
 
 
@@ -346,15 +381,21 @@ def ensure_venv(root, emit=None):
         # Its code is still imported from the workspace copy on PYTHONPATH, which shadows this install.
         if any((Path(root) / n).exists() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
             remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+            # build from a throwaway copy: pip writes *.egg-info / build/ next to the sources,
+            # and Blitz must never change the user's project
+            build_root = Path(tempfile.mkdtemp(prefix="blitz-meta-"))
             try:
+                _copy_tree(root, build_root / "p")
                 meta = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-deps",
-                                       "--disable-pip-version-check", str(Path(root).resolve())],
+                                       "--disable-pip-version-check", str(build_root / "p")],
                                       capture_output=True, text=True, timeout=max(30, remaining),
                                       env=safe_env(for_pip=True))
                 if meta.returncode != 0:
                     emit({"type": "status", "message": "Couldn't install the project's own metadata (continuing)."})
             except subprocess.TimeoutExpired:
                 emit({"type": "status", "message": "Installing the project's metadata timed out (continuing)."})
+            finally:
+                shutil.rmtree(build_root, ignore_errors=True)
     except subprocess.TimeoutExpired as exc:
         shutil.rmtree(venv, ignore_errors=True)
         raise ProjectError(f"Installing dependencies took longer than {INSTALL_TIMEOUT}s.") from exc
@@ -371,10 +412,19 @@ def ensure_venv(root, emit=None):
 
 # --- workspaces ------------------------------------------------------------------
 
+_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules",
+              ".mypy_cache", ".ruff_cache"}
+_SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def is_secret_file(name):
+    """Dotenv files hold keys (FIREWORKS_API_KEY, ...): never copy them where user code runs."""
+    return (name == ".env" or name.startswith(".env.") or name.endswith(".env")) and name not in _SAFE_ENV_FILES
+
+
 def _copy_tree(src, dst):
     def ignore(d, names):
-        return [n for n in names if n in {".git", "__pycache__", ".pytest_cache", ".venv", "venv",
-                                          ".tox", ".nox", "node_modules", ".mypy_cache", ".ruff_cache"}]
+        return [n for n in names if n in _SKIP_DIRS or is_secret_file(n)]
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
 
 
@@ -460,6 +510,8 @@ class Project:
         return {"PYTHONPATH": os.pathsep.join(paths)}
 
     def pytest(self, workspace, test_files, timeout, extra_args=()):
+        if getattr(self, "sandbox_image", None):
+            return self._pytest_sandboxed(workspace, test_files, timeout, extra_args)
         cmd = [self.python, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
                "-o", "addopts=", "-x", *extra_args, *test_files]
         try:
@@ -472,9 +524,40 @@ class Project:
         # 5 = no tests collected: treat as failure (nothing to judge)
         return ("pass" if res.returncode == 0 else "fail"), out, int(passed.group(1)) if passed else None
 
+    def _pytest_sandboxed(self, workspace, test_files, timeout, extra_args=()):
+        import shlex
+        from blitz import sandbox
+        pp = ":".join("/work" if s == "." else f"/work/{s}" for s in self.info["src_roots"])
+        args = " ".join(shlex.quote(a) for a in ["-q", "--no-header", "-p", "no:cacheprovider", "-o", "addopts=",
+                                                    "-x", *extra_args, *test_files])
+        rc, out = sandbox.run(self.sandbox_image, workspace, sandbox.COPY_IN + f"PYTHONPATH={pp} python -m pytest {args}",
+                              timeout + 10)
+        if rc is None:
+            return "timeout", "", None
+        passed = re.search(r"(\d+) passed", out)
+        return ("pass" if rc == 0 else "fail"), out, int(passed.group(1)) if passed else None
+
+    def _sandbox_requirements(self):
+        reqs, files = dependency_spec(self.root)
+        lines = list(reqs)
+        for f in files:
+            for raw in f.read_text(errors="replace").splitlines():
+                line = raw.split("#", 1)[0].strip()
+                if line and not line.startswith(("-", ".")):
+                    lines.append(line)
+        return sorted(set(lines))
+
     def setup(self):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
-        self.python, key, cached = ensure_venv(self.root, self.emit)
+        from blitz import sandbox
+        self.sandbox_image = None
+        if sandbox.active():
+            # dependencies are installed in a Docker build, never on this machine
+            self.sandbox_image = sandbox.python_project_image(self._sandbox_requirements(), self.emit)
+            self.python, key, cached = None, self.sandbox_image, True
+            self.emit({"type": "status", "message": f"🔒 Sandboxed: every test run in a throwaway container ({key})"})
+        else:
+            self.python, key, cached = ensure_venv(self.root, self.emit)
         self.ws = Workspaces(self.root, self.workers)
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
 
@@ -499,7 +582,10 @@ class Project:
             text = (self.root / rel).read_text(encoding="utf-8", errors="replace")
             self.sources_text[rel] = text
             mod = module_name(rel, self.info["src_roots"])
-            rel_tests = relevant_tests(mod, self.test_imports) or list(self.info["tests"])
+            rel_tests = relevant_tests(
+                mod, self.test_imports,
+                lambda name: module_exists(self.root, self.info["src_roots"], name),
+            ) or list(self.info["tests"])
             self.file_tests[rel] = rel_tests
             try:
                 muts, _ = generate_mutants(text)
@@ -627,6 +713,10 @@ class Project:
         if self.ws:
             self.ws.cleanup()
 
+    def target(self):
+        """The fixer target for this project (JS projects return their own)."""
+        return ProjectTarget(self)
+
     # -- verified tests → files in the project ------------------------------------------
     def test_dir(self):
         for cand in ("tests", "test", "testing"):
@@ -660,27 +750,65 @@ class Project:
 
 
 def merge_test_sources(codes, title):
-    """Combine test snippets into one module: dedupe top-level imports, keep the rest as written."""
-    imports, bodies = [], []
+    """Combine verified test snippets into one readable module.
+
+    - top-level imports are deduped and hoisted,
+    - imports inside a test that repeat a top-level import are dropped,
+    - tests whose body is identical to an earlier one are skipped (the swarm often writes the
+      same assertion for neighbouring mutants; identical code catches the same bugs).
+    """
+    parsed, imports = [], []
     for code in codes:
         try:
             tree = ast.parse(code)
         except SyntaxError:
-            bodies.append(code.strip())
+            parsed.append((code, None))
             continue
-        rest = []
+        parsed.append((code, tree))
         for node in tree.body:
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 line = ast.unparse(node)
                 if line not in imports:
                     imports.append(line)
-            else:
-                rest.append(ast.get_source_segment(code, node) or ast.unparse(node))
-        bodies.append("\n\n".join(rest))
+    top = set(imports)
+
+    bodies, seen = [], set()
+    for code, tree in parsed:
+        if tree is None:
+            bodies.append(code.strip())
+            continue
+        src = code.splitlines()
+        for node in tree.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                continue
+            start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+            lines = src[start - 1:node.end_lineno]
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                drop = set()
+                for stmt in node.body:
+                    if isinstance(stmt, (ast.Import, ast.ImportFrom)) and ast.unparse(stmt) in top:
+                        drop.update(range(stmt.lineno, stmt.end_lineno + 1))
+                kept_stmts = [st for st in node.body
+                              if not (isinstance(st, (ast.Import, ast.ImportFrom)) and ast.unparse(st) in top)]
+                key = (ast.dump(node.args), tuple(ast.dump(d) for d in node.decorator_list),
+                       tuple(ast.dump(st) for st in kept_stmts))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if drop and kept_stmts:
+                    kept = []
+                    for i, l in enumerate(lines, start):
+                        if i in drop or (not l.strip() and kept and kept[-1].rstrip().endswith(":")):
+                            continue  # the import, or a blank line it leaves right after `def ...:`
+                        kept.append(l)
+                    lines = kept
+            text = "\n".join(lines).strip("\n")
+            if text.strip():
+                bodies.append(text)
     header = (f'"""{title}\n\nEach test was verified: it passes on the current code and fails on the '
               'planted bug it targets.\n"""\n\n')
     imports.sort(key=lambda l: (not l.startswith("import "), l))
-    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(b for b in bodies if b) + "\n"
+    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(bodies) + "\n"
 
 
 class ProjectTarget:
@@ -754,6 +882,17 @@ class ProjectTarget:
                     (w / rel).unlink(missing_ok=True)
 
     def compare(self, setup, call, mutant):
+        if getattr(self.p, "sandbox_image", None):
+            from blitz import sandbox
+            from blitz.runner import eval_in_sandbox
+            pp = ":".join("/work" if s == "." else f"/work/{s}" for s in self.p.info["src_roots"])
+            with self.p.ws.acquire() as w:
+                original = eval_in_sandbox(sandbox, self.p.sandbox_image, w, setup, call, env={"PYTHONPATH": pp})
+                with swapped(w, mutant["file"], mutant["code"]):
+                    mutated = eval_in_sandbox(sandbox, self.p.sandbox_image, w, setup, call, env={"PYTHONPATH": pp})
+            if original is None or mutated is None:
+                return None
+            return original, mutated
         with self.p.ws.acquire() as w:
             env = self.p.env(w)
             original = eval_call(setup, call, cwd=w, python=self.p.python, env_extra=env)
@@ -774,11 +913,24 @@ class ProjectTarget:
         return names
 
 
+def open_project(path, **kwargs):
+    """Project or JsProject, by what the folder contains (package.json + vitest/jest → JS)."""
+    from blitz.js_project import JsProject, is_js_project
+    root = Path(path)
+    has_py_tests = any(_is_test_file(p) for p in _walk_py(root.resolve())) if root.is_dir() else False
+    if is_js_project(root) and not has_py_tests:
+        return JsProject(path, **kwargs)
+    return Project(path, **kwargs)
+
+
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
-                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False):
-    """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep)."""
+                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None):
+    """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
+
+    `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
+    """
     emit = emit or (lambda ev: None)
     calls = []
 
@@ -787,7 +939,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         emit({"type": "ai_call", "call": rec})
 
     t0 = time.perf_counter()
-    project = Project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
+    project = open_project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
                       baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
     try:
         project.setup()
@@ -801,7 +953,12 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         run_summary["smart_ms"] = smart_ms if smart else None
         fix_summary = None
         if fix and run_summary["missed"] and ai.is_enabled():
-            fix_summary = fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit)
+            ids = None
+            if only_lines:
+                ids = {m["id"] for m in project.judged if m["status"] == "missed"
+                       and (m["file"], m["line"]) in only_lines}
+            fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids)
+                           if ids is None or ids else None)
             calls.extend(fix_summary.get("ai_calls", []))
         out = {"project": {**project.info, "diff": project.diff, "baseline_ms": project.baseline_ms},
                "run": run_summary, "fix": fix_summary, "calls": calls,
@@ -825,7 +982,7 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
     counted = [m for m in project.judged if m["status"] != "skipped"]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
-    summary = fixer.fix_flow(ProjectTarget(project), missed, counted, score_before,
+    summary = fixer.fix_flow(project.target(), missed, counted, score_before,
                              swarm=swarm, ultrafast=ultrafast, emit=emit)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"

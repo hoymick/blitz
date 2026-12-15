@@ -1,2 +1,0 @@
-[console_scripts]
-blitz = blitz.cli:main

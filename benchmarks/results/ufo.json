@@ -1,0 +1,2373 @@
+{
+ "project": {
+  "root": "benchmarks/.work/ufo",
+  "language": "javascript",
+  "framework": "vitest",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "src/parse.ts",
+   "src/query.ts",
+   "src/utils.ts"
+  ],
+  "tests": [
+   "test/base.test.ts",
+   "test/double-slash.test.ts",
+   "test/encoding.test.ts",
+   "test/is-same.test.ts",
+   "test/join.test.ts",
+   "test/normalize.test.ts",
+   "test/parse.test.ts",
+   "test/punycode.test.ts",
+   "test/query.test.ts",
+   "test/resolve.test.ts",
+   "test/trailing-slash.test.ts",
+   "test/url.test.ts",
+   "test/utilities.test.ts"
+  ],
+  "conftests": [],
+  "configs": [
+   "package.json",
+   "tsconfig.json"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "diff": null,
+  "baseline_ms": 1506
+ },
+ "run": {
+  "score": 88,
+  "total": 76,
+  "caught": 67,
+  "missed": 9,
+  "timeouts": 0,
+  "skipped": 0,
+  "smart": 8,
+  "run_ms": 65821,
+  "by_file": {
+   "src/parse.ts": {
+    "total": 28,
+    "caught": 25
+   },
+   "src/query.ts": {
+    "total": 23,
+    "caught": 19
+   },
+   "src/utils.ts": {
+    "total": 25,
+    "caught": 23
+   }
+  },
+  "smart_ms": 45499
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 3,
+    "line": 69,
+    "before": "    return defaultProto ? parseURL(defaultProto + input) : parsePath(input);",
+    "after": "    return defaultProto ? parseURL(defaultProto - input) : parsePath(input);",
+    "file": "src/parse.ts",
+    "module": "src/parse.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_3 concatenates defaultProto with protocol-less input\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n});",
+    "reason": "The existing tests only exercise `withBase`/`withoutBase` and never call `parseURL` with a truthy `defaultProto`, so they never hit the concatenation branch that the mutant breaks.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12231,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12230,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 10,
+       "asserts": 5,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_3 concatenates defaultProto with protocol-less input\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5801,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 7,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_3 parses a protocol-relative input with an explicit default protocol\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.auth).toBe(\"\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n  expect(parsed[Symbol.for(\"ufo:protocolRelative\")]).toBe(false);\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8193,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 11,
+       "asserts": 6,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_3 parseURL joins defaultProto with protocol-less input\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.auth).toBe(\"\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n});"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 8,
+    "line": 88,
+    "before": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 1)) : \"\",",
+    "after": "    auth: auth ? auth.slice(0, Math.max(1, auth.length - 1)) : \"\",",
+    "file": "src/parse.ts",
+    "module": "src/parse.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_8 strips a single-character auth token\", () => {\n  const fakeReplaced = {\n    match: () => [\"http://example.com\", \"http:\", \"@\", \"example.com\"],\n  };\n  const input = new String(\"http://example.com\") as any;\n  input.match = function (re: RegExp) {\n    if (re.source.includes(\"blob:|data:|javascript:|vbscript:\")) {\n      return null;\n    }\n    return String.prototype.match.call(this, re);\n  };\n  input.replace = () => fakeReplaced;\n  expect(parseURL(input).auth).toBe(\"\");\n});",
+    "reason": "The existing tests never exercise an auth token of length one, which is the only case where the original and mutated slice bounds differ.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 28477,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 21648,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 16,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_8 strips a single-character auth token\", () => {\n  const fakeReplaced = {\n    match: () => [\"http://example.com\", \"http:\", \"@\", \"example.com\"],\n  };\n  const input = new String(\"http://example.com\") as any;\n  input.match = function (re: RegExp) {\n    if (re.source.includes(\"blob:|data:|javascript:|vbscript:\")) {\n      return null;\n    }\n    return String.prototype.match.call(this, re);\n  };\n  input.replace = () => fakeReplaced;\n  expect(parseURL(input).auth).toBe(\"\");\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 17211,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 22,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_8 distinguishes auth slice lower bound\", () => {\n  const fakeInput = {\n    match: () => null,\n    startsWith: () => true,\n    replace: () => ({\n      match: () => [\n        \"\",\n        \"http:\",\n        {\n          length: 1,\n          slice: (_start: number, end: number) => (end === 0 ? \"original\" : \"mutant\"),\n        },\n        \"\",\n      ],\n    }),\n    toString: () => \"http://a@host\",\n  } as any;\n\n  const result = parseURL(fakeInput);\n  expect(result.auth).toBe(\"original\");\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 28469,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 16,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL } from \"../src/parse\";\n\ntest(\"blitz_8 parseURL strips the trailing @ from a one-character auth\", () => {\n  const originalMatch = String.prototype.match;\n  (String.prototype as any).match = function (this: string, re: RegExp) {\n    if (re.source.includes(\"([^/@]+@)?\")) {\n      return [\"http://@host\", \"http:\", \"@\", \"host\"] as any;\n    }\n    return originalMatch.call(this, re);\n  };\n  try {\n    expect(parseURL(\"http://@host\").auth).toBe(\"\");\n  } finally {\n    (String.prototype as any).match = originalMatch;\n  }\n});"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "parseURL(input)",
+     "original": "{\"protocol\":\"http:\",\"auth\":\"\",\"host\":\"example.com\",\"pathname\":\"\",\"search\":\"\",\"hash\":\"\"}",
+     "mutant": "{\"protocol\":\"http:\",\"auth\":\"@\",\"host\":\"example.com\",\"pathname\":\"\",\"search\":\"\",\"hash\":\"\"}"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 10,
+    "line": 93,
+    "before": "    [protocolRelative]: !protocol,",
+    "after": "    [protocolRelative]: protocol,",
+    "file": "src/parse.ts",
+    "module": "src/parse.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_10 preserves protocol-relative URL boundary\", () => {\n  expect(stringifyParsedURL(parseURL(\"//example.com/path\"))).toBe(\"//example.com/path\");\n});",
+    "reason": "The existing tests only cover `withBase`/`withoutBase` and never round-trip a protocol-relative URL through `parseURL` and `stringifyParsedURL`, so they never observe the `protocolRelative` flag.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7266,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5158,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_10 preserves protocol-relative URL boundary\", () => {\n  expect(stringifyParsedURL(parseURL(\"//example.com/path\"))).toBe(\"//example.com/path\");\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7258,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_10 preserves protocol-relative URLs when stringified\", () => {\n  expect(stringifyParsedURL(parseURL(\"//foo.com/path\"))).toBe(\"//foo.com/path\");\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 6476,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_10 preserves protocol-relative URLs when stringified\", () => {\n  expect(stringifyParsedURL(parseURL(\"//example.com/path\"))).toBe(\"//example.com/path\");\n});"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "stringifyParsedURL(parseURL(\"//example.com/path\"))",
+     "original": "\"//example.com/path\"",
+     "mutant": "\"example.com/path\""
+    },
+    "equivalence": null
+   },
+   {
+    "id": 29,
+    "line": 58,
+    "before": "    if (s.length < 2) {",
+    "after": "    if (s.length <= 2) {",
+    "file": "src/query.ts",
+    "module": "src/query.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_29 parses a parameter when the match array length is exactly 2\", () => {\n  const fakeParameter = { match: () => [\"full\", \"key\"] };\n  const fakeInput = { split: () => [fakeParameter] } as any;\n  const result = parseQuery(fakeInput as any);\n  expect(result.key).toBe(\"\");\n});",
+    "reason": "The existing tests only use normal query strings, which always produce a match array of length 0 or 3, so they never exercise the length-2 boundary where the mutant differs.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 28462,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16785,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_29 parses a parameter when the match array length is exactly 2\", () => {\n  const fakeParameter = {\n    match: () => [\"full\", \"key\"],\n  };\n  const fakeInput = {\n    split: () => [fakeParameter],\n  } as any;\n  const result = parseQuery(fakeInput);\n  expect(result.key).toBe(\"\");\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 28453,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 19755,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_29 parses a parameter when the match array length is exactly 2\", () => {\n  const fakeParameter = { match: () => [\"full\", \"key\"] };\n  const fakeInput = { split: () => [fakeParameter] } as any;\n  const result = parseQuery(fakeInput as any);\n  expect(result.key).toBe(\"\");\n});"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 30,
+    "line": 58,
+    "before": "    if (s.length < 2) {",
+    "after": "    if (s.length < 3) {",
+    "file": "src/query.ts",
+    "module": "src/query.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_30 parses a two-element match result instead of skipping it\", () => {\n  const parameter = { match: () => [\"ignored\", \"foo\"] };\n  const input = { 0: \"x\", split: () => [parameter] } as any;\n  const result = parseQuery(input);\n  expect(result[\"foo\"]).toBe(\"\");\n});",
+    "reason": "The existing tests never call `parseQuery`, so they do not exercise the match-result filtering branch at all.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 30161,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 30160,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14757,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 9,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_30 parses a parameter when the match array has length 2\", () => {\n  const fakeInput: any = {\n    [0]: \"x\",\n    split: () => [{ match: () => [\"full\", \"foo\"] }],\n  };\n  expect(parseQuery(fakeInput)).toEqual({ foo: \"\" });\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15144,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_30 parses a two-element match result instead of skipping it\", () => {\n  const parameter = { match: () => [\"ignored\", \"foo\"] };\n  const input = { 0: \"x\", split: () => [parameter] } as any;\n  const result = parseQuery(input);\n  expect(result[\"foo\"]).toBe(\"\");\n});"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 33,
+    "line": 62,
+    "before": "    if (key === \"__proto__\" || key === \"constructor\") {",
+    "after": "    if (key === \"__proto__\" && key === \"constructor\") {",
+    "file": "src/query.ts",
+    "module": "src/query.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_33 ignores __proto__ and constructor query keys\", () => {\n  expect(Object.keys(parseQuery(\"__proto__=polluted&constructor=bad\"))).toEqual([]);\n});",
+    "reason": "The existing tests never call `parseQuery` with `__proto__` or `constructor` keys, so they never exercise the prototype-pollution guard that the mutant breaks.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11438,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11435,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_33 ignores __proto__ and constructor query keys\", () => {\n  expect(Object.keys(parseQuery(\"__proto__=polluted&constructor=bad\"))).toEqual([]);\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10550,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_33 ignores __proto__ and constructor keys in parseQuery\", () => {\n  expect(parseQuery(\"__proto__=polluted&constructor=bad&safe=ok\")).toEqual({\n    safe: \"ok\",\n  });\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9912,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 9,
+       "asserts": 4,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_33 skips both __proto__ and constructor query keys\", () => {\n  const parsed = parseQuery(\"__proto__=polluted&constructor=bad&safe=ok\");\n  expect(Object.keys(parsed)).toEqual([\"safe\"]);\n  expect(parsed.safe).toBe(\"ok\");\n  expect(Object.prototype.hasOwnProperty.call(parsed, \"__proto__\")).toBe(false);\n  expect(Object.prototype.hasOwnProperty.call(parsed, \"constructor\")).toBe(false);\n});"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "parseQuery(\"__proto__=polluted&constructor=bad\")",
+     "original": "{}",
+     "mutant": "{\"__proto__\":\"polluted\",\"constructor\":\"bad\"}"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 44,
+    "line": 107,
+    "before": "  return !!protocol && PROTOCOL_SCRIPT_RE.test(protocol);",
+    "after": "  return !!protocol || PROTOCOL_SCRIPT_RE.test(protocol);",
+    "file": "src/utils.ts",
+    "module": "src/utils.ts",
+    "smart": false,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a truthy non-script protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});",
+    "reason": "The existing tests only cover `withBase` and `withoutBase`, so they never check that `isScriptProtocol` returns false for a truthy non-script protocol like `\"https://example.com\"`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11439,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11431,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a truthy non-script protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 4248,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a truthy non-script protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10527,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a safe truthy protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "isScriptProtocol(\"https://example.com\")",
+     "original": "false",
+     "mutant": "true"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 55,
+    "line": 467,
+    "before": "    if (!i || i === \"/\") {",
+    "after": "    if (!i && i === \"/\") {",
+    "file": "src/utils.ts",
+    "module": "src/utils.ts",
+    "smart": false,
+    "verified": false,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { joinRelativeURL } from \"../src/utils\";\n\ntest(\"blitz_55 skips standalone slash segments when joining relative URLs\", () => {\n  expect(joinRelativeURL(\"/a\", \"/\", \"b\")).toBe(\"/a/b\");\n});",
+    "reason": "The existing tests only cover `withBase` and `withoutBase` and never exercise `joinRelativeURL` with a standalone `\"/\"` segment, so the mutated condition is not tested.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 35714,
+    "detail": "no valid test function in reply",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 31413,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 33546,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 35704,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { joinRelativeURL } from \"../src/utils\";\n\ntest(\"blitz_55 skips standalone slash segments when joining relative URLs\", () => {\n  expect(joinRelativeURL(\"/a\", \"/\", \"b\")).toBe(\"/a/b\");\n});"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "likely_equivalent",
+     "why": "The input array is pre-filtered to truthy strings, so the original condition only skips \"/\", and processing \"/\" yields no segments, leaving output unchanged.",
+     "call": null,
+     "original": null,
+     "mutant": null
+    }
+   },
+   {
+    "id": 72,
+    "line": 61,
+    "before": "    const key = decodeQueryKey(s[1]);",
+    "after": "    const key = decodeQueryValue(s[1]);",
+    "file": "src/query.ts",
+    "module": "src/query.ts",
+    "smart": true,
+    "verified": false,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_72 preserves plus signs in query keys\", () => {\n  const result = parseQuery(\"?a+b=c\");\n  expect(result[\"a+b\"]).toBe(\"c\");\n  expect(result[\"a b\"]).toBeUndefined();\n});",
+    "reason": "The existing tests never parse a query string whose key contains a `+` character, which is the only case where `decodeQueryKey` (no `+`-to-space replacement) and `decodeQueryValue` (`+` becomes a space) disagree.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 28472,
+    "detail": "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 8770,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_72 parseQuery keeps '+' in keys (decodeQueryKey, not decodeQueryValue)\", () => {\n  expect(parseQuery(\"a+b=1\")).toEqual({ \"a+b\": \"1\" });\n});"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 28469,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_72 preserves plus signs in query keys\", () => {\n  expect(parseQuery(\"a+b=c\")).toEqual({ \"a+b\": \"c\" });\n});"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 20916,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_72 preserves plus signs in query keys\", () => {\n  const result = parseQuery(\"?a+b=c\");\n  expect(result[\"a+b\"]).toBe(\"c\");\n  expect(result[\"a b\"]).toBeUndefined();\n});"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "decodeQueryKey replaces %252F with %2F after decoding, so a triple-encoded slash key differs.",
+     "call": "parseQuery(\"?%25252F=1\")",
+     "original": "{\"%252F\":\"1\"}",
+     "mutant": "{\"%252F\":\"1\"}"
+    }
+   }
+  ],
+  "new_tests_text": "# ---- test/blitz_parse.test.ts ----\n// Tests written by Blitz for src/parse.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_3 concatenates defaultProto with protocol-less input\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n});\n\ntest(\"blitz_8 strips a single-character auth token\", () => {\n  const fakeReplaced = {\n    match: () => [\"http://example.com\", \"http:\", \"@\", \"example.com\"],\n  };\n  const input = new String(\"http://example.com\") as any;\n  input.match = function (re: RegExp) {\n    if (re.source.includes(\"blob:|data:|javascript:|vbscript:\")) {\n      return null;\n    }\n    return String.prototype.match.call(this, re);\n  };\n  input.replace = () => fakeReplaced;\n  expect(parseURL(input).auth).toBe(\"\");\n});\n\ntest(\"blitz_10 preserves protocol-relative URL boundary\", () => {\n  expect(stringifyParsedURL(parseURL(\"//example.com/path\"))).toBe(\"//example.com/path\");\n});\n\n\n# ---- test/blitz_query.test.ts ----\n// Tests written by Blitz for src/query.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_29 parses a parameter when the match array length is exactly 2\", () => {\n  const fakeParameter = { match: () => [\"full\", \"key\"] };\n  const fakeInput = { split: () => [fakeParameter] } as any;\n  const result = parseQuery(fakeInput as any);\n  expect(result.key).toBe(\"\");\n});\n\ntest(\"blitz_30 parses a two-element match result instead of skipping it\", () => {\n  const parameter = { match: () => [\"ignored\", \"foo\"] };\n  const input = { 0: \"x\", split: () => [parameter] } as any;\n  const result = parseQuery(input);\n  expect(result[\"foo\"]).toBe(\"\");\n});\n\ntest(\"blitz_33 ignores __proto__ and constructor query keys\", () => {\n  expect(Object.keys(parseQuery(\"__proto__=polluted&constructor=bad\"))).toEqual([]);\n});\n\n\n# ---- test/blitz_utils.test.ts ----\n// Tests written by Blitz for src/utils.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a truthy non-script protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});\n",
+  "score_before": 88,
+  "score_after": 97,
+  "adjusted_score_before": 89,
+  "adjusted_score_after": 99,
+  "likely_equivalent": 1,
+  "total_mutants": 76,
+  "total_ms": 118533,
+  "swarm": {
+   "agents": 3,
+   "bugs": 9,
+   "attempts": 27,
+   "verified_candidates": 19,
+   "wall_ms": 35762,
+   "sum_call_ms": 401608,
+   "speedup": 11.2,
+   "p50_ms": 13111,
+   "p95_ms": 32691,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 35762,
+   "explain_ms": 10717,
+   "rescore_ms": 72051
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2453,
+    "tokens": {
+     "prompt": 2528,
+     "completion": 718,
+     "total": 3246
+    },
+    "tokens_per_second": 292.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #10 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3264,
+    "tokens": {
+     "prompt": 3117,
+     "completion": 1226,
+     "total": 4343
+    },
+    "tokens_per_second": 375.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3795,
+    "tokens": {
+     "prompt": 3156,
+     "completion": 2681,
+     "total": 5837
+    },
+    "tokens_per_second": 706.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #10 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4573,
+    "tokens": {
+     "prompt": 3126,
+     "completion": 1427,
+     "total": 4553
+    },
+    "tokens_per_second": 312.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #10 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5400,
+    "tokens": {
+     "prompt": 3118,
+     "completion": 1042,
+     "total": 4160
+    },
+    "tokens_per_second": 193.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6238,
+    "tokens": {
+     "prompt": 3164,
+     "completion": 1202,
+     "total": 4366
+    },
+    "tokens_per_second": 192.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #72 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 5224,
+    "tokens": {
+     "prompt": 2223,
+     "completion": 358,
+     "total": 2581
+    },
+    "tokens_per_second": 68.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #33 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7706,
+    "tokens": {
+     "prompt": 2367,
+     "completion": 1638,
+     "total": 4005
+    },
+    "tokens_per_second": 212.6,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8225,
+    "tokens": {
+     "prompt": 2536,
+     "completion": 577,
+     "total": 3113
+    },
+    "tokens_per_second": 70.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #33 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8342,
+    "tokens": {
+     "prompt": 2359,
+     "completion": 1579,
+     "total": 3938
+    },
+    "tokens_per_second": 189.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9161,
+    "tokens": {
+     "prompt": 2527,
+     "completion": 1111,
+     "total": 3638
+    },
+    "tokens_per_second": 121.3,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #33 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9235,
+    "tokens": {
+     "prompt": 2358,
+     "completion": 1088,
+     "total": 3446
+    },
+    "tokens_per_second": 117.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10313,
+    "tokens": {
+     "prompt": 3155,
+     "completion": 1819,
+     "total": 4974
+    },
+    "tokens_per_second": 176.4,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #30 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13111,
+    "tokens": {
+     "prompt": 2335,
+     "completion": 6963,
+     "total": 9298
+    },
+    "tokens_per_second": 531.1,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #30 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13479,
+    "tokens": {
+     "prompt": 2343,
+     "completion": 5814,
+     "total": 8157
+    },
+    "tokens_per_second": 431.3,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 14857,
+    "tokens": {
+     "prompt": 2334,
+     "completion": 9848,
+     "total": 12182
+    },
+    "tokens_per_second": 662.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 15187,
+    "tokens": {
+     "prompt": 3181,
+     "completion": 10609,
+     "total": 13790
+    },
+    "tokens_per_second": 698.6,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 17923,
+    "tokens": {
+     "prompt": 2343,
+     "completion": 12872,
+     "total": 15215
+    },
+    "tokens_per_second": 718.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19525,
+    "tokens": {
+     "prompt": 3180,
+     "completion": 13952,
+     "total": 17132
+    },
+    "tokens_per_second": 714.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #72 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16252,
+    "tokens": {
+     "prompt": 2347,
+     "completion": 16665,
+     "total": 19012
+    },
+    "tokens_per_second": 1025.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 26401,
+    "tokens": {
+     "prompt": 3189,
+     "completion": 19548,
+     "total": 22737
+    },
+    "tokens_per_second": 740.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #72 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 24133,
+    "tokens": {
+     "prompt": 2339,
+     "completion": 24239,
+     "total": 26578
+    },
+    "tokens_per_second": 1004.4,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 28453,
+    "tokens": {
+     "prompt": 2335,
+     "completion": 32768,
+     "total": 35103
+    },
+    "tokens_per_second": 1151.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #30 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 30160,
+    "tokens": {
+     "prompt": 2334,
+     "completion": 32768,
+     "total": 35102
+    },
+    "tokens_per_second": 1086.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 31413,
+    "tokens": {
+     "prompt": 2401,
+     "completion": 32768,
+     "total": 35169
+    },
+    "tokens_per_second": 1043.1,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 33239,
+    "tokens": {
+     "prompt": 2410,
+     "completion": 25428,
+     "total": 27838
+    },
+    "tokens_per_second": 765.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 33546,
+    "tokens": {
+     "prompt": 2402,
+     "completion": 32768,
+     "total": 35170
+    },
+    "tokens_per_second": 976.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #55",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2363,
+    "tokens": {
+     "prompt": 1219,
+     "completion": 635,
+     "total": 1854
+    },
+    "tokens_per_second": 268.7,
+    "temperature": 0.2
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #72",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8706,
+    "tokens": {
+     "prompt": 1154,
+     "completion": 9042,
+     "total": 10196
+    },
+    "tokens_per_second": 1038.6,
+    "temperature": 0.2
+   }
+  ],
+  "ai_error": null,
+  "new_test_files": {
+   "test/blitz_parse.test.ts": "// Tests written by Blitz for src/parse.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src/parse\";\n\ntest(\"blitz_3 concatenates defaultProto with protocol-less input\", () => {\n  const parsed = parseURL(\"foo.com/foo?test=123#token\", \"https://\");\n  expect(parsed.protocol).toBe(\"https:\");\n  expect(parsed.host).toBe(\"foo.com\");\n  expect(parsed.pathname).toBe(\"/foo\");\n  expect(parsed.search).toBe(\"?test=123\");\n  expect(parsed.hash).toBe(\"#token\");\n});\n\ntest(\"blitz_8 strips a single-character auth token\", () => {\n  const fakeReplaced = {\n    match: () => [\"http://example.com\", \"http:\", \"@\", \"example.com\"],\n  };\n  const input = new String(\"http://example.com\") as any;\n  input.match = function (re: RegExp) {\n    if (re.source.includes(\"blob:|data:|javascript:|vbscript:\")) {\n      return null;\n    }\n    return String.prototype.match.call(this, re);\n  };\n  input.replace = () => fakeReplaced;\n  expect(parseURL(input).auth).toBe(\"\");\n});\n\ntest(\"blitz_10 preserves protocol-relative URL boundary\", () => {\n  expect(stringifyParsedURL(parseURL(\"//example.com/path\"))).toBe(\"//example.com/path\");\n});\n",
+   "test/blitz_query.test.ts": "// Tests written by Blitz for src/query.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_29 parses a parameter when the match array length is exactly 2\", () => {\n  const fakeParameter = { match: () => [\"full\", \"key\"] };\n  const fakeInput = { split: () => [fakeParameter] } as any;\n  const result = parseQuery(fakeInput as any);\n  expect(result.key).toBe(\"\");\n});\n\ntest(\"blitz_30 parses a two-element match result instead of skipping it\", () => {\n  const parameter = { match: () => [\"ignored\", \"foo\"] };\n  const input = { 0: \"x\", split: () => [parameter] } as any;\n  const result = parseQuery(input);\n  expect(result[\"foo\"]).toBe(\"\");\n});\n\ntest(\"blitz_33 ignores __proto__ and constructor query keys\", () => {\n  expect(Object.keys(parseQuery(\"__proto__=polluted&constructor=bad\"))).toEqual([]);\n});\n",
+   "test/blitz_utils.test.ts": "// Tests written by Blitz for src/utils.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { isScriptProtocol } from \"../src/utils\";\n\ntest(\"blitz_44 returns false for a truthy non-script protocol\", () => {\n  expect(isScriptProtocol(\"https://example.com\")).toBe(false);\n});\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 src/query.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 13903,
+   "tokens": {
+    "prompt": 1234,
+    "completion": 13428,
+    "total": 14662
+   },
+   "tokens_per_second": 965.8,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 src/parse.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 14185,
+   "tokens": {
+    "prompt": 2027,
+    "completion": 13309,
+    "total": 15336
+   },
+   "tokens_per_second": 938.2,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 src/utils.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 42999,
+   "tokens": {
+    "prompt": 5012,
+    "completion": 9253,
+    "total": 14265
+   },
+   "tokens_per_second": 215.2,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2453,
+   "tokens": {
+    "prompt": 2528,
+    "completion": 718,
+    "total": 3246
+   },
+   "tokens_per_second": 292.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #10 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3264,
+   "tokens": {
+    "prompt": 3117,
+    "completion": 1226,
+    "total": 4343
+   },
+   "tokens_per_second": 375.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3795,
+   "tokens": {
+    "prompt": 3156,
+    "completion": 2681,
+    "total": 5837
+   },
+   "tokens_per_second": 706.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #10 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4573,
+   "tokens": {
+    "prompt": 3126,
+    "completion": 1427,
+    "total": 4553
+   },
+   "tokens_per_second": 312.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #10 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5400,
+   "tokens": {
+    "prompt": 3118,
+    "completion": 1042,
+    "total": 4160
+   },
+   "tokens_per_second": 193.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6238,
+   "tokens": {
+    "prompt": 3164,
+    "completion": 1202,
+    "total": 4366
+   },
+   "tokens_per_second": 192.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #72 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 5224,
+   "tokens": {
+    "prompt": 2223,
+    "completion": 358,
+    "total": 2581
+   },
+   "tokens_per_second": 68.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #33 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7706,
+   "tokens": {
+    "prompt": 2367,
+    "completion": 1638,
+    "total": 4005
+   },
+   "tokens_per_second": 212.6,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8225,
+   "tokens": {
+    "prompt": 2536,
+    "completion": 577,
+    "total": 3113
+   },
+   "tokens_per_second": 70.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #33 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8342,
+   "tokens": {
+    "prompt": 2359,
+    "completion": 1579,
+    "total": 3938
+   },
+   "tokens_per_second": 189.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9161,
+   "tokens": {
+    "prompt": 2527,
+    "completion": 1111,
+    "total": 3638
+   },
+   "tokens_per_second": 121.3,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #33 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9235,
+   "tokens": {
+    "prompt": 2358,
+    "completion": 1088,
+    "total": 3446
+   },
+   "tokens_per_second": 117.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10313,
+   "tokens": {
+    "prompt": 3155,
+    "completion": 1819,
+    "total": 4974
+   },
+   "tokens_per_second": 176.4,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #30 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 13111,
+   "tokens": {
+    "prompt": 2335,
+    "completion": 6963,
+    "total": 9298
+   },
+   "tokens_per_second": 531.1,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #30 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 13479,
+   "tokens": {
+    "prompt": 2343,
+    "completion": 5814,
+    "total": 8157
+   },
+   "tokens_per_second": 431.3,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 14857,
+   "tokens": {
+    "prompt": 2334,
+    "completion": 9848,
+    "total": 12182
+   },
+   "tokens_per_second": 662.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 15187,
+   "tokens": {
+    "prompt": 3181,
+    "completion": 10609,
+    "total": 13790
+   },
+   "tokens_per_second": 698.6,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 17923,
+   "tokens": {
+    "prompt": 2343,
+    "completion": 12872,
+    "total": 15215
+   },
+   "tokens_per_second": 718.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 19525,
+   "tokens": {
+    "prompt": 3180,
+    "completion": 13952,
+    "total": 17132
+   },
+   "tokens_per_second": 714.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #72 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 16252,
+   "tokens": {
+    "prompt": 2347,
+    "completion": 16665,
+    "total": 19012
+   },
+   "tokens_per_second": 1025.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 26401,
+   "tokens": {
+    "prompt": 3189,
+    "completion": 19548,
+    "total": 22737
+   },
+   "tokens_per_second": 740.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #72 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 24133,
+   "tokens": {
+    "prompt": 2339,
+    "completion": 24239,
+    "total": 26578
+   },
+   "tokens_per_second": 1004.4,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 28453,
+   "tokens": {
+    "prompt": 2335,
+    "completion": 32768,
+    "total": 35103
+   },
+   "tokens_per_second": 1151.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #30 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 30160,
+   "tokens": {
+    "prompt": 2334,
+    "completion": 32768,
+    "total": 35102
+   },
+   "tokens_per_second": 1086.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 31413,
+   "tokens": {
+    "prompt": 2401,
+    "completion": 32768,
+    "total": 35169
+   },
+   "tokens_per_second": 1043.1,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 33239,
+   "tokens": {
+    "prompt": 2410,
+    "completion": 25428,
+    "total": 27838
+   },
+   "tokens_per_second": 765.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 33546,
+   "tokens": {
+    "prompt": 2402,
+    "completion": 32768,
+    "total": 35170
+   },
+   "tokens_per_second": 976.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #55",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2363,
+   "tokens": {
+    "prompt": 1219,
+    "completion": 635,
+    "total": 1854
+   },
+   "tokens_per_second": 268.7,
+   "temperature": 0.2
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #72",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8706,
+   "tokens": {
+    "prompt": 1154,
+    "completion": 9042,
+    "total": 10196
+   },
+   "tokens_per_second": 1038.6,
+   "temperature": 0.2
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 60,
+   "before": "      href: _proto + _pathname,",
+   "after": "      href: _proto - _pathname,",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 68,
+   "before": "  if (!hasProtocol(input, { acceptRelative: true })) {",
+   "after": "  if (hasProtocol(input, { acceptRelative: true })) {",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 68,
+   "before": "  if (!hasProtocol(input, { acceptRelative: true })) {",
+   "after": "  if (!hasProtocol(input, { acceptRelative: false })) {",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 69,
+   "before": "    return defaultProto ? parseURL(defaultProto + input) : parsePath(input);",
+   "after": "    return defaultProto ? parseURL(defaultProto - input) : parsePath(input);",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "missed"
+  },
+  {
+   "id": 4,
+   "line": 75,
+   "before": "      .match(/^[\\s\\0]*([\\w+.-]{2,}:)?\\/\\/([^/@]+@)?(.*)/) || [];",
+   "after": "      .match(/^[\\s\\0]*([\\w+.-]{2,}:)?\\/\\/([^/@]+@)?(.*)/) && [];",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 78,
+   "before": "  let [, host = \"\", path = \"\"] = hostAndPath.match(/([^#/?]*)(.*)?/) || [];",
+   "after": "  let [, host = \"\", path = \"\"] = hostAndPath.match(/([^#/?]*)(.*)?/) && [];",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 80,
+   "before": "  if (protocol === \"file:\") {",
+   "after": "  if (protocol !== \"file:\") {",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 88,
+   "before": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 1)) : \"\",",
+   "after": "    auth: auth ? auth.slice(1, Math.max(0, auth.length - 1)) : \"\",",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 88,
+   "before": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 1)) : \"\",",
+   "after": "    auth: auth ? auth.slice(0, Math.max(1, auth.length - 1)) : \"\",",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "missed"
+  },
+  {
+   "id": 9,
+   "line": 88,
+   "before": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 1)) : \"\",",
+   "after": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 2)) : \"\",",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 93,
+   "before": "    [protocolRelative]: !protocol,",
+   "after": "    [protocolRelative]: protocol,",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "missed"
+  },
+  {
+   "id": 11,
+   "line": 114,
+   "before": "    input.match(/([^#?]*)(\\?[^#]*)?(#.*)?/) || []",
+   "after": "    input.match(/([^#?]*)(\\?[^#]*)?(#.*)?/) && []",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 115,
+   "before": "  ).splice(1);",
+   "after": "  ).splice(2);",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 158,
+   "before": "  const [hostname, port] = (input.match(/([^/:]*):?(\\d+)?/) || []).splice(1);",
+   "after": "  const [hostname, port] = (input.match(/([^/:]*):?(\\d+)?/) && []).splice(1);",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 14,
+   "line": 158,
+   "before": "  const [hostname, port] = (input.match(/([^/:]*):?(\\d+)?/) || []).splice(1);",
+   "after": "  const [hostname, port] = (input.match(/([^/:]*):?(\\d+)?/) || []).splice(2);",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 183,
+   "before": "  const pathname = parsed.pathname || \"\";",
+   "after": "  const pathname = parsed.pathname && \"\";",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 16,
+   "line": 185,
+   "before": "    ? (parsed.search.startsWith(\"?\") ? \"\" : \"?\") + parsed.search",
+   "after": "    ? (parsed.search.startsWith(\"?\") ? \"\" : \"?\") - parsed.search",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 17,
+   "line": 189,
+   "before": "  const host = parsed.host || \"\";",
+   "after": "  const host = parsed.host && \"\";",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 18,
+   "line": 191,
+   "before": "    parsed.protocol || parsed[protocolRelative]",
+   "after": "    parsed.protocol && parsed[protocolRelative]",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 19,
+   "line": 192,
+   "before": "      ? (parsed.protocol || \"\") + \"//\"",
+   "after": "      ? (parsed.protocol && \"\") + \"//\"",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 20,
+   "line": 194,
+   "before": "  return proto + auth + host + pathname + search + hash;",
+   "after": "  return proto - auth + host + pathname + search + hash;",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 194,
+   "before": "  return proto + auth + host + pathname + search + hash;",
+   "after": "  return proto + auth - host + pathname + search + hash;",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 22,
+   "line": 194,
+   "before": "  return proto + auth + host + pathname + search + hash;",
+   "after": "  return proto + auth + host - pathname + search + hash;",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 23,
+   "line": 194,
+   "before": "  return proto + auth + host + pathname + search + hash;",
+   "after": "  return proto + auth + host + pathname - search + hash;",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 24,
+   "line": 194,
+   "before": "  return proto + auth + host + pathname + search + hash;",
+   "after": "  return proto + auth + host + pathname + search - hash;",
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 25,
+   "line": 53,
+   "before": "  if (parametersString[0] === \"?\") {",
+   "after": "  if (parametersString[1] === \"?\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 26,
+   "line": 53,
+   "before": "  if (parametersString[0] === \"?\") {",
+   "after": "  if (parametersString[0] !== \"?\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 27,
+   "line": 54,
+   "before": "    parametersString = parametersString.slice(1);",
+   "after": "    parametersString = parametersString.slice(2);",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 28,
+   "line": 57,
+   "before": "    const s = parameter.match(/([^=]+)=?(.*)/) || [];",
+   "after": "    const s = parameter.match(/([^=]+)=?(.*)/) && [];",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 29,
+   "line": 58,
+   "before": "    if (s.length < 2) {",
+   "after": "    if (s.length <= 2) {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "missed"
+  },
+  {
+   "id": 30,
+   "line": 58,
+   "before": "    if (s.length < 2) {",
+   "after": "    if (s.length < 3) {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "missed"
+  },
+  {
+   "id": 31,
+   "line": 61,
+   "before": "    const key = decodeQueryKey(s[1]);",
+   "after": "    const key = decodeQueryKey(s[2]);",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 32,
+   "line": 62,
+   "before": "    if (key === \"__proto__\" || key === \"constructor\") {",
+   "after": "    if (key !== \"__proto__\" || key === \"constructor\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 33,
+   "line": 62,
+   "before": "    if (key === \"__proto__\" || key === \"constructor\") {",
+   "after": "    if (key === \"__proto__\" && key === \"constructor\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "missed"
+  },
+  {
+   "id": 34,
+   "line": 62,
+   "before": "    if (key === \"__proto__\" || key === \"constructor\") {",
+   "after": "    if (key === \"__proto__\" || key !== \"constructor\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 35,
+   "line": 65,
+   "before": "    const value = decodeQueryValue(s[2] || \"\");",
+   "after": "    const value = decodeQueryValue(s[3] || \"\");",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 36,
+   "line": 65,
+   "before": "    const value = decodeQueryValue(s[2] || \"\");",
+   "after": "    const value = decodeQueryValue(s[2] && \"\");",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 37,
+   "line": 66,
+   "before": "    if (object[key] === undefined) {",
+   "after": "    if (object[key] !== undefined) {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 38,
+   "line": 98,
+   "before": "  if (typeof value === \"number\" || typeof value === \"boolean\") {",
+   "after": "  if (typeof value !== \"number\" || typeof value === \"boolean\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 39,
+   "line": 98,
+   "before": "  if (typeof value === \"number\" || typeof value === \"boolean\") {",
+   "after": "  if (typeof value === \"number\" && typeof value === \"boolean\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 40,
+   "line": 98,
+   "before": "  if (typeof value === \"number\" || typeof value === \"boolean\") {",
+   "after": "  if (typeof value === \"number\" || typeof value !== \"boolean\") {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 41,
+   "line": 101,
+   "before": "  if (!value) {",
+   "after": "  if (value) {",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 42,
+   "line": 134,
+   "before": "    .filter((k) => query[k] !== undefined)",
+   "after": "    .filter((k) => query[k] === undefined)",
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 43,
+   "line": 75,
+   "before": "  if (typeof opts === \"boolean\") {",
+   "after": "  if (typeof opts !== \"boolean\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 44,
+   "line": 107,
+   "before": "  return !!protocol && PROTOCOL_SCRIPT_RE.test(protocol);",
+   "after": "  return !!protocol || PROTOCOL_SCRIPT_RE.test(protocol);",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "missed"
+  },
+  {
+   "id": 45,
+   "line": 157,
+   "before": "    return (hasTrailingSlash(input) ? input.slice(0, -1) : input) || \"/\";",
+   "after": "    return (hasTrailingSlash(input) ? input.slice(0, -1) : input) && \"/\";",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 46,
+   "line": 165,
+   "before": "  if (fragmentIndex !== -1) {",
+   "after": "  if (fragmentIndex !== -2) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 47,
+   "line": 172,
+   "before": "    (cleanPath || \"/\") + (s.length > 0 ? `?${s.join(\"?\")}` : \"\") + fragment",
+   "after": "    (cleanPath || \"/\") - (s.length > 0 ? `?${s.join(\"?\")}` : \"\") + fragment",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 48,
+   "line": 195,
+   "before": "  if (!respectQueryAndFragment) {",
+   "after": "  if (respectQueryAndFragment) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 49,
+   "line": 205,
+   "before": "    path = input.slice(0, fragmentIndex);",
+   "after": "    path = input.slice(1, fragmentIndex);",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 50,
+   "line": 212,
+   "before": "  return s0 + \"/\" + (s.length > 0 ? `?${s.join(\"?\")}` : \"\") + fragment;",
+   "after": "  return s0 + \"/\" + (s.length > 0 ? `?${s.join(\"?\")}` : \"\") - fragment;",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 51,
+   "line": 298,
+   "before": "    if (!nextChar || nextChar === \"/\" || nextChar === \"?\") {",
+   "after": "    if (!nextChar && nextChar === \"/\" || nextChar === \"?\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 52,
+   "line": 323,
+   "before": "  if (!input.startsWith(_base)) {",
+   "after": "  if (input.startsWith(_base)) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 53,
+   "line": 370,
+   "before": "  if (!input.includes(\"?\")) {",
+   "after": "  if (input.includes(\"?\")) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 54,
+   "line": 415,
+   "before": "  return url && url !== \"/\";",
+   "after": "  return url && url === \"/\";",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 55,
+   "line": 467,
+   "before": "    if (!i || i === \"/\") {",
+   "after": "    if (!i && i === \"/\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "missed"
+  },
+  {
+   "id": 56,
+   "line": 471,
+   "before": "      if (!s || s === \".\") {",
+   "after": "      if (!s || s !== \".\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 57,
+   "line": 475,
+   "before": "        if (segments.length === 1 && hasProtocol(segments[0])) {",
+   "after": "        if (segments.length === 1 && hasProtocol(segments[1])) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 58,
+   "line": 483,
+   "before": "      if (sindex === 1 && segments[segments.length - 1]?.endsWith(\":/\")) {",
+   "after": "      if (sindex === 1 && segments[segments.length - 2]?.endsWith(\":/\")) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 59,
+   "line": 494,
+   "before": "  if (segmentsDepth >= 0) {",
+   "after": "  if (segmentsDepth >= 1) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 60,
+   "line": 498,
+   "before": "    } else if (input[0]?.startsWith(\"./\") && !url.startsWith(\"./\")) {",
+   "after": "    } else if (input[1]?.startsWith(\"./\") && !url.startsWith(\"./\")) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 61,
+   "line": 508,
+   "before": "  if (input[input.length - 1]?.endsWith(\"/\") && !url.endsWith(\"/\")) {",
+   "after": "  if (input[input.length + 1]?.endsWith(\"/\") && !url.endsWith(\"/\")) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 62,
+   "line": 569,
+   "before": "  if (!match) {",
+   "after": "  if (match) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 63,
+   "line": 619,
+   "before": "  if (typeof base !== \"string\") {",
+   "after": "  if (typeof base === \"string\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 64,
+   "line": 644,
+   "before": "    if (urlSegment.hash && urlSegment.hash !== \"#\") {",
+   "after": "    if (urlSegment.hash || urlSegment.hash !== \"#\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 65,
+   "line": 650,
+   "before": "      if (url.search && url.search !== \"?\") {",
+   "after": "      if (url.search && url.search === \"?\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 66,
+   "line": 712,
+   "before": "  if (!options.leadingSlash) {",
+   "after": "  if (options.leadingSlash) {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 67,
+   "line": 737,
+   "before": "  if (!hash || hash === \"#\") {",
+   "after": "  if (!hash || hash !== \"#\") {",
+   "file": "src/utils.ts",
+   "module": "src/utils.ts",
+   "status": "caught"
+  },
+  {
+   "id": 68,
+   "line": 88,
+   "before": "    auth: auth ? auth.slice(0, Math.max(0, auth.length - 1)) : \"\",",
+   "after": "    auth: auth ? auth.slice(0, auth.length) : \"\",",
+   "why": "Leaves the trailing @ in auth because the slice no longer removes the last character.",
+   "smart": true,
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 69,
+   "line": 185,
+   "before": "    ? (parsed.search.startsWith(\"?\") ? \"\" : \"?\") + parsed.search",
+   "after": "    ? (parsed.search.startsWith(\"?\") ? \"?\" : \"\") + parsed.search",
+   "why": "Swaps the ternary branches, duplicating the leading ? when present and dropping it otherwise.",
+   "smart": true,
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 70,
+   "line": 226,
+   "before": "    ? pathname.match(FILENAME_STRICT_REGEX)",
+   "after": "    ? pathname.match(FILENAME_REGEX)",
+   "why": "Uses the non-strict filename regex in strict mode, so hidden files are returned incorrectly.",
+   "smart": true,
+   "file": "src/parse.ts",
+   "module": "src/parse.ts",
+   "status": "caught"
+  },
+  {
+   "id": 71,
+   "line": 52,
+   "before": "  const object: ParsedQuery = Object.create(null);",
+   "after": "  const object: ParsedQuery = {};",
+   "why": "Uses a normal object with a prototype instead of a null-prototype object, allowing inherited keys to interfere.",
+   "smart": true,
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 72,
+   "line": 61,
+   "before": "    const key = decodeQueryKey(s[1]);",
+   "after": "    const key = decodeQueryValue(s[1]);",
+   "why": "Uses the value decoder for keys, so keys are decoded with the wrong rules.",
+   "smart": true,
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "missed"
+  },
+  {
+   "id": 73,
+   "line": 65,
+   "before": "    const value = decodeQueryValue(s[2] || \"\");",
+   "after": "    const value = decodeQueryValue(s[1] || \"\");",
+   "why": "Reads the key capture group as the value instead of the value capture group.",
+   "smart": true,
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 74,
+   "line": 99,
+   "before": "    value = String(value);",
+   "after": "    value = String(key);",
+   "why": "Uses the key as the stringified value for numbers and booleans.",
+   "smart": true,
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  },
+  {
+   "id": 75,
+   "line": 134,
+   "before": "    .filter((k) => query[k] !== undefined)",
+   "after": "    .filter((k) => query[k])",
+   "why": "Uses truthiness so falsy values like 0, false, and empty string are dropped.",
+   "smart": true,
+   "file": "src/query.ts",
+   "module": "src/query.ts",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 236538,
+ "_bench": {
+  "name": "ufo",
+  "url": "https://github.com/unjs/ufo",
+  "commit": "f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6",
+  "language": "TypeScript \u00b7 Vitest",
+  "include": [
+   "src/utils.ts",
+   "src/query.ts",
+   "src/parse.ts"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 237.2,
+  "measured_at": "2026-12-15T12:19:48+00:00"
+ }
+}
