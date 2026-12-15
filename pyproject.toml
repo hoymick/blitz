@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3"]   # `blitz mcp`: the MCP server for coding agents
+test = ["pyyaml", "httpx"]   # Blitz's own test suite (action.yml checks, FastAPI TestClient)
 
 [project.scripts]
 blitz = "blitz.cli:main"

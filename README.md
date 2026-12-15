@@ -520,7 +520,7 @@ code runs with a stripped environment and never sees the key or the GitHub token
 
 **Blitz raised its own mutation score from 47% to 86% by writing 40 verified tests for itself.**
 
-The badge at the top is Blitz's mutation score on its own core: `blitz/mutator.py`,
+The badge at the top (currently **83%**, re-measured) is Blitz's mutation score on its own core: `blitz/mutator.py`,
 `smart_mutants.py`, `stats.py`, `badge.py` and `runner.py`, 74 plain AST mutants, no AI in the
 measurement. Measured 2026-12-15:
 
@@ -529,6 +529,7 @@ measurement. Measured 2026-12-15:
 | Before (Blitz's own tests) | 47% | 35 / 74 | the first badge said 28% on 4 of these files |
 | `blitz run . --fix --swarm 3` | — | 40 of 43 missed mutants got a verified test | `smart_mutants` tested with a stubbed AI client (it takes the chat function as an argument) |
 | After review, tests kept in `tests/test_blitz_*.py` | **86%** | 64 / 74 | |
+| **Re-measured after adding the sandbox + security code** (same command, 2026-12-15) | **83%** | 73 / 88 | the badge; the new `runner.py` sandbox paths and the security angle in `smart_mutants.py` added 14 mutants, some untested |
 
 Every generated test was reviewed by hand before it was kept:
 - **Consolidated.** Duplicates were merged into parametrised tables (the 10 badge tests were 5
