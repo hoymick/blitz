@@ -105,10 +105,36 @@ def detect_js(root, include=None):
     }
 
 
+LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")
+
+
+def install_command(root):
+    """(command, lockfile or None): the project's own package manager, pinned by its lockfile."""
+    root = Path(root)
+    lock = next((n for n in LOCKFILES if (root / n).exists()), None)
+    try:
+        declared = str(json.loads((root / "package.json").read_text(encoding="utf-8")).get("packageManager") or "")
+    except (OSError, json.JSONDecodeError):
+        declared = ""
+    pinned = declared.split("+", 1)[0]          # e.g. "pnpm@10.33.2" (drop the integrity hash)
+    if lock in ("package-lock.json", "npm-shrinkwrap.json"):
+        return ["npm", "ci", "--no-audit", "--no-fund", "--loglevel=error"], lock
+    if lock == "yarn.lock":
+        head = (root / lock).read_text(encoding="utf-8", errors="replace")[:400]
+        if "yarn lockfile v1" in head:
+            return ["corepack", "yarn@1.22.22", "install", "--frozen-lockfile", "--non-interactive",
+                    "--ignore-engines", "--silent"], lock
+        return ["corepack", pinned if pinned.startswith("yarn@") else "yarn", "install", "--immutable"], lock
+    if lock == "pnpm-lock.yaml":
+        return ["corepack", pinned if pinned.startswith("pnpm@") else "pnpm", "install", "--frozen-lockfile",
+                "--config.node-linker=hoisted"], lock
+    return ["npm", "install", "--no-audit", "--no-fund", "--loglevel=error"], None
+
+
 def ensure_node_modules(root, emit):
     """Install the project's dependencies once into a cache keyed by package.json + lockfile."""
     root = Path(root)
-    lock = next((n for n in ("package-lock.json", "npm-shrinkwrap.json") if (root / n).exists()), None)
+    cmd, lock = install_command(root)
     h = hashlib.sha256((root / "package.json").read_bytes())
     if lock:
         h.update((root / lock).read_bytes())
@@ -123,19 +149,22 @@ def ensure_node_modules(root, emit):
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
     shutil.copyfile(root / "package.json", target / "package.json")
-    if lock:
-        shutil.copyfile(root / lock, target / lock)
-    emit({"type": "status", "message": f"Installing npm dependencies into cache {key} (once)…"})
+    for extra in (lock, ".npmrc", ".yarnrc", ".yarnrc.yml", "pnpm-workspace.yaml"):
+        if extra and (root / extra).is_file():
+            shutil.copyfile(root / extra, target / extra)
+    emit({"type": "status", "message": f"Installing dependencies with {cmd[0] if cmd[0] != 'corepack' else cmd[1]} "
+                                       f"({lock or 'no lockfile'}) into cache {key} (once)…"})
     started = time.perf_counter()
-    cmd = ["npm", "ci" if lock else "install", "--no-audit", "--no-fund", "--loglevel=error"]
+    env = js_runtime.npm_env({"COREPACK_ENABLE_DOWNLOAD_PROMPT": "0", "YARN_NODE_LINKER": "node-modules",
+                              "YARN_ENABLE_IMMUTABLE_INSTALLS": "true"})
     try:
-        res = subprocess.run(cmd, cwd=target, capture_output=True, text=True, timeout=900, env=js_runtime.npm_env())
+        res = subprocess.run(cmd, cwd=target, capture_output=True, text=True, timeout=900, env=env)
     except subprocess.TimeoutExpired as exc:
         shutil.rmtree(target, ignore_errors=True)
-        raise ProjectError("Installing npm dependencies took longer than 900s.") from exc
-    if res.returncode != 0:
+        raise ProjectError("Installing dependencies took longer than 900s.") from exc
+    if res.returncode != 0 or not (target / "node_modules").is_dir():
         shutil.rmtree(target, ignore_errors=True)
-        raise ProjectError("npm install failed:\n" + (res.stderr or res.stdout)[-1500:])
+        raise ProjectError(f"{' '.join(cmd[:3])} failed:\n" + (res.stderr or res.stdout)[-1500:])
     marker.write_text("ok")
     emit({"type": "status", "message": f"node_modules ready in {time.perf_counter() - started:.1f}s"})
     return target / "node_modules", key, False
@@ -189,7 +218,7 @@ class JsProject(Project):
     def runner_cmd(self, workspace, files):
         if self.framework == "vitest":
             entry = workspace / "node_modules" / "vitest" / "vitest.mjs"
-            return js_runtime.vitest_cmd(entry, workspace, files)
+            return js_runtime.vitest_cmd(entry, workspace, files, own_runtime=False)
         entry = workspace / "node_modules" / "jest" / "bin" / "jest.js"
         return ["node", str(entry), "--ci", "--bail", "--silent", "--no-cache", "--watchman=false",
                 *(["--runTestsByPath", *files] if files else [])]

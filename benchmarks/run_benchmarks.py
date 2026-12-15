@@ -27,6 +27,9 @@ BENCHMARKS = [
      "include": ["toolz/itertoolz.py", "toolz/dicttoolz.py", "toolz/functoolz.py"]},
     {"name": "more-itertools", "url": "https://github.com/more-itertools/more-itertools",
      "include": ["more_itertools/recipes.py", "more_itertools/more.py"]},
+    # JavaScript / TypeScript (Vitest, pnpm lockfile)
+    {"name": "ufo", "url": "https://github.com/unjs/ufo", "language": "TypeScript · Vitest",
+     "include": ["src/utils.ts", "src/query.ts", "src/parse.ts"]},
 ]
 
 
@@ -57,6 +60,7 @@ def run_one(bench, swarm, max_mutants):
         return None
     data = json.loads(out.read_text())
     data["_bench"] = {"name": bench["name"], "url": bench["url"], "commit": commit,
+                      "language": bench.get("language"),
                       "include": bench["include"], "swarm": swarm, "max_mutants": max_mutants,
                       "wall_s": round(wall, 1), "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     # don't publish this machine's absolute paths
@@ -75,7 +79,8 @@ def row(data):
     adj = fix.get("adjusted_score_after")
     sw = fix.get("swarm") or {}
     return {
-        "project": f"[{b['name']}]({b['url']}/tree/{b['commit']}) `{b['commit'][:7]}`",
+        "project": f"[{b['name']}]({b['url']}/tree/{b['commit']}) `{b['commit'][:7]}`"
+                   + (f" ({b['language']})" if b.get("language") else ""),
         "files": ", ".join(f"`{Path(f).name}`" for f in b["include"]),
         "mutants": f"{run['total']} ({run.get('smart', 0)} AI)",
         "caught": run["caught"], "missed": run["missed"], "equivalent": eq,

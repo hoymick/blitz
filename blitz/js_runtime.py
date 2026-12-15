@@ -87,7 +87,7 @@ def helper(cmd, **payload):
         out = json.loads(res.stdout or "{}")
     except json.JSONDecodeError as exc:
         raise JsError(f"JS helper failed: {(res.stderr or res.stdout)[-500:]}") from exc
-    if "error" in out:
+    if out.get("error") and cmd != "parse":   # `parse` reports syntax errors as data
         raise JsError(out["error"])
     return out
 
@@ -158,9 +158,13 @@ def breaking_call(test_code, filename, names):
 
 # --- running tests ---------------------------------------------------------------------
 
-def vitest_cmd(vitest_entry, root, files, extra=()):
-    return ["node", str(vitest_entry), "run", "--root", str(root), "--reporter=dot", "--bail=1",
-            "--no-color", "--no-cache", "--no-fsModuleCache", "--passWithNoTests=false", *extra, *files]
+def vitest_cmd(vitest_entry, root, files, extra=(), own_runtime=True):
+    """`own_runtime`: Blitz's pinned Vitest 5 (caches off). A project's Vitest may be any version,
+    so only long-stable flags are passed to it."""
+    flags = ["--reporter=dot", "--bail=1", "--no-color"]
+    if own_runtime:
+        flags += ["--no-cache", "--no-fsModuleCache"]
+    return ["node", str(vitest_entry), "run", "--root", str(root), *flags, *extra, *files]
 
 
 def run_cmd(cmd, cwd, timeout, env_extra=None):
@@ -196,10 +200,33 @@ def run_snippet_tests(code, tests, lang):
     imports never collide)."""
     rt, tmp, ext, files = _snippet_dir(code, tests, lang)
     try:
+        sb = _sandboxed()
+        if sb:
+            rc, out = sb.run(sb.node_image(), tmp, sb.COPY_IN + _SANDBOX_LINK + " ".join(
+                vitest_cmd("node_modules/vitest/vitest.mjs", "/work", files)), JS_TEST_TIMEOUT_SECONDS + 10)
+            return ("timeout", "") if rc is None else (("pass" if rc == 0 else "fail"), out)
         return run_cmd(vitest_cmd(rt / "node_modules" / "vitest" / "vitest.mjs", tmp, files),
                        tmp, JS_TEST_TIMEOUT_SECONDS)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+_SANDBOX_LINK = "rm -f node_modules && ln -s /opt/blitz-js/node_modules node_modules && "
+
+
+def _sandboxed():
+    from blitz import sandbox
+    return sandbox if sandbox.active() else None
+
+
+def parse_sandbox_eval(out):
+    for line in (out or "").splitlines():
+        if line.startswith("BLITZ_EVAL="):
+            try:
+                return json.loads(line[len("BLITZ_EVAL="):])
+            except json.JSONDecodeError:
+                return None
+    return None
 
 
 # --- evaluating a call (breaking inputs, equivalence) --------------------------------------
@@ -247,6 +274,13 @@ def eval_on_snippet(code, setup, call, lang):
     out_file = tmp / "eval.json"
     try:
         (tmp / f"blitz_eval.test{ext}").write_text(eval_test_source(setup, call, "vitest"))
+        sb = _sandboxed()
+        if sb:
+            rc, out = sb.run(sb.node_image(), tmp, sb.COPY_IN + _SANDBOX_LINK + " ".join(
+                vitest_cmd("node_modules/vitest/vitest.mjs", "/work", [f"blitz_eval.test{ext}"]))
+                + "; echo; echo BLITZ_EVAL=$(cat /work/eval.json 2>/dev/null)",
+                JS_TEST_TIMEOUT_SECONDS + 10, env={"BLITZ_EVAL_OUT": "/work/eval.json"})
+            return None if rc is None else parse_sandbox_eval(out)
         run_cmd(vitest_cmd(rt / "node_modules" / "vitest" / "vitest.mjs", tmp, [f"blitz_eval.test{ext}"]),
                 tmp, JS_TEST_TIMEOUT_SECONDS, {"BLITZ_EVAL_OUT": str(out_file)})
         return read_eval_out(out_file)

@@ -148,6 +148,8 @@
       background: var(--accent);
     }
     .ed-tabs .file { margin-left: auto; align-self: center; padding: 0 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .ed-tabs .lang-badge { align-self: center; margin-left: 12px; padding: 2px 8px; border: 1px solid var(--line);
+      font-family: var(--mono); font-size: 11px; color: #c4b5fd; background: rgba(139, 92, 246, 0.08); }
     .editor-pane { display: none; background: var(--bg-2); }
     .editor-pane.active { display: block; }
     .editor-pane textarea {
@@ -432,6 +434,7 @@
           <button class="ed-tab active" data-tab="code">Code</button>
           <button class="ed-tab" data-tab="tests">Tests</button>
           <button class="ed-tab" data-tab="project" id="project-tab">Project <span class="new-dot">repo</span></button>
+          <span class="lang-badge" id="lang-badge" title="Detected from the code; Blitz supports Python (pytest) and TypeScript/JavaScript (Vitest)">Python · pytest</span>
           <span class="file" id="ed-file">code_under_test.py</span>
         </div>
         <div class="editor-pane active" id="pane-code">
@@ -537,6 +540,7 @@
 
     const state = {
       aiEnabled: false,
+      language: "python",
       run: null,           // { code, tests, mutants, summary }
       fix: {},             // id -> { status, result }
       newTestsText: null,
@@ -559,6 +563,45 @@
       if (window.BlitzEditors) return window.BlitzEditors[which].get();
       return (which === "code" ? codeEl : testsEl).value;
     }
+    // ---------- language (Python / TypeScript / JavaScript) ----------
+    const LANG_META = {
+      python: { label: "Python · pytest", code: "code_under_test.py", tests: "test_code.py", fw: "pytest",
+                ph: ["A Python module…", "pytest tests importing from code_under_test…"] },
+      typescript: { label: "TypeScript · Vitest", code: "code_under_test.ts", tests: "blitz.test.ts", fw: "vitest",
+                    ph: ["A TypeScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
+      javascript: { label: "JavaScript · Vitest", code: "code_under_test.js", tests: "blitz.test.js", fw: "vitest",
+                    ph: ["A JavaScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
+    };
+    function detectLanguage(code, tests) {
+      const text = code + "\n" + tests;
+      const py = (text.match(/^\s*(def |class \w+.*:\s*$|from \w[\w.]* import |import \w+\s*$|elif |@pytest)/gm) || []).length;
+      const js = (text.match(/\b(function\b|const |let |=>|export |import .* from ['"]|expect\(|describe\(|test\(['"`]|it\(['"`])/g) || []).length;
+      if (js <= py) return "python";
+      return /:\s*(number|string|boolean|void|unknown|any|Record<|Array<|\w+\[\])\b|\binterface \w+|\btype \w+\s*=|\bas const\b/.test(text)
+        ? "typescript" : "javascript";
+    }
+    function setLanguage(lang) {
+      if (!LANG_META[lang]) lang = "python";
+      state.language = lang;
+      window.BLITZ_LANG = lang;
+      const meta = LANG_META[lang];
+      $("lang-badge").textContent = meta.label;
+      codeEl.placeholder = meta.ph[0];
+      testsEl.placeholder = meta.ph[1];
+      if (window.BlitzEditors && window.BlitzEditors.setLanguage) window.BlitzEditors.setLanguage(lang);
+      if (typeof currentTab !== "undefined") showTab(currentTab);
+    }
+    let detectTimer = null;
+    window.BlitzOnEdit = () => {
+      clearTimeout(detectTimer);
+      detectTimer = setTimeout(() => {
+        const lang = detectLanguage(getEditorValue("code"), getEditorValue("tests"));
+        if (lang !== state.language) setLanguage(lang);
+      }, 400);
+    };
+    codeEl.addEventListener("input", () => window.BlitzOnEdit());
+    testsEl.addEventListener("input", () => window.BlitzOnEdit());
+
     function setEditorValue(which, text) {
       if (window.BlitzEditors) window.BlitzEditors[which].set(text);
       else (which === "code" ? codeEl : testsEl).value = text;
@@ -570,7 +613,9 @@
       $("pane-code").classList.toggle("active", which === "code");
       $("pane-tests").classList.toggle("active", which === "tests");
       $("pane-project").classList.toggle("active", which === "project");
-      $("ed-file").textContent = which === "code" ? "code_under_test.py" : which === "tests" ? "test_code.py" : "real repo · project mode";
+      const meta = LANG_META[state.language] || LANG_META.python;
+      $("ed-file").textContent = which === "code" ? meta.code : which === "tests" ? meta.tests : "real repo · project mode";
+      $("lang-badge").style.display = which === "project" ? "none" : "";
       if (window.BlitzEditors && window.BlitzEditors[which]) window.BlitzEditors[which].refresh();
     }
     document.querySelectorAll(".ed-tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
@@ -700,6 +745,7 @@
         box.querySelectorAll(".ex-card").forEach((c) => c.classList.toggle("active", c.dataset.id === ex.id));
         setEditorValue("code", ex.code);
         setEditorValue("tests", ex.tests);
+        setLanguage(ex.language || detectLanguage(ex.code, ex.tests));
         const url = new URL(location.href);
         url.searchParams.set("example", ex.id);
         history.replaceState(null, "", url);
@@ -809,7 +855,8 @@
           if (br) {
             extra += `<div class="breaking"><b>Breaking input:</b> ${esc(br.call)} → original <span class="o">${esc(br.original)}</span>, bug <span class="x">${esc(br.mutant)}</span></div>`;
           }
-          const name = ((r.test_code || "").match(/def (test_blitz_\w+)/) || [])[1] || `test_blitz_${m.id}`;
+          const name = ((r.test_code || "").match(/def (test_blitz_\w+)/) || [])[1]
+            || ((r.test_code || "").match(/\b(?:test|it)\(\s*["'`](blitz_[^"'`]*)/) || [])[1] || `test_blitz_${m.id}`;
           extra += `<div class="test-box">
               <div class="bar"><span>${esc(name)}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
               <pre>${esc(r.test_code || "")}</pre>
@@ -948,7 +995,7 @@
       try {
         const projectMode = currentTab === "project";
         let url = "/api/run/stream";
-        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart };
+        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart, language: state.language };
         if (projectMode) {
           const include = $("repo-include").value.trim();
           url = "/api/project/stream";
@@ -989,6 +1036,7 @@
           } else if (ev.type === "start") {
             state.run = {
               mode: projectMode ? "project" : "snippet",
+              language: projectMode ? null : state.language,
               code: projectMode ? null : getEditorValue("code"),
               tests: projectMode ? null : getEditorValue("tests"),
               mutants: ev.mutants.map((m) => ({ ...m, status: "pending" })),
@@ -997,7 +1045,7 @@
             };
             resultsEl.classList.add("visible");
             scoreEl.textContent = "…";
-            log("accent", `Planted ${ev.total} mutants, running pytest on each`);
+            log("accent", `Planted ${ev.total} mutants, running ${(LANG_META[state.run.language || state.language] || LANG_META.python).fw} on each`);
             renderGrid();
           } else if (ev.type === "mutant") {
             if (!state.run) return;
@@ -1063,6 +1111,7 @@
           all_mutants: state.run.mutants,
           swarm: Number($("swarm").value),
           ultrafast: $("ultrafast").checked,
+          language: state.run.language || state.language,
         }, (ev) => {
           if (ev.type === "error") {
             showError(ev.error);
@@ -1225,14 +1274,17 @@
   <script type="module">
     // CodeMirror 6 upgrade; textareas stay if this fails.
     try {
-      const [{ EditorView, basicSetup }, { python }, { oneDark }, { StateField, StateEffect, EditorState }, { Decoration }] =
+      const [{ EditorView, basicSetup }, { python }, { oneDark }, { StateField, StateEffect, EditorState, Compartment }, { Decoration }, { javascript }] =
         await Promise.all([
           import("https://esm.sh/codemirror@6.0.1"),
           import("https://esm.sh/@codemirror/lang-python@6"),
           import("https://esm.sh/@codemirror/theme-one-dark@6"),
           import("https://esm.sh/@codemirror/state@6"),
           import("https://esm.sh/@codemirror/view@6"),
+          import("https://esm.sh/@codemirror/lang-javascript@6"),
         ]);
+      const langMode = (l) => (l === "typescript" ? javascript({ typescript: true }) : l === "javascript" ? javascript() : python());
+      const compartments = [];
       const setHL = StateEffect.define();
       const hlField = StateField.define({
         create: () => Decoration.none,
@@ -1253,14 +1305,17 @@
         host.className = "cm-host";
         textarea.style.display = "none";
         textarea.parentNode.insertBefore(host, textarea.nextSibling);
+        const langC = new Compartment();
         const view = new EditorView({
           doc: textarea.value,
           extensions: [
-            basicSetup, python(), oneDark, hlField, EditorView.decorations.from(hlField), EditorView.lineWrapping,
+            basicSetup, langC.of(langMode(window.BLITZ_LANG || "python")), oneDark,
+            EditorView.updateListener.of((u) => { if (u.docChanged && u.transactions.some((t) => t.isUserEvent("input") || t.isUserEvent("delete") || t.isUserEvent("paste")) && window.BlitzOnEdit) window.BlitzOnEdit(); }), hlField, EditorView.decorations.from(hlField), EditorView.lineWrapping,
             ...(window.BLITZ_MODE === "replay" ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
           ],
           parent: host,
         });
+        compartments.push([view, langC]);
         return {
           get: () => view.state.doc.toString(),
           set(text) {
@@ -1274,7 +1329,8 @@
           },
         };
       }
-      window.BlitzEditors = { code: make(document.getElementById("code")), tests: make(document.getElementById("tests")) };
+      window.BlitzEditors = { code: make(document.getElementById("code")), tests: make(document.getElementById("tests")),
+        setLanguage(l) { for (const [v, c] of compartments) v.dispatch({ effects: c.reconfigure(langMode(l)) }); } };
     } catch (err) {
       console.warn("CodeMirror failed to load; using plain textareas.", err);
     }

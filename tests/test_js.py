@@ -53,6 +53,17 @@ def test_operators_and_strings():
     assert not any("-" in m["after"] for m in muts if m["line"] == 2)  # string concat isn't arithmetic
 
 
+def test_parse_check_and_web_syntax_errors():
+    from blitz.web import _syntax_error
+    assert js_runtime.parse_check(CODE, "code_under_test.ts")[0] is True
+    ok, err = js_runtime.parse_check("export function (", "code_under_test.ts")
+    assert ok is False and err
+    assert _syntax_error(CODE, TESTS, "typescript") is None
+    assert "not valid TypeScript" in _syntax_error("export function (", TESTS, "typescript")["error"]
+    lang = JsLang("typescript")
+    assert lang.normalize("const a = 1; // x") == lang.normalize("const  a=1;")
+
+
 def test_detect_language():
     assert js_runtime.detect_language(CODE, TESTS) == "typescript"
     assert js_runtime.detect_language("function f(a) { return a + 1 }\n") == "javascript"

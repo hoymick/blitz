@@ -7,7 +7,8 @@ Every number below was measured by `benchmarks/run_benchmarks.py` (`blitz run --
 | [boltons](https://github.com/mahmoud/boltons/tree/d31d821d56c8f7756af9c30a864077f2e5855321) `d31d821` | `strutils.py`, `mathutils.py`, `queueutils.py` | 68 (12 AI) | 45 | 23 | 0 | 19 | 66% → **94%** | 69 in 133s | 368s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
 | [toolz](https://github.com/pytoolz/toolz/tree/451af60dec590a6010e2babdbf391ea8f815122f) `451af60` | `itertoolz.py`, `dicttoolz.py`, `functoolz.py` | 81 (18 AI) | 72 | 7 | 0 | 6 | 89% → **96%** | 21 in 373s | 678s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
 | [more-itertools](https://github.com/more-itertools/more-itertools/tree/a54fa18cd4c8be04382216eb026ec686fda69e3d) `a54fa18` | `recipes.py`, `more.py` | 62 (12 AI) | 45 | 11 | 0 | 7 | 73% → **79%** | 32 in 376s | 2517s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
+| [ufo](https://github.com/unjs/ufo/tree/f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6) `f06c800` (TypeScript · Vitest) | `utils.ts`, `query.ts`, `parse.ts` | 76 (8 AI) | 67 | 9 | 1 | 7 | 88% → **97%** (adj. 99%) | 27 in 36s | 237s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
 
-**Totals:** 211 mutants, 41 missed by the existing suites, 32 new tests written and verified (each passes on the project's code and fails on the bug), 0 likely-equivalent mutants.
+**Totals:** 287 mutants, 50 missed by the existing suites, 39 new tests written and verified (each passes on the project's code and fails on the bug), 1 likely-equivalent mutants.
 
 Notes: mutants are sampled evenly across each file (max per file above); each mutant runs only the tests that import its module; "Score" is the mutation score on the sampled mutants before and after adding Blitz's verified tests. Measured 2026-12-15.
