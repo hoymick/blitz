@@ -70,6 +70,8 @@
     switch (url.pathname) {
       case "/api/examples":
         return json({ examples: idx.examples });
+      case "/api/sandbox":
+        return json(idx.sandbox || { sandboxed: null });
       case "/api/ai-status":
         return json({ enabled: true, message: null });
       case "/api/stats": {

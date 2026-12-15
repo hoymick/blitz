@@ -381,6 +381,7 @@
       <a class="brand" href="/"><span class="prompt">&gt;_</span> Blitz</a>
       <a class="navlink" href="/">← Home</a>
       <div class="spacer"></div>
+      <span class="pill" id="sandbox-pill" style="display:none" title=""><span id="sandbox-pill-text"></span></span>
       <span class="pill" id="ai-pill"><i class="dot" id="ai-pill-dot" style="background:var(--muted)"></i><span id="ai-pill-text">checking Nexus…</span></span>
     </div>
   </nav>
@@ -700,6 +701,24 @@
     function stopElapsed() { clearInterval(timer); elapsedEl.textContent = ""; }
 
     // ---------- AI status ----------
+    async function initSandboxStatus() {
+      let st = null;
+      try { st = await (await fetch("/api/sandbox")).json(); } catch { st = null; }
+      if (!st || st.sandboxed == null) return;
+      const pill = $("sandbox-pill"), replay = window.BLITZ_MODE === "replay";
+      pill.style.display = "";
+      if (st.sandboxed) {
+        $("sandbox-pill-text").textContent = replay ? "🔒 Recorded in a sandbox" : "🔒 Sandboxed · Docker";
+        pill.style.color = "#86efac";
+        pill.title = "Every test run executes in a throwaway Docker container: no network, read-only image, " +
+          "tmpfs workspace, non-root user, CPU/memory/pid limits, wall-clock timeout.";
+      } else {
+        $("sandbox-pill-text").textContent = "⚠ Not sandboxed";
+        pill.style.color = "#fcd34d";
+        pill.title = st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).";
+      }
+    }
+
     async function initAiStatus() {
       let status = null;
       try { status = await (await fetch("/api/ai-status")).json(); } catch { status = null; }
@@ -1268,6 +1287,7 @@
     // ---------- boot ----------
     initExamples();
     initAiStatus();
+    initSandboxStatus();
     renderGrid();
   </script>
 

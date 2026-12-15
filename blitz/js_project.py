@@ -223,10 +223,22 @@ class JsProject(Project):
         return ["node", str(entry), "--ci", "--bail", "--silent", "--no-cache", "--watchman=false",
                 *(["--runTestsByPath", *files] if files else [])]
 
+    def _sandbox_script(self, test_files, tail=""):
+        import shlex
+        from blitz import sandbox
+        cmd = " ".join(shlex.quote(c) for c in self.runner_cmd(Path("/work"), list(test_files)))
+        return sandbox.COPY_IN + "rm -f node_modules && ln -s /deps/node_modules node_modules && " + cmd + tail
+
     def pytest(self, workspace, test_files, timeout, extra_args=()):
         """(status, output, passed) — named `pytest` so the shared pipeline can call it."""
-        status, out = js_runtime.run_cmd(self.runner_cmd(workspace, list(test_files)), workspace, timeout,
-                                         self.env(workspace))
+        if getattr(self, "sandbox_image", None):
+            from blitz import sandbox
+            rc, out = sandbox.run(self.sandbox_image, workspace, self._sandbox_script(test_files), timeout + 10,
+                                  env=self.env(workspace))
+            status = "timeout" if rc is None else ("pass" if rc == 0 else "fail")
+        else:
+            status, out = js_runtime.run_cmd(self.runner_cmd(workspace, list(test_files)), workspace, timeout,
+                                             self.env(workspace))
         import re
         m = re.search(r"Tests\s+(\d+) passed", out) or re.search(r"Tests:\s+(\d+) passed", out)
         return status, out, int(m.group(1)) if m else None
@@ -235,11 +247,19 @@ class JsProject(Project):
 
     def setup(self):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
-        nm, key, cached = ensure_node_modules(self.root, self.emit)
+        from blitz import sandbox
+        self.sandbox_image = None
+        if sandbox.active():
+            cmd, lock = install_command(self.root)
+            self.sandbox_image = sandbox.node_project_image(self.root, cmd, lock, self.emit)
+            nm, key, cached = None, self.sandbox_image, True
+            self.emit({"type": "status", "message": f"🔒 Sandboxed: every test run in a throwaway container ({key})"})
+        else:
+            nm, key, cached = ensure_node_modules(self.root, self.emit)
         self.ws = Workspaces(self.root, self.workers)
         for w in [self.ws.base, *self.ws.paths]:
             link = w / "node_modules"
-            if not link.exists():
+            if nm is not None and not link.exists():
                 link.symlink_to(nm, target_is_directory=True)
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
         self.emit({"type": "status", "message": f"Running the baseline test suite ({self.framework})…"})
@@ -445,7 +465,23 @@ class JsProjectTarget(ProjectTarget):
             path.write_text(source)
             out_file = w / f".blitz_eval_{uuid.uuid4().hex[:8]}.json"
             try:
-                for code in (None, mutant["code"]):
+                if getattr(self.p, "sandbox_image", None):
+                    from blitz import sandbox
+                    for code in (None, mutant["code"]):
+                        def once():
+                            rc, out = sandbox.run(
+                                self.p.sandbox_image, w,
+                                self.p._sandbox_script([rel], "; echo; echo BLITZ_EVAL=$(cat /work/eval.json 2>/dev/null)"),
+                                js_runtime.JS_TEST_TIMEOUT_SECONDS + 10,
+                                env={**self.p.env(w), "BLITZ_EVAL_OUT": "/work/eval.json"})
+                            return None if rc is None else js_runtime.parse_sandbox_eval(out)
+                        if code is None:
+                            results.append(once())
+                        else:
+                            with swapped(w, mutant["file"], code):
+                                results.append(once())
+                    code = "done"
+                for code in ((None, mutant["code"]) if not getattr(self.p, "sandbox_image", None) else ()):
                     out_file.unlink(missing_ok=True)
                     cmd = self.p.runner_cmd(w, [rel])
                     if code is None:

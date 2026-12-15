@@ -16,7 +16,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from blitz import ai, fixer, js_runtime, project, repo_mode, stats
+import os
+
+from blitz import ai, fixer, js_runtime, project, repo_mode, sandbox, stats
 from blitz.examples import get_examples
 from blitz.lang import get_lang
 from blitz.mutator import generate_mutants
@@ -24,6 +26,13 @@ from blitz.runner import run_pytest
 from blitz.smart_mutants import generate_smart_mutants
 
 app = FastAPI(title="Blitz")
+
+# The web server sandboxes test runs automatically when Docker is available
+# (BLITZ_SANDBOX=off|docker|auto, default auto). Without Docker the UI shows "not sandboxed".
+try:
+    sandbox.configure(os.environ.get("BLITZ_SANDBOX", "auto"))
+except (sandbox.SandboxError, ValueError):
+    sandbox.configure("auto")
 
 MAX_PARALLEL_MUTANTS = 8
 MAX_INPUT_BYTES = 50 * 1024  # code + tests
@@ -114,6 +123,11 @@ def usage_stats():
 @app.get("/api/ai-status")
 def ai_status():
     return {"enabled": ai.is_enabled(), "message": None if ai.is_enabled() else ai.MISSING_KEY_MESSAGE}
+
+
+@app.get("/api/sandbox")
+def sandbox_status():
+    return sandbox.status()
 
 
 @app.get("/api/examples")

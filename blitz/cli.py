@@ -322,6 +322,8 @@ def build_parser():
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")
         p.add_argument("-q", "--quiet", action="store_true")
+        p.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None,
+                       help="run every test in a throwaway Docker container (no network, read-only, limits)")
 
     p_run = sub.add_parser("run", help="judge a project's tests (optionally --fix)")
     run_args(p_run)
@@ -341,6 +343,7 @@ def build_parser():
     p_check.add_argument("--budget", type=int, default=600)
     p_check.add_argument("--min-score", type=int, default=None)
     p_check.add_argument("--json", dest="json_out", action="store_true")
+    p_check.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None)
     sub.add_parser("mcp", help="MCP server for coding agents (stdio)")
     p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")
     p_hook.add_argument("event", choices=["claude-stop"])
@@ -366,6 +369,17 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if getattr(args, "sandbox", None):
+        from blitz import sandbox
+        try:
+            sandbox.configure(args.sandbox)
+        except sandbox.SandboxError as exc:
+            console.print(f"[red]✗[/] {exc}")
+            return 2
+        if args.command in ("run", "fix", "check") and not getattr(args, "quiet", False) and not getattr(args, "json_out", False):
+            st = sandbox.status()
+            console.print("[green]🔒 sandboxed[/] (Docker: no network, read-only, limits)" if st["sandboxed"]
+                          else "[yellow]⚠ not sandboxed[/]: Docker isn't available")
     if args.command in ("run", "fix"):
         args.fix = getattr(args, "fix", False)
         if not hasattr(args, "yes"):

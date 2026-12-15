@@ -144,7 +144,7 @@ def main():
     # index.json: example metadata for the landing page + per-replay summaries,
     # built from whatever replay files exist (all real recordings).
     all_examples = get_json(base, "/api/examples")["examples"]
-    index = {"examples": []}
+    index = {"examples": [], "sandbox": get_json(base, "/api/sandbox")}
     for ex in all_examples:
         path = OUT_DIR / f"{ex['id']}.json"
         if not path.exists():
@@ -152,6 +152,7 @@ def main():
         replay = json.loads(path.read_text())
         index["examples"].append({
             **{k: ex[k] for k in ("id", "name", "default", "blurb", "missed_line", "missed_note")},
+            "language": ex.get("language", "python"),
             "code": replay["code"],
             "tests": replay["tests"],
             "recorded_at": replay["recorded_at"],

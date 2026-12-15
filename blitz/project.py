@@ -510,6 +510,8 @@ class Project:
         return {"PYTHONPATH": os.pathsep.join(paths)}
 
     def pytest(self, workspace, test_files, timeout, extra_args=()):
+        if getattr(self, "sandbox_image", None):
+            return self._pytest_sandboxed(workspace, test_files, timeout, extra_args)
         cmd = [self.python, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
                "-o", "addopts=", "-x", *extra_args, *test_files]
         try:
@@ -522,9 +524,40 @@ class Project:
         # 5 = no tests collected: treat as failure (nothing to judge)
         return ("pass" if res.returncode == 0 else "fail"), out, int(passed.group(1)) if passed else None
 
+    def _pytest_sandboxed(self, workspace, test_files, timeout, extra_args=()):
+        import shlex
+        from blitz import sandbox
+        pp = ":".join("/work" if s == "." else f"/work/{s}" for s in self.info["src_roots"])
+        args = " ".join(shlex.quote(a) for a in ["-q", "--no-header", "-p", "no:cacheprovider", "-o", "addopts=",
+                                                    "-x", *extra_args, *test_files])
+        rc, out = sandbox.run(self.sandbox_image, workspace, sandbox.COPY_IN + f"PYTHONPATH={pp} python -m pytest {args}",
+                              timeout + 10)
+        if rc is None:
+            return "timeout", "", None
+        passed = re.search(r"(\d+) passed", out)
+        return ("pass" if rc == 0 else "fail"), out, int(passed.group(1)) if passed else None
+
+    def _sandbox_requirements(self):
+        reqs, files = dependency_spec(self.root)
+        lines = list(reqs)
+        for f in files:
+            for raw in f.read_text(errors="replace").splitlines():
+                line = raw.split("#", 1)[0].strip()
+                if line and not line.startswith(("-", ".")):
+                    lines.append(line)
+        return sorted(set(lines))
+
     def setup(self):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
-        self.python, key, cached = ensure_venv(self.root, self.emit)
+        from blitz import sandbox
+        self.sandbox_image = None
+        if sandbox.active():
+            # dependencies are installed in a Docker build, never on this machine
+            self.sandbox_image = sandbox.python_project_image(self._sandbox_requirements(), self.emit)
+            self.python, key, cached = None, self.sandbox_image, True
+            self.emit({"type": "status", "message": f"🔒 Sandboxed: every test run in a throwaway container ({key})"})
+        else:
+            self.python, key, cached = ensure_venv(self.root, self.emit)
         self.ws = Workspaces(self.root, self.workers)
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
 
@@ -849,6 +882,17 @@ class ProjectTarget:
                     (w / rel).unlink(missing_ok=True)
 
     def compare(self, setup, call, mutant):
+        if getattr(self.p, "sandbox_image", None):
+            from blitz import sandbox
+            from blitz.runner import eval_in_sandbox
+            pp = ":".join("/work" if s == "." else f"/work/{s}" for s in self.p.info["src_roots"])
+            with self.p.ws.acquire() as w:
+                original = eval_in_sandbox(sandbox, self.p.sandbox_image, w, setup, call, env={"PYTHONPATH": pp})
+                with swapped(w, mutant["file"], mutant["code"]):
+                    mutated = eval_in_sandbox(sandbox, self.p.sandbox_image, w, setup, call, env={"PYTHONPATH": pp})
+            if original is None or mutated is None:
+                return None
+            return original, mutated
         with self.p.ws.acquire() as w:
             env = self.p.env(w)
             original = eval_call(setup, call, cwd=w, python=self.p.python, env_extra=env)

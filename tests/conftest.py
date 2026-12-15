@@ -8,3 +8,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Keep test runs out of the real stats.json.
 os.environ["BLITZ_STATS_PATH"] = str(Path(tempfile.mkdtemp(prefix="blitz-stats-")) / "stats.json")
+
+# Tests run unsandboxed unless a test asks for Docker explicitly.
+os.environ.setdefault("BLITZ_SANDBOX", "off")
