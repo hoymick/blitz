@@ -18,7 +18,11 @@ import time
 
 from dotenv import find_dotenv, load_dotenv
 
+if os.environ.get("BLITZ_ENV_FILE"):  # explicit dotenv for the key (e.g. set in an agent's MCP config)
+    load_dotenv(os.path.expanduser(os.environ["BLITZ_ENV_FILE"]))
 load_dotenv(find_dotenv(usecwd=True))  # FIREWORKS_API_KEY from .env (cwd upwards)
+# fallback for agents/CLI started in other projects: ~/.blitz/.env (never overrides the above)
+load_dotenv(os.path.join(os.environ.get("BLITZ_HOME") or os.path.expanduser("~/.blitz"), ".env"))
 
 BASE_URL = "https://api.fireworks.ai/inference/v1"
 MODEL = "auto"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blitz-tests"
-version = "0.4.0"
+version = "0.5.0"
 description = "Mutation testing that writes the missing tests — and verifies every one (Fireworks Nexus Auto)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,9 @@ dependencies = [
     "python-multipart",
 ]
 
+[project.optional-dependencies]
+mcp = ["mcp>=2.3"]   # `blitz mcp`: the MCP server for coding agents
+
 [project.scripts]
 blitz = "blitz.cli:main"
 
@@ -27,7 +30,7 @@ Homepage = "https://github.com/hoymick/blitz"
 Demo = "https://blitz-tests.pages.dev"
 
 [tool.setuptools]
-packages = ["blitz"]
+packages = ["blitz", "blitz_mcp"]
 
 [tool.setuptools.package-data]
 blitz = ["static/*"]

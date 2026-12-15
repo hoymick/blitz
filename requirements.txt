@@ -5,3 +5,4 @@ openai
 python-dotenv
 rich
 python-multipart
+mcp>=2.3
