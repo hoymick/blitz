@@ -561,13 +561,18 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     def explain(res):
         m = by_id[res["id"]]
         if res["verified"]:
-            extracted = lang_of(target, m).breaking(res["test_code"], names)
-            if extracted:
-                setup, call, display = extracted
+            lang = lang_of(target, m)
+            if hasattr(lang, "breaking_candidates"):
+                candidates = lang.breaking_candidates(res["test_code"], names)
+            else:
+                extracted = lang.breaking(res["test_code"], names)
+                candidates = [extracted] if extracted else []
+            for setup, call, display in candidates:   # first call that actually differs wins
                 outcome = target.compare(setup, call, m)
                 if outcome and outcome[0] != outcome[1]:
                     res["breaking"] = {"call": display, "original": outcome[0], "mutant": outcome[1]}
                     emit({"type": "breaking", "id": res["id"], "breaking": res["breaking"]})
+                    break
         elif equivalence:
             res["equivalence"] = check_equivalence(
                 target, m,
@@ -655,6 +660,9 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
 def _snippet_target(code, tests, language="python"):
     if language in (None, "python"):
         return SnippetTarget(code, tests)
+    if language == "rust":
+        from blitz.rust_lang import RustSnippetTarget
+        return RustSnippetTarget(code, tests)
     from blitz.js_targets import JsSnippetTarget
     return JsSnippetTarget(code, tests, language)
 
@@ -662,6 +670,9 @@ def _snippet_target(code, tests, language="python"):
 def _snippet_targets(code, mutant_dicts, all_mutants, language="python", security=False):
     if language in (None, "python"):
         ast_mutants, _ = generate_mutants(code)
+    elif language == "rust":
+        from blitz import rust_lang
+        ast_mutants = rust_lang.generate_mutants(code)
     else:
         from blitz import js_runtime
         ast_mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))

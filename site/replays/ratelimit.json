@@ -1,0 +1,4778 @@
+{
+ "example_id": "ratelimit",
+ "name": "Rate limiter (Rust)",
+ "recorded_at": "2026-12-15T23:37:23+00:00",
+ "smart": true,
+ "swarm": 5,
+ "code": "pub struct TokenBucket {\n    capacity: u32,\n    tokens: u32,\n    refill_per_sec: u32,\n    last_refill: u64,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }\n    }\n\n    pub fn refill(&mut self, now: u64) {\n        let elapsed = now.saturating_sub(self.last_refill);\n        let added = elapsed * self.refill_per_sec as u64;\n        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;\n        self.last_refill = now;\n    }\n\n    pub fn allow(&mut self, now: u64) -> bool {\n        self.refill(now);\n        if self.tokens == 0 {\n            return false;\n        }\n        self.tokens -= 1;\n        true\n    }\n}\n",
+ "tests": "#[test]\nfn allows_up_to_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n}\n\n#[test]\nfn refills_over_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n}\n",
+ "run": [
+  {
+   "t": 25,
+   "event": {
+    "type": "language",
+    "language": "rust"
+   }
+  },
+  {
+   "t": 2465,
+   "event": {
+    "type": "status",
+    "message": "Asking Nexus for smart mutants (judging the others meanwhile)\u2026"
+   }
+  },
+  {
+   "t": 2468,
+   "event": {
+    "type": "start",
+    "total": 9,
+    "mutants": [
+     {
+      "id": 0,
+      "line": 10,
+      "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+      "after": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 1 }",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 1,
+      "line": 16,
+      "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+      "after": "        self.tokens = (self.tokens as u64 - added).min(self.capacity as u64) as u32;",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 2,
+      "line": 16,
+      "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+      "after": "        self.tokens = (self.tokens as u64 + added).max(self.capacity as u64) as u32;",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 3,
+      "line": 22,
+      "before": "        if self.tokens == 0 {",
+      "after": "        if self.tokens != 0 {",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 4,
+      "line": 22,
+      "before": "        if self.tokens == 0 {",
+      "after": "        if self.tokens == 1 {",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 5,
+      "line": 23,
+      "before": "            return false;",
+      "after": "            return true;",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 6,
+      "line": 25,
+      "before": "        self.tokens -= 1;",
+      "after": "        self.tokens += 1;",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 7,
+      "line": 25,
+      "before": "        self.tokens -= 1;",
+      "after": "        self.tokens -= 2;",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 8,
+      "line": 26,
+      "before": "        true",
+      "after": "        false",
+      "smart": false,
+      "why": null,
+      "security": false,
+      "kind": null,
+      "impact": null
+     }
+    ]
+   }
+  },
+  {
+   "t": 4143,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 0,
+     "line": 10,
+     "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+     "after": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 1 }",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 4713,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 3,
+     "line": 22,
+     "before": "        if self.tokens == 0 {",
+     "after": "        if self.tokens != 0 {",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 5465,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 2,
+     "line": 16,
+     "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+     "after": "        self.tokens = (self.tokens as u64 + added).max(self.capacity as u64) as u32;",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 5954,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 16,
+     "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+     "after": "        self.tokens = (self.tokens as u64 - added).min(self.capacity as u64) as u32;",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 6632,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 4,
+     "line": 22,
+     "before": "        if self.tokens == 0 {",
+     "after": "        if self.tokens == 1 {",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 7271,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 23,
+     "before": "            return false;",
+     "after": "            return true;",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 7952,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 6,
+     "line": 25,
+     "before": "        self.tokens -= 1;",
+     "after": "        self.tokens += 1;",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 8425,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 7,
+     "line": 25,
+     "before": "        self.tokens -= 1;",
+     "after": "        self.tokens -= 2;",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 9059,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 8,
+     "line": 26,
+     "before": "        true",
+     "after": "        false",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 11782,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "step": "smart mutants",
+     "group": "smart mutants",
+     "requested_model": "auto",
+     "model": "kimi-k3p1-pro-ultrafast",
+     "ms": 8485,
+     "tokens": {
+      "prompt": 555,
+      "completion": 2470,
+      "total": 3025
+     },
+     "tokens_per_second": 291.1,
+     "temperature": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "t": 11784,
+   "event": {
+    "type": "status",
+    "message": "Nexus proposed 5 smart mutant(s)."
+   }
+  },
+  {
+   "t": 11785,
+   "event": {
+    "type": "add",
+    "total": 14,
+    "mutants": [
+     {
+      "id": 9,
+      "line": 10,
+      "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+      "after": "        Self { capacity, tokens: 0, refill_per_sec, last_refill: 0 }",
+      "smart": true,
+      "why": "The bucket starts empty instead of full, unexpectedly rejecting initial requests.",
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 10,
+      "line": 14,
+      "before": "        let elapsed = now.saturating_sub(self.last_refill);",
+      "after": "        let elapsed = self.last_refill.saturating_sub(now);",
+      "smart": true,
+      "why": "Reversing the subtraction makes elapsed time zero during normal forward progress, so tokens never refill.",
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 11,
+      "line": 15,
+      "before": "        let added = elapsed * self.refill_per_sec as u64;",
+      "after": "        let added = elapsed * self.capacity as u64;",
+      "smart": true,
+      "why": "Using capacity as the refill rate adds tokens at the wrong speed.",
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 12,
+      "line": 17,
+      "before": "        self.last_refill = now;",
+      "after": "        self.last_refill = self.last_refill;",
+      "smart": true,
+      "why": "Failing to advance the refill timestamp repeatedly grants credit for the same elapsed interval.",
+      "security": false,
+      "kind": null,
+      "impact": null
+     },
+     {
+      "id": 13,
+      "line": 22,
+      "before": "        if self.tokens == 0 {",
+      "after": "        if self.capacity == 0 {",
+      "smart": true,
+      "why": "Checking capacity instead of the token balance lets requests through with zero tokens and can underflow the balance.",
+      "security": false,
+      "kind": null,
+      "impact": null
+     }
+    ]
+   }
+  },
+  {
+   "t": 13234,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 10,
+     "line": 14,
+     "before": "        let elapsed = now.saturating_sub(self.last_refill);",
+     "after": "        let elapsed = self.last_refill.saturating_sub(now);",
+     "why": "Reversing the subtraction makes elapsed time zero during normal forward progress, so tokens never refill.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 13854,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 11,
+     "line": 15,
+     "before": "        let added = elapsed * self.refill_per_sec as u64;",
+     "after": "        let added = elapsed * self.capacity as u64;",
+     "why": "Using capacity as the refill rate adds tokens at the wrong speed.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 14625,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 12,
+     "line": 17,
+     "before": "        self.last_refill = now;",
+     "after": "        self.last_refill = self.last_refill;",
+     "why": "Failing to advance the refill timestamp repeatedly grants credit for the same elapsed interval.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 15093,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 9,
+     "line": 10,
+     "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+     "after": "        Self { capacity, tokens: 0, refill_per_sec, last_refill: 0 }",
+     "why": "The bucket starts empty instead of full, unexpectedly rejecting initial requests.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 15814,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 22,
+     "before": "        if self.tokens == 0 {",
+     "after": "        if self.capacity == 0 {",
+     "why": "Checking capacity instead of the token balance lets requests through with zero tokens and can underflow the balance.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 15817,
+   "event": {
+    "type": "done",
+    "score": 50,
+    "total": 14,
+    "caught": 7,
+    "missed": 7,
+    "timeouts": 0,
+    "uncompiled": 0,
+    "smart": 5,
+    "run_ms": 13349,
+    "smart_ms": 9317,
+    "language": "rust"
+   }
+  }
+ ],
+ "fix": [
+  {
+   "t": 367,
+   "event": {
+    "type": "start",
+    "missed": 7,
+    "score_before": 50,
+    "swarm": 5
+   }
+  },
+  {
+   "t": 377,
+   "event": {
+    "type": "state",
+    "id": 0,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 386,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 390,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 393,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 399,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 400,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 402,
+   "event": {
+    "type": "state",
+    "id": 2,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 403,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 403,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 403,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 403,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 403,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 404,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 404,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 404,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 404,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 405,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 405,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 405,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 405,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 405,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 406,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 406,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 406,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 406,
+   "event": {
+    "type": "state",
+    "id": 11,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 406,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 407,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 407,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 407,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 407,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 408,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 408,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 408,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 408,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 408,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 409,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 409,
+   "event": {
+    "type": "state",
+    "id": 13,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 409,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 409,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 409,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 410,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 410,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 3267,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2884,
+     "tokens": {
+      "prompt": 764,
+      "completion": 456,
+      "total": 1220
+     },
+     "tokens_per_second": 158.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 3268,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 3269,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3444,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 3044,
+     "tokens": {
+      "prompt": 807,
+      "completion": 977,
+      "total": 1784
+     },
+     "tokens_per_second": 321.0,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 3445,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 3448,
+   "event": {
+    "type": "state",
+    "id": 11,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4203,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 3829,
+     "tokens": {
+      "prompt": 856,
+      "completion": 1341,
+      "total": 2197
+     },
+     "tokens_per_second": 350.2,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 4204,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4204,
+   "event": {
+    "type": "state",
+    "id": 2,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4391,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 3991,
+     "tokens": {
+      "prompt": 816,
+      "completion": 433,
+      "total": 1249
+     },
+     "tokens_per_second": 108.5,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 4392,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 4397,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 4027,
+     "tokens": {
+      "prompt": 858,
+      "completion": 612,
+      "total": 1470
+     },
+     "tokens_per_second": 152.0,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 4398,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 4613,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 4231,
+     "tokens": {
+      "prompt": 766,
+      "completion": 389,
+      "total": 1155
+     },
+     "tokens_per_second": 91.9,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 4614,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 5030,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 4643,
+     "tokens": {
+      "prompt": 781,
+      "completion": 555,
+      "total": 1336
+     },
+     "tokens_per_second": 119.5,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 5031,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 5032,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5184,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 1740,
+     "tokens": {
+      "prompt": 787,
+      "completion": 562,
+      "total": 1349
+     },
+     "tokens_per_second": 323.0,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 5185,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 5186,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5491,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2223,
+     "tokens": {
+      "prompt": 806,
+      "completion": 775,
+      "total": 1581
+     },
+     "tokens_per_second": 348.6,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 5492,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 5813,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 5438,
+     "tokens": {
+      "prompt": 765,
+      "completion": 310,
+      "total": 1075
+     },
+     "tokens_per_second": 57.0,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 5814,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 5936,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 5567,
+     "tokens": {
+      "prompt": 866,
+      "completion": 564,
+      "total": 1430
+     },
+     "tokens_per_second": 101.3,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 5936,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 6070,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 5674,
+     "tokens": {
+      "prompt": 808,
+      "completion": 626,
+      "total": 1434
+     },
+     "tokens_per_second": 110.3,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 6070,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 6181,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 1979,
+     "tokens": {
+      "prompt": 788,
+      "completion": 697,
+      "total": 1485
+     },
+     "tokens_per_second": 352.2,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 6181,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 6519,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 6143,
+     "tokens": {
+      "prompt": 774,
+      "completion": 393,
+      "total": 1167
+     },
+     "tokens_per_second": 64.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 6520,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 6729,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 1701,
+     "tokens": {
+      "prompt": 785,
+      "completion": 519,
+      "total": 1304
+     },
+     "tokens_per_second": 305.1,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 6729,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 6729,
+   "event": {
+    "type": "state",
+    "id": 13,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6780,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2391,
+     "tokens": {
+      "prompt": 796,
+      "completion": 706,
+      "total": 1502
+     },
+     "tokens_per_second": 295.3,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 6780,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 6884,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 6494,
+     "tokens": {
+      "prompt": 782,
+      "completion": 726,
+      "total": 1508
+     },
+     "tokens_per_second": 111.8,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 6885,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6971,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 1481,
+     "tokens": {
+      "prompt": 794,
+      "completion": 398,
+      "total": 1192
+     },
+     "tokens_per_second": 268.7,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 6971,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 7294,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 6921,
+     "tokens": {
+      "prompt": 766,
+      "completion": 344,
+      "total": 1110
+     },
+     "tokens_per_second": 49.7,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7295,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7308,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 6943,
+     "tokens": {
+      "prompt": 858,
+      "completion": 1269,
+      "total": 2127
+     },
+     "tokens_per_second": 182.8,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7309,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7317,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2706,
+     "tokens": {
+      "prompt": 786,
+      "completion": 961,
+      "total": 1747
+     },
+     "tokens_per_second": 355.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 7317,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 7380,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 7029,
+     "tokens": {
+      "prompt": 837,
+      "completion": 4137,
+      "total": 4974
+     },
+     "tokens_per_second": 588.6,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 7381,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 7381,
+   "event": {
+    "type": "state",
+    "id": 0,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 7433,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 7046,
+     "tokens": {
+      "prompt": 790,
+      "completion": 342,
+      "total": 1132
+     },
+     "tokens_per_second": 48.5,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 7434,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 7552,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 3156,
+     "tokens": {
+      "prompt": 788,
+      "completion": 1662,
+      "total": 2450
+     },
+     "tokens_per_second": 526.6,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 7553,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 7667,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214",
+     "ms": 7274,
+     "tokens": {
+      "prompt": 780,
+      "completion": 992,
+      "total": 1772
+     },
+     "tokens_per_second": 136.4,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 7667,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 7755,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #11 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 7356,
+     "tokens": {
+      "prompt": 808,
+      "completion": 615,
+      "total": 1423
+     },
+     "tokens_per_second": 83.6,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 7755,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 7903,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2722,
+     "tokens": {
+      "prompt": 786,
+      "completion": 740,
+      "total": 1526
+     },
+     "tokens_per_second": 271.9,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7903,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7959,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 7603,
+     "tokens": {
+      "prompt": 846,
+      "completion": 3984,
+      "total": 4830
+     },
+     "tokens_per_second": 524.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 7960,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8382,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 2447,
+     "tokens": {
+      "prompt": 784,
+      "completion": 625,
+      "total": 1409
+     },
+     "tokens_per_second": 255.4,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 8383,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 8680,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 8317,
+     "tokens": {
+      "prompt": 857,
+      "completion": 951,
+      "total": 1808
+     },
+     "tokens_per_second": 114.3,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 8681,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 8749,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 8368,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 10641,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 10246,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 10802,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 10447,
+     "tokens": {
+      "prompt": 838,
+      "completion": 5436,
+      "total": 6274
+     },
+     "tokens_per_second": 520.3,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 10809,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 10901,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 5090,
+     "tokens": {
+      "prompt": 786,
+      "completion": 532,
+      "total": 1318
+     },
+     "tokens_per_second": 104.5,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 10902,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 11286,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 10915,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 11962,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 11577,
+     "tokens": {
+      "prompt": 782,
+      "completion": 717,
+      "total": 1499
+     },
+     "tokens_per_second": 61.9,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 11963,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 11965,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 11567,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12564,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 12194,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 13307,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 12928,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 14542,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14158,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 15100,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14698,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 16150,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 15792,
+     "tokens": {
+      "prompt": 838,
+      "completion": 10929,
+      "total": 11767
+     },
+     "tokens_per_second": 692.1,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 16151,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 18644,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #0 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 18283,
+     "tokens": {
+      "prompt": 836,
+      "completion": 9051,
+      "total": 9887
+     },
+     "tokens_per_second": 495.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 18644,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 18751,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 18350,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 20641,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 20268,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 21293,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 20925,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 21840,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 21443,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 22555,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 22152,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 23160,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 22783,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 24426,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 24022,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 24965,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 24562,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 28703,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 28313,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 30714,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 30310,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 31388,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 31013,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 31389,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 5,
+     "line": 23,
+     "before": "            return false;",
+     "after": "            return true;",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_5_empty_bucket_denies() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}",
+     "reason": "The existing tests never call `allow` when the bucket has zero tokens, so they never exercise the `tokens == 0` branch that the mutant changes.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 31016,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 20268,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_5_zero_tokens_denied() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 31013,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_5_exhausted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 22783,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_5_zero_capacity_denied() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 12928,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_5_empty_bucket_denies() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 8368,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 11,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_5_exhaustion_invariant() {\n    let mut b = TokenBucket::new(2, 0);\n    let mut allowed = 0;\n    for _ in 0..4 {\n        if b.allow(0) {\n            allowed += 1;\n        }\n    }\n    assert_eq!(allowed, 2);\n}"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 31955,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 31589,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 32650,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 32247,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 33246,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 32894,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 34622,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 34233,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 35192,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 34790,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 35193,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 12,
+     "line": 17,
+     "before": "        self.last_refill = now;",
+     "after": "        self.last_refill = self.last_refill;",
+     "file": null,
+     "module": null,
+     "smart": true,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_12_same_timestamp_no_double_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}",
+     "reason": "The existing tests only call `allow` at time 0 or once at a nonzero time, so the mutant's failure to update `last_refill` never produces an observable extra refill.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 34791,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 14698,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_12_boundary_same_timestamp() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 22152,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_12_same_timestamp_after_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(1), true);\n    assert_eq!(b.allow(1), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 24562,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_12_no_refill_without_elapsed_time() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 34790,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_12_same_timestamp_no_double_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 32247,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_12_no_refill_without_elapsed_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 38896,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214",
+    "ms": 38503,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 40874,
+   "event": {
+    "type": "lane",
+    "id": 11,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 40474,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 40875,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 11,
+     "line": 15,
+     "before": "        let added = elapsed * self.refill_per_sec as u64;",
+     "after": "        let added = elapsed * self.capacity as u64;",
+     "file": null,
+     "module": null,
+     "smart": true,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_replenish() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}",
+     "reason": "The existing tests only used capacities where refill_per_sec and capacity produced the same capped token count, so swapping the multiplier was not observable.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 40481,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 10246,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 5,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_11_refill_uses_refill_rate_not_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 21443,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_11_exact_refill_rate() {\n    let mut b = TokenBucket::new(5, 1);\n    for _ in 0..5 {\n        assert_eq!(b.allow(0), true);\n    }\n    assert_eq!(b.allow(1), true);\n    assert_eq!(b.allow(1), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 11567,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_replenish() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 40474,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_use_capacity() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 18350,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_11_refill_uses_rate_not_capacity() {\n    let mut b = TokenBucket::new(5, 1);\n    for _ in 0..5 {\n        assert!(b.allow(0));\n    }\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      }
+     ],
+     "winner": 2,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 41514,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 41110,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 42150,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 41794,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 42771,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 42368,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 43333,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 42970,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 43333,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 2,
+     "line": 16,
+     "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+     "after": "        self.tokens = (self.tokens as u64 + added).max(self.capacity as u64) as u32;",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_2_zero_capacity_refill_stays_empty() {\n    let mut b = TokenBucket::new(0, 1);\n    assert!(!b.allow(1));\n}",
+     "reason": "The existing tests never assert that tokens are capped after a refill, so the mutant's excess tokens still produce the same `true` results.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 42971,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 42970,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_2_boundary_capacity_exhaustion() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 31589,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 8,
+        "asserts": 4,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_2_exact_limit() {\n    let mut b = TokenBucket::new(3, 1);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 20925,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_2_zero_capacity_refill_stays_empty() {\n    let mut b = TokenBucket::new(0, 1);\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 12194,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_2_refill_clamped_to_capacity() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 10915,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_2_denies_after_capacity_exhausted() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      }
+     ],
+     "winner": 2,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 44708,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 44354,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 45388,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 44984,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 45388,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 13,
+     "line": 22,
+     "before": "        if self.tokens == 0 {",
+     "after": "        if self.capacity == 0 {",
+     "file": null,
+     "module": null,
+     "smart": true,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_13_empty_bucket_nonzero_capacity_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}",
+     "reason": "The existing tests never call `allow` when the bucket is empty with a nonzero capacity, so they never exercise the branch that distinguishes `tokens == 0` from `capacity == 0`.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 44985,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 24022,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_13_empty_bucket_nonzero_capacity_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 41110,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_13_denies_when_empty() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 30310,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_13_exhausted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 44984,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_13_denies_when_empty() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 42368,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_13_exhaustion_denies() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 47515,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 47130,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 47516,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 25,
+     "before": "        self.tokens -= 1;",
+     "after": "        self.tokens += 1;",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}",
+     "reason": "The existing tests only assert that requests are allowed and never check that a request is denied once the bucket is exhausted at the same timestamp, so incrementing tokens still returns true.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 47133,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 14158,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 47130,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 34233,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_6_depleted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 28313,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_6_exhaustion() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214",
+       "note": null,
+       "ms": 38503,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 8,
+        "asserts": 4,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_6_zero_refill_exhausts_after_capacity() {\n    let mut b = TokenBucket::new(3, 0);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 48291,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 47933,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 49053,
+   "event": {
+    "type": "lane",
+    "id": 0,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 48692,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 49054,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 0,
+     "line": 10,
+     "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+     "after": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 1 }",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "security": false,
+     "kind": null,
+     "impact": null,
+     "verified": true,
+     "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow_boundary() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}",
+     "reason": "The existing tests call `allow(0)` first, which resets `last_refill` to 0 in the mutant before any positive time is observed, masking the initial difference.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+     "ms": 48702,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 32894,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow_boundary() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 44354,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 8,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\nfn blitz_0_initial_last_refill_overflow() {\n    let result = std::panic::catch_unwind(|| {\n        let mut b = TokenBucket::new(0, u32::MAX);\n        b.allow(4_294_967_298)\n    });\n    assert_eq!(result.is_err(), true);\n}"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 41794,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow() {\n    let mut b = TokenBucket::new(0, u32::MAX);\n    b.allow(4_294_967_298);\n}"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 47933,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_refill_overflow() {\n    let mut b = TokenBucket::new(1, 1);\n    b.allow(u64::MAX);\n}"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1214-ultrafast",
+       "note": null,
+       "ms": 48692,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_refill_starts_at_zero() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 56351,
+   "event": {
+    "type": "breaking",
+    "id": 5,
+    "breaking": {
+     "call": "b.allow(0)",
+     "original": "false",
+     "mutant": "true"
+    }
+   }
+  },
+  {
+   "t": 58774,
+   "event": {
+    "type": "breaking",
+    "id": 2,
+    "breaking": {
+     "call": "b.allow(1)",
+     "original": "false",
+     "mutant": "true"
+    }
+   }
+  },
+  {
+   "t": 62511,
+   "event": {
+    "type": "breaking",
+    "id": 11,
+    "breaking": {
+     "call": "b.allow(1)",
+     "original": "false",
+     "mutant": "true"
+    }
+   }
+  },
+  {
+   "t": 63531,
+   "event": {
+    "type": "breaking",
+    "id": 13,
+    "breaking": {
+     "call": "b.allow(0)",
+     "original": "false",
+     "mutant": "panics"
+    }
+   }
+  },
+  {
+   "t": 64381,
+   "event": {
+    "type": "breaking",
+    "id": 6,
+    "breaking": {
+     "call": "b.allow(0)",
+     "original": "false",
+     "mutant": "true"
+    }
+   }
+  },
+  {
+   "t": 65447,
+   "event": {
+    "type": "breaking",
+    "id": 12,
+    "breaking": {
+     "call": "b.allow(1)",
+     "original": "false",
+     "mutant": "true"
+    }
+   }
+  },
+  {
+   "t": 82440,
+   "event": {
+    "type": "done",
+    "results": [
+     {
+      "id": 0,
+      "line": 10,
+      "before": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }",
+      "after": "        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 1 }",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow_boundary() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}",
+      "reason": "The existing tests call `allow(0)` first, which resets `last_refill` to 0 in the mutant before any positive time is observed, masking the initial difference.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 48702,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 32894,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow_boundary() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 44354,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 8,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_0_initial_last_refill_overflow() {\n    let result = std::panic::catch_unwind(|| {\n        let mut b = TokenBucket::new(0, u32::MAX);\n        b.allow(4_294_967_298)\n    });\n    assert_eq!(result.is_err(), true);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 41794,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow() {\n    let mut b = TokenBucket::new(0, u32::MAX);\n    b.allow(4_294_967_298);\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 47933,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_refill_overflow() {\n    let mut b = TokenBucket::new(1, 1);\n    b.allow(u64::MAX);\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 48692,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\n#[should_panic]\nfn blitz_0_initial_refill_starts_at_zero() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}"
+       }
+      ],
+      "winner": 0,
+      "breaking": null,
+      "equivalence": null
+     },
+     {
+      "id": 2,
+      "line": 16,
+      "before": "        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;",
+      "after": "        self.tokens = (self.tokens as u64 + added).max(self.capacity as u64) as u32;",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_2_zero_capacity_refill_stays_empty() {\n    let mut b = TokenBucket::new(0, 1);\n    assert!(!b.allow(1));\n}",
+      "reason": "The existing tests never assert that tokens are capped after a refill, so the mutant's excess tokens still produce the same `true` results.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 42971,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 42970,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_2_boundary_capacity_exhaustion() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 31589,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 8,
+         "asserts": 4,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_2_exact_limit() {\n    let mut b = TokenBucket::new(3, 1);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 20925,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_2_zero_capacity_refill_stays_empty() {\n    let mut b = TokenBucket::new(0, 1);\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 12194,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_2_refill_clamped_to_capacity() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 10915,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_2_denies_after_capacity_exhausted() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       }
+      ],
+      "winner": 2,
+      "breaking": {
+       "call": "b.allow(1)",
+       "original": "false",
+       "mutant": "true"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 5,
+      "line": 23,
+      "before": "            return false;",
+      "after": "            return true;",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_5_empty_bucket_denies() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}",
+      "reason": "The existing tests never call `allow` when the bucket has zero tokens, so they never exercise the `tokens == 0` branch that the mutant changes.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 31016,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 20268,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_5_zero_tokens_denied() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 31013,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_5_exhausted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 22783,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_5_zero_capacity_denied() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 12928,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_5_empty_bucket_denies() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 8368,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 11,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_5_exhaustion_invariant() {\n    let mut b = TokenBucket::new(2, 0);\n    let mut allowed = 0;\n    for _ in 0..4 {\n        if b.allow(0) {\n            allowed += 1;\n        }\n    }\n    assert_eq!(allowed, 2);\n}"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "b.allow(0)",
+       "original": "false",
+       "mutant": "true"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 6,
+      "line": 25,
+      "before": "        self.tokens -= 1;",
+      "after": "        self.tokens += 1;",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}",
+      "reason": "The existing tests only assert that requests are allowed and never check that a request is denied once the bucket is exhausted at the same timestamp, so incrementing tokens still returns true.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 47133,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 14158,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 47130,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 34233,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_6_depleted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 28313,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_6_exhaustion() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214",
+        "note": null,
+        "ms": 38503,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 8,
+         "asserts": 4,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_6_zero_refill_exhausts_after_capacity() {\n    let mut b = TokenBucket::new(3, 0);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       }
+      ],
+      "winner": 0,
+      "breaking": {
+       "call": "b.allow(0)",
+       "original": "false",
+       "mutant": "true"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 11,
+      "line": 15,
+      "before": "        let added = elapsed * self.refill_per_sec as u64;",
+      "after": "        let added = elapsed * self.capacity as u64;",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_replenish() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}",
+      "reason": "The existing tests only used capacities where refill_per_sec and capacity produced the same capped token count, so swapping the multiplier was not observable.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 40481,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 10246,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 5,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_11_refill_uses_refill_rate_not_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 21443,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_11_exact_refill_rate() {\n    let mut b = TokenBucket::new(5, 1);\n    for _ in 0..5 {\n        assert_eq!(b.allow(0), true);\n    }\n    assert_eq!(b.allow(1), true);\n    assert_eq!(b.allow(1), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 11567,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_replenish() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 40474,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_11_zero_refill_does_not_use_capacity() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 18350,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_11_refill_uses_rate_not_capacity() {\n    let mut b = TokenBucket::new(5, 1);\n    for _ in 0..5 {\n        assert!(b.allow(0));\n    }\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       }
+      ],
+      "winner": 2,
+      "breaking": {
+       "call": "b.allow(1)",
+       "original": "false",
+       "mutant": "true"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 12,
+      "line": 17,
+      "before": "        self.last_refill = now;",
+      "after": "        self.last_refill = self.last_refill;",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_12_same_timestamp_no_double_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}",
+      "reason": "The existing tests only call `allow` at time 0 or once at a nonzero time, so the mutant's failure to update `last_refill` never produces an observable extra refill.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 34791,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 14698,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_12_boundary_same_timestamp() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 22152,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_12_same_timestamp_after_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(1), true);\n    assert_eq!(b.allow(1), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 24562,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_12_no_refill_without_elapsed_time() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 34790,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_12_same_timestamp_no_double_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 32247,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_12_no_refill_without_elapsed_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "b.allow(1)",
+       "original": "false",
+       "mutant": "true"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 13,
+      "line": 22,
+      "before": "        if self.tokens == 0 {",
+      "after": "        if self.capacity == 0 {",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "security": false,
+      "kind": null,
+      "impact": null,
+      "verified": true,
+      "test_code": "#[test]\nfn blitz_13_empty_bucket_nonzero_capacity_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}",
+      "reason": "The existing tests never call `allow` when the bucket is empty with a nonzero capacity, so they never exercise the branch that distinguishes `tokens == 0` from `capacity == 0`.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 44985,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 24022,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_13_empty_bucket_nonzero_capacity_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 41110,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_13_denies_when_empty() {\n    let mut b = TokenBucket::new(1, 0);\n    assert_eq!(b.allow(0), true);\n    assert_eq!(b.allow(0), false);\n}"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 30310,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_13_exhausted_bucket_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 44984,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_13_denies_when_empty() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1214-ultrafast",
+        "note": null,
+        "ms": 42368,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "#[test]\nfn blitz_13_exhaustion_denies() {\n    let mut b = TokenBucket::new(2, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}"
+       }
+      ],
+      "winner": 0,
+      "breaking": {
+       "call": "b.allow(0)",
+       "original": "false",
+       "mutant": "panics"
+      },
+      "equivalence": null
+     }
+    ],
+    "new_tests_text": "#[test]\nfn allows_up_to_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n}\n\n#[test]\nfn refills_over_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n}\n\n#[test]\n#[should_panic]\nfn blitz_0_initial_last_refill_overflow_boundary() {\n    let mut b = TokenBucket::new(1, 2);\n    let _ = b.allow(1u64 << 63);\n}\n\n#[test]\nfn blitz_2_zero_capacity_refill_stays_empty() {\n    let mut b = TokenBucket::new(0, 1);\n    assert!(!b.allow(1));\n}\n\n#[test]\nfn blitz_5_empty_bucket_denies() {\n    let mut b = TokenBucket::new(0, 0);\n    assert!(!b.allow(0));\n}\n\n#[test]\nfn blitz_6_exact_limit() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}\n\n#[test]\nfn blitz_11_zero_refill_does_not_replenish() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(1));\n}\n\n#[test]\nfn blitz_12_same_timestamp_no_double_refill() {\n    let mut b = TokenBucket::new(1, 1);\n    assert!(b.allow(1));\n    assert!(!b.allow(1));\n}\n\n#[test]\nfn blitz_13_empty_bucket_nonzero_capacity_denies() {\n    let mut b = TokenBucket::new(1, 0);\n    assert!(b.allow(0));\n    assert!(!b.allow(0));\n}\n",
+    "score_before": 50,
+    "score_after": 100,
+    "adjusted_score_before": 50,
+    "adjusted_score_after": 100,
+    "likely_equivalent": 0,
+    "total_mutants": 14,
+    "total_ms": 82087,
+    "swarm": {
+     "agents": 5,
+     "bugs": 7,
+     "attempts": 35,
+     "verified_candidates": 35,
+     "wall_ms": 48706,
+     "sum_call_ms": 198189,
+     "speedup": 4.1,
+     "p50_ms": 5090,
+     "p95_ms": 12841,
+     "ultrafast_requested": false,
+     "fallback_note": null
+    },
+    "phases": {
+     "swarm_ms": 48706,
+     "explain_ms": 16391,
+     "rescore_ms": 16987
+    },
+    "ai_calls": [
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2884,
+      "tokens": {
+       "prompt": 764,
+       "completion": 456,
+       "total": 1220
+      },
+      "tokens_per_second": 158.1,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 3044,
+      "tokens": {
+       "prompt": 807,
+       "completion": 977,
+       "total": 1784
+      },
+      "tokens_per_second": 321.0,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 3829,
+      "tokens": {
+       "prompt": 856,
+       "completion": 1341,
+       "total": 2197
+      },
+      "tokens_per_second": 350.2,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 3991,
+      "tokens": {
+       "prompt": 816,
+       "completion": 433,
+       "total": 1249
+      },
+      "tokens_per_second": 108.5,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 4027,
+      "tokens": {
+       "prompt": 858,
+       "completion": 612,
+       "total": 1470
+      },
+      "tokens_per_second": 152.0,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 4231,
+      "tokens": {
+       "prompt": 766,
+       "completion": 389,
+       "total": 1155
+      },
+      "tokens_per_second": 91.9,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 4643,
+      "tokens": {
+       "prompt": 781,
+       "completion": 555,
+       "total": 1336
+      },
+      "tokens_per_second": 119.5,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 1740,
+      "tokens": {
+       "prompt": 787,
+       "completion": 562,
+       "total": 1349
+      },
+      "tokens_per_second": 323.0,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2223,
+      "tokens": {
+       "prompt": 806,
+       "completion": 775,
+       "total": 1581
+      },
+      "tokens_per_second": 348.6,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 5438,
+      "tokens": {
+       "prompt": 765,
+       "completion": 310,
+       "total": 1075
+      },
+      "tokens_per_second": 57.0,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 5567,
+      "tokens": {
+       "prompt": 866,
+       "completion": 564,
+       "total": 1430
+      },
+      "tokens_per_second": 101.3,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 5674,
+      "tokens": {
+       "prompt": 808,
+       "completion": 626,
+       "total": 1434
+      },
+      "tokens_per_second": 110.3,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 1979,
+      "tokens": {
+       "prompt": 788,
+       "completion": 697,
+       "total": 1485
+      },
+      "tokens_per_second": 352.2,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 6143,
+      "tokens": {
+       "prompt": 774,
+       "completion": 393,
+       "total": 1167
+      },
+      "tokens_per_second": 64.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 1701,
+      "tokens": {
+       "prompt": 785,
+       "completion": 519,
+       "total": 1304
+      },
+      "tokens_per_second": 305.1,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2391,
+      "tokens": {
+       "prompt": 796,
+       "completion": 706,
+       "total": 1502
+      },
+      "tokens_per_second": 295.3,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 6494,
+      "tokens": {
+       "prompt": 782,
+       "completion": 726,
+       "total": 1508
+      },
+      "tokens_per_second": 111.8,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 1481,
+      "tokens": {
+       "prompt": 794,
+       "completion": 398,
+       "total": 1192
+      },
+      "tokens_per_second": 268.7,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 6921,
+      "tokens": {
+       "prompt": 766,
+       "completion": 344,
+       "total": 1110
+      },
+      "tokens_per_second": 49.7,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 6943,
+      "tokens": {
+       "prompt": 858,
+       "completion": 1269,
+       "total": 2127
+      },
+      "tokens_per_second": 182.8,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2706,
+      "tokens": {
+       "prompt": 786,
+       "completion": 961,
+       "total": 1747
+      },
+      "tokens_per_second": 355.1,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 7029,
+      "tokens": {
+       "prompt": 837,
+       "completion": 4137,
+       "total": 4974
+      },
+      "tokens_per_second": 588.6,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 7046,
+      "tokens": {
+       "prompt": 790,
+       "completion": 342,
+       "total": 1132
+      },
+      "tokens_per_second": 48.5,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 3156,
+      "tokens": {
+       "prompt": 788,
+       "completion": 1662,
+       "total": 2450
+      },
+      "tokens_per_second": 526.6,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214",
+      "ms": 7274,
+      "tokens": {
+       "prompt": 780,
+       "completion": 992,
+       "total": 1772
+      },
+      "tokens_per_second": 136.4,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #11 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 7356,
+      "tokens": {
+       "prompt": 808,
+       "completion": 615,
+       "total": 1423
+      },
+      "tokens_per_second": 83.6,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2722,
+      "tokens": {
+       "prompt": 786,
+       "completion": 740,
+       "total": 1526
+      },
+      "tokens_per_second": 271.9,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 7603,
+      "tokens": {
+       "prompt": 846,
+       "completion": 3984,
+       "total": 4830
+      },
+      "tokens_per_second": 524.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 2447,
+      "tokens": {
+       "prompt": 784,
+       "completion": 625,
+       "total": 1409
+      },
+      "tokens_per_second": 255.4,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 8317,
+      "tokens": {
+       "prompt": 857,
+       "completion": 951,
+       "total": 1808
+      },
+      "tokens_per_second": 114.3,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 10447,
+      "tokens": {
+       "prompt": 838,
+       "completion": 5436,
+       "total": 6274
+      },
+      "tokens_per_second": 520.3,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 5090,
+      "tokens": {
+       "prompt": 786,
+       "completion": 532,
+       "total": 1318
+      },
+      "tokens_per_second": 104.5,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 11577,
+      "tokens": {
+       "prompt": 782,
+       "completion": 717,
+       "total": 1499
+      },
+      "tokens_per_second": 61.9,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 15792,
+      "tokens": {
+       "prompt": 838,
+       "completion": 10929,
+       "total": 11767
+      },
+      "tokens_per_second": 692.1,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #0 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "ms": 18283,
+      "tokens": {
+       "prompt": 836,
+       "completion": 9051,
+       "total": 9887
+      },
+      "tokens_per_second": 495.1,
+      "temperature": 0.9
+     }
+    ],
+    "security": null,
+    "ai_error": null
+   }
+  }
+ ]
+}

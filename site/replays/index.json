@@ -176,6 +176,34 @@
      "deepseek-v4p1-flash-1214-ultrafast"
     ]
    }
+  },
+  {
+   "id": "ratelimit",
+   "name": "Rate limiter (Rust)",
+   "default": false,
+   "blurb": "Rust (cargo test): a token bucket rate limiter; burst, refill and the reject path are barely tested.",
+   "missed_line": 21,
+   "missed_note": "tokens.min(capacity) \u2192 tokens.max(capacity) survives (burst cap)",
+   "language": "rust",
+   "security": false,
+   "code": "pub struct TokenBucket {\n    capacity: u32,\n    tokens: u32,\n    refill_per_sec: u32,\n    last_refill: u64,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }\n    }\n\n    pub fn refill(&mut self, now: u64) {\n        let elapsed = now.saturating_sub(self.last_refill);\n        let added = elapsed * self.refill_per_sec as u64;\n        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;\n        self.last_refill = now;\n    }\n\n    pub fn allow(&mut self, now: u64) -> bool {\n        self.refill(now);\n        if self.tokens == 0 {\n            return false;\n        }\n        self.tokens -= 1;\n        true\n    }\n}\n",
+   "tests": "#[test]\nfn allows_up_to_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n}\n\n#[test]\nfn refills_over_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n}\n",
+   "recorded_at": "2026-12-15T23:37:23+00:00",
+   "summary": {
+    "mutants": 14,
+    "run_ms": 13349,
+    "score_before": 50,
+    "score_after": 100,
+    "tests_verified": 7,
+    "likely_equivalent": 0,
+    "swarm_attempts": 35,
+    "race": null,
+    "models": [
+     "deepseek-v4p1-flash-1214",
+     "deepseek-v4p1-flash-1214-ultrafast",
+     "kimi-k3p1-pro-ultrafast"
+    ]
+   }
   }
  ],
  "sandbox": {

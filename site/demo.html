@@ -659,9 +659,13 @@
                     ph: ["A TypeScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
       javascript: { label: "JavaScript · Vitest", code: "code_under_test.js", tests: "blitz.test.js", fw: "vitest",
                     ph: ["A JavaScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
+      rust: { label: "Rust · cargo test", code: "code_under_test.rs", tests: "tests.rs", fw: "cargo test",
+              ph: ["A Rust module…", "#[test] fn ... — the test module body (`use super::*;` is added for you)…"] },
     };
     function detectLanguage(code, tests) {
       const text = code + "\n" + tests;
+      if (/\bfn\s+\w+\s*[\(<]|\blet\s+mut\b|\bimpl\s+\w|\bpub\s+fn\b|\buse\s+\w+::|#\[test\]|\b(?:i32|u32|usize|f64)\b/.test(text)
+          && !/^\s*def \w+\(/m.test(text)) return "rust";
       const py = (text.match(/^\s*(def |class \w+.*:\s*$|from \w[\w.]* import |import \w+\s*$|elif |@pytest)/gm) || []).length;
       const js = (text.match(/\b(function\b|const |let |=>|export |import .* from ['"]|expect\(|describe\(|test\(['"`]|it\(['"`])/g) || []).length;
       if (js <= py) return "python";
@@ -677,6 +681,8 @@
       codeEl.placeholder = meta.ph[0];
       testsEl.placeholder = meta.ph[1];
       if (window.BlitzEditors && window.BlitzEditors.setLanguage) window.BlitzEditors.setLanguage(lang);
+      const secSwitch = $("security-switch");
+      if (secSwitch) secSwitch.style.display = lang === "rust" ? "none" : "";
       if (typeof currentTab !== "undefined") showTab(currentTab);
     }
     let detectTimer = null;
@@ -1523,15 +1529,17 @@
   <script type="module">
     // CodeMirror 6 upgrade; textareas stay if this fails.
     try {
-      const [{ EditorView, basicSetup }, { python }, { StateField, StateEffect, EditorState, Compartment }, { Decoration }, { javascript }] =
+      const [{ EditorView, basicSetup }, { python }, { StateField, StateEffect, EditorState, Compartment }, { Decoration }, { javascript }, { rust }] =
         await Promise.all([
           import("https://esm.sh/codemirror@6.0.1"),
           import("https://esm.sh/@codemirror/lang-python@6"),
           import("https://esm.sh/@codemirror/state@6"),
           import("https://esm.sh/@codemirror/view@6"),
           import("https://esm.sh/@codemirror/lang-javascript@6"),
+          import("https://esm.sh/@codemirror/lang-rust@6"),
         ]);
-      const langMode = (l) => (l === "typescript" ? javascript({ typescript: true }) : l === "javascript" ? javascript() : python());
+      const langMode = (l) => (l === "rust" ? rust() : l === "typescript" ? javascript({ typescript: true })
+        : l === "javascript" ? javascript() : python());
       const compartments = [];
       const setHL = StateEffect.define();
       const hlField = StateField.define({
