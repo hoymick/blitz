@@ -188,63 +188,73 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python", sec
         emit({"type": "status",
               "message": f"Capped at {MAX_MUTANTS} mutants for this run."})
 
+    # Judge the rule-based mutants right away and stream them, while Nexus proposes smart
+    # mutants in parallel; those are added to the run (an "add" event) and judged as they arrive.
+    smart_box = {"extra": [], "ms": None}
+    smart_thread = None
     if smart and ai.is_enabled() and len(mutants) < MAX_MUTANTS:
-        emit({"type": "status", "message": "Asking Nexus for smart mutants…"})
+        emit({"type": "status", "message": "Asking Nexus for smart mutants (judging the others meanwhile)…"})
 
         def chat_fn(prompt, step):
             reply, record = ai.chat(prompt, step, group="smart mutants")
             emit({"type": "ai_call", "call": record})
             return reply, record
 
-        smart_started = time.perf_counter()
-        try:
-            existing = ({m["code"] for m in mutants} if is_py else
-                        set(js_runtime.normalize_many([m["code"] for m in mutants],
-                                                      js_runtime.snippet_filename(language))))
-            extra, _, smart_error = generate_smart_mutants(
-                code, chat_fn,
-                start_id=max(m["id"] for m in mutants) + 1,
-                existing_codes=existing,
-                lang=lang,
-                security=security,
-            )
-            mutants.extend(extra[: MAX_MUTANTS - len(mutants)])
-            if smart_error:
-                emit({"type": "status", "message": smart_error})
-            elif extra:
-                emit({"type": "status",
-                      "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
-        except Exception as exc:  # AI failure must not break the run
-            emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
-        smart_ms = int((time.perf_counter() - smart_started) * 1000)
-    else:
-        smart_ms = None
+        existing = ({m["code"] for m in mutants} if is_py else
+                    set(js_runtime.normalize_many([m["code"] for m in mutants],
+                                                  js_runtime.snippet_filename(language))))
+        start_id = max(m["id"] for m in mutants) + 1
+        room = MAX_MUTANTS - len(mutants)
 
-    emit({
-        "type": "start",
-        "total": len(mutants),
-        "mutants": [
-            {
-                "id": m["id"], "line": m["line"], "before": m["before"],
-                "after": m["after"], "smart": m.get("smart", False),
-                "why": m.get("why"), "security": m.get("security", False),
-                "kind": m.get("kind"), "impact": m.get("impact"),
-            }
-            for m in mutants
-        ],
-    })
+        def smart_job():
+            t0 = time.perf_counter()
+            try:
+                extra, _, smart_error = generate_smart_mutants(
+                    code, chat_fn, start_id=start_id, existing_codes=existing, lang=lang, security=security)
+                smart_box["extra"] = extra[:room]
+                if smart_error:
+                    emit({"type": "status", "message": smart_error})
+                elif extra:
+                    emit({"type": "status", "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
+            except Exception as exc:  # AI failure must not break the run
+                emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
+            smart_box["ms"] = int((time.perf_counter() - t0) * 1000)
+
+        smart_thread = threading.Thread(target=smart_job, daemon=True)
+        smart_thread.start()
+
+    def public(m):
+        return {"id": m["id"], "line": m["line"], "before": m["before"], "after": m["after"],
+                "smart": m.get("smart", False), "why": m.get("why"), "security": m.get("security", False),
+                "kind": m.get("kind"), "impact": m.get("impact")}
+
+    emit({"type": "start", "total": len(mutants), "mutants": [public(m) for m in mutants]})
 
     started = time.perf_counter()
     judged = []
+    judged_lock = threading.Lock()
+
+    def judge(m):
+        pytest_status, _ = run_tests(m["code"], tests)
+        jm = {**m, "status": _STATUS_MAP[pytest_status]}
+        with judged_lock:
+            judged.append(jm)
+        emit({"type": "mutant", "mutant": jm})
+
     with ThreadPoolExecutor(max_workers=parallel) as pool:
-        futures = {pool.submit(run_tests, m["code"], tests): m for m in mutants}
-        for future in as_completed(futures):
-            mutant = futures[future]
-            pytest_status, _ = future.result()
-            judged_mutant = {**mutant, "status": _STATUS_MAP[pytest_status]}
-            judged.append(judged_mutant)
-            emit({"type": "mutant", "mutant": judged_mutant})
+        futures = [pool.submit(judge, m) for m in mutants]
+        if smart_thread is not None:
+            smart_thread.join()
+            extra = smart_box["extra"]
+            if extra:
+                mutants.extend(extra)
+                emit({"type": "add", "total": len(mutants), "mutants": [public(m) for m in extra]})
+                futures += [pool.submit(judge, m) for m in extra]
+        for f in futures:
+            f.result()
     ms = int((time.perf_counter() - started) * 1000)
+    smart_ms = smart_box["ms"]
+    judged.sort(key=lambda m: m["id"])
 
     caught = sum(1 for m in judged if m["status"] == "caught")
     summary = {

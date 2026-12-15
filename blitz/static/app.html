@@ -1160,6 +1160,13 @@
             scoreEl.textContent = "…";
             log("accent", `Planted ${ev.total} mutants, running ${(LANG_META[state.run.language || state.language] || LANG_META.python).fw} on each`);
             renderGrid();
+          } else if (ev.type === "add") {
+            // smart mutants arrive while the rule-based ones are already being judged
+            if (state.run) {
+              for (const m of ev.mutants) state.run.mutants.push({ ...m, status: "pending" });
+              log("ai", `🧠 Nexus added ${ev.mutants.length} smart mutant${ev.mutants.length === 1 ? "" : "s"}, judging them now`);
+              scheduleRender();
+            }
           } else if (ev.type === "mutant") {
             if (!state.run) return;
             const i = state.run.mutants.findIndex((m) => m.id === ev.mutant.id);

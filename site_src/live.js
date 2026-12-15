@@ -139,35 +139,54 @@
         .sort((a, b) => a.id - b.id);
       emit({ type: "status", message: `Capped at ${MAX_MUTANTS} mutants in live mode.` });
     }
-    let smartMs = null;
+    // the smart-mutant call runs while the rule-based mutants are judged; AI ones are added after
+    let smartMs = null, smartP = null;
     if (req.smart && live.key) {
-      emit({ type: "status", message: "Asking Fireworks for smart mutants (your key)…" });
+      emit({ type: "status", message: "Asking Fireworks for smart mutants (your key) — judging the others meanwhile…" });
       const t0 = performance.now();
-      try {
-        const prompt = await py("smart_prompt", [code, !!req.security]);
-        const [reply, rec] = await chat(prompt, "smart mutants", null, "smart mutants");
-        emit({ type: "ai_call", call: rec });
-        const [extra, smartErr] = await py("smart_parse", [code, reply, Math.max(...mutants.map((m) => m.id)) + 1,
-          mutants.map((m) => m.code), !!req.security], 30000);
-        mutants.push(...extra.slice(0, Math.max(0, MAX_MUTANTS + 6 - mutants.length)));
-        emit({ type: "status", message: smartErr || `Fireworks proposed ${extra.length} smart mutant(s).` });
-      } catch (e) {
-        emit({ type: "status", message: `Smart mutants unavailable: ${e.message}` });
-      }
-      smartMs = Math.round(performance.now() - t0);
+      const existing = mutants.map((m) => m.code), startId = Math.max(...mutants.map((m) => m.id)) + 1;
+      smartP = (async () => {
+        try {
+          const prompt = await py("smart_prompt", [code, !!req.security]);
+          const [reply, rec] = await chat(prompt, "smart mutants", null, "smart mutants");
+          emit({ type: "ai_call", call: rec });
+          return { reply, t0 };
+        } catch (e) {
+          emit({ type: "status", message: `Smart mutants unavailable: ${e.message}` });
+          return { reply: null, t0 };
+        }
+      })();
     }
-    emit({ type: "start", total: mutants.length, mutants: mutants.map((m) => ({
-      id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart, why: m.why || null,
-      security: !!m.security, kind: m.kind || null, impact: m.impact || null })) });
+    const pub = (m) => ({ id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart, why: m.why || null,
+      security: !!m.security, kind: m.kind || null, impact: m.impact || null });
+    emit({ type: "start", total: mutants.length, mutants: mutants.map(pub) });
     const t0 = performance.now();
     const judged = [];
-    for (const m of mutants) {
-      const status = { fail: "caught", pass: "missed", timeout: "timeout" }[await judge(m.code, tests)];
-      const jm = { ...m, status };
-      judged.push(jm);
-      const { code: _c, ...visible } = jm;
-      emit({ type: "mutant", mutant: visible });
+    const judgeAll = async (list) => {
+      for (const m of list) {
+        const status = { fail: "caught", pass: "missed", timeout: "timeout" }[await judge(m.code, tests)];
+        const jm = { ...m, status };
+        judged.push(jm);
+        const { code: _c, ...visible } = jm;
+        emit({ type: "mutant", mutant: visible });
+      }
+    };
+    const astDone = judgeAll(mutants);
+    if (smartP) {
+      const { reply, t0: st } = await smartP;
+      if (reply) {
+        const [extra, smartErr] = await py("smart_parse", [code, reply, startId, existing, !!req.security], 30000);
+        smartMs = Math.round(performance.now() - st);
+        if (extra.length) {
+          emit({ type: "add", total: mutants.length + extra.length, mutants: extra.map(pub) });
+          emit({ type: "status", message: `Fireworks proposed ${extra.length} smart mutant(s).` });
+          await astDone;
+          mutants.push(...extra);
+          await judgeAll(extra);
+        } else if (smartErr) emit({ type: "status", message: smartErr });
+      }
     }
+    await astDone;
     const caught = judged.filter((m) => m.status === "caught").length;
     const sec = judged.filter((m) => m.security);
     const secCaught = sec.filter((m) => m.status === "caught").length;
