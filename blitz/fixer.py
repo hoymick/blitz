@@ -12,7 +12,7 @@ The flow is target-agnostic: `SnippetTarget` (single pasted module) here,
     prompt_info(mutant) -> dict(source, tests, module, import_hint)
     verify(test_code, mutant) -> (ok: bool, feedback: str)
     combine(test_codes) -> str          # full new test file text
-    rescore(mutants, test_codes) -> list[status]
+    rescore(mutants, verified_results) -> list[status]   # results carry test_code (+ module)
     compare(setup, call, mutant) -> (original_repr, mutant_repr) | None
     module_names() -> set[str]          # names importable from the module
 """
@@ -25,10 +25,10 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import ai
-import stats
-from mutator import generate_mutants
-from runner import eval_call_on_code, run_pytest
+from blitz import ai
+from blitz import stats
+from blitz.mutator import generate_mutants
+from blitz.runner import eval_call_on_code, run_pytest
 
 MAX_PARALLEL = 8          # mutants judged in parallel (pytest)
 MAX_LANES = 8
@@ -284,8 +284,8 @@ class SnippetTarget:
             return self.tests
         return self.tests.rstrip("\n") + "\n\n\n" + "\n\n\n".join(test_codes) + "\n"
 
-    def rescore(self, mutants, test_codes):
-        text = self.combine(test_codes)
+    def rescore(self, mutants, verified_results):
+        text = self.combine([r["test_code"] for r in verified_results])
         with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
             return list(pool.map(lambda m: _STATUS_MAP[run_pytest(m["code"], text)[0]], mutants))
 
@@ -381,7 +381,8 @@ def fix_mutant(code, tests, mutant, chat_fn, on_state=None):
 def _result(mutant, lanes, winner, ms):
     return {
         "id": mutant["id"], "line": mutant["line"], "before": mutant["before"],
-        "after": mutant["after"], "file": mutant.get("file"), "smart": mutant.get("smart", False),
+        "after": mutant["after"], "file": mutant.get("file"), "module": mutant.get("module"),
+        "smart": mutant.get("smart", False),
         "verified": winner is not None,
         "test_code": winner["test_code"] if winner else (lanes[-1]["test_code"] if lanes else None),
         "reason": winner["reason"] if winner else next((l["reason"] for l in lanes if l["reason"]), None),
@@ -554,7 +555,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     # ---- phase 3: re-score every mutant with the new tests ----
     t_rescore = time.perf_counter()
     winners = [r["test_code"] for r in verified]
-    statuses = target.rescore(pool_mutants, winners) if verified else None
+    statuses = target.rescore(pool_mutants, verified) if verified else None
     rescore_ms = int((time.perf_counter() - t_rescore) * 1000)
     total = len(pool_mutants)
     if statuses is not None:

@@ -1,7 +1,7 @@
 """Fixer verification logic, with a stubbed AI client (no network)."""
 
-import fixer
-from mutator import generate_mutants
+from blitz import fixer
+from blitz.mutator import generate_mutants
 
 CODE = "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n"
 TESTS = (

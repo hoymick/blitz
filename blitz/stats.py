@@ -1,7 +1,6 @@
 """Real usage totals for the landing page's BY THE NUMBERS section.
 
-Stored in a local stats.json (gitignored), updated after every run and
-every fix. Path can be overridden with BLITZ_STATS_PATH (tests use this).
+Stored in ~/.blitz/stats.json, updated after every run and every fix. Path can be overridden with BLITZ_STATS_PATH (tests use this).
 """
 
 import json
@@ -10,7 +9,7 @@ import threading
 from pathlib import Path
 
 _lock = threading.Lock()
-_DEFAULT_PATH = Path(__file__).resolve().parent / "stats.json"
+_DEFAULT_PATH = Path.home() / ".blitz" / "stats.json"
 _EMPTY = {"runs": 0, "mutants_tested": 0, "total_run_ms": 0, "tests_verified": 0}
 
 
@@ -28,6 +27,7 @@ def _load():
 
 def _save(data):
     path = _path()
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2))
     tmp.replace(path)

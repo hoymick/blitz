@@ -2,7 +2,7 @@ import ast
 
 import pytest
 
-from mutator import generate_mutants
+from blitz.mutator import generate_mutants
 
 
 def afters(source):

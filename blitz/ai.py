@@ -15,9 +15,9 @@ import random
 import threading
 import time
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
-load_dotenv()  # reads FIREWORKS_API_KEY from .env in the working directory
+load_dotenv(find_dotenv(usecwd=True))  # FIREWORKS_API_KEY from .env (cwd upwards)
 
 BASE_URL = "https://api.fireworks.ai/inference/v1"
 MODEL = "auto"

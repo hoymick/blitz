@@ -1,0 +1,762 @@
+"""Project mode: run Blitz on a real Python project folder.
+
+A Project is a folder copied into an isolated temp workspace:
+  * detect sources (src/ layout or flat), tests, config files, conftest.py
+  * an isolated venv per project, cached in ~/.blitz/venvs by a hash of the
+    dependency spec; the project's own code is NOT installed — it is put on
+    PYTHONPATH from the workspace, so mutated copies always shadow it
+  * baseline: the test suite must pass before any mutation
+  * mutate one file at a time; each mutant runs only the tests that import
+    the mutated module (static import scan), else the whole suite
+  * one workspace copy per parallel worker
+  * the same AST + smart-mutant + swarm + verification code paths as the web
+    app (ProjectTarget implements the fixer's target interface)
+
+Every subprocess gets a whitelisted environment (runner.safe_env): no API
+keys or tokens ever reach the project's code.
+"""
+
+import ast
+import configparser
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
+from pathlib import Path
+
+from blitz import ai, fixer
+from blitz.mutator import generate_mutants
+from blitz.runner import eval_call, safe_env
+from blitz.smart_mutants import generate_smart_mutants
+
+try:  # Python 3.11+
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None
+
+VENV_ROOT = Path(os.environ.get("BLITZ_HOME") or Path.home() / ".blitz") / "venvs"
+INSTALL_TIMEOUT = 300
+DEFAULT_MAX_FILES = 20
+DEFAULT_MAX_MUTANTS_PER_FILE = 40
+DEFAULT_BUDGET_SECONDS = 1800
+DEFAULT_BASELINE_TIMEOUT = 300
+
+EXCLUDE_DIRS = {
+    ".git", ".hg", ".svn", ".venv", "venv", "env", ".env", ".tox", ".nox", "node_modules",
+    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "build", "dist", "site",
+    "site_src", "docs", "doc", "examples", "example", "benchmarks", "benchmark", ".github",
+    ".eggs", "htmlcov", "scripts",
+}
+CONFIG_NAMES = ("pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "pytest.ini")
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+
+
+class ProjectError(Exception):
+    """A clear, user-facing problem (install failed, baseline red, ...)."""
+
+
+# --- detection -----------------------------------------------------------------
+
+def _is_test_file(rel):
+    name = rel.name
+    return name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py")) \
+        or (name == "conftest.py")
+
+
+def _walk_py(root):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS and not d.startswith("."))
+        for f in sorted(filenames):
+            if f.endswith(".py"):
+                yield Path(dirpath, f).relative_to(root)
+
+
+def detect(root, include=None):
+    """Inspect a project folder. `include` = optional list of glob patterns for sources."""
+    root = Path(root).resolve()
+    if not root.is_dir():
+        raise ProjectError(f"Not a folder: {root}")
+    all_py = list(_walk_py(root))
+    tests = [p for p in all_py if _is_test_file(p) and p.name != "conftest.py"]
+    conftests = [p for p in all_py if p.name == "conftest.py"]
+    test_dirs = {p.parts[0] for p in tests if len(p.parts) > 1 and p.parts[0] in ("tests", "test", "testing")}
+
+    src_roots = [Path("src")] if (root / "src").is_dir() else [Path(".")]
+    sources = []
+    for p in all_py:
+        if p in tests or p.name in ("conftest.py", "setup.py", "noxfile.py", "fabfile.py"):
+            continue
+        if p.parts[0] in test_dirs or "tests" in p.parts[:-1] or "test" in p.parts[:-1]:
+            continue
+        if src_roots == [Path("src")] and p.parts[0] != "src":
+            continue
+        sources.append(p)
+    if include:
+        import fnmatch
+        sources = [p for p in sources if any(fnmatch.fnmatch(str(p), pat) or fnmatch.fnmatch(p.name, pat)
+                                             for pat in include)]
+    configs = [n for n in CONFIG_NAMES if (root / n).exists()]
+    reqs = sorted(str(p.relative_to(root)) for p in [*root.glob("*requirements*.txt"), *root.glob("requirements/*.txt")])
+    return {
+        "root": str(root),
+        "src_roots": [str(s) for s in src_roots],
+        "sources": [str(p) for p in sources],
+        "tests": [str(p) for p in tests],
+        "conftests": [str(p) for p in conftests],
+        "configs": configs,
+        "requirements": reqs,
+    }
+
+
+def module_name(rel_source, src_roots):
+    """'src/pkg/mod.py' -> 'pkg.mod' ; 'pkg/__init__.py' -> 'pkg'."""
+    p = Path(rel_source)
+    for s in src_roots:
+        s = Path(s)
+        if s != Path(".") and p.parts[: len(s.parts)] == s.parts:
+            p = Path(*p.parts[len(s.parts):])
+            break
+    parts = list(p.with_suffix("").parts)
+    if parts and parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def test_imports(path):
+    """Absolute module names imported by a test file."""
+    try:
+        tree = ast.parse(Path(path).read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:
+        return set()
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module)
+            names.update(f"{node.module}.{a.name}" for a in node.names)
+    return names
+
+
+def relevant_tests(module, test_import_map):
+    """Tests importing the module, a submodule of it, or one of its parent packages."""
+    hits = []
+    for test, names in test_import_map.items():
+        for n in names:
+            if n == module or n.startswith(module + ".") or module.startswith(n + "."):
+                hits.append(test)
+                break
+    return sorted(hits)
+
+
+# --- git diff (diff mode) -------------------------------------------------------
+
+def changed_lines(root, ref=None):
+    """{relpath: set(line numbers)} of added/changed lines in .py files vs `ref`."""
+    root = Path(root)
+    if ref is None:
+        ref = "origin/main" if _git_ok(root, "rev-parse", "--verify", "-q", "origin/main") else "HEAD~1"
+    try:
+        out = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--relative", "--no-color", ref, "--", "*.py"],
+                             capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ProjectError(f"git diff failed: {exc}") from exc
+    if out.returncode != 0:
+        raise ProjectError(f"git diff {ref} failed: {out.stderr.strip()[:300]}")
+    result, current = {}, None
+    for line in out.stdout.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].strip()
+            current = None if path == "/dev/null" else path[2:] if path.startswith("b/") else path
+            if current:
+                result.setdefault(current, set())
+        elif line.startswith("@@") and current:
+            m = re.search(r"\+(\d+)(?:,(\d+))?", line)
+            if m:
+                start, count = int(m.group(1)), int(m.group(2) or 1)
+                result[current].update(range(start, start + count))
+    return {k: v for k, v in result.items() if v}, ref
+
+
+def _git_ok(root, *args):
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=30,
+                              env=safe_env()).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+# --- dependencies + cached venv ---------------------------------------------------
+
+def dependency_spec(root):
+    """(requirement strings, requirement files) for the project's runtime + test deps."""
+    root = Path(root)
+    reqs, files = [], []
+    pyproject = root / "pyproject.toml"
+    if pyproject.exists() and tomllib:
+        try:
+            data = tomllib.loads(pyproject.read_text())
+        except Exception:  # noqa: BLE001 - malformed pyproject: ignore
+            data = {}
+        proj = data.get("project", {})
+        reqs += [r for r in proj.get("dependencies", []) if isinstance(r, str)]
+        for extra in ("test", "tests", "testing", "dev"):
+            reqs += [r for r in proj.get("optional-dependencies", {}).get(extra, []) if isinstance(r, str)]
+        for group in ("test", "tests", "testing", "dev"):
+            reqs += [r for r in data.get("dependency-groups", {}).get(group, []) if isinstance(r, str)]
+        poetry = data.get("tool", {}).get("poetry", {})
+        for name, spec in {**poetry.get("dependencies", {}), **poetry.get("dev-dependencies", {})}.items():
+            if name.lower() != "python" and isinstance(spec, str):
+                reqs.append(name if spec in ("*", "") else f"{name}")
+    setup_cfg = root / "setup.cfg"
+    if setup_cfg.exists():
+        cp = configparser.ConfigParser()
+        try:
+            cp.read(setup_cfg)
+            if cp.has_option("options", "install_requires"):
+                reqs += [l.strip() for l in cp.get("options", "install_requires").splitlines() if l.strip()]
+            for extra in ("test", "tests", "testing"):
+                if cp.has_option("options.extras_require", extra):
+                    reqs += [l.strip() for l in cp.get("options.extras_require", extra).splitlines() if l.strip()]
+        except configparser.Error:
+            pass
+    for pattern in ("*requirements*.txt", "requirements/*.txt"):
+        for f in sorted(root.glob(pattern)):
+            files.append(f)
+    # the project itself is on PYTHONPATH, never installed; drop self-references
+    name = None
+    if pyproject.exists() and tomllib:
+        try:
+            name = (tomllib.loads(pyproject.read_text()).get("project", {}) or {}).get("name")
+        except Exception:  # noqa: BLE001
+            name = None
+    norm = lambda s: re.split(r"[\s\[<>=!~;@]", s.strip(), 1)[0].lower().replace("_", "-")
+    reqs = sorted({r for r in reqs if r and not r.startswith(("-e", ".")) and (not name or norm(r) != norm(name))})
+    return reqs, files
+
+
+def _clean_requirements_file(path, dest_dir):
+    """Copy a requirements file without editable/self installs; keep -r includes resolvable."""
+    out = dest_dir / f"req-{uuid.uuid4().hex[:8]}.txt"
+    lines = []
+    for raw in path.read_text(errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith(("-e", ".", "--editable")):
+            continue
+        if line.startswith(("-r", "--requirement", "-c", "--constraint")):
+            parts = line.split(maxsplit=1)
+            if len(parts) == 2:
+                inc = (path.parent / parts[1]).resolve()
+                if inc.exists():
+                    lines.append(f"{parts[0]} {_clean_requirements_file(inc, dest_dir)}")
+            continue
+        lines.append(line)
+    out.write_text("\n".join(lines) + "\n")
+    return out
+
+
+def ensure_venv(root, emit=None):
+    """Create (or reuse) a cached venv with pytest + the project's deps. Returns its python."""
+    emit = emit or (lambda ev: None)
+    reqs, files = dependency_spec(root)
+    h = hashlib.sha256()
+    h.update(sys.version.encode())
+    h.update("\n".join(reqs).encode())
+    for f in files:
+        h.update(f.name.encode() + f.read_bytes())
+    key = h.hexdigest()[:16]
+    venv = VENV_ROOT / key
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    marker = venv / ".blitz-ok"
+    if marker.exists() and python.exists():
+        emit({"type": "status", "message": f"Reusing cached venv {key} ({len(reqs)} deps)"})
+        return str(python), key, True
+    if venv.exists():
+        shutil.rmtree(venv, ignore_errors=True)
+    VENV_ROOT.mkdir(parents=True, exist_ok=True)
+    emit({"type": "status", "message": f"Creating venv {key} and installing {len(reqs)} deps + pytest…"})
+    started = time.perf_counter()
+    try:
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True, capture_output=True,
+                       timeout=120, env=safe_env())
+        with tempfile.TemporaryDirectory(prefix="blitz-req-") as tmp:
+            args = [str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "pytest"] + reqs
+            for f in files:
+                args += ["-r", str(_clean_requirements_file(f, Path(tmp)))]
+            remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+            res = subprocess.run(args, capture_output=True, text=True, timeout=max(30, remaining),
+                                 env=safe_env(for_pip=True), cwd=tmp)
+        if res.returncode != 0:
+            raise ProjectError("Installing the project's dependencies failed:\n" + (res.stderr or res.stdout)[-1500:])
+    except subprocess.TimeoutExpired as exc:
+        shutil.rmtree(venv, ignore_errors=True)
+        raise ProjectError(f"Installing dependencies took longer than {INSTALL_TIMEOUT}s.") from exc
+    except subprocess.CalledProcessError as exc:
+        shutil.rmtree(venv, ignore_errors=True)
+        raise ProjectError(f"Creating the venv failed: {exc.stderr[-500:] if exc.stderr else exc}") from exc
+    except ProjectError:
+        shutil.rmtree(venv, ignore_errors=True)
+        raise
+    marker.write_text(json.dumps({"requirements": reqs, "files": [f.name for f in files]}))
+    emit({"type": "status", "message": f"Venv ready in {time.perf_counter() - started:.1f}s"})
+    return str(python), key, False
+
+
+# --- workspaces ------------------------------------------------------------------
+
+def _copy_tree(src, dst):
+    def ignore(d, names):
+        return [n for n in names if n in {".git", "__pycache__", ".pytest_cache", ".venv", "venv",
+                                          ".tox", ".nox", "node_modules", ".mypy_cache", ".ruff_cache"}]
+    shutil.copytree(src, dst, ignore=ignore, symlinks=True)
+
+
+class Workspaces:
+    """A pool of identical project copies, one per parallel worker."""
+
+    def __init__(self, root, n):
+        self.tmp = Path(tempfile.mkdtemp(prefix="blitz-project-"))
+        self.base = self.tmp / "base"
+        _copy_tree(root, self.base)
+        self.copies = queue.Queue()
+        self.paths = []
+        for i in range(n):
+            p = self.tmp / f"w{i}"
+            shutil.copytree(self.base, p, symlinks=True)
+            self.paths.append(p)
+            self.copies.put(p)
+
+    @contextmanager
+    def acquire(self):
+        p = self.copies.get()
+        try:
+            yield p
+        finally:
+            self.copies.put(p)
+
+    def write_everywhere(self, rel, text):
+        for p in [self.base, *self.paths]:
+            target = p / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text)
+
+    def cleanup(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+@contextmanager
+def swapped(workspace, rel, new_text):
+    """Temporarily replace one file inside a worker copy."""
+    path = workspace / rel
+    original = path.read_text(encoding="utf-8")
+    path.write_text(new_text, encoding="utf-8")
+    try:
+        yield
+    finally:
+        path.write_text(original, encoding="utf-8")
+
+
+# --- the project ---------------------------------------------------------------------
+
+class Project:
+    def __init__(self, root, include=None, max_files=DEFAULT_MAX_FILES,
+                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, workers=None,
+                 baseline_timeout=DEFAULT_BASELINE_TIMEOUT, diff_ref=None, emit=None):
+        self.root = Path(root).resolve()
+        self.emit = emit or (lambda ev: None)
+        self.info = detect(self.root, include)
+        if not self.info["tests"]:
+            raise ProjectError("No test files found (looked for test_*.py / *_test.py).")
+        self.diff = None
+        if diff_ref is not None:
+            lines, ref = changed_lines(self.root, None if diff_ref == "auto" else diff_ref)
+            self.diff = {"ref": ref, "lines": {k: sorted(v) for k, v in lines.items()}}
+            self.info["sources"] = [s for s in self.info["sources"] if s in lines]
+        self.info["sources"] = self.info["sources"][:max_files]
+        if not self.info["sources"]:
+            raise ProjectError("No source files to mutate" + (" in the diff." if self.diff else "."))
+        self.max_mutants_per_file = max_mutants_per_file
+        self.workers = workers or max(2, min(8, os.cpu_count() or 4))
+        self.baseline_timeout = baseline_timeout
+        self.python = None
+        self.ws = None
+        self.test_imports = {}
+        self.file_tests = {}       # source rel -> relevant test files
+        self.file_timeout = {}     # source rel -> per-mutant pytest timeout
+        self.sources_text = {}
+        self.mutants = []
+
+    # -- environment for subprocesses: PYTHONPATH = source roots of the workspace copy --
+    def env(self, workspace):
+        paths = [str((workspace / s).resolve()) for s in self.info["src_roots"]]
+        return {"PYTHONPATH": os.pathsep.join(paths)}
+
+    def pytest(self, workspace, test_files, timeout, extra_args=()):
+        cmd = [self.python, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
+               "-o", "addopts=", "-x", *extra_args, *test_files]
+        try:
+            res = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout,
+                                 env=safe_env(self.env(workspace)))
+        except subprocess.TimeoutExpired:
+            return "timeout", "", None
+        out = (res.stdout or "") + (res.stderr or "")
+        passed = re.search(r"(\d+) passed", out)
+        # 5 = no tests collected: treat as failure (nothing to judge)
+        return ("pass" if res.returncode == 0 else "fail"), out, int(passed.group(1)) if passed else None
+
+    def setup(self):
+        self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
+        self.python, key, cached = ensure_venv(self.root, self.emit)
+        self.ws = Workspaces(self.root, self.workers)
+        self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
+
+        # baseline: the whole suite must pass
+        self.emit({"type": "status", "message": "Running the baseline test suite…"})
+        t0 = time.perf_counter()
+        status, out, passed = self.pytest(self.ws.base, self.info["tests"], self.baseline_timeout)
+        baseline_ms = int((time.perf_counter() - t0) * 1000)
+        if status != "pass":
+            raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
+                               f"Fix them first.\n{out[-1500:]}")
+        self.emit({"type": "baseline", "status": status, "ms": baseline_ms, "tests_passed": passed,
+                   "venv": key, "venv_cached": cached})
+        self.baseline_ms = baseline_ms
+        self.test_imports = {t: test_imports(self.ws.base / t) for t in self.info["tests"]}
+
+    def plan(self, smart=False, emit_calls=None):
+        """Generate mutants for every selected source file."""
+        next_id = 0
+        smart_jobs = []
+        for rel in self.info["sources"]:
+            text = (self.root / rel).read_text(encoding="utf-8", errors="replace")
+            self.sources_text[rel] = text
+            mod = module_name(rel, self.info["src_roots"])
+            rel_tests = relevant_tests(mod, self.test_imports) or list(self.info["tests"])
+            self.file_tests[rel] = rel_tests
+            try:
+                muts, _ = generate_mutants(text)
+            except SyntaxError:
+                continue
+            if self.diff:
+                lines = set(self.diff["lines"].get(rel, []))
+                muts = [m for m in muts if m["line"] in lines]
+            if len(muts) > self.max_mutants_per_file:  # spread the sample across the file
+                step = len(muts) / self.max_mutants_per_file
+                muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+            for m in muts:
+                self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
+                next_id += 1
+            if smart:
+                smart_jobs.append(rel)
+        if smart and smart_jobs and ai.is_enabled():
+            self.emit({"type": "status", "message": f"Asking Nexus for smart mutants in {len(smart_jobs)} file(s)…"})
+
+            def one(rel):
+                existing = {m["code"] for m in self.mutants if m["file"] == rel}
+
+                def chat_fn(prompt, step):
+                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants")
+                    if emit_calls:
+                        emit_calls(rec)
+                    return reply, rec
+                try:
+                    extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing)
+                except Exception:  # noqa: BLE001 - AI failure: no smart mutants for this file
+                    extra = []
+                if self.diff:
+                    lines = set(self.diff["lines"].get(rel, []))
+                    extra = [m for m in extra if m["line"] in lines]
+                return rel, extra
+
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                for rel, extra in pool.map(one, smart_jobs):
+                    mod = module_name(rel, self.info["src_roots"])
+                    for m in extra:
+                        self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
+                        next_id += 1
+        return self.mutants
+
+    def file_baselines(self):
+        """Run each file's relevant tests once (clean) to get a per-mutant timeout."""
+        def one(rel):
+            with self.ws.acquire() as w:
+                t0 = time.perf_counter()
+                status, _, _ = self.pytest(w, self.file_tests[rel], self.baseline_timeout)
+                ms = time.perf_counter() - t0
+            if status != "pass":  # subset fails in isolation → use the whole suite
+                self.file_tests[rel] = list(self.info["tests"])
+                ms = self.baseline_ms / 1000
+            self.file_timeout[rel] = max(10, min(180, ms * 3 + 5))
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            list(pool.map(one, [r for r in self.info["sources"] if any(m["file"] == r for m in self.mutants)]))
+
+    def judge(self, mutant, extra_tests=None):
+        """Run a mutant's relevant tests (+ optional extra test files) in a worker copy."""
+        rel = mutant["file"]
+        tests = list(self.file_tests[rel]) + list(extra_tests or [])
+        with self.ws.acquire() as w:
+            with swapped(w, rel, mutant["code"]):
+                status, _, _ = self.pytest(w, tests, self.file_timeout.get(rel, 60))
+        return _STATUS_MAP[status]
+
+    def run(self, budget_seconds=DEFAULT_BUDGET_SECONDS):
+        """Judge every mutant in parallel; returns the summary (also emitted)."""
+        self.emit({"type": "start", "total": len(self.mutants), "mutants": [
+            {k: m.get(k) for k in ("id", "line", "before", "after", "file", "smart", "why")} for m in self.mutants]})
+        started = time.perf_counter()
+        judged = []
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            futures = {}
+            for m in self.mutants:
+                futures[pool.submit(self._judge_budgeted, m, started, budget_seconds)] = m
+            for fut in as_completed(futures):
+                m = futures[fut]
+                status = fut.result()
+                jm = {**m, "status": status}
+                judged.append(jm)
+                self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
+        ms = int((time.perf_counter() - started) * 1000)
+        judged.sort(key=lambda m: m["id"])
+        counted = [m for m in judged if m["status"] != "skipped"]
+        caught = sum(1 for m in counted if m["status"] == "caught")
+        by_file = {}
+        for m in counted:
+            f = by_file.setdefault(m["file"], {"total": 0, "caught": 0})
+            f["total"] += 1
+            f["caught"] += m["status"] == "caught"
+        summary = {
+            "score": round(caught / len(counted) * 100) if counted else 0,
+            "total": len(counted), "caught": caught,
+            "missed": sum(1 for m in counted if m["status"] == "missed"),
+            "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
+            "skipped": sum(1 for m in judged if m["status"] == "skipped"),
+            "smart": sum(1 for m in counted if m.get("smart")),
+            "run_ms": ms, "by_file": by_file,
+        }
+        self.judged = judged
+        self.emit({"type": "done", **summary})
+        return summary
+
+    def _judge_budgeted(self, m, started, budget):
+        if time.perf_counter() - started > budget:
+            return "skipped"
+        return self.judge(m)
+
+    def cleanup(self):
+        if self.ws:
+            self.ws.cleanup()
+
+    # -- verified tests → files in the project ------------------------------------------
+    def test_dir(self):
+        for cand in ("tests", "test", "testing"):
+            if (self.root / cand).is_dir():
+                return cand
+        first = Path(self.info["tests"][0]).parent
+        return str(first)
+
+    def new_test_files(self, results):
+        """{relpath: text} — verified winners grouped per mutated module, imports hoisted."""
+        groups = {}
+        for r in results:
+            if r.get("verified") and r.get("test_code"):
+                groups.setdefault(r.get("module") or "module", []).append(r["test_code"])
+        files = {}
+        for mod, codes in groups.items():
+            rel = str(Path(self.test_dir()) / f"test_blitz_{mod.replace('.', '_')}.py")
+            files[rel] = merge_test_sources(codes, f"Tests written by Blitz for `{mod}`.")
+        return files
+
+    def write_tests(self, results):
+        written = []
+        for rel, text in self.new_test_files(results).items():
+            path = self.root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists():  # append, keep what's there
+                text = path.read_text() + "\n\n" + text.split('"""\n\n', 1)[-1]
+            path.write_text(text)
+            written.append(rel)
+        return written
+
+
+def merge_test_sources(codes, title):
+    """Combine test snippets into one module: dedupe top-level imports, keep the rest as written."""
+    imports, bodies = [], []
+    for code in codes:
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            bodies.append(code.strip())
+            continue
+        rest = []
+        for node in tree.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                line = ast.unparse(node)
+                if line not in imports:
+                    imports.append(line)
+            else:
+                rest.append(ast.get_source_segment(code, node) or ast.unparse(node))
+        bodies.append("\n\n".join(rest))
+    header = (f'"""{title}\n\nEach test was verified: it passes on the current code and fails on the '
+              'planted bug it targets.\n"""\n\n')
+    imports.sort(key=lambda l: (not l.startswith("import "), l))
+    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(b for b in bodies if b) + "\n"
+
+
+class ProjectTarget:
+    """fixer target for a real project (see fixer.py)."""
+
+    kind = "project"
+    MAX_SOURCE_LINES = 400
+
+    def __init__(self, project):
+        self.p = project
+
+    def _excerpt(self, text, line, radius=80):
+        lines = text.splitlines()
+        if len(lines) <= self.MAX_SOURCE_LINES:
+            return text
+        head = [l for l in lines[:40] if l.startswith(("import ", "from "))]
+        lo, hi = max(0, line - radius), min(len(lines), line + radius)
+        return "\n".join(head + [f"# ... (excerpt: lines {lo + 1}-{hi}) ..."] + lines[lo:hi])
+
+    def prompt_info(self, mutant):
+        rel = mutant["file"]
+        tests = self.p.file_tests.get(rel) or []
+        test_text = ""
+        if tests:
+            t = (self.p.root / tests[0]).read_text(errors="replace").splitlines()
+            test_text = "\n".join(t[:150]) + ("\n# ... (truncated)" if len(t) > 150 else "")
+        return {
+            "source": self._excerpt(self.p.sources_text[rel], mutant["line"]),
+            "tests": test_text,
+            "module": mutant["module"],
+            "import_hint": f"imports what it needs from `{mutant['module']}` (e.g. `from {mutant['module']} import ...`)",
+        }
+
+    def _candidate_rel(self):
+        return str(Path(self.p.test_dir()) / f"test_blitz_candidate_{uuid.uuid4().hex[:8]}.py")
+
+    def verify(self, test_code, mutant):
+        rel = self._candidate_rel()
+        with self.p.ws.acquire() as w:
+            path = w / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(test_code + "\n")
+            try:
+                timeout = self.p.file_timeout.get(mutant["file"], 60)
+                status, out, _ = self.p.pytest(w, [rel], timeout)
+                if status != "pass":
+                    return False, ("The new test does not pass on the ORIGINAL code "
+                                   f"(pytest status: {status}). pytest output:\n{out[-1200:].strip()}")
+                with swapped(w, mutant["file"], mutant["code"]):
+                    status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                if status_mut != "fail":
+                    return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
+                                   "Make sure it checks a value where the original and the mutated line behave differently.")
+                return True, ""
+            finally:
+                path.unlink(missing_ok=True)
+
+    def combine(self, test_codes):
+        return "\n\n\n".join(test_codes) + ("\n" if test_codes else "")
+
+    def rescore(self, mutants, verified_results):
+        files = self.p.new_test_files(verified_results)
+        for rel, text in files.items():
+            self.p.ws.write_everywhere(rel, text)
+        try:
+            with ThreadPoolExecutor(max_workers=self.p.workers) as pool:
+                return list(pool.map(lambda m: self.p.judge(m, extra_tests=list(files)), mutants))
+        finally:
+            for rel in files:
+                for w in [self.p.ws.base, *self.p.ws.paths]:
+                    (w / rel).unlink(missing_ok=True)
+
+    def compare(self, setup, call, mutant):
+        with self.p.ws.acquire() as w:
+            env = self.p.env(w)
+            original = eval_call(setup, call, cwd=w, python=self.p.python, env_extra=env)
+            with swapped(w, mutant["file"], mutant["code"]):
+                mutated = eval_call(setup, call, cwd=w, python=self.p.python, env_extra=env)
+        if original is None or mutated is None:
+            return None
+        return original, mutated
+
+    def module_names(self):
+        names = set()
+        for text in self.p.sources_text.values():
+            try:
+                tree = ast.parse(text)
+            except SyntaxError:
+                continue
+            names |= {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef))}
+        return names
+
+
+def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
+                max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
+                fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
+                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False):
+    """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep)."""
+    emit = emit or (lambda ev: None)
+    calls = []
+
+    def emit_call(rec):
+        calls.append(rec)
+        emit({"type": "ai_call", "call": rec})
+
+    t0 = time.perf_counter()
+    project = Project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
+                      baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
+    try:
+        project.setup()
+        t_plan = time.perf_counter()
+        project.plan(smart=smart, emit_calls=emit_call)
+        smart_ms = int((time.perf_counter() - t_plan) * 1000)
+        if not project.mutants:
+            raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
+        project.file_baselines()
+        run_summary = project.run(budget_seconds)
+        run_summary["smart_ms"] = smart_ms if smart else None
+        fix_summary = None
+        if fix and run_summary["missed"] and ai.is_enabled():
+            fix_summary = fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit)
+            calls.extend(fix_summary.get("ai_calls", []))
+        out = {"project": {**project.info, "diff": project.diff, "baseline_ms": project.baseline_ms},
+               "run": run_summary, "fix": fix_summary, "calls": calls,
+               "mutants": [{k: v for k, v in m.items() if k != "code"} for m in project.judged],
+               "total_ms": int((time.perf_counter() - t0) * 1000)}
+        if keep:
+            out["_project"] = project
+        return out
+    finally:
+        if not keep:
+            project.cleanup()
+
+
+def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None):
+    """Swarm-fix the missed mutants of a judged project; re-score over all mutants."""
+    emit = emit or (lambda ev: None)
+    missed = [m for m in project.judged if m["status"] == "missed"
+              and (mutant_ids is None or m["id"] in mutant_ids)]
+    if not missed:
+        return None
+    counted = [m for m in project.judged if m["status"] != "skipped"]
+    score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
+    emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
+    summary = fixer.fix_flow(ProjectTarget(project), missed, counted, score_before,
+                             swarm=swarm, ultrafast=ultrafast, emit=emit)
+    summary["new_test_files"] = project.new_test_files(summary["results"])
+    summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"
+                                            for rel, text in summary["new_test_files"].items())
+    return summary

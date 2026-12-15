@@ -1,5 +1,5 @@
-import runner
-from runner import run_pytest
+from blitz import runner
+from blitz.runner import run_pytest
 
 CODE = "def add(a, b):\n    return a + b\n"
 

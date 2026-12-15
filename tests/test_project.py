@@ -1,0 +1,108 @@
+"""Project mode on a generated mini project (no AI; uses the cached venv)."""
+
+import subprocess
+import textwrap
+
+import pytest
+
+from blitz import fixer, project
+from blitz.project import Project, ProjectTarget, changed_lines, detect, merge_test_sources, module_name, run_project
+
+FEES = textwrap.dedent('''\
+    def shipping_fee(weight_kg, express=False):
+        if weight_kg <= 0:
+            raise ValueError("weight must be positive")
+        fee = 5 + 2 * weight_kg
+        if weight_kg > 20:
+            fee = fee + 15
+        if express:
+            fee = fee * 2
+        return round(fee, 2)
+''')
+
+
+@pytest.fixture()
+def proj(tmp_path):
+    (tmp_path / "src" / "shipcalc").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "shipcalc"\nversion = "0"\ndependencies = []\n')
+    (tmp_path / "src" / "shipcalc" / "__init__.py").write_text("")
+    (tmp_path / "src" / "shipcalc" / "fees.py").write_text(FEES)
+    (tmp_path / "src" / "shipcalc" / "unused.py").write_text("def other(x):\n    return x + 1\n")
+    (tmp_path / "tests" / "test_fees.py").write_text(
+        "from shipcalc.fees import shipping_fee\n\n\ndef test_basic():\n    assert shipping_fee(3) == 11\n")
+    return tmp_path
+
+
+def test_detect_src_layout(proj):
+    info = detect(proj)
+    assert info["src_roots"] == ["src"]
+    assert "src/shipcalc/fees.py" in info["sources"]
+    assert info["tests"] == ["tests/test_fees.py"]
+    assert module_name("src/shipcalc/fees.py", ["src"]) == "shipcalc.fees"
+    assert module_name("pkg/__init__.py", ["."]) == "pkg"
+
+
+def test_relevant_tests_by_import():
+    imports = {"tests/test_a.py": {"pkg.a", "pkg.a.f"}, "tests/test_b.py": {"pkg.b"}, "tests/test_all.py": {"pkg"}}
+    assert project.relevant_tests("pkg.a", imports) == ["tests/test_a.py", "tests/test_all.py"]
+
+
+def test_run_project_judges_mutants_with_relevant_tests(proj):
+    out = run_project(proj, include=["fees.py"])
+    run = out["run"]
+    assert run["total"] == 12 and run["caught"] == 4 and run["missed"] == 8
+    assert set(out["project"]["sources"]) == {"src/shipcalc/fees.py"}
+    assert all(m["file"] == "src/shipcalc/fees.py" for m in out["mutants"])
+
+
+def test_project_target_verifies_and_rescores(proj, monkeypatch):
+    p = Project(proj, include=["fees.py"])
+    try:
+        p.setup()
+        p.plan()
+        p.file_baselines()
+        p.run()
+        missed = [m for m in p.judged if m["status"] == "missed" and m["after"].strip() == "if weight_kg >= 20:"]
+        assert missed
+
+        def fake_chat(prompt, step, temperature=None, model=None, group=None):
+            mid = missed[0]["id"]
+            return (f"REASON: boundary.\n```python\nfrom shipcalc.fees import shipping_fee\n\n"
+                    f"def test_blitz_{mid}_at_20():\n    assert shipping_fee(20) == 45\n```\n",
+                    {"step": step, "model": "stub", "ms": 1, "tokens": {}})
+
+        monkeypatch.setattr(fixer.ai, "chat", fake_chat)
+        summary = fixer.fix_flow(ProjectTarget(p), missed, [m for m in p.judged], 33, swarm=1)
+        res = summary["results"][0]
+        assert res["verified"]
+        assert res["breaking"] == {"call": "shipping_fee(20)", "original": "45", "mutant": "60"}
+        assert summary["score_after"] > 33
+        files = p.new_test_files(summary["results"])
+        assert list(files) == ["tests/test_blitz_shipcalc_fees.py"]
+    finally:
+        p.cleanup()
+
+
+def test_diff_mode_only_changed_lines(proj):
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], check=True, capture_output=True, env={**env, "PATH": "/usr/bin:/bin:/usr/local/bin"})
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    fees = proj / "src" / "shipcalc" / "fees.py"
+    fees.write_text(fees.read_text().replace("fee = fee * 2", "fee = fee * 2  # express doubles"))
+    lines, ref = changed_lines(proj, "HEAD")
+    assert lines == {"src/shipcalc/fees.py": {8}}
+    out = run_project(proj, diff_ref="HEAD")
+    assert {m["line"] for m in out["mutants"]} == {8}
+    assert out["project"]["diff"]["ref"] == "HEAD"
+
+
+def test_merge_test_sources_dedupes_imports():
+    merged = merge_test_sources([
+        "from m import f\n\ndef test_blitz_1():\n    assert f(1) == 1\n",
+        "import pytest\nfrom m import f\n\ndef test_blitz_2():\n    with pytest.raises(ValueError):\n        f(0)\n",
+    ], "title")
+    assert merged.count("from m import f") == 1 and "import pytest" in merged
+    compile(merged, "x", "exec")

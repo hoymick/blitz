@@ -3,9 +3,9 @@
 import json
 import re
 
-import fixer
-from fixer import SnippetTarget, check_equivalence, extract_breaking_call, pick_winner
-from mutator import generate_mutants
+from blitz import fixer
+from blitz.fixer import SnippetTarget, check_equivalence, extract_breaking_call, pick_winner
+from blitz.mutator import generate_mutants
 
 CODE = "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n"
 TESTS = (

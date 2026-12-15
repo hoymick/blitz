@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-STATIC = ROOT / "static"
+STATIC = ROOT / "blitz" / "static"
 SRC = ROOT / "site_src"
 SITE = ROOT / "site"
 GITHUB = "https://github.com/hoymick/blitz"

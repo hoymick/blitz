@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-import app as blitz_app
+from blitz import web as blitz_app
 
 client = TestClient(blitz_app.app)
 
