@@ -50,11 +50,12 @@ reaches you.
 
 ## Live demo
 
-**https://blitz-tests.pages.dev** — no install needed. The demo replays four
-real Blitz runs recorded with Fireworks Nexus Auto, at their original timing:
-mutants, the 5-agent swarm racing per bug, breaking inputs, equivalence verdicts,
-Nexus calls, and the score going up. It is a
-static site with no backend, so the demo doesn't run any code.
+**https://blitz-tests.pages.dev** — no install needed. The demo replays five
+real Blitz runs (four Python, one TypeScript) recorded with Fireworks Nexus Auto in the Docker
+sandbox, at their original timing. You see the mutants, the 5-agent swarm racing per bug,
+breaking inputs, equivalence verdicts, Nexus calls and the score going up. A recorded
+**⚔️ race** is at [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1).
+It is a static site with no backend, so the demo doesn't run any code.
 
 ### Run it yourself
 
@@ -238,7 +239,7 @@ baseline is red.
 
 ## Examples
 
-The picker has four demos. Each has tests that pass but are weak in a
+The picker has five demos. Each has tests that pass but are weak in a
 realistic way:
 
 - **Shopping cart** (default): only one happy-path cart is tested. The
@@ -251,6 +252,8 @@ realistic way:
   rules are never checked one at a time.
 - **Bank account**: the exact-balance and exact-daily-limit cases are never
   tested.
+- **Checkout (TypeScript, Vitest)**: two orders are tested, so the 100.00 discount tier, the
+  member discount, the promo threshold and the free-shipping boundary are never pinned down.
 
 ## Screenshots
 
@@ -272,6 +275,16 @@ One fixed bug: the lanes (🏆 = the winner), the reason, the breaking input run
 bug, and the verified test:
 
 ![A fixed mutant card](docs/fixed-card.png)
+
+TypeScript + Vitest: the Checkout example, 48% → 100% with smart mutants, the swarm and breaking
+inputs (real web run):
+
+![Blitz on a TypeScript example](docs/typescript.png)
+
+⚔️ Race: the recorded live-demo race on Password checker. Blitz swarm 78.6s vs one sequential
+agent 136.5s, 8/8 verified each:
+
+![Race mode](docs/race.png)
 
 Inside a coding agent: the real recorded Claude Code run, with the Stop hook and `blitz_fix`:
 
@@ -353,6 +366,7 @@ Measured (sandboxed web server, swarm 5):
 |---|---|---|---|---|
 | Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
 | Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
+| Password checker (8 missed, the recorded live-demo race) | 78.6s | 136.5s | 8/8 | **1.7×** |
 
 To be honest about the comparison: both lanes use Nexus Auto, because this key's plan can't call a
 "non-Ultra-fast" model directly. The race measures what parallel agents plus parallel
@@ -475,11 +489,14 @@ blitz run . --json blitz.json && blitz badge blitz.json --out blitz-badge.json  
 
 ## API
 
-- `POST /api/run/stream` (SSE): `{code, tests, smart}` → `start`, `mutant`,
-  `ai_call`, `status`, `done` events
+- `POST /api/run/stream` (SSE): `{code, tests, smart, language?}` → `language`, `start`, `mutant`,
+  `ai_call`, `status`, `done` events (`language`: `python` | `typescript` | `javascript`, auto-detected)
 - `POST /api/fix/stream` (SSE): `{code, tests, mutants, score_before,
   all_mutants, swarm, ultrafast}` → `state`, `lane` (per swarm agent), `ai_call`, `result`,
   `breaking`, `equiv`, `done` (scores, adjusted score, swarm stats, phase timings)
+- `POST /api/race/stream` (SSE): same body as fix → every event tagged `race_lane`
+  (`blitz` | `baseline`), then `race_done` with both lanes' ms, verified tests and `speedup`
+- `GET /api/sandbox`: `{sandboxed, mode, docker, limits, message}`
 - `POST /api/project/upload` (zip), `POST /api/project/stream` (`{url | upload_id, branch,
   subfolder, include, max_files, max_mutants}`), `POST /api/project/fix/stream` (`{session_id,
   mutants, swarm}`): project mode

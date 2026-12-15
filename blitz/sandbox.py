@@ -9,6 +9,7 @@ Each run gets:
   --cap-drop ALL, no-new-privileges
   --cpus / --memory / --pids-limit
   a wall-clock timeout      the container is killed when it expires
+  at most MAX_CONCURRENT containers at once (others queue), so a big swarm can't starve itself
 
 Images are built once and cached: `blitz-sandbox-python` (python + pytest),
 `blitz-sandbox-node` (node + Blitz's pinned vitest), and per-project images with the
@@ -35,6 +36,11 @@ UID = "10001:10001"
 
 _state = {"mode": os.environ.get("BLITZ_SANDBOX", "off"), "available": None}
 _lock = threading.Lock()
+# Docker Desktop runs containers in one VM: dozens of simultaneous `docker run`s (a 5-agent swarm
+# verifying 14 bugs) starve each other into timeouts. Runs queue for a slot instead; a run's
+# timeout only starts once its container does.
+MAX_CONCURRENT = int(os.environ.get("BLITZ_SANDBOX_CONCURRENCY", "6"))
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
 _built = set()
 
 
@@ -185,11 +191,12 @@ def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
     for k, v in (env or {}).items():
         cmd += ["-e", f"{k}={v}"]
     cmd += [image, "sh", "-c", script]
-    try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        subprocess.run(["docker", "kill", name], capture_output=True)
-        return None, ""
+    with _slots:
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["docker", "kill", name], capture_output=True)
+            return None, ""
     return res.returncode, (res.stdout or "") + (res.stderr or "")
 
 

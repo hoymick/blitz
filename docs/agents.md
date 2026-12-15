@@ -94,7 +94,7 @@ the code under test, are rejected.
 
 When Claude is about to finish, the hook does the following:
 
-1. It looks at the Python lines changed vs `HEAD`, including new untracked files. With no
+1. It looks at the Python/JS/TS lines changed vs `HEAD`, including new untracked files. With no
    changes, it does nothing.
 2. It mutation-tests only those lines with plain AST mutants. That means **no AI calls**, so
    the hook is fast and free.

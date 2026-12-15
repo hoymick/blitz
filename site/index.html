@@ -156,6 +156,13 @@
     /* ---------- three cells ---------- */
     .three { grid-template-columns: repeat(3, 1fr); }
     .three .cell { display: flex; flex-direction: column; }
+    .newfeat .cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .newfeat .big { font-weight: 800; font-size: 30px; letter-spacing: -0.5px; }
+    .newfeat .big.v { color: #c4b5fd; } .newfeat .big.g { color: #22c55e; } .newfeat .big.y { color: #fbbf24; }
+    .newfeat p { margin: 0; color: var(--muted-2); font-size: 14px; line-height: 1.6; }
+    .newfeat code { color: #e4e4e7; }
+    @media (max-width: 1000px) { .cells.newfeat { grid-template-columns: 1fr 1fr !important; } }
+    @media (max-width: 640px) { .cells.newfeat { grid-template-columns: 1fr !important; } }
     .agents .cell { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .agents pre { margin: 0; padding: 12px 14px; background: var(--bg-2); border: 1px solid var(--line);
                   font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #d4d4d8; }
@@ -590,20 +597,52 @@ Call the blitz_fix MCP tool with diff_ref='HEAD' …</pre>
       </div>
     </section>
 
+    <!-- 9c. beyond python -->
+    <section class="section" id="more">
+      <div class="label-strip">TypeScript · sandbox · race · VS Code</div>
+      <div class="cells newfeat" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="cell reveal">
+          <div class="cell-title">JavaScript &amp; TypeScript</div>
+          <div class="big v">52% → 100%</div>
+          <p>Same engine for Vitest and Jest projects: real-parser mutants, the swarm, two-way verification, breaking inputs. TS checkout example, AI fix with swarm 3. On <code>unjs/ufo</code>: 88% → 97%.</p>
+          <a class="learn" href="demo.html?example=checkout">Try the TS example &gt;</a>
+        </div>
+        <div class="cell reveal">
+          <div class="cell-title">🔒 Sandboxed runs</div>
+          <div class="big g">no network</div>
+          <p>With Docker, every test run is a throwaway container: read-only, non-root, tmpfs workspace, CPU/memory/pid limits, killed on timeout. Measured cost: +0.2–0.4 s per mutant.</p>
+          <a class="learn" href="https://github.com/hoymick/blitz#sandboxed-execution">How it works &gt;</a>
+        </div>
+        <div class="cell reveal">
+          <div class="cell-title">⚔️ Race mode</div>
+          <div class="big y">1.9× faster</div>
+          <p>The same fix job twice, live: the Blitz swarm (parallel, Nexus Auto) vs one agent making one call at a time. Measured on Voting age: 56.4 s vs 105.6 s, 5/5 tests each.</p>
+          <a class="learn" href="demo.html?example=password&amp;race=1">Watch the race &gt;</a>
+        </div>
+        <div class="cell reveal">
+          <div class="cell-title">VS Code</div>
+          <div class="big v">7 → 3 warnings</div>
+          <p>Missed bugs as squiggles on save, a “⚡ Write the missing test” CodeLens that inserts a verified test, and the score in the status bar. Real run: one click, 3 verified tests.</p>
+          <a class="learn" href="https://github.com/hoymick/blitz#vs-code-extension">Install the .vsix &gt;</a>
+        </div>
+      </div>
+    </section>
+
     <!-- 10. faq -->
     <section class="section faq" id="faq">
       <div class="label-strip">FAQ</div>
       <details>
         <summary>Is my code sent anywhere?</summary>
-        <div class="a">Your code and tests run on your own machine; mutants are executed locally with
-          pytest. Only the AI steps send data out: for smart mutants and test writing, your code and
-          tests are included in the prompt sent to Fireworks. Without a <code>FIREWORKS_API_KEY</code>,
-          nothing leaves your machine.</div>
+        <div class="a">Your code and tests run on your own machine. With Docker running, every test run is
+          sandboxed in a throwaway container (no network, read-only, non-root). Only the AI steps send data
+          out: for smart mutants and test writing, your code and tests are included in the prompt sent to
+          Fireworks. Without a <code>FIREWORKS_API_KEY</code>, nothing leaves your machine.</div>
       </details>
       <details>
         <summary>Which languages?</summary>
-        <div class="a">Python with pytest, today. Tests import the module under test as
-          <code>code_under_test</code>.</div>
+        <div class="a">Python with pytest, and JavaScript/TypeScript with Vitest or Jest. In the web app the
+          language is detected from your code; the CLI, the PR bot and the VS Code extension work on whole
+          projects in both.</div>
       </details>
       <details>
         <summary>What's a mutant?</summary>
@@ -614,8 +653,8 @@ Call the blitz_fix MCP tool with diff_ref='HEAD' …</pre>
       <details>
         <summary>Why trust the generated tests?</summary>
         <div class="a">Blitz runs every generated test before showing it. It must pass on your original code
-          and fail on the bug it targets. Tests that don't meet both get one retry, with the pytest
-          output fed back. If they still fail, they're dropped.</div>
+          and fail on the bug it targets. Several agents race per bug and the simplest verified test
+          wins; tests that inspect the implementation instead of its behaviour are rejected.</div>
       </details>
     </section>
 
