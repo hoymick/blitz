@@ -1,0 +1,35 @@
+name: Blitz
+
+# Runs the Blitz PR bot on pull requests that touch the demo project.
+# Requires the repository secret FIREWORKS_API_KEY, and (for the test PR)
+# Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  pull_request:
+    paths:
+      - "examples/demo-project/**"
+
+permissions:
+  contents: write        # push the blitz/tests-for-pr-<n> branch
+  pull-requests: write   # sticky comment + open the test PR
+
+concurrency:
+  group: blitz-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  blitz:
+    if: ${{ !startsWith(github.head_ref, 'blitz/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: ./
+        with:
+          fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
+          path: examples/demo-project
+          swarm: "3"
+          fix: pr
