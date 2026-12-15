@@ -1127,8 +1127,11 @@
             log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "project") {
             const i = ev.info;
+            const inc = i.include_matches ? Object.entries(i.include_matches).map(([pat, files]) =>
+              `  "${pat}" → ${files.length ? files.length + " file(s)" : "no match ⚠"}`).join("\n") + "\n" : "";
             $("detected").textContent = `Detected ${i.sources.length} source file(s) to mutate, ${i.tests.length} test file(s)` +
-              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + i.sources.map((f) => "  · " + f).join("\n");
+              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + (inc ? "Only files:\n" + inc : "") +
+              i.sources.map((f) => "  · " + f).join("\n");
             $("detected").classList.add("visible");
             log("accent", `Project: ${i.sources.length} source file(s), ${i.tests.length} test file(s)`);
           } else if (ev.type === "baseline") {

@@ -22,6 +22,7 @@ Modes: "off" (plain subprocesses), "docker" (required), "auto" (docker when avai
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -45,7 +46,12 @@ _built = set()
 
 
 class SandboxError(RuntimeError):
-    pass
+    def __init__(self, message, output=""):
+        super().__init__(message)
+        self.output = output or message
+
+
+DEFAULT_PYTHON = "3.12"
 
 
 # --- mode ---------------------------------------------------------------------------------
@@ -121,10 +127,13 @@ def build_image(tag, dockerfile, context_files=None, emit=None, timeout=1200):
                 dst = Path(ctx) / name
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
-            res = subprocess.run(["docker", "build", "-q", "-t", tag, ctx], capture_output=True, text=True,
-                                 timeout=timeout)
+            res = subprocess.run(["docker", "build", "--progress=plain", "-t", tag, ctx], capture_output=True,
+                                 text=True, timeout=timeout)
         if res.returncode != 0:
-            raise SandboxError(f"docker build {tag} failed:\n{(res.stderr or res.stdout)[-1500:]}")
+            out = (res.stdout or "") + (res.stderr or "")
+            # keep pip's own lines (BuildKit prefixes them with "#N 1.23 ")
+            lines = [re.sub(r"^#\d+ [\d.]+ ", "", l) for l in out.splitlines()]
+            raise SandboxError(f"docker build {tag} failed:\n" + "\n".join(lines[-40:]), "\n".join(lines))
         _built.add(tag)
         return tag
 
@@ -137,15 +146,19 @@ def node_image(emit=None):
     return build_image(NODE_IMAGE, _NODE_DOCKERFILE, emit=emit)
 
 
-def python_project_image(requirements, emit=None):
-    """python + pytest + the project's dependencies (list of pip requirement strings)."""
-    key = hashlib.sha256(json.dumps(sorted(requirements)).encode()).hexdigest()[:12]
+def python_project_image(requirements, emit=None, python_version=None):
+    """The project's dependencies, installed FIRST exactly as pinned; pytest is added only if the
+    project doesn't bring one (unpinned), so Blitz never fights the project's pins."""
+    ver = python_version or DEFAULT_PYTHON
+    key = hashlib.sha256((ver + json.dumps(sorted(requirements))).encode()).hexdigest()[:12]
     tag = f"blitz-sandbox-pyproj:{key}"
     with tempfile.TemporaryDirectory() as tmp:
         req = Path(tmp) / "requirements.txt"
         req.write_text("\n".join(requirements) + "\n")
-        df = ("FROM python:3.12-slim\nCOPY requirements.txt /tmp/requirements.txt\n"
-              "RUN pip install --no-cache-dir pytest==8.4.2 -r /tmp/requirements.txt && useradd -u 10001 -m blitz\n"
+        df = (f"FROM python:{ver}-slim\nCOPY requirements.txt /tmp/requirements.txt\n"
+              "RUN pip install --no-cache-dir --disable-pip-version-check -r /tmp/requirements.txt\n"
+              "RUN (python -c 'import pytest' 2>/dev/null || pip install --no-cache-dir pytest) "
+              "&& useradd -u 10001 -m blitz\n"
               "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp\nUSER 10001\nWORKDIR /work\n")
         return build_image(tag, df, {"requirements.txt": req}, emit=emit)
 

@@ -130,10 +130,15 @@ def detect(root, include=None):
         if src_roots == [Path("src")] and p.parts[0] != "src":
             continue
         sources.append(p)
+    sources = [p for p in sources if not _trivial_init(root / p)]
+    include_matches = None
     if include:
-        import fnmatch
-        sources = [p for p in sources if any(fnmatch.fnmatch(str(p), pat) or fnmatch.fnmatch(p.name, pat)
-                                             for pat in include)]
+        include_matches = match_include([str(p) for p in sources], include)
+        wanted = {f for files in include_matches.values() for f in files}
+        if not wanted:
+            raise ProjectError(f"No source file matches {', '.join(include)}. Files Blitz can mutate here: "
+                               + ", ".join(str(p) for p in sources[:15]) + (" …" if len(sources) > 15 else ""))
+        sources = [p for p in sources if str(p) in wanted]
     configs = [n for n in CONFIG_NAMES if (root / n).exists()]
     reqs = sorted(str(p.relative_to(root)) for p in [*root.glob("*requirements*.txt"), *root.glob("requirements/*.txt")])
     return {
@@ -145,7 +150,72 @@ def detect(root, include=None):
         "configs": configs,
         "requirements": reqs,
         "testpaths": testpaths,
+        "include_matches": include_matches,
     }
+
+
+def _trivial_init(path):
+    """An __init__.py with nothing to mutate (only imports, docstrings, __all__): skip it."""
+    if path.name != "__init__.py":
+        return False
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:
+        return False
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            continue
+        if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            continue
+        return False
+    return True
+
+
+def _glob_match(path, pattern):
+    import fnmatch
+    candidates = {pattern}
+    if "**/" in pattern:                       # `**/` may also match zero folders
+        candidates.add(pattern.replace("**/", ""))
+    for pat in candidates:
+        if fnmatch.fnmatch(path, pat):
+            return True
+        if "/" not in pat and fnmatch.fnmatch(path.rsplit("/", 1)[-1], pat):
+            return True
+    return False
+
+
+def match_include(paths, patterns):
+    """{pattern: [matching paths]}. Patterns are globs relative to the project folder (`*`, `**`,
+    `?`), a folder (`api/routes`, `api/routes/`), or a file name. A pattern written relative to
+    the repo root still works when a subfolder was chosen (leading folders are tried off)."""
+    out = {}
+    paths = [p.replace("\\", "/") for p in paths]
+    for raw in patterns:
+        pat = raw.strip().replace("\\", "/")
+        while pat.startswith("./"):
+            pat = pat[2:]
+        pat = pat.lstrip("/")
+        hits = []
+        if pat:
+            variants = [pat]
+            parts = pat.rstrip("/").split("/")
+            # repo-root-relative patterns when a subfolder was chosen: drop leading folders, but
+            # never down to a bare wildcard (`nothing/*.py` must not become `*.py`)
+            variants += ["/".join(parts[i:]) + ("/" if pat.endswith("/") else "")
+                         for i in range(1, len(parts) - 1)]
+            for v in variants:
+                folder = v.rstrip("/")
+                has_glob = any(c in v for c in "*?[")
+                is_dir = v.endswith("/") or (not has_glob and "." not in folder.rsplit("/", 1)[-1])
+                for p in paths:
+                    if _glob_match(p, v) or (is_dir and p.startswith(folder + "/")):
+                        hits.append(p)
+                if hits:
+                    break
+        out[raw] = sorted(set(hits))
+    return out
 
 
 def module_name(rel_source, src_roots):
@@ -343,6 +413,79 @@ def _clean_requirements_file(path, dest_dir):
     return out
 
 
+def _pinned(reqs, files, name):
+    """The version the project pins for `name` (e.g. 'pytest' -> '8.3.4'), if any."""
+    lines = list(reqs)
+    for f in files:
+        try:
+            lines += f.read_text(errors="replace").splitlines()
+        except OSError:
+            pass
+    for line in lines:
+        m = re.match(rf"\s*{re.escape(name)}\s*==\s*([\w.]+)", line, re.I)
+        if m:
+            return m.group(1)
+    return None
+
+
+def project_python_version(root):
+    """A concrete 'X.Y' from runtime.txt / .python-version / requires-python, or None."""
+    root = Path(root)
+    for name in ("runtime.txt", ".python-version"):
+        f = root / name
+        if f.exists():
+            m = re.search(r"(3\.\d+)", f.read_text(errors="replace"))
+            if m:
+                return m.group(1)
+    py = root / "pyproject.toml"
+    if py.exists() and tomllib:
+        try:
+            spec = tomllib.loads(py.read_text()).get("project", {}).get("requires-python") or ""
+        except Exception:  # noqa: BLE001
+            spec = ""
+        upper = re.search(r"<\s*3\.(\d+)", spec)
+        if upper:
+            return f"3.{int(upper.group(1)) - 1}"
+        lower = re.search(r">=?\s*(3\.\d+)", spec)
+        if lower:
+            return lower.group(1)
+    return None
+
+
+def explain_install_failure(output, reqs=(), files=(), root=None, python_hint=None):
+    """Plain-English hint + pip's real output (its summary lines first, then the last lines)."""
+    text = output or ""
+    lines = [l for l in text.splitlines() if l.strip()]
+    key = [l for l in lines if re.match(r"\s*(ERROR|error:|×|╰─>|note: This error)", l)]
+    tail = "\n".join((key[-8:] + ["…"] if key else []) + lines[-12:])
+    hints = []
+    pinned = _pinned(reqs, files, "pytest")
+    if "ResolutionImpossible" in text or "conflicting dependencies" in text:
+        if pinned and "pytest" in text:
+            hints.append(f"Your requirements pin pytest {pinned}; Blitz uses your version (it only adds pytest "
+                         "when the project doesn't have one).")
+        else:
+            hints.append("pip couldn't find versions of your requirements that work together (a version conflict).")
+    failed = re.findall(r"Failed building wheel for ([\w.\-]+)", text)
+    summary = re.search(r"Failed to build installable wheels[^\n]*\n\s*╰─>\s*([^\n]+)", text)
+    if summary:
+        failed += [x.strip() for x in summary.group(1).split(",")]
+    for pat in (r"No matching distribution found for ([\w.\-<>=!~]+)",
+                r"Could not find a version that satisfies the requirement ([\w.\-<>=!~]+)"):
+        failed += re.findall(pat, text)
+    failed = list(dict.fromkeys(f for f in failed if len(f) > 1))
+    py = python_hint or f"{sys.version_info.major}.{sys.version_info.minor}"
+    if failed:
+        hints.append(f"These packages failed to build or install on Python {py}: {', '.join(failed)}. "
+                     "Pinned old versions often have no wheels for a newer Python: pin the Python version in "
+                     "runtime.txt / .python-version, or run with --sandbox docker (Python "
+                     f"{getattr(__import__('blitz.sandbox', fromlist=['x']), 'DEFAULT_PYTHON', '3.12')}).")
+    if root is not None and (ver := project_python_version(root)):
+        hints.append(f"The project declares Python {ver}.")
+    head = "Installing the project's dependencies failed. " + (" ".join(hints) if hints else "")
+    return f"{head.strip()}\n\npip's output (summary, then the last lines):\n{tail}"
+
+
 def ensure_venv(root, emit=None):
     """Create (or reuse) a cached venv with pytest + the project's deps. Returns its python."""
     emit = emit or (lambda ev: None)
@@ -368,15 +511,27 @@ def ensure_venv(root, emit=None):
     try:
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True, capture_output=True,
                        timeout=120, env=safe_env())
+        # The project's own requirements first, exactly as pinned. Blitz's helpers (pytest) come
+        # second and only if missing, unpinned, so they never fight the project's pins.
         with tempfile.TemporaryDirectory(prefix="blitz-req-") as tmp:
-            args = [str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "pytest"] + reqs
+            args = [str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check"] + reqs
             for f in files:
                 args += ["-r", str(_clean_requirements_file(f, Path(tmp)))]
+            if len(args) > 6:
+                remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+                res = subprocess.run(args, capture_output=True, text=True, timeout=max(30, remaining),
+                                     env=safe_env(for_pip=True), cwd=tmp)
+                if res.returncode != 0:
+                    raise ProjectError(explain_install_failure((res.stdout or "") + (res.stderr or ""),
+                                                              reqs, files, root))
+        has_pytest = subprocess.run([str(python), "-c", "import pytest"], capture_output=True,
+                                    env=safe_env()).returncode == 0
+        if not has_pytest:
             remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
-            res = subprocess.run(args, capture_output=True, text=True, timeout=max(30, remaining),
-                                 env=safe_env(for_pip=True), cwd=tmp)
-        if res.returncode != 0:
-            raise ProjectError("Installing the project's dependencies failed:\n" + (res.stderr or res.stdout)[-1500:])
+            res = subprocess.run([str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "pytest"],
+                                 capture_output=True, text=True, timeout=max(30, remaining), env=safe_env(for_pip=True))
+            if res.returncode != 0:
+                raise ProjectError(explain_install_failure((res.stdout or "") + (res.stderr or ""), reqs, files, root))
         # Also install the project itself (no deps) so tests that read its package metadata work.
         # Its code is still imported from the workspace copy on PYTHONPATH, which shadows this install.
         if any((Path(root) / n).exists() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
@@ -553,7 +708,21 @@ class Project:
         self.sandbox_image = None
         if sandbox.active():
             # dependencies are installed in a Docker build, never on this machine
-            self.sandbox_image = sandbox.python_project_image(self._sandbox_requirements(), self.emit)
+            reqs = self._sandbox_requirements()
+            try:
+                self.sandbox_image = sandbox.python_project_image(reqs, self.emit)
+            except sandbox.SandboxError as exc:
+                ver = project_python_version(self.root)
+                if ver and ver != sandbox.DEFAULT_PYTHON:
+                    self.emit({"type": "status", "message": f"Dependency install failed on Python "
+                               f"{sandbox.DEFAULT_PYTHON}; retrying with the project's Python {ver}…"})
+                    try:
+                        self.sandbox_image = sandbox.python_project_image(reqs, self.emit, python_version=ver)
+                    except sandbox.SandboxError as exc2:
+                        raise ProjectError(explain_install_failure(exc2.output, reqs, (), self.root, ver)) from exc2
+                else:
+                    raise ProjectError(explain_install_failure(exc.output, reqs, (), self.root,
+                                                               sandbox.DEFAULT_PYTHON)) from exc
             self.python, key, cached = None, self.sandbox_image, True
             self.emit({"type": "status", "message": f"🔒 Sandboxed: every test run in a throwaway container ({key})"})
         else:
@@ -873,16 +1042,24 @@ class ProjectTarget:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(test_code + "\n")
             try:
+                # Verify in the context the test will really run in: the relevant existing tests
+                # first, then the candidate. Tests that share state (an in-memory DB, a module
+                # global) can otherwise pass alone but stop catching the bug in the full suite.
+                suite = list(self.p.file_tests.get(mutant["file"], [])) + [rel]
                 timeout = self.p.file_timeout.get(mutant["file"], 60)
-                status, out, _ = self.p.pytest(w, [rel], timeout)
+                status, out, _ = self.p.pytest(w, suite, timeout)
                 if status != "pass":
-                    return False, ("The new test does not pass on the ORIGINAL code "
-                                   f"(pytest status: {status}). pytest output:\n{out[-1200:].strip()}")
+                    return False, ("The new test does not pass on the ORIGINAL code when it runs after the "
+                                   f"existing tests (pytest status: {status}). Tests may share state (e.g. an "
+                                   f"in-memory database) — don't rely on data other tests change. pytest output:\n"
+                                   f"{out[-1200:].strip()}")
                 with swapped(w, mutant["file"], mutant["code"]):
-                    status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                    status_mut, _, _ = self.p.pytest(w, suite, timeout)
                 if status_mut != "fail":
-                    return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
-                                   "Make sure it checks a value where the original and the mutated line behave differently.")
+                    return False, ("The new test still passes on the MUTANT code when it runs after the existing "
+                                   "tests, so it does not catch the bug. Make sure it checks a value where the "
+                                   "original and the mutated line behave differently, and doesn't depend on state "
+                                   "other tests change (set up its own data).")
                 return True, ""
             finally:
                 path.unlink(missing_ok=True)

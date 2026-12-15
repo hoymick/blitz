@@ -92,16 +92,22 @@ def detect_js(root, include=None):
         sources = [p for p in sources if p.parts[0] == "src"] or sources
     elif (root / "lib").is_dir():
         sources = [p for p in sources if p.parts[0] == "lib"] or sources
+    include_matches = None
     if include:
-        sources = [p for p in sources if any(fnmatch.fnmatch(str(p), pat) or fnmatch.fnmatch(p.name, pat)
-                                             for pat in include)]
+        from blitz.project import match_include
+        include_matches = match_include([str(p) for p in sources], include)
+        wanted = {f for files in include_matches.values() for f in files}
+        if not wanted:
+            raise ProjectError(f"No source file matches {', '.join(include)}. Files Blitz can mutate here: "
+                               + ", ".join(str(p) for p in sources[:15]) + (" …" if len(sources) > 15 else ""))
+        sources = [p for p in sources if str(p) in wanted]
     return {
         "root": str(root), "language": "javascript", "framework": framework,
         "src_roots": ["."], "sources": [str(p) for p in sorted(sources)], "tests": [str(p) for p in sorted(tests)],
         "conftests": [], "configs": [n for n in ("package.json", "tsconfig.json", "vitest.config.ts",
                                                    "vitest.config.js", "vite.config.ts", "jest.config.js",
                                                    "jest.config.ts", "babel.config.js") if (root / n).exists()],
-        "requirements": [], "testpaths": None,
+        "requirements": [], "testpaths": None, "include_matches": include_matches,
     }
 
 

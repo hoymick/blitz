@@ -27,6 +27,9 @@ BENCHMARKS = [
      "include": ["toolz/itertoolz.py", "toolz/dicttoolz.py", "toolz/functoolz.py"]},
     {"name": "more-itertools", "url": "https://github.com/more-itertools/more-itertools",
      "include": ["more_itertools/recipes.py", "more_itertools/more.py"]},
+    # a small FastAPI app from a real user run (requirements pin pytest 8.3.4)
+    {"name": "fastapi-book-project", "url": "https://github.com/jeffmaine/fastapi-book-project",
+     "include": ["api/routes/*.py"], "args": ["--sandbox", "docker"]},   # its pins need Python ≤ 3.13
     # JavaScript / TypeScript (Vitest, pnpm lockfile)
     {"name": "ufo", "url": "https://github.com/unjs/ufo", "language": "TypeScript · Vitest",
      "include": ["src/utils.ts", "src/query.ts", "src/parse.ts"]},
@@ -50,7 +53,8 @@ def run_one(bench, swarm, max_mutants):
     out = RESULTS / f"{bench['name']}.json"
     RESULTS.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "blitz.cli", "run", str(path), "--fix", "--swarm", str(swarm),
-           "--max-mutants", str(max_mutants), "--include", *bench["include"], "--json", str(out), "-q"]
+           "--max-mutants", str(max_mutants), "--include", *bench["include"], *bench.get("args", []),
+           "--json", str(out), "-q"]
     print(f"\n== {bench['name']} @ {commit[:10]} ==\n$ {' '.join(cmd[2:])}", flush=True)
     t0 = time.perf_counter()
     proc = subprocess.run(cmd, cwd=ROOT)
@@ -60,7 +64,7 @@ def run_one(bench, swarm, max_mutants):
         return None
     data = json.loads(out.read_text())
     data["_bench"] = {"name": bench["name"], "url": bench["url"], "commit": commit,
-                      "language": bench.get("language"),
+                      "language": bench.get("language"), "args": bench.get("args"),
                       "include": bench["include"], "swarm": swarm, "max_mutants": max_mutants,
                       "wall_s": round(wall, 1), "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     # don't publish this machine's absolute paths
@@ -81,7 +85,7 @@ def row(data):
     return {
         "project": f"[{b['name']}]({b['url']}/tree/{b['commit']}) `{b['commit'][:7]}`"
                    + (f" ({b['language']})" if b.get("language") else ""),
-        "files": ", ".join(f"`{Path(f).name}`" for f in b["include"]),
+        "files": ", ".join(f"`{f if any(c in f for c in '*?') else Path(f).name}`" for f in b["include"]),
         "mutants": f"{run['total']} ({run.get('smart', 0)} AI)",
         "caught": run["caught"], "missed": run["missed"], "equivalent": eq,
         "verified": verified,
