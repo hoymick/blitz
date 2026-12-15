@@ -102,7 +102,7 @@ def test_ai_failure_is_reported_not_raised():
 def test_full_flow_rescores_with_verified_tests(monkeypatch):
     mutants, _ = generate_mutants(CODE)
 
-    def fake_chat(prompt, step):
+    def fake_chat(prompt, step, **_):
         mid = int(prompt.split("test_blitz_")[1].split("`")[0])
         return reply(mid, "assert can_vote(18) is True"), {
             "step": step, "model": "stub-model", "ms": 1, "tokens": {}}

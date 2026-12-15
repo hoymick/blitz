@@ -44,6 +44,9 @@ class FixRequest(BaseModel):
     mutants: list[dict]  # the missed mutants from the run
     score_before: int | None = None
     all_mutants: list[dict] | None = None  # full run list, for re-scoring
+    swarm: int = 1            # lanes per missed mutant (UI default 5)
+    ultrafast: bool = False   # request the Ultra-fast router for test writing
+    equivalence: bool = True  # run equivalent-mutant detection
 
 
 def _syntax_error(code, tests):
@@ -130,10 +133,11 @@ def run_mutation(code, tests, on_event=None, smart=False):
         emit({"type": "status", "message": "Asking Nexus for smart mutants…"})
 
         def chat_fn(prompt, step):
-            reply, record = ai.chat(prompt, step)
+            reply, record = ai.chat(prompt, step, group="smart mutants")
             emit({"type": "ai_call", "call": record})
             return reply, record
 
+        smart_started = time.perf_counter()
         try:
             extra, _, smart_error = generate_smart_mutants(
                 code, chat_fn,
@@ -148,6 +152,9 @@ def run_mutation(code, tests, on_event=None, smart=False):
                       "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
         except Exception as exc:  # AI failure must not break the run
             emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
+        smart_ms = int((time.perf_counter() - smart_started) * 1000)
+    else:
+        smart_ms = None
 
     emit({
         "type": "start",
@@ -184,6 +191,7 @@ def run_mutation(code, tests, on_event=None, smart=False):
         "smart": sum(1 for m in judged if m.get("smart")),
         "mutants": judged,
         "run_ms": ms,
+        "smart_ms": smart_ms,
     }
     try:
         stats.record_run(len(judged), ms)
@@ -217,7 +225,7 @@ def fix(request: FixRequest):
 
     job_id = fixer.start_fix_job(
         request.code, request.tests, mutant_dicts,
-        request.score_before, all_mutants=request.all_mutants,
+        request.score_before, all_mutants=request.all_mutants, swarm=request.swarm,
     )
     return {"job_id": job_id}
 
@@ -293,6 +301,7 @@ def fix_stream(request: FixRequest):
         fixer.stream_fix(
             request.code, request.tests, mutant_dicts,
             request.score_before, all_mutants=request.all_mutants, emit=emit,
+            swarm=request.swarm, ultrafast=request.ultrafast, equivalence=request.equivalence,
         )
 
     return _sse_stream(worker)

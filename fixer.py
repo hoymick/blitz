@@ -1,42 +1,60 @@
-"""AI-assisted fix flow: write missing tests for missed mutants.
+"""AI fix flow: swarm test writing, verification, honest scoring.
 
-The core flow (`_fix_flow`) drives everything: for each missed mutant (up
-to 8 at a time) the model is asked for one new pytest test, which is then
-verified against the original code and the mutant. Verified tests are
-combined and all mutants re-run to compute the new score.
+For each missed mutant, N parallel "lanes" (the swarm) each ask Nexus for one
+test, with different temperatures and angle hints. Every candidate is
+verified two ways (passes on the original, fails on the mutant); the winner
+among verified candidates is the simplest test. Mutants with no verified
+test get an equivalence check. Each fixed mutant gets a concrete breaking
+input, computed by actually running original vs mutant.
 
-It is used two ways:
-  - job-based (`start_fix_job` + `get_job`): the old JSON API polls a job.
-  - streaming (`stream_fix`): the SSE endpoint emits events as they happen.
-
-Callbacks (on_state, on_result, on_call) are invoked from worker threads.
+The flow is target-agnostic: `SnippetTarget` (single pasted module) here,
+`ProjectTarget` (real repos) in project.py. A target provides:
+    prompt_info(mutant) -> dict(source, tests, module, import_hint)
+    verify(test_code, mutant) -> (ok: bool, feedback: str)
+    combine(test_codes) -> str          # full new test file text
+    rescore(mutants, test_codes) -> list[status]
+    compare(setup, call, mutant) -> (original_repr, mutant_repr) | None
+    module_names() -> set[str]          # names importable from the module
 """
 
+import ast
+import json
 import re
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import ai
 import stats
 from mutator import generate_mutants
-from runner import run_pytest
+from runner import eval_call_on_code, run_pytest
 
-MAX_PARALLEL = 8
-
-# run_pytest status -> mutant status
+MAX_PARALLEL = 8          # mutants judged in parallel (pytest)
+MAX_LANES = 8
+DEFAULT_SWARM = 5
 _STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+
+ANGLES = [
+    ("boundary value", "Probe the exact boundary value where the original and the mutated line disagree."),
+    ("exact equality", "Assert the exact returned value with ==, not a loose or approximate check."),
+    ("error case", "If they differ on an error or edge path (exception, empty input, zero, None), test that path."),
+    ("minimal input", "Use the smallest, simplest input that tells the original and the mutant apart."),
+    ("property-style", "Check a relationship or invariant the original satisfies and the mutant breaks."),
+]
 
 _jobs = {}
 _lock = threading.Lock()
 
+
+# --- prompts -------------------------------------------------------------------
+
 _PROMPT_TEMPLATE = """You are helping improve a pytest test suite using mutation testing.
 
-The module under test is imported as `code_under_test`. Here is its original source:
+The module under test is imported as `{module}`. Here is its original source:
 
 ```python
-{code}
+{source}
 ```
 
 Here are the existing tests:
@@ -52,10 +70,12 @@ A "mutant" is a copy of that module with exactly one small change. In this mutan
 
 The existing tests have a gap: they still PASS against the mutant, so they cannot tell the original code apart from the mutated code.
 
-Write ONE new pytest test function, named exactly `test_blitz_{id}`, that:
-- imports from `code_under_test`
+Write ONE new pytest test function whose name starts with `test_blitz_{id}` (you may add a short descriptive suffix, e.g. `test_blitz_{id}_boundary`), that:
+- {import_hint}
 - PASSES when run against the original code above
 - FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
+- is deterministic: no randomness, current time, sleeping or network access
+- tests observable BEHAVIOUR only: call the code and check results, return values, raised errors or state; never inspect source code, bytecode (`__code__`, `co_consts`), `inspect`/`dis`, stack frames or local variables (`sys.settrace`, `sys._getframe`, `f_locals`), function attributes like `__defaults__`, or read the module's file
 
 Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check the exact boundary age of 18.").
 
@@ -64,7 +84,7 @@ Reply in exactly this format and nothing else:
 REASON: <one plain-English sentence>
 
 ```python
-<the single test function>
+<the single test function, with its imports inside or above it>
 ```"""
 
 _RETRY_TEMPLATE = """
@@ -75,15 +95,27 @@ Your previous attempt failed verification:
 
 Think about why it failed, then try again with a corrected test function."""
 
+_ANGLE_TEMPLATE = "\n\nAngle for this attempt — {name}: {hint}"
 
-def build_prompt(code, tests, mutant):
+_EQUIV_TEMPLATE = """You are reviewing a mutation-testing result for this Python module (imported as `{module}`):
+
+```python
+{source}
+```
+
+Mutant: line {line} changed from `{before}` to `{after}`. No test could be found that passes on the original and fails on the mutant.
+
+Is this mutant EQUIVALENT (behaves identically to the original for every possible input)?
+
+Reply with STRICT JSON only (no prose, no markdown):
+{{"equivalent": true or false, "why": "<one short sentence>", "setup": "<python statements to run first, e.g. imports from {module}; may be empty>", "call": "<one python expression that returns a different value (or raises differently) on the mutant than on the original; empty string if equivalent>"}}"""
+
+
+def build_prompt(info, mutant):
     return _PROMPT_TEMPLATE.format(
-        code=code.strip(),
-        tests=tests.strip(),
-        line=mutant["line"],
-        before=mutant["before"].strip(),
-        after=mutant["after"].strip(),
-        id=mutant["id"],
+        module=info["module"], source=info["source"].strip(), tests=(info["tests"] or "").strip(),
+        import_hint=info["import_hint"], line=mutant["line"],
+        before=mutant["before"].strip(), after=mutant["after"].strip(), id=mutant["id"],
     )
 
 
@@ -100,264 +132,551 @@ def parse_reply(text):
     return reason, test_code
 
 
-def fix_mutant(code, tests, mutant, chat_fn, on_state=None):
-    """Ask the AI for a test that catches `mutant`, then verify it.
+def has_test_named(test_code, mid):
+    return bool(test_code and re.search(rf"^\s*def test_blitz_{mid}(?:_\w+)?\s*\(", test_code, re.M))
 
-    Up to 2 attempts; a failed first attempt is retried with the error
-    output included. `on_state` ("writing" / "verifying") is called as the
-    work progresses. Returns the per-mutant result dict.
-    """
-    mid = mutant["id"]
-    started = time.perf_counter()
-    result = {
-        "id": mid,
-        "line": mutant["line"],
-        "before": mutant["before"],
-        "after": mutant["after"],
-        "verified": False,
-        "test_code": None,
-        "reason": None,
-        "attempts": 0,
-        "model_used": None,
-        "ms": None,
-        "detail": None,
+
+# --- candidate quality (winner selection) ----------------------------------------
+
+_BAD_PATTERNS = re.compile(
+    r"\bimport random\b|\bfrom random\b|\brandom\.|\btime\.(time|sleep)\(|\bdatetime\.(now|today)\("
+    r"|\bsocket\b|\brequests\b|\burllib\b|\bhttp\.client\b|\bos\.environ\b"
+)
+
+
+_INTROSPECTION = re.compile(
+    r"__code__|\bco_consts\b|\bco_code\b|\bco_names\b|__defaults__|__kwdefaults__|__closure__|__globals__"
+    r"|\binspect\.|\bimport inspect\b|\bfrom inspect\b|\bgetsource|\bimport dis\b|\bdis\.|\bfrom dis\b"
+    r"|\bast\.parse\b|__file__|code_under_test\.py|\.py[\"']\s*\)"
+    r"|\bsettrace\b|\bsetprofile\b|_getframe|currentframe|\bf_locals\b|\bf_globals\b|\bf_back\b|\bget_referrers\b"
+)
+
+
+def inspects_implementation(test_code):
+    """True if a test looks at source/bytecode/function internals instead of behaviour."""
+    return bool(_INTROSPECTION.search(test_code or ""))
+
+
+def candidate_metrics(test_code, mid):
+    lines = [l for l in test_code.splitlines() if l.strip() and not l.strip().startswith("#")]
+    asserts = len(re.findall(r"^\s*assert\b|pytest\.raises|pytest\.approx", test_code, re.M))
+    name = re.search(rf"def (test_blitz_{mid}\w*)", test_code)
+    clear_name = bool(name and len(name.group(1)) > len(f"test_blitz_{mid}") + 2)
+    return {
+        "lines": len(lines),
+        "asserts": asserts,
+        "nondeterministic": bool(_BAD_PATTERNS.search(test_code)),
+        "clear_name": clear_name,
     }
-    prompt = build_prompt(code, tests, mutant)
-    feedback = ""
-    for attempt in (1, 2):
-        result["attempts"] = attempt
-        if on_state:
-            on_state("writing")
-        full_prompt = prompt + ("" if not feedback else _RETRY_TEMPLATE.format(error=feedback))
-        try:
-            reply, call = chat_fn(full_prompt, step=f"write test for mutant #{mid} (attempt {attempt})")
-        except Exception as exc:  # network/API failure
-            result["detail"] = f"AI call failed: {exc}"
-            break
-        result["model_used"] = call.get("model")
-        reason, test_code = parse_reply(reply)
-        result["test_code"] = test_code
-        result["reason"] = reason
-        if not test_code or f"def test_blitz_{mid}" not in test_code:
-            feedback = (
-                "Your reply did not include a fenced Python code block that "
-                f"defines a function named `test_blitz_{mid}`."
-            )
-            continue
 
-        if on_state:
-            on_state("verifying")
-        combined = tests.rstrip("\n") + "\n\n\n" + test_code + "\n"
-        status_orig, output_orig = run_pytest(code, combined)
-        if status_orig != "pass":
-            feedback = (
-                "The new test does not pass on the ORIGINAL code "
-                f"(pytest status: {status_orig}). pytest output:\n"
-                f"{(output_orig or '')[-1200:].strip()}"
-            )
-            continue
+
+def pick_winner(candidates):
+    """Simplest verified candidate: deterministic, fewest lines, fewest asserts, clear name."""
+    verified = [c for c in candidates if c["verified"]]
+    if not verified:
+        return None
+    return min(verified, key=lambda c: (
+        c["metrics"]["nondeterministic"], c["metrics"]["lines"], c["metrics"]["asserts"],
+        not c["metrics"]["clear_name"], c["ms"] or 0,
+    ))
+
+
+# --- breaking input (Part D) ---------------------------------------------------------
+
+_SKIP_CALLS = {"len", "round", "abs", "sum", "min", "max", "sorted", "list", "dict", "set",
+               "tuple", "str", "int", "float", "bool", "isinstance", "type", "repr", "print"}
+
+
+class _InlineLiterals(ast.NodeTransformer):
+    def __init__(self, literals):
+        self.literals = literals
+
+    def visit_Name(self, node):
+        if isinstance(node.ctx, ast.Load) and node.id in self.literals:
+            return ast.copy_location(self.literals[node.id], node)
+        return node
+
+
+def extract_breaking_call(test_code, module_names):
+    """Find the first call into the module inside an assert / pytest.raises.
+
+    Returns (setup_code, call_expr, display_expr) or None.
+    """
+    try:
+        tree = ast.parse(test_code)
+    except SyntaxError:
+        return None
+    func = next((n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
+                 and n.name.startswith("test_blitz_")), None)
+    if func is None:
+        return None
+    top_imports = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+
+    def interesting(call):
+        f = call.func
+        if isinstance(f, ast.Name):
+            return f.id in module_names and f.id not in _SKIP_CALLS
+        if isinstance(f, ast.Attribute):  # obj.method(...) or module.func(...)
+            root = f.value
+            while isinstance(root, ast.Attribute):
+                root = root.value
+            return isinstance(root, ast.Name) and root.id not in ("pytest", "math", "self")
+        return False
+
+    for idx, stmt in enumerate(func.body):
+        targets = []
+        if isinstance(stmt, ast.Assert):
+            targets = [stmt.test]
+        elif isinstance(stmt, ast.With) and any(
+                "raises" in ast.unparse(item.context_expr) for item in stmt.items):
+            targets = stmt.body
+        for target in targets:
+            calls = [n for n in ast.walk(target) if isinstance(n, ast.Call) and interesting(n)]
+            if not calls:
+                continue
+            call = calls[0]
+            setup_stmts = top_imports + func.body[:idx]
+            if isinstance(stmt, ast.With):  # statements inside the raises-block before the call
+                setup_stmts = setup_stmts + stmt.body[: stmt.body.index(target)]
+            literals = {}
+            for s in setup_stmts:
+                if isinstance(s, ast.Assign) and len(s.targets) == 1 and isinstance(s.targets[0], ast.Name):
+                    try:
+                        ast.literal_eval(s.value)
+                        literals[s.targets[0].id] = s.value
+                    except (ValueError, SyntaxError, TypeError):
+                        pass
+            display = ast.unparse(_InlineLiterals(literals).visit(ast.parse(ast.unparse(call), mode="eval")))
+            setup = "\n".join(ast.unparse(s) for s in setup_stmts)
+            return setup, ast.unparse(call), display
+    return None
+
+
+# --- the snippet target (pasted module + tests) -----------------------------------------
+
+class SnippetTarget:
+    kind = "snippet"
+
+    def __init__(self, code, tests):
+        self.code = code
+        self.tests = tests
+
+    def prompt_info(self, mutant):
+        return {
+            "source": self.code, "tests": self.tests, "module": "code_under_test",
+            "import_hint": "imports what it needs from `code_under_test`",
+        }
+
+    def verify(self, test_code, mutant):
+        combined = self.tests.rstrip("\n") + "\n\n\n" + test_code + "\n"
+        status, output = run_pytest(self.code, combined)
+        if status != "pass":
+            return False, ("The new test does not pass on the ORIGINAL code "
+                           f"(pytest status: {status}). pytest output:\n{(output or '')[-1200:].strip()}")
         status_mut, _ = run_pytest(mutant["code"], combined)
         if status_mut != "fail":
-            feedback = (
-                "The new test still passes on the MUTANT code, so it does not "
-                "catch the bug. Make sure it checks a value where the original "
-                "and the mutated line behave differently."
-            )
-            continue
-        result["verified"] = True
-        break
-    result["ms"] = int((time.perf_counter() - started) * 1000)
-    return result
+            return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
+                           "Make sure it checks a value where the original and the mutated line behave differently.")
+        return True, ""
+
+    def combine(self, test_codes):
+        if not test_codes:
+            return self.tests
+        return self.tests.rstrip("\n") + "\n\n\n" + "\n\n\n".join(test_codes) + "\n"
+
+    def rescore(self, mutants, test_codes):
+        text = self.combine(test_codes)
+        with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+            return list(pool.map(lambda m: _STATUS_MAP[run_pytest(m["code"], text)[0]], mutants))
+
+    def compare(self, setup, call, mutant):
+        original = eval_call_on_code(self.code, setup, call)
+        mutated = eval_call_on_code(mutant["code"], setup, call)
+        if original is None or mutated is None:
+            return None
+        return original, mutated
+
+    def module_names(self):
+        try:
+            tree = ast.parse(self.code)
+        except SyntaxError:
+            return set()
+        return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef))}
 
 
-def _judge_all(mutants, tests):
-    """Run every mutant against `tests`; return the score as a percentage."""
-    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
-        statuses = list(
-            pool.map(lambda m: _STATUS_MAP[run_pytest(m["code"], tests)[0]], mutants)
-        )
-    caught = statuses.count("caught")
-    return round(caught / len(statuses) * 100) if statuses else 0
+# --- one lane: one AI attempt (+1 retry when the swarm has a single lane) -------------
 
-
-def _fix_flow(code, tests, mutant_dicts, score_before=None, all_mutants=None,
-              on_state=None, on_result=None, on_call=None):
-    """Drive the whole fix flow; returns the summary dict.
-
-    `mutant_dicts` are the missed mutants (need id, line, before, after and
-    the mutated `code` for smart/AI mutants). `all_mutants` is the full
-    mutant list from the run (used to re-score; AST mutants are
-    regenerated server-side, smart ones carry their own code).
-    """
+def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
+    mid = mutant["id"]
+    info = target.prompt_info(mutant)
+    angle_name, angle_hint = ANGLES[lane % len(ANGLES)]
+    temperature = round(0.2 + 0.7 * (lane / (n_lanes - 1)), 2) if n_lanes > 1 else None
+    prompt = build_prompt(info, mutant)
+    if n_lanes > 1:
+        prompt += _ANGLE_TEMPLATE.format(name=angle_name, hint=angle_hint)
+    max_attempts = 2 if n_lanes == 1 else 1
     started = time.perf_counter()
-    # AST mutants are regenerated server-side (deterministic); others
-    # (e.g. smart mutants) must carry their own code.
-    ast_mutants, _ = generate_mutants(code)
-    by_id = {m["id"]: m for m in ast_mutants}
-    targets = []
-    for d in mutant_dicts:
-        mid = d.get("id")
-        if isinstance(mid, int) and mid in by_id:
-            targets.append(by_id[mid])
-        elif d.get("code"):
-            targets.append(d)
-    if not targets:
-        raise ValueError("None of the missed mutants match the current code.")
+    cand = {"lane": lane, "angle": angle_name if n_lanes > 1 else None, "temperature": temperature,
+            "model": None, "note": None, "ms": None, "verified": False, "test_code": None,
+            "reason": None, "detail": None, "metrics": None, "calls": 0}
 
-    if score_before is None:
-        score_before = _judge_all(ast_mutants, tests)
+    def state(s):
+        if emit:
+            emit({"type": "lane", "id": mid, "lane": lane, "state": s, "model": cand["model"],
+                  "ms": cand["ms"], "angle": cand["angle"]})
 
-    # The mutant list every mutant is re-judged against after the fix.
-    if all_mutants:
-        judging_pool = []
-        for m in all_mutants:
-            mid = m.get("id")
-            if isinstance(mid, int) and mid in by_id:
-                judging_pool.append(by_id[mid])
-            elif m.get("code"):
-                judging_pool.append(m)
-        if not judging_pool:
-            judging_pool = ast_mutants
-    else:
-        judging_pool = ast_mutants + [d for d in mutant_dicts if d.get("code") and not (
-            isinstance(d.get("id"), int) and d["id"] in by_id)]
+    feedback = ""
+    for attempt in range(1, max_attempts + 1):
+        state("writing")
+        full = prompt + ("" if not feedback else _RETRY_TEMPLATE.format(error=feedback))
+        step = (f"swarm #{mid} lane {lane + 1}" if n_lanes > 1
+                else f"write test for mutant #{mid} (attempt {attempt})")
+        try:
+            reply, call = chat(full, step=step, temperature=temperature, model=model)
+        except Exception as exc:  # noqa: BLE001 - network/API failure → lane fails
+            cand["detail"] = f"AI call failed: {exc}"
+            break
+        cand["calls"] += 1
+        cand["model"], cand["note"] = call.get("model"), call.get("note")
+        reason, test_code = parse_reply(reply)
+        cand["test_code"], cand["reason"] = test_code, reason
+        if not has_test_named(test_code, mid):
+            feedback = ("Your reply did not include a fenced Python code block that defines "
+                        f"a test function whose name starts with `test_blitz_{mid}`.")
+            cand["detail"] = "no valid test function in reply"
+            continue
+        if inspects_implementation(test_code):
+            feedback = ("The test inspects the implementation (source code, bytecode, __code__, inspect, "
+                        "__defaults__ or the module file) instead of behaviour. Call the code and check "
+                        "what it returns, raises or changes.")
+            cand["detail"] = "rejected: inspects implementation, not behaviour"
+            continue
+        state("verifying")
+        ok, feedback = target.verify(test_code, mutant)
+        if ok:
+            cand["verified"], cand["detail"] = True, None
+            cand["metrics"] = candidate_metrics(test_code, mid)
+            break
+        cand["detail"] = feedback.splitlines()[0] if feedback else "failed verification"
+    cand["ms"] = int((time.perf_counter() - started) * 1000)
+    state("verified" if cand["verified"] else "failed")
+    return cand
 
-    call_lock = threading.Lock()
 
-    def chat_fn(prompt, step):
-        reply, record = ai.chat(prompt, step)
-        with call_lock:
-            if on_call:
-                on_call(record)
+def fix_mutant(code, tests, mutant, chat_fn, on_state=None):
+    """Level-2 compatible single-lane fix (one attempt + one retry)."""
+    target = SnippetTarget(code, tests)
+
+    def chat(prompt, step, temperature=None, model=None):
+        return chat_fn(prompt, step=step)
+
+    def emit(ev):
+        if on_state and ev["state"] in ("writing", "verifying"):
+            on_state(ev["state"])
+
+    cand = run_lane(target, mutant, 0, 1, chat, emit=emit)
+    return _result(mutant, [cand], cand if cand["verified"] else None, cand["ms"])
+
+
+def _result(mutant, lanes, winner, ms):
+    return {
+        "id": mutant["id"], "line": mutant["line"], "before": mutant["before"],
+        "after": mutant["after"], "file": mutant.get("file"), "smart": mutant.get("smart", False),
+        "verified": winner is not None,
+        "test_code": winner["test_code"] if winner else (lanes[-1]["test_code"] if lanes else None),
+        "reason": winner["reason"] if winner else next((l["reason"] for l in lanes if l["reason"]), None),
+        "attempts": sum(l["calls"] for l in lanes),
+        "model_used": winner["model"] if winner else (lanes[-1]["model"] if lanes else None),
+        "ms": ms,
+        "detail": None if winner else next((l["detail"] for l in lanes if l["detail"]), None),
+        "lanes": [{k: l[k] for k in ("lane", "angle", "temperature", "model", "note", "ms",
+                                     "verified", "detail", "metrics", "test_code")} for l in lanes],
+        "winner": winner["lane"] if winner else None,
+        "breaking": None,
+        "equivalence": None,
+    }
+
+
+# --- equivalence (Part C) -------------------------------------------------------------
+
+def _parse_json_object(text):
+    text = (text or "").strip()
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        return None
+    try:
+        data = json.loads(text[start:end + 1])
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def check_equivalence(target, mutant, chat):
+    info = target.prompt_info(mutant)
+    prompt = _EQUIV_TEMPLATE.format(module=info["module"], source=info["source"].strip(),
+                                    line=mutant["line"], before=mutant["before"].strip(),
+                                    after=mutant["after"].strip())
+    verdict = {"verdict": "unresolved", "why": None, "call": None, "original": None, "mutant": None}
+    try:
+        reply, _ = chat(prompt, step=f"equivalence #{mutant['id']}", temperature=0.2, model=None)
+    except Exception as exc:  # noqa: BLE001
+        verdict["why"] = f"AI call failed: {exc}"
+        return verdict
+    data = _parse_json_object(reply) or {}
+    ai_equivalent = bool(data.get("equivalent"))
+    verdict["why"] = (data.get("why") or "").strip() or None
+    call = (data.get("call") or "").strip()
+    setup = data.get("setup") or ""
+    if call:
+        verdict["call"] = call
+        outcome = target.compare(setup, call, mutant)
+        if outcome:
+            verdict["original"], verdict["mutant"] = outcome
+            if outcome[0] != outcome[1]:
+                verdict["verdict"] = "uncovered"  # proven different → needs a test
+                return verdict
+    if ai_equivalent:
+        verdict["verdict"] = "likely_equivalent"
+    return verdict
+
+
+# --- the whole flow ----------------------------------------------------------------------
+
+def _percentile(values, pct):
+    if not values:
+        return None
+    values = sorted(values)
+    k = (len(values) - 1) * pct / 100
+    lo, hi = int(k), min(int(k) + 1, len(values) - 1)
+    return int(values[lo] + (values[hi] - values[lo]) * (k - lo))
+
+
+def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafast=False,
+             emit=None, equivalence=True):
+    """Swarm-fix `targets` (missed mutants); re-score over `pool_mutants`.
+
+    Returns the summary dict (also emitted as the final "done" event by callers).
+    """
+    emit = emit or (lambda ev: None)
+    n_lanes = max(1, min(MAX_LANES, int(swarm or 1)))
+    model = ai.ULTRAFAST_MODEL if ultrafast else None
+    calls = []
+    calls_lock = threading.Lock()
+    t_start = time.perf_counter()
+
+    def chat(prompt, step, temperature=None, model=None, group="swarm"):
+        reply, record = ai.chat(prompt, step, temperature=temperature, model=model, group=group)
+        record = {"group": group, "note": None, **record}
+        with calls_lock:
+            calls.append(record)
+        emit({"type": "ai_call", "call": record})
         return reply, record
 
-    def work(mutant):
-        def state(s, mid=mutant["id"]):
-            if on_state:
-                on_state(mid, s)
+    # ---- phase 1: swarm (all lanes of all mutants in one pool) ----
+    per_mutant = {m["id"]: [] for m in targets}
+    started_at = {}
+    results = {}
+    verifying_sent = set()
+    verifying_lock = threading.Lock()
 
-        result = fix_mutant(code, tests, mutant, chat_fn, on_state=state)
-        if on_result:
-            on_result(result)
-        return result
+    def lane_emit(ev):
+        emit(ev)
+        if ev["state"] == "verifying":  # mutant-level state (Level 2 UI compatible)
+            with verifying_lock:
+                if ev["id"] in verifying_sent:
+                    return
+                verifying_sent.add(ev["id"])
+            emit({"type": "state", "id": ev["id"], "state": "verifying"})
+
+    t_swarm = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=max(1, min(64, n_lanes * len(targets)))) as pool:
+        futures = {}
+        for m in targets:
+            started_at[m["id"]] = time.perf_counter()
+            emit({"type": "state", "id": m["id"], "state": "writing"})
+            for lane in range(n_lanes):
+                fut = pool.submit(
+                    run_lane, target, m, lane, n_lanes,
+                    lambda p, step, temperature=None, model=None: chat(p, step, temperature, model, "swarm"),
+                    lane_emit, model,
+                )
+                futures[fut] = m
+        for fut in as_completed(futures):
+            m = futures[fut]
+            per_mutant[m["id"]].append(fut.result())
+            if len(per_mutant[m["id"]]) == n_lanes:
+                lanes = sorted(per_mutant[m["id"]], key=lambda c: c["lane"])
+                winner = pick_winner(lanes)
+                res = _result(m, lanes, winner, int((time.perf_counter() - started_at[m["id"]]) * 1000))
+                results[m["id"]] = res
+                if not equivalence or winner:
+                    emit({"type": "result", "result": res})
+    swarm_ms = int((time.perf_counter() - t_swarm) * 1000)
+    swarm_calls = [c for c in calls if c["group"] == "swarm"]
+
+    # ---- phase 2: breaking inputs for winners + equivalence for the rest ----
+    t_explain = time.perf_counter()
+    names = target.module_names()
+    by_id = {m["id"]: m for m in targets}
+
+    def explain(res):
+        m = by_id[res["id"]]
+        if res["verified"]:
+            extracted = extract_breaking_call(res["test_code"], names)
+            if extracted:
+                setup, call, display = extracted
+                outcome = target.compare(setup, call, m)
+                if outcome and outcome[0] != outcome[1]:
+                    res["breaking"] = {"call": display, "original": outcome[0], "mutant": outcome[1]}
+                    emit({"type": "breaking", "id": res["id"], "breaking": res["breaking"]})
+        elif equivalence:
+            res["equivalence"] = check_equivalence(
+                target, m,
+                lambda p, step, temperature=None, model=None: chat(p, step, temperature, None, "equivalence"))
+            emit({"type": "equiv", "id": res["id"], **res["equivalence"]})
+            emit({"type": "result", "result": res})
+        return res
 
     with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
-        results = list(pool.map(work, targets))
+        list(pool.map(explain, list(results.values())))
+    explain_ms = int((time.perf_counter() - t_explain) * 1000)
 
-    verified = [r for r in results if r["verified"]]
+    ordered = [results[m["id"]] for m in targets]
+    verified = [r for r in ordered if r["verified"]]
     try:
         stats.record_fix(len(verified))
     except OSError:
-        pass  # best-effort
-    if verified:
-        new_tests_text = (
-            tests.rstrip("\n")
-            + "\n\n\n"
-            + "\n\n\n".join(r["test_code"] for r in verified)
-            + "\n"
-        )
-        score_after = _judge_all(judging_pool, new_tests_text)
-    else:
-        new_tests_text = tests
-        score_after = score_before
+        pass
 
+    # ---- phase 3: re-score every mutant with the new tests ----
+    t_rescore = time.perf_counter()
+    winners = [r["test_code"] for r in verified]
+    statuses = target.rescore(pool_mutants, winners) if verified else None
+    rescore_ms = int((time.perf_counter() - t_rescore) * 1000)
+    total = len(pool_mutants)
+    if statuses is not None:
+        caught_after = statuses.count("caught")
+        score_after = round(caught_after / total * 100) if total else 0
+    else:
+        caught_after, score_after = None, score_before
+    likely_eq = sum(1 for r in ordered if (r["equivalence"] or {}).get("verdict") == "likely_equivalent")
+    denominator = total - likely_eq
+    if caught_after is None and score_before is not None:
+        caught_after = round(score_before * total / 100)
+    adjusted_after = round(caught_after / denominator * 100) if denominator > 0 and caught_after is not None else None
+    caught_before = round(score_before * total / 100) if score_before is not None else None
+    adjusted_before = round(caught_before / denominator * 100) if denominator > 0 and caught_before is not None else None
+
+    sum_swarm_ms = sum(c["ms"] for c in swarm_calls)
+    total_ms = int((time.perf_counter() - t_start) * 1000)
     return {
-        "results": results,
-        "new_tests_text": new_tests_text,
+        "results": ordered,
+        "new_tests_text": target.combine(winners),
         "score_before": score_before,
         "score_after": score_after,
-        "total_ms": int((time.perf_counter() - started) * 1000),
+        "adjusted_score_before": adjusted_before,
+        "adjusted_score_after": adjusted_after,
+        "likely_equivalent": likely_eq,
+        "total_mutants": total,
+        "total_ms": total_ms,
+        "swarm": {
+            "agents": n_lanes,
+            "bugs": len(targets),
+            "attempts": len(swarm_calls),
+            "verified_candidates": sum(1 for r in ordered for l in r["lanes"] if l["verified"]),
+            "wall_ms": swarm_ms,
+            "sum_call_ms": sum_swarm_ms,
+            "speedup": round(sum_swarm_ms / swarm_ms, 1) if swarm_ms else None,
+            "p50_ms": _percentile([c["ms"] for c in swarm_calls], 50),
+            "p95_ms": _percentile([c["ms"] for c in swarm_calls], 95),
+            "ultrafast_requested": ultrafast,
+            "fallback_note": next((c["note"] for c in swarm_calls if c.get("note")), None),
+        },
+        "phases": {"swarm_ms": swarm_ms, "explain_ms": explain_ms, "rescore_ms": rescore_ms},
+        "ai_calls": calls,
     }
 
 
-# --- job-based API (old JSON endpoints) -----------------------------------
+# --- snippet-mode entry points (used by app.py) ---------------------------------------------
 
-def start_fix_job(code, tests, mutants, score_before=None, all_mutants=None):
-    """Start a background fix job; returns the job id.
+def _snippet_targets(code, mutant_dicts, all_mutants):
+    ast_mutants, _ = generate_mutants(code)
+    by_id = {m["id"]: m for m in ast_mutants}
 
-    `mutants` is a list of mutant dicts (or plain ids) — the missed ones.
-    """
+    def resolve(d):
+        mid = d.get("id")
+        if isinstance(mid, int) and mid in by_id and not d.get("smart"):
+            return {**by_id[mid], **{k: d[k] for k in ("smart", "why") if k in d}}
+        return d if d.get("code") else None
+
+    targets = [t for t in (resolve(d) for d in mutant_dicts) if t]
+    pool = [t for t in (resolve(d) for d in (all_mutants or [])) if t] or (
+        ast_mutants + [t for t in targets if t.get("smart")])
+    return targets, pool
+
+
+def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
+               swarm=1, ultrafast=False, equivalence=True):
+    emit = emit or (lambda ev: None)
+    emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before,
+          "swarm": max(1, min(MAX_LANES, int(swarm or 1)))})
+    try:
+        targets, pool = _snippet_targets(code, mutant_dicts, all_mutants)
+        if not targets:
+            raise ValueError("None of the missed mutants match the current code.")
+        if score_before is None:
+            statuses = SnippetTarget(code, tests).rescore(pool, [])
+            score_before = round(statuses.count("caught") / len(statuses) * 100)
+        summary = fix_flow(SnippetTarget(code, tests), targets, pool, score_before,
+                           swarm=swarm, ultrafast=ultrafast, emit=emit, equivalence=equivalence)
+    except Exception as exc:  # noqa: BLE001
+        emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return None
+    emit({"type": "done", **summary})
+    return summary
+
+
+# --- job-based API (old JSON endpoints) -----------------------------------------------------
+
+def start_fix_job(code, tests, mutants, score_before=None, all_mutants=None, swarm=1):
     mutant_dicts = [m if isinstance(m, dict) else {"id": m} for m in mutants]
-    missed_ids = [m["id"] for m in mutant_dicts if isinstance(m.get("id"), int)]
     job_id = uuid.uuid4().hex[:12]
-    job = {
-        "id": job_id,
-        "done": False,
-        "error": None,
-        # mutant id (as string) -> "queued" | "writing" | "verifying" | "verified" | "failed"
-        "states": {str(i): "queued" for i in missed_ids},
-        "results": [],
-        "ai_calls": [],
-        "score_before": score_before,
-        "score_after": None,
-        "new_tests_text": None,
-        "total_ms": None,
-    }
+    job = {"id": job_id, "done": False, "error": None,
+           "states": {str(m["id"]): "queued" for m in mutant_dicts if isinstance(m.get("id"), int)},
+           "results": [], "ai_calls": [], "score_before": score_before, "score_after": None,
+           "new_tests_text": None, "total_ms": None}
     with _lock:
         _jobs[job_id] = job
-    thread = threading.Thread(
-        target=_run_job, args=(job, code, tests, mutant_dicts, all_mutants), daemon=True
-    )
-    thread.start()
-    return job_id
 
-
-def _run_job(job, code, tests, mutant_dicts, all_mutants):
-    try:
-
-        def on_state(mid, state):
-            with _lock:
-                job["states"][str(mid)] = state
-
-        def on_result(result):
-            with _lock:
-                job["states"][str(result["id"])] = "verified" if result["verified"] else "failed"
-                job["results"].append(result)
-
-        def on_call(record):
-            with _lock:
-                job["ai_calls"].append(record)
-
-        summary = _fix_flow(code, tests, mutant_dicts, job["score_before"],
-                            all_mutants=all_mutants,
-                            on_state=on_state, on_result=on_result, on_call=on_call)
+    def emit(ev):
         with _lock:
-            job.update(summary)
-            job["results"] = summary["results"]
-    except Exception as exc:
-        job["error"] = f"{type(exc).__name__}: {exc}"
-    finally:
-        job["done"] = True
+            if ev["type"] == "state":
+                job["states"][str(ev["id"])] = ev["state"]
+            elif ev["type"] == "result":
+                r = ev["result"]
+                job["states"][str(r["id"])] = "verified" if r["verified"] else "failed"
+                job["results"] = [x for x in job["results"] if x["id"] != r["id"]] + [r]
+            elif ev["type"] == "ai_call":
+                job["ai_calls"].append(ev["call"])
+
+    def run():
+        try:
+            summary = stream_fix(code, tests, mutant_dicts, score_before, all_mutants,
+                                 emit=lambda ev: (emit(ev), ev["type"] == "error" and job.update(error=ev["error"])),
+                                 swarm=swarm)
+            if summary:
+                with _lock:
+                    job.update({k: v for k, v in summary.items() if k != "ai_calls"})
+        finally:
+            job["done"] = True
+
+    threading.Thread(target=run, daemon=True).start()
+    return job_id
 
 
 def get_job(job_id):
     with _lock:
         return _jobs.get(job_id)
-
-
-# --- streaming API (SSE endpoint) -------------------------------------------
-
-def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None):
-    """Run the fix flow, calling emit(event_dict) as things happen."""
-    emit = emit or (lambda event: None)
-    ai_calls = []
-
-    def on_call(record):
-        ai_calls.append(record)
-        emit({"type": "ai_call", "call": record})
-
-    def on_state(mid, state):
-        emit({"type": "state", "id": mid, "state": state})
-
-    def on_result(result):
-        emit({"type": "result", "result": result})
-
-    emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before})
-    try:
-        summary = _fix_flow(code, tests, mutant_dicts, score_before,
-                            all_mutants=all_mutants,
-                            on_state=on_state, on_result=on_result, on_call=on_call)
-    except Exception as exc:
-        emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
-        return
-    emit({"type": "done", **summary, "ai_calls": ai_calls})

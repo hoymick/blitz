@@ -1,23 +1,35 @@
 """AI calls via Fireworks Nexus Auto (OpenAI-compatible API).
 
-Nexus is used at runtime: every call goes through
-https://api.fireworks.ai/inference/v1 with model "auto", and the response's
-`model` field tells us which model Nexus actually picked.
+Every call goes through https://api.fireworks.ai/inference/v1. By default
+the model is "auto" (Nexus picks per call); callers may request an explicit
+model (e.g. the Ultra-fast router) and we fall back to "auto" automatically
+if that model isn't available for this key. The response's `model` field
+tells us which model actually answered.
+
+Concurrency is capped globally (MAX_CONCURRENT) and 429/5xx/connection
+errors are retried with exponential backoff.
 """
 
 import os
+import random
+import threading
 import time
 
 from dotenv import load_dotenv
-from openai import OpenAI
 
 load_dotenv()  # reads FIREWORKS_API_KEY from .env in the working directory
 
 BASE_URL = "https://api.fireworks.ai/inference/v1"
 MODEL = "auto"
+ULTRAFAST_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
 MISSING_KEY_MESSAGE = "Add FIREWORKS_API_KEY to .env to enable AI test writing"
+MAX_CONCURRENT = 24
+MAX_RETRIES = 4
 
 _client = None
+_client_lock = threading.Lock()
+_semaphore = threading.BoundedSemaphore(MAX_CONCURRENT)
+_unavailable_models = set()  # explicit models that errored for this key
 
 
 def api_key():
@@ -30,39 +42,74 @@ def is_enabled():
 
 def _get_client():
     global _client
-    if _client is None:
-        _client = OpenAI(api_key=api_key(), base_url=BASE_URL, timeout=120.0)
-    return _client
+    with _client_lock:
+        if _client is None:
+            from openai import OpenAI
+
+            _client = OpenAI(api_key=api_key(), base_url=BASE_URL, timeout=120.0, max_retries=0)
+        return _client
 
 
-def chat(prompt, step):
+def _short(model):
+    return model.rsplit("/", 1)[-1]
+
+
+def chat(prompt, step, temperature=None, model=None, group=None):
     """Send one chat completion.
 
-    Returns (reply_text, call_record) where call_record has the step name,
-    the model Nexus used, duration in ms, and token usage.
+    Returns (reply_text, call_record). The record has the step, group, the
+    requested and actual model, duration in ms, token usage, output tok/s,
+    temperature, and a `note` if we fell back to "auto".
     """
-    started = time.perf_counter()
-    response = _get_client().chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    ms = int((time.perf_counter() - started) * 1000)
+    import openai
+
+    requested = model or MODEL
+    note = None
+    if requested != MODEL and requested in _unavailable_models:
+        note = f"{_short(requested)} unavailable for this key → auto"
+        requested = MODEL
+
+    kwargs = {"model": requested, "messages": [{"role": "user", "content": prompt}]}
+    attempt = 0
+    while True:
+        kwargs["model"] = requested
+        if temperature is not None:
+            kwargs["temperature"] = temperature
+        try:
+            with _semaphore:
+                started = time.perf_counter()
+                response = _get_client().chat.completions.create(**kwargs)
+                ms = int((time.perf_counter() - started) * 1000)
+            break
+        except (openai.NotFoundError, openai.PermissionDeniedError, openai.BadRequestError):
+            if requested != MODEL:  # explicit model not allowed → fall back to auto
+                _unavailable_models.add(requested)
+                note = f"{_short(requested)} unavailable for this key → auto"
+                requested = MODEL
+                continue
+            raise
+        except (openai.RateLimitError, openai.APIConnectionError, openai.APITimeoutError,
+                openai.InternalServerError):
+            attempt += 1
+            if attempt > MAX_RETRIES:
+                raise
+            time.sleep(min(8.0, 0.6 * 2 ** (attempt - 1)) + random.uniform(0, 0.4))
 
     usage = getattr(response, "usage", None)
-    prompt_tokens = getattr(usage, "prompt_tokens", None)
     completion_tokens = getattr(usage, "completion_tokens", None)
-    tokens_per_second = None
-    if completion_tokens and ms:
-        tokens_per_second = round(completion_tokens / (ms / 1000), 1)
     record = {
         "step": step,
-        "model": getattr(response, "model", MODEL),
+        "group": group or step,
+        "requested_model": kwargs["model"],
+        "model": getattr(response, "model", requested),
         "ms": ms,
         "tokens": {
-            "prompt": prompt_tokens,
+            "prompt": getattr(usage, "prompt_tokens", None),
             "completion": completion_tokens,
             "total": getattr(usage, "total_tokens", None),
         },
-        "tokens_per_second": tokens_per_second,
+        "tokens_per_second": round(completion_tokens / (ms / 1000), 1) if completion_tokens and ms else None,
+        "temperature": temperature,
+        "note": note,
     }
     return response.choices[0].message.content or "", record

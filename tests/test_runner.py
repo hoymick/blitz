@@ -25,6 +25,19 @@ def test_timeout(monkeypatch):
     assert status == "timeout"
 
 
+def test_secrets_are_stripped_from_user_code(monkeypatch):
+    monkeypatch.setenv("FIREWORKS_API_KEY", "fw_secret_should_not_leak")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghs_should_not_leak")
+    tests = (
+        "import os\n"
+        "def test_env():\n"
+        "    assert 'FIREWORKS_API_KEY' not in os.environ\n"
+        "    assert 'GITHUB_TOKEN' not in os.environ\n"
+    )
+    status, _ = run_pytest(CODE, tests)
+    assert status == "pass"
+
+
 def test_runs_in_isolated_temp_dir():
     tests = (
         "import os\n"
