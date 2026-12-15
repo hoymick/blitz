@@ -56,11 +56,26 @@ log or error message, rounding that leaks cents. Add to each entry:
 "impact": "<what an attacker or customer could do, in plain English, e.g. anyone could refund an order twice>"."""
 
 
-def build_prompt(code, lang=None, security=False):
+def _ranges(lines):
+    lines = sorted(set(lines))
+    out, start = [], None
+    for i, n in enumerate(lines):
+        if start is None:
+            start = n
+        if i + 1 == len(lines) or lines[i + 1] != n + 1:
+            out.append(f"{start}" if start == n else f"{start}-{n}")
+            start = None
+    return ", ".join(out)
+
+
+def build_prompt(code, lang=None, security=False, focus_lines=None):
     label = getattr(lang, "label", "Python")
     prompt = _PROMPT_TEMPLATE.format(code=code.strip(), max_smart=MAX_SMART, label=label,
                                      fence=getattr(lang, "fence", "python"),
                                      rules=_RULES["python" if label == "Python" else "js"])
+    if focus_lines:  # diff mode: only the changed lines are mutated, so only ask about those
+        prompt += (f"\n\nONLY propose bugs on these lines (the ones that just changed): {_ranges(focus_lines)}. "
+                   "Entries on other lines are discarded.")
     return prompt + (_SECURITY_ANGLE if security else "")
 
 
@@ -80,14 +95,15 @@ def _extract_json(text):
     return data if isinstance(data, list) else None
 
 
-def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=None, security=False):
+def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=None, security=False,
+                           focus_lines=None):
     """Ask the AI for smart mutants.
 
     Returns (mutants, ai_call_record, error_or_None). A failed call or bad
     JSON yields no mutants plus an error string; the caller keeps going.
     """
     normalize = lang.normalize if lang is not None else (lambda c: ast.unparse(ast.parse(c)))
-    reply, call = chat_fn(build_prompt(code, lang, security), step="smart mutants")
+    reply, call = chat_fn(build_prompt(code, lang, security, focus_lines), step="smart mutants")
     entries = _extract_json(reply)
     if entries is None:
         return [], call, "Nexus did not return valid JSON for smart mutants."

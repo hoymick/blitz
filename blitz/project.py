@@ -799,8 +799,9 @@ class Project:
                         emit_calls(rec)
                     return reply, rec
                 try:
+                    focus = self.diff["lines"].get(rel) if self.diff else None
                     extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
-                                                            security=security)
+                                                            security=security, focus_lines=focus)
                 except Exception:  # noqa: BLE001 - AI failure: no smart mutants for this file
                     extra = []
                 if self.diff:
@@ -998,7 +999,8 @@ def merge_test_sources(codes, title):
     header = (f'"""{title}\n\nEach test was verified: it passes on the current code and fails on the '
               'planted bug it targets.\n"""\n\n')
     imports.sort(key=lambda l: (not l.startswith("import "), l))
-    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(bodies) + "\n"
+    top = ("\n".join(imports) + "\n\n\n") if imports else "\n"
+    return header + top + "\n\n\n".join(bodies) + "\n"
 
 
 class ProjectTarget:

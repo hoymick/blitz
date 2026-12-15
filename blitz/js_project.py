@@ -354,8 +354,10 @@ class JsProject(Project):
                         emit_calls(rec)
                     return reply, rec
                 try:
+                    focus = self.diff["lines"].get(rel) if self.diff else None
                     extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
-                                                            lang=self.lang_for(rel), security=security)
+                                                            lang=self.lang_for(rel), security=security,
+                                                            focus_lines=focus)
                 except Exception:  # noqa: BLE001
                     extra = []
                 if self.diff:

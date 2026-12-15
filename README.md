@@ -23,6 +23,22 @@ run.
 
 ![Blitz after a fix run: score, swarm, verified tests](docs/app-after-swarm.png)
 
+## Headline: Blitz on a real AI-written change
+
+Claude Code added two endpoints and 12 tests to
+[fastapi-book-project](https://github.com/jeffmaine/fastapi-book-project) (`4edf4c3`); all 18 tests
+passed. Blitz ran on exactly that diff, in its Docker sandbox:
+
+| | Bugs planted on the changed lines | Caught by the agent's tests | Blitz added | After | Wall-clock |
+|---|---|---|---|---|---|
+| default | 16 (6 from Nexus Auto) | **16/16 (100%)** | nothing to fix | 100% | 62.5 s |
+| `--security` | 19 (9 🛡) | 18/19 (95%), 🛡 89% | **1 verified test** (rounding vs truncation of `average_year`) | **100%**, 🛡 100% | 181 s |
+
+The agent's tests were protective, and Blitz proved that in a minute. Security mode found the
+one edge they missed (the agent's test data averaged to 1990.333…, where rounding and truncation
+agree) and closed it with a test that has been run. Prompts, diff, JSON and the human-baseline
+script (*human baseline: not yet measured*) are in [docs/hero-run.md](docs/hero-run.md).
+
 ## How Fireworks Nexus is used
 
 - **Every AI call** goes to `api.fireworks.ai` with `model="auto"`, and Nexus Auto picks the
