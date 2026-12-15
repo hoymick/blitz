@@ -2,11 +2,14 @@ README.md
 pyproject.toml
 blitz/__init__.py
 blitz/ai.py
+blitz/badge.py
 blitz/cli.py
 blitz/examples.py
 blitz/fixer.py
+blitz/github.py
 blitz/mutator.py
 blitz/project.py
+blitz/repo_mode.py
 blitz/report.py
 blitz/runner.py
 blitz/smart_mutants.py
@@ -22,8 +25,12 @@ blitz_tests.egg-info/entry_points.txt
 blitz_tests.egg-info/requires.txt
 blitz_tests.egg-info/top_level.txt
 tests/test_app.py
+tests/test_badge.py
+tests/test_cli.py
 tests/test_fixer.py
+tests/test_github.py
 tests/test_mutator.py
 tests/test_project.py
+tests/test_repo_mode.py
 tests/test_runner.py
 tests/test_swarm.py

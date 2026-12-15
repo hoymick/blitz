@@ -151,6 +151,41 @@ These cover the mutator (each operator), the runner (pass/fail/timeout,
 isolation), the fixer's verification logic (with a stubbed AI client, so no
 network is used), and the API limits.
 
+## Use it on a real project (CLI)
+
+```bash
+.venv/bin/pip install -e .                    # installs the `blitz` command (into the venv)
+
+blitz run path/to/project                     # judge the tests: score + missed mutants
+blitz run . --diff origin/main                # only lines changed vs a git ref (what the PR bot uses)
+blitz run . --fix --swarm 5 --html report.html --json blitz.json
+blitz fix . --yes                             # run + write the verified tests into tests/test_blitz_<module>.py
+blitz run . --min-score 70                    # exit 1 below 70% (CI gate)
+blitz serve                                   # the web UI on http://127.0.0.1:8000/app
+```
+
+How project mode works:
+1. **Detect.** Blitz finds source files (`src/` or flat layout), test files (pytest `testpaths` if
+   set), configs and `conftest.py`.
+2. **Set up an isolated venv.** It creates one per project, cached in `~/.blitz/venvs` by a hash of
+   the dependency spec, and installs the dependencies and pytest. Your project itself is put on
+   `PYTHONPATH` from a temp workspace copy, so mutated copies always shadow it.
+3. **Run a baseline.** The suite must pass before mutation; otherwise Blitz stops with the pytest
+   output.
+4. **Mutate per file.** Each mutant runs only the tests that import its module (static import scan),
+   in parallel worker copies, one per CPU (up to 8).
+5. **Same AI pipeline as the web app.** Smart mutants, the swarm, two-way verification, equivalence
+   checks and breaking inputs all work as they do in the web UI. Verified tests are written in your
+   project's style to `tests/test_blitz_<module>.py`.
+
+Limits: `--max-files` (default 20), `--max-mutants` per file (default 40, sampled evenly), `--budget`
+seconds. The CLI reads `FIREWORKS_API_KEY` from the environment or from a `.env` in the current
+folder. In the web app, the **Project** tab does the same for a public GitHub URL or an uploaded `.zip`.
+
+**Benchmarks on real projects** (boltons, toolz, more-itertools; pinned commits, every number
+measured): see [`benchmarks/results.md`](benchmarks/results.md). Reproduce with
+`.venv/bin/python benchmarks/run_benchmarks.py`.
+
 ## Examples
 
 The picker has four demos. Each has tests that pass but are weak in a
@@ -196,6 +231,53 @@ npx wrangler pages deploy site --project-name blitz-tests
 
 `demo.html` replays the recordings through the same UI code as `/app`; it
 never calls a backend. Re-record after changing examples or the UI.
+
+## Try the PR bot
+
+Blitz ships as a GitHub Action. On every pull request it mutation-tests **only the lines the PR
+changes**, posts one sticky comment (updated on each push), and opens a second PR with tests that
+are verified to catch the bugs the existing tests miss.
+
+This repo uses it on `examples/demo-project/` (a small shipping-fee calculator with weak tests):
+
+1. **Add the secret:** *Settings → Secrets and variables → Actions → New repository secret*,
+   name **`FIREWORKS_API_KEY`**, value = your Fireworks key.
+2. **Allow the bot to open PRs:** *Settings → Actions → General → Workflow permissions →*
+   tick **"Allow GitHub Actions to create and approve pull requests"**.
+3. **Open a PR that changes a line in `examples/demo-project/src/shipfast/fees.py`**, e.g. from the
+   prepared branch `demo/blitz-pr-bot`:
+   *Pull requests → New pull request → base: `main`, compare: `demo/blitz-pr-bot` → Create*.
+4. Watch the **Blitz** check run. You get a comment like *"Score 0% → 80% · adjusted 100%"* with
+   the missed mutants, each verified test and its breaking input, and a PR
+   `Blitz: N verified tests for #<n>` into your branch.
+
+Use it in your own repo (`.github/workflows/blitz.yml`):
+
+```yaml
+on: pull_request
+permissions:
+  contents: write        # push the blitz/tests-for-pr-<n> branch
+  pull-requests: write   # sticky comment + test PR
+jobs:
+  blitz:
+    if: ${{ !startsWith(github.head_ref, 'blitz/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - uses: hoymick/blitz@main
+        with:
+          fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
+          path: .            # project folder
+          swarm: "3"         # AI agents per missed mutant
+          fix: pr            # pr | comment | off
+          min-score: ""      # e.g. "70" to fail the check below 70%
+```
+
+The action only uses `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`. It pushes
+only to its own `blitz/tests-for-pr-<n>` branch, never to your branch or a protected one. For pull
+requests from forks it comments only. The Fireworks key is passed to Blitz alone; the project's
+code runs with a stripped environment and never sees the key or the GitHub token.
 
 ## API
 
