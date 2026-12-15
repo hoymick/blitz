@@ -1,44 +1,49 @@
 {
  "example_id": "bank",
  "name": "Bank account",
- "recorded_at": "2026-12-15T03:41:11+00:00",
+ "recorded_at": "2026-12-15T07:40:24+00:00",
  "smart": true,
+ "swarm": 5,
  "code": "class BankAccount:\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"insufficient funds\")\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError(\"daily limit exceeded\")\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)\n",
  "tests": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n",
  "run": [
   {
-   "t": 653,
+   "t": 532,
    "event": {
     "type": "status",
     "message": "Asking Nexus for smart mutants\u2026"
    }
   },
   {
-   "t": 7598,
+   "t": 10074,
    "event": {
     "type": "ai_call",
     "call": {
      "step": "smart mutants",
+     "group": "smart mutants",
+     "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 6936,
+     "ms": 9540,
      "tokens": {
       "prompt": 442,
-      "completion": 4587,
-      "total": 5029
+      "completion": 7123,
+      "total": 7565
      },
-     "tokens_per_second": 661.3
+     "tokens_per_second": 746.6,
+     "temperature": null,
+     "note": null
     }
    }
   },
   {
-   "t": 7604,
+   "t": 10076,
    "event": {
     "type": "status",
     "message": "Nexus proposed 6 smart mutant(s)."
    }
   },
   {
-   "t": 7633,
+   "t": 10096,
    "event": {
     "type": "start",
     "total": 15,
@@ -117,19 +122,19 @@
      },
      {
       "id": 9,
-      "line": 4,
-      "before": "        self.daily_limit = daily_limit",
-      "after": "        self.daily_limit = 500",
+      "line": 2,
+      "before": "    def __init__(self, balance=0, daily_limit=500):",
+      "after": "    def __init__(self, balance=500, daily_limit=0):",
       "smart": true,
-      "why": "Hardcodes the daily limit instead of using the constructor argument."
+      "why": "Swaps the default balance and daily limit values."
      },
      {
       "id": 10,
-      "line": 8,
-      "before": "        self.balance = self.balance + amount",
-      "after": "        self.balance = amount",
+      "line": 3,
+      "before": "        self.balance = balance",
+      "after": "        self.balance = 0",
       "smart": true,
-      "why": "Overwrites the balance with the deposit instead of adding to it."
+      "why": "Ignores the initial balance parameter and always starts the account at zero."
      },
      {
       "id": 11,
@@ -137,7 +142,7 @@
       "before": "        if amount > self.balance:",
       "after": "        if self.balance > amount:",
       "smart": true,
-      "why": "Reverses the insufficient-funds comparison, raising when the balance is sufficient."
+      "why": "Swaps the condition operands, allowing overdrafts while rejecting valid withdrawals."
      },
      {
       "id": 12,
@@ -145,42 +150,29 @@
       "before": "        if self.spent_today + amount > self.daily_limit:",
       "after": "        if amount > self.daily_limit:",
       "smart": true,
-      "why": "Ignores money already spent today when checking the daily limit."
+      "why": "Ignores spending already accumulated today when checking the daily limit."
      },
      {
       "id": 13,
-      "line": 18,
-      "before": "    def transfer(self, other, amount):",
-      "after": "    def transfer(self, amount, other):",
+      "line": 16,
+      "before": "        self.spent_today = self.spent_today + amount",
+      "after": "        self.spent_today = amount",
       "smart": true,
-      "why": "Swaps transfer's parameters so callers pass account and amount in the wrong positions."
+      "why": "Overwrites today's spending with the latest withdrawal instead of accumulating it."
      },
      {
       "id": 14,
-      "line": 20,
-      "before": "        other.deposit(amount)",
+      "line": 19,
+      "before": "        self.withdraw(amount)",
       "after": "        self.deposit(amount)",
       "smart": true,
-      "why": "Deposits the transferred amount back into the source account instead of the target."
+      "why": "Calls deposit instead of withdraw, so a transfer creates money instead of moving it."
      }
     ]
    }
   },
   {
-   "t": 8495,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 1,
-     "line": 2,
-     "before": "    def __init__(self, balance=0, daily_limit=500):",
-     "after": "    def __init__(self, balance=0, daily_limit=501):",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 8530,
+   "t": 11079,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -193,20 +185,7 @@
    }
   },
   {
-   "t": 8613,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 3,
-     "line": 8,
-     "before": "        self.balance = self.balance + amount",
-     "after": "        self.balance = self.balance - amount",
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 8656,
+   "t": 11092,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -219,7 +198,33 @@
    }
   },
   {
-   "t": 8777,
+   "t": 11102,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 1,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=0, daily_limit=501):",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 11112,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 5,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today - amount > self.daily_limit:",
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 11122,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -232,7 +237,7 @@
    }
   },
   {
-   "t": 8825,
+   "t": 11135,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -245,20 +250,7 @@
    }
   },
   {
-   "t": 8855,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 5,
-     "line": 13,
-     "before": "        if self.spent_today + amount > self.daily_limit:",
-     "after": "        if self.spent_today - amount > self.daily_limit:",
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 8949,
+   "t": 11138,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -271,7 +263,20 @@
    }
   },
   {
-   "t": 9429,
+   "t": 11138,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 3,
+     "line": 8,
+     "before": "        self.balance = self.balance + amount",
+     "after": "        self.balance = self.balance - amount",
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 11993,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -284,37 +289,7 @@
    }
   },
   {
-   "t": 9513,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 9,
-     "line": 4,
-     "before": "        self.daily_limit = daily_limit",
-     "after": "        self.daily_limit = 500",
-     "why": "Hardcodes the daily limit instead of using the constructor argument.",
-     "smart": true,
-     "status": "missed"
-    }
-   }
-  },
-  {
-   "t": 9645,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 10,
-     "line": 8,
-     "before": "        self.balance = self.balance + amount",
-     "after": "        self.balance = amount",
-     "why": "Overwrites the balance with the deposit instead of adding to it.",
-     "smart": true,
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 9675,
+   "t": 12007,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -322,14 +297,44 @@
      "line": 13,
      "before": "        if self.spent_today + amount > self.daily_limit:",
      "after": "        if amount > self.daily_limit:",
-     "why": "Ignores money already spent today when checking the daily limit.",
+     "why": "Ignores spending already accumulated today when checking the daily limit.",
      "smart": true,
      "status": "missed"
     }
    }
   },
   {
-   "t": 9701,
+   "t": 12009,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 13,
+     "line": 16,
+     "before": "        self.spent_today = self.spent_today + amount",
+     "after": "        self.spent_today = amount",
+     "why": "Overwrites today's spending with the latest withdrawal instead of accumulating it.",
+     "smart": true,
+     "status": "missed"
+    }
+   }
+  },
+  {
+   "t": 12031,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 9,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=500, daily_limit=0):",
+     "why": "Swaps the default balance and daily limit values.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 12036,
    "event": {
     "type": "mutant",
     "mutant": {
@@ -337,44 +342,44 @@
      "line": 11,
      "before": "        if amount > self.balance:",
      "after": "        if self.balance > amount:",
-     "why": "Reverses the insufficient-funds comparison, raising when the balance is sufficient.",
+     "why": "Swaps the condition operands, allowing overdrafts while rejecting valid withdrawals.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 9711,
-   "event": {
-    "type": "mutant",
-    "mutant": {
-     "id": 13,
-     "line": 18,
-     "before": "    def transfer(self, other, amount):",
-     "after": "    def transfer(self, amount, other):",
-     "why": "Swaps transfer's parameters so callers pass account and amount in the wrong positions.",
-     "smart": true,
-     "status": "caught"
-    }
-   }
-  },
-  {
-   "t": 9720,
+   "t": 12039,
    "event": {
     "type": "mutant",
     "mutant": {
      "id": 14,
-     "line": 20,
-     "before": "        other.deposit(amount)",
+     "line": 19,
+     "before": "        self.withdraw(amount)",
      "after": "        self.deposit(amount)",
-     "why": "Deposits the transferred amount back into the source account instead of the target.",
+     "why": "Calls deposit instead of withdraw, so a transfer creates money instead of moving it.",
      "smart": true,
      "status": "caught"
     }
    }
   },
   {
-   "t": 9723,
+   "t": 12040,
+   "event": {
+    "type": "mutant",
+    "mutant": {
+     "id": 10,
+     "line": 3,
+     "before": "        self.balance = balance",
+     "after": "        self.balance = 0",
+     "why": "Ignores the initial balance parameter and always starts the account at zero.",
+     "smart": true,
+     "status": "caught"
+    }
+   }
+  },
+  {
+   "t": 12042,
    "event": {
     "type": "done",
     "score": 47,
@@ -383,29 +388,23 @@
     "missed": 8,
     "timeouts": 0,
     "smart": 6,
-    "run_ms": 2126
+    "run_ms": 1967,
+    "smart_ms": 9544
    }
   }
  ],
  "fix": [
   {
-   "t": 108,
+   "t": 80,
    "event": {
     "type": "start",
     "missed": 8,
-    "score_before": 47
+    "score_before": 47,
+    "swarm": 5
    }
   },
   {
-   "t": 111,
-   "event": {
-    "type": "state",
-    "id": 1,
-    "state": "writing"
-   }
-  },
-  {
-   "t": 111,
+   "t": 92,
    "event": {
     "type": "state",
     "id": 4,
@@ -413,7 +412,67 @@
    }
   },
   {
-   "t": 112,
+   "t": 104,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 108,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 109,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 110,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 111,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 113,
    "event": {
     "type": "state",
     "id": 2,
@@ -423,13 +482,133 @@
   {
    "t": 113,
    "event": {
-    "type": "state",
-    "id": 6,
-    "state": "writing"
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
    "t": 113,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 113,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 114,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 115,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 115,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 115,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 115,
    "event": {
     "type": "state",
     "id": 5,
@@ -437,7 +616,135 @@
    }
   },
   {
-   "t": 114,
+   "t": 116,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 116,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 116,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 116,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 116,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 117,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 117,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 117,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 117,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 117,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 118,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 118,
    "event": {
     "type": "state",
     "id": 8,
@@ -445,15 +752,67 @@
    }
   },
   {
-   "t": 114,
+   "t": 118,
    "event": {
-    "type": "state",
-    "id": 9,
-    "state": "writing"
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 114,
+   "t": 118,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 118,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 119,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 119,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 119,
    "event": {
     "type": "state",
     "id": 12,
@@ -461,49 +820,414 @@
    }
   },
   {
-   "t": 2644,
+   "t": 119,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "type": "state",
+    "id": 13,
+    "state": "writing"
+   }
+  },
+  {
+   "t": 121,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 121,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 121,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 121,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 122,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "writing",
+    "model": null,
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 1758,
    "event": {
     "type": "ai_call",
     "call": {
-     "step": "write test for mutant #1 (attempt 1)",
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 1",
+     "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 2548,
+     "ms": 1687,
      "tokens": {
-      "prompt": 635,
-      "completion": 890,
-      "total": 1525
+      "prompt": 785,
+      "completion": 548,
+      "total": 1333
      },
-     "tokens_per_second": 349.3
+     "tokens_per_second": 324.8,
+     "temperature": 0.2
     }
    }
   },
   {
-   "t": 2645,
+   "t": 1758,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 1765,
    "event": {
     "type": "state",
-    "id": 1,
+    "id": 4,
     "state": "verifying"
    }
   },
   {
-   "t": 3388,
+   "t": 2111,
    "event": {
     "type": "ai_call",
     "call": {
-     "step": "write test for mutant #8 (attempt 1)",
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 3",
+     "requested_model": "auto",
      "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3282,
+     "ms": 2036,
      "tokens": {
-      "prompt": 629,
-      "completion": 411,
-      "total": 1040
+      "prompt": 794,
+      "completion": 381,
+      "total": 1175
      },
-     "tokens_per_second": 125.2
+     "tokens_per_second": 187.1,
+     "temperature": 0.55
     }
    }
   },
   {
-   "t": 3389,
+   "t": 2112,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 2785,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2717,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 3216,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3143,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 3252,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3171,
+     "tokens": {
+      "prompt": 792,
+      "completion": 935,
+      "total": 1727
+     },
+     "tokens_per_second": 294.9,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 3252,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 3259,
+   "event": {
+    "type": "state",
+    "id": 2,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 3332,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3258,
+     "tokens": {
+      "prompt": 786,
+      "completion": 510,
+      "total": 1296
+     },
+     "tokens_per_second": 156.5,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 3333,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 3667,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1909,
+     "tokens": {
+      "prompt": 812,
+      "completion": 510,
+      "total": 1322
+     },
+     "tokens_per_second": 267.2,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 3668,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 3674,
+   "event": {
+    "type": "state",
+    "id": 6,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 4053,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3974,
+     "tokens": {
+      "prompt": 784,
+      "completion": 441,
+      "total": 1225
+     },
+     "tokens_per_second": 111.0,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 4055,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4311,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2198,
+     "tokens": {
+      "prompt": 812,
+      "completion": 1031,
+      "total": 1843
+     },
+     "tokens_per_second": 469.1,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 4312,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 4319,
    "event": {
     "type": "state",
     "id": 8,
@@ -511,26 +1235,1332 @@
    }
   },
   {
-   "t": 3839,
+   "t": 4458,
    "event": {
-    "type": "result",
-    "result": {
-     "id": 1,
-     "line": 2,
-     "before": "    def __init__(self, balance=0, daily_limit=500):",
-     "after": "    def __init__(self, balance=0, daily_limit=501):",
-     "verified": true,
-     "test_code": "def test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"",
-     "reason": "The existing tests never check the exact default daily-limit boundary, so they miss that 501 is allowed instead of rejected.",
-     "attempts": 1,
-     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 3743,
-     "detail": null
+    "type": "lane",
+    "id": 2,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4380,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 4604,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4533,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 4749,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4664,
+     "tokens": {
+      "prompt": 793,
+      "completion": 643,
+      "total": 1436
+     },
+     "tokens_per_second": 137.9,
+     "temperature": 0.72
     }
    }
   },
   {
-   "t": 4470,
+   "t": 4750,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 4875,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4766,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 4902,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 4820,
+     "tokens": {
+      "prompt": 793,
+      "completion": 501,
+      "total": 1294
+     },
+     "tokens_per_second": 103.9,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 4907,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 5332,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1662,
+     "tokens": {
+      "prompt": 813,
+      "completion": 685,
+      "total": 1498
+     },
+     "tokens_per_second": 412.2,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 5333,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 5399,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5299,
+     "tokens": {
+      "prompt": 814,
+      "completion": 2198,
+      "total": 3012
+     },
+     "tokens_per_second": 414.8,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 5409,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 5410,
+   "event": {
+    "type": "state",
+    "id": 5,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 5420,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5344,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 5429,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2176,
+     "tokens": {
+      "prompt": 813,
+      "completion": 454,
+      "total": 1267
+     },
+     "tokens_per_second": 208.6,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 5435,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 5490,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2156,
+     "tokens": {
+      "prompt": 821,
+      "completion": 840,
+      "total": 1661
+     },
+     "tokens_per_second": 389.6,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 5492,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 5639,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5540,
+     "tokens": {
+      "prompt": 813,
+      "completion": 1247,
+      "total": 2060
+     },
+     "tokens_per_second": 225.1,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 5652,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 5875,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5765,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 6006,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1694,
+     "tokens": {
+      "prompt": 801,
+      "completion": 689,
+      "total": 1490
+     },
+     "tokens_per_second": 406.7,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 6008,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 6015,
+   "event": {
+    "type": "state",
+    "id": 12,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6052,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5949,
+     "tokens": {
+      "prompt": 814,
+      "completion": 976,
+      "total": 1790
+     },
+     "tokens_per_second": 164.1,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 6053,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6099,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5996,
+     "tokens": {
+      "prompt": 812,
+      "completion": 891,
+      "total": 1703
+     },
+     "tokens_per_second": 148.6,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 6100,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 6117,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 5991,
+     "tokens": {
+      "prompt": 814,
+      "completion": 596,
+      "total": 1410
+     },
+     "tokens_per_second": 99.5,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 6117,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6330,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6246,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 6673,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6582,
+     "tokens": {
+      "prompt": 827,
+      "completion": 759,
+      "total": 1586
+     },
+     "tokens_per_second": 115.3,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 6674,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 6683,
+   "event": {
+    "type": "state",
+    "id": 1,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 6693,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #8 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2621,
+     "tokens": {
+      "prompt": 811,
+      "completion": 970,
+      "total": 1781
+     },
+     "tokens_per_second": 370.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 6694,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 6871,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 6785,
+     "tokens": {
+      "prompt": 818,
+      "completion": 972,
+      "total": 1790
+     },
+     "tokens_per_second": 143.3,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 6878,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 7054,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6974,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7071,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1580,
+     "tokens": {
+      "prompt": 801,
+      "completion": 506,
+      "total": 1307
+     },
+     "tokens_per_second": 320.3,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7072,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 7087,
+   "event": {
+    "type": "state",
+    "id": 13,
+    "state": "verifying"
+   }
+  },
+  {
+   "t": 7090,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 1742,
+     "tokens": {
+      "prompt": 802,
+      "completion": 856,
+      "total": 1658
+     },
+     "tokens_per_second": 491.4,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 7091,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 7216,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #5 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7119,
+     "tokens": {
+      "prompt": 822,
+      "completion": 797,
+      "total": 1619
+     },
+     "tokens_per_second": 112.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 7224,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 7518,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2091,
+     "tokens": {
+      "prompt": 800,
+      "completion": 633,
+      "total": 1433
+     },
+     "tokens_per_second": 302.7,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 7519,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 7597,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 1",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 7494,
+     "tokens": {
+      "prompt": 813,
+      "completion": 684,
+      "total": 1497
+     },
+     "tokens_per_second": 91.3,
+     "temperature": 0.2
+    }
+   }
+  },
+  {
+   "t": 7598,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 7755,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3006,
+     "tokens": {
+      "prompt": 802,
+      "completion": 1347,
+      "total": 2149
+     },
+     "tokens_per_second": 448.1,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 7756,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8046,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2409,
+     "tokens": {
+      "prompt": 809,
+      "completion": 766,
+      "total": 1575
+     },
+     "tokens_per_second": 318.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 8047,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8058,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7944,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 8135,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8040,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8160,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 3258,
+     "tokens": {
+      "prompt": 810,
+      "completion": 1183,
+      "total": 1993
+     },
+     "tokens_per_second": 363.1,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 8161,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8176,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8076,
+     "tokens": {
+      "prompt": 791,
+      "completion": 647,
+      "total": 1438
+     },
+     "tokens_per_second": 80.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 8179,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 8180,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8052,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8344,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8233,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 8448,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8343,
+     "tokens": {
+      "prompt": 814,
+      "completion": 785,
+      "total": 1599
+     },
+     "tokens_per_second": 94.1,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 8457,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 8517,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 8426,
+     "tokens": {
+      "prompt": 819,
+      "completion": 428,
+      "total": 1247
+     },
+     "tokens_per_second": 50.8,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 8528,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 8770,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 2720,
+     "tokens": {
+      "prompt": 799,
+      "completion": 731,
+      "total": 1530
+     },
+     "tokens_per_second": 268.8,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 8771,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 8825,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8731,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 8897,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #13 lane 4",
+     "requested_model": "auto",
+     "model": "glm-5p3",
+     "ms": 2892,
+     "tokens": {
+      "prompt": 737,
+      "completion": 147,
+      "total": 884
+     },
+     "tokens_per_second": 50.8,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 8898,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "verifying",
+    "model": "glm-5p3",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 9087,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #12 lane 5",
+     "requested_model": "auto",
+     "model": "glm-5p3",
+     "ms": 3690,
+     "tokens": {
+      "prompt": 736,
+      "completion": 185,
+      "total": 921
+     },
+     "tokens_per_second": 50.1,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 9087,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "verifying",
+    "model": "glm-5p3",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 9227,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #2 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 9146,
+     "tokens": {
+      "prompt": 801,
+      "completion": 614,
+      "total": 1415
+     },
+     "tokens_per_second": 67.1,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 9228,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 9611,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 2",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 9523,
+     "tokens": {
+      "prompt": 819,
+      "completion": 1300,
+      "total": 2119
+     },
+     "tokens_per_second": 136.5,
+     "temperature": 0.38
+    }
+   }
+  },
+  {
+   "t": 9612,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 1,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 10251,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #6 lane 3",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10145,
+     "tokens": {
+      "prompt": 822,
+      "completion": 487,
+      "total": 1309
+     },
+     "tokens_per_second": 48.0,
+     "temperature": 0.55
+    }
+   }
+  },
+  {
+   "t": 10252,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 10284,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10173,
+    "angle": "boundary value"
+   }
+  },
+  {
+   "t": 10318,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10220,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10333,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10226,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10362,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10262,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 10504,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #1 lane 5",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10411,
+     "tokens": {
+      "prompt": 817,
+      "completion": 696,
+      "total": 1513
+     },
+     "tokens_per_second": 66.9,
+     "temperature": 0.9
+    }
+   }
+  },
+  {
+   "t": 10505,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 4,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 10877,
+   "event": {
+    "type": "ai_call",
+    "call": {
+     "group": "swarm",
+     "note": null,
+     "step": "swarm #4 lane 4",
+     "requested_model": "auto",
+     "model": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 10802,
+     "tokens": {
+      "prompt": 786,
+      "completion": 581,
+      "total": 1367
+     },
+     "tokens_per_second": 53.8,
+     "temperature": 0.72
+    }
+   }
+  },
+  {
+   "t": 10878,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "verifying",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": null,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 10969,
+   "event": {
+    "type": "lane",
+    "id": 8,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10858,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 10970,
    "event": {
     "type": "result",
     "result": {
@@ -538,68 +2568,183 @@
      "line": 16,
      "before": "        self.spent_today = self.spent_today + amount",
      "after": "        self.spent_today = self.spent_today - amount",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30",
-     "reason": "The existing tests never check the `spent_today` value after a withdrawal, so they cannot detect that it was decremented instead of incremented.",
-     "attempts": 1,
+     "test_code": "from code_under_test import BankAccount\n\ndef test_blitz_8_spent_today_increments():\n    acct = BankAccount(10)\n    acct.withdraw(1)\n    assert acct.spent_today == 1",
+     "reason": "The existing tests never check `spent_today` after a withdrawal, so they cannot detect that the mutant decreases it instead of increasing it.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4364,
-     "detail": null
+     "ms": 10860,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 5765,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_8_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    try:\n        acct.withdraw(1)\n        assert False, \"daily limit should have been enforced\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\""
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8052,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_8_spent_today_after_withdraw():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8233,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 8,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_8_daily_limit_accumulates():\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(300)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(300)\n    assert acct.balance == 700"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 7944,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\ndef test_blitz_8_spent_today_increments():\n    acct = BankAccount(10)\n    acct.withdraw(1)\n    assert acct.spent_today == 1"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10858,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_8_cumulative_daily_limit():\n    acct = BankAccount(1000, daily_limit=100)\n    acct.withdraw(60)\n    with pytest.raises(ValueError):\n        acct.withdraw(60)"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 4722,
+   "t": 10989,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #5 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4617,
-     "tokens": {
-      "prompt": 629,
-      "completion": 1269,
-      "total": 1898
-     },
-     "tokens_per_second": 274.9
-    }
+    "type": "lane",
+    "id": 1,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10901,
+    "angle": "error case"
    }
   },
   {
-   "t": 4723,
+   "t": 11273,
    "event": {
-    "type": "state",
-    "id": 5,
-    "state": "verifying"
+    "type": "lane",
+    "id": 1,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11187,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 4846,
+   "t": 11580,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #12 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 4735,
-     "tokens": {
-      "prompt": 617,
-      "completion": 766,
-      "total": 1383
-     },
-     "tokens_per_second": 161.8
-    }
-   }
-  },
-  {
-   "t": 4851,
-   "event": {
-    "type": "state",
+    "type": "lane",
     "id": 12,
-    "state": "verifying"
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11468,
+    "angle": "minimal input"
    }
   },
   {
-   "t": 5782,
+   "t": 11610,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 4,
+    "state": "failed",
+    "model": "glm-5p3",
+    "ms": 11497,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 11610,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11497,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 11749,
+   "event": {
+    "type": "lane",
+    "id": 5,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11653,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 11750,
    "event": {
     "type": "result",
     "result": {
@@ -607,43 +2752,171 @@
      "line": 13,
      "before": "        if self.spent_today + amount > self.daily_limit:",
      "after": "        if self.spent_today - amount > self.daily_limit:",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "def test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
-     "reason": "The existing tests never trigger the daily-limit check with a withdrawal that would exceed the limit, so the changed arithmetic is never exercised.",
-     "attempts": 1,
+     "test_code": "import pytest\nfrom code_under_test import BankAccount\n\ndef test_blitz_5_daily_limit_boundary():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(101)",
+     "reason": "The existing tests never make a withdrawal that exceeds the daily limit, so they never exercise the daily-limit branch where the mutation changes behavior.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 5678,
-     "detail": null
+     "ms": 11657,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8731,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\ndef test_blitz_5_daily_limit_boundary():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(101)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 8040,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 12,
+        "asserts": 5,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_5_daily_limit_exact():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    try:\n        acct.withdraw(60)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n        assert acct.balance == 100\n        assert acct.spent_today == 0\n    else:\n        assert acct.balance == 100\n        assert acct.spent_today == 0"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 11653,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_daily_limit_with_prior_spending():\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(30)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(30)"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10220,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_daily_limit_positive_withdrawal():\n    acct = BankAccount(balance=10, daily_limit=5)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(6)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10262,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_cumulative_daily_limit():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(50)"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 5801,
+   "t": 12181,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #9 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 5694,
-     "tokens": {
-      "prompt": 552,
-      "completion": 121,
-      "total": 673
-     },
-     "tokens_per_second": 21.3
-    }
+    "type": "lane",
+    "id": 13,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12068,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 5802,
+   "t": 12279,
    "event": {
-    "type": "state",
-    "id": 9,
-    "state": "verifying"
+    "type": "lane",
+    "id": 6,
+    "lane": 0,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12177,
+    "angle": "boundary value"
    }
   },
   {
-   "t": 6049,
+   "t": 12346,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12234,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 12436,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12323,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12490,
+   "event": {
+    "type": "lane",
+    "id": 12,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12379,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12491,
    "event": {
     "type": "result",
     "result": {
@@ -651,150 +2924,285 @@
      "line": 13,
      "before": "        if self.spent_today + amount > self.daily_limit:",
      "after": "        if amount > self.daily_limit:",
+     "file": null,
+     "module": null,
+     "smart": true,
      "verified": true,
-     "test_code": "def test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
-     "reason": "The existing tests never make multiple withdrawals whose combined amount exceeds the daily limit.",
-     "attempts": 1,
+     "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_accumulated_daily_limit():\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    with pytest.raises(ValueError):\n        acct.withdraw(1)",
+     "reason": "The existing tests never make a second withdrawal after part of the daily limit has already been spent, so they miss that accumulated spending must count toward the limit.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 5939,
-     "detail": null
+     "ms": 12380,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10173,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 10,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_12_cumulative_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=200, daily_limit=100)\n    acct.withdraw(60)\n\n    try:\n        acct.withdraw(50)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    else:\n        assert False, \"expected daily limit exceeded\""
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12234,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 11,
+        "asserts": 4,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_12_cumulative_daily_limit():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    assert acct.balance == 940\n    assert acct.spent_today == 60"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12379,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 10,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_12_cumulative_daily_limit():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=200, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    else:\n        assert False, \"expected daily limit exceeded\""
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 11468,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 7,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_accumulated_daily_limit():\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    with pytest.raises(ValueError):\n        acct.withdraw(1)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "glm-5p3",
+       "note": null,
+       "ms": 11497,
+       "verified": false,
+       "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+       "metrics": null,
+       "test_code": "import pytest\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_daily_limit_accumulates_across_withdrawals():\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(300)\n    with pytest.raises(ValueError):\n        acct.withdraw(200)\n    assert acct.balance == 700\n    assert acct.spent_today == 300"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 6213,
+   "t": 12507,
    "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #4 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 6115,
-     "tokens": {
-      "prompt": 548,
-      "completion": 161,
-      "total": 709
-     },
-     "tokens_per_second": 26.3
-    }
-   }
-  },
-  {
-   "t": 6214,
-   "event": {
-    "type": "state",
-    "id": 4,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 6824,
-   "event": {
-    "type": "result",
-    "result": {
-     "id": 9,
-     "line": 4,
-     "before": "        self.daily_limit = daily_limit",
-     "after": "        self.daily_limit = 500",
-     "verified": true,
-     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass",
-     "reason": "The tests never use a custom daily_limit (they always rely on the default 500), so a mutant that hardcodes 500 into daily_limit behaves identically under them.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 6717,
-     "detail": null
-    }
-   }
-  },
-  {
-   "t": 6932,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #6 (attempt 1)",
-     "model": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 6830,
-     "tokens": {
-      "prompt": 629,
-      "completion": 625,
-      "total": 1254
-     },
-     "tokens_per_second": 91.5
-    }
-   }
-  },
-  {
-   "t": 6932,
-   "event": {
-    "type": "state",
-    "id": 6,
-    "state": "verifying"
-   }
-  },
-  {
-   "t": 7250,
-   "event": {
-    "type": "result",
-    "result": {
-     "id": 4,
-     "line": 11,
-     "before": "        if amount > self.balance:",
-     "after": "        if amount >= self.balance:",
-     "verified": true,
-     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
-     "reason": "The existing tests never withdraw the exact full balance, so they miss the boundary between \"more than the balance\" (rejected) and \"exactly the balance\" (allowed).",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 7152,
-     "detail": null
-    }
-   }
-  },
-  {
-   "t": 7402,
-   "event": {
-    "type": "ai_call",
-    "call": {
-     "step": "write test for mutant #2 (attempt 1)",
-     "model": "glm-5p3",
-     "ms": 7302,
-     "tokens": {
-      "prompt": 556,
-      "completion": 122,
-      "total": 678
-     },
-     "tokens_per_second": 16.7
-    }
-   }
-  },
-  {
-   "t": 7403,
-   "event": {
-    "type": "state",
+    "type": "lane",
     "id": 2,
-    "state": "verifying"
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12424,
+    "angle": "property-style"
    }
   },
   {
-   "t": 7939,
+   "t": 12686,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12581,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 12702,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12612,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 12794,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 3,
+    "state": "failed",
+    "model": "glm-5p3",
+    "ms": 12681,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 12800,
+   "event": {
+    "type": "lane",
+    "id": 13,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12687,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 12801,
    "event": {
     "type": "result",
     "result": {
-     "id": 6,
-     "line": 13,
-     "before": "        if self.spent_today + amount > self.daily_limit:",
-     "after": "        if self.spent_today + amount >= self.daily_limit:",
+     "id": 13,
+     "line": 16,
+     "before": "        self.spent_today = self.spent_today + amount",
+     "after": "        self.spent_today = amount",
+     "file": null,
+     "module": null,
+     "smart": true,
      "verified": true,
-     "test_code": "def test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100",
-     "reason": "The existing tests never exercise the exact daily-limit boundary where spent_today plus amount equals daily_limit.",
-     "attempts": 1,
+     "test_code": "def test_blitz_13_spent_today_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(100)\n    acct.withdraw(150)\n    assert acct.spent_today == 250",
+     "reason": "The existing tests only make a single withdrawal per account and never check `spent_today`, so they cannot detect that a second withdrawal resets the daily total instead of accumulating it.",
+     "attempts": 5,
      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-     "ms": 7837,
-     "detail": null
+     "ms": 12688,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12068,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_13_daily_limit_boundary_accumulates_spent_today():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(40)\n    assert acct.spent_today == 100"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 11497,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_13_spent_today_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(100)\n    acct.withdraw(150)\n    assert acct.spent_today == 250"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12323,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 10,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_13_daily_limit_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(30)\n\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\""
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "glm-5p3",
+       "note": null,
+       "ms": 12681,
+       "verified": false,
+       "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+       "metrics": null,
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_13_spent_today_accumulates():\n    acct = BankAccount(100, daily_limit=100)\n    acct.withdraw(30)\n    acct.withdraw(30)\n    # Original: spent_today = 60, still within limit.\n    # Mutant: spent_today = 30, so this withdrawal would succeed.\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised ValueError for daily limit\"\n    except ValueError:\n        pass"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12687,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 8,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\nimport pytest\n\n\ndef test_blitz_13_daily_spend_accumulates():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(30)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(20)"
+      }
+     ],
+     "winner": 1,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 8417,
+   "t": 12962,
+   "event": {
+    "type": "lane",
+    "id": 2,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12881,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 12963,
    "event": {
     "type": "result",
     "result": {
@@ -802,220 +3210,2014 @@
      "line": 5,
      "before": "        self.spent_today = 0",
      "after": "        self.spent_today = 1",
+     "file": null,
+     "module": null,
+     "smart": false,
      "verified": true,
-     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass",
-     "reason": "Your tests never check `spent_today` directly or make a withdrawal large enough that the extra 1 unit of spending would push it over the daily limit boundary.",
-     "attempts": 1,
-     "model_used": "glm-5p3",
-     "ms": 8317,
-     "detail": null
+     "test_code": "def test_blitz_2_initial_spent_today():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 0",
+     "reason": "The existing tests never make a withdrawal that reaches the daily limit, so they do not notice that the mutant starts with one unit already spent.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 12885,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 4380,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_2_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 9\n    assert acct.spent_today == 1"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 6974,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2_initial_spent_today_allows_exact_daily_limit():\n    acct = BankAccount(balance=500, daily_limit=500)\n    acct.withdraw(500)\n    assert acct.balance == 0\n    assert acct.spent_today == 500"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12881,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_2_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(500)\n    acct.withdraw(500)\n    assert acct.balance == 0\n    assert acct.spent_today == 500"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 6246,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_2_initial_spent_today():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 0"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12424,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2_spent_today_tracks_withdrawals():\n    acct = BankAccount(100)\n    acct.withdraw(10)\n    assert acct.spent_today == 10"
+      }
+     ],
+     "winner": 3,
+     "breaking": null,
+     "equivalence": null
     }
    }
   },
   {
-   "t": 10546,
+   "t": 13072,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 1,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12985,
+    "angle": "exact equality"
+   }
+  },
+  {
+   "t": 13185,
+   "event": {
+    "type": "lane",
+    "id": 6,
+    "lane": 2,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13080,
+    "angle": "error case"
+   }
+  },
+  {
+   "t": 13186,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 6,
+     "line": 13,
+     "before": "        if self.spent_today + amount > self.daily_limit:",
+     "after": "        if self.spent_today + amount >= self.daily_limit:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_exact_daily_limit_is_allowed():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
+     "reason": "Existing tests never withdraw an amount that exactly reaches the daily limit, so they do not distinguish `>` from `>=` at that boundary.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13084,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12177,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_6_exact_daily_limit_allowed():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12581,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_6_daily_limit_exact_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(50)\n    assert acct.balance == 50\n    assert acct.spent_today == 50"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 13080,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_6_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(50)\n    assert acct.balance == 50\n    assert acct.spent_today == 50"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10226,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_daily_limit_boundary():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 4766,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_exact_daily_limit_is_allowed():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      }
+     ],
+     "winner": 4,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 13276,
+   "event": {
+    "type": "lane",
+    "id": 1,
+    "lane": 4,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13184,
+    "angle": "property-style"
+   }
+  },
+  {
+   "t": 13276,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 1,
+     "line": 2,
+     "before": "    def __init__(self, balance=0, daily_limit=500):",
+     "after": "    def __init__(self, balance=0, daily_limit=501):",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(501)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(501)",
+     "reason": "The existing tests never withdraw an amount that crosses the default daily-limit boundary, so they cannot distinguish a default limit of 500 from 501.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13191,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 11187,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(501)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(501)"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12985,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 3,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\nimport pytest\n\n\ndef test_blitz_1_daily_limit_default_boundary():\n    acct = BankAccount(1000)\n    acct.withdraw(500)\n    assert acct.spent_today == 500\n    with pytest.raises(ValueError):\n        acct.withdraw(1)\n    assert acct.spent_today == 500"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 10901,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_1_default_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000)\n    try:\n        acct.withdraw(501)\n    except ValueError:\n        pass\n    else:\n        assert False, \"withdrawal above default daily limit should raise\""
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 12612,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(balance=1000)\n    with pytest.raises(ValueError):\n        acct.withdraw(501)"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 13184,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 9,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_1_default_daily_limit_boundary():\n    from code_under_test import BankAccount\n    import pytest\n\n    acct = BankAccount()\n    acct.deposit(1000)\n    acct.withdraw(500)\n    assert acct.balance == 500\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(1)"
+      }
+     ],
+     "winner": 0,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 13300,
+   "event": {
+    "type": "lane",
+    "id": 4,
+    "lane": 3,
+    "state": "verified",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13225,
+    "angle": "minimal input"
+   }
+  },
+  {
+   "t": 13302,
+   "event": {
+    "type": "result",
+    "result": {
+     "id": 4,
+     "line": 11,
+     "before": "        if amount > self.balance:",
+     "after": "        if amount >= self.balance:",
+     "file": null,
+     "module": null,
+     "smart": false,
+     "verified": true,
+     "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0",
+     "reason": "The existing tests never withdraw exactly the full balance, so they do not exercise the equality boundary where the mutant behaves differently.",
+     "attempts": 5,
+     "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+     "ms": 13232,
+     "detail": null,
+     "lanes": [
+      {
+       "lane": 0,
+       "angle": "boundary value",
+       "temperature": 0.2,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 2717,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "def test_blitz_4_withdraw_exact_balance():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      },
+      {
+       "lane": 1,
+       "angle": "exact equality",
+       "temperature": 0.38,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 4533,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      },
+      {
+       "lane": 2,
+       "angle": "error case",
+       "temperature": 0.55,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 3143,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0"
+      },
+      {
+       "lane": 3,
+       "angle": "minimal input",
+       "temperature": 0.72,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 13225,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 5,
+        "asserts": 1,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(10)\n    acct.withdraw(10)\n    assert acct.balance == 0"
+      },
+      {
+       "lane": 4,
+       "angle": "property-style",
+       "temperature": 0.9,
+       "model": "deepseek-v4p1-flash-1017-ultrafast",
+       "note": null,
+       "ms": 5344,
+       "verified": true,
+       "detail": null,
+       "metrics": {
+        "lines": 6,
+        "asserts": 2,
+        "nondeterministic": false,
+        "clear_name": true
+       },
+       "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_full_balance_withdrawal():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+      }
+     ],
+     "winner": 2,
+     "breaking": null,
+     "equivalence": null
+    }
+   }
+  },
+  {
+   "t": 13978,
+   "event": {
+    "type": "breaking",
+    "id": 5,
+    "breaking": {
+     "call": "acct.withdraw(101)",
+     "original": "raises ValueError",
+     "mutant": "None"
+    }
+   }
+  },
+  {
+   "t": 14015,
+   "event": {
+    "type": "breaking",
+    "id": 12,
+    "breaking": {
+     "call": "acct.withdraw(1)",
+     "original": "raises ValueError",
+     "mutant": "None"
+    }
+   }
+  },
+  {
+   "t": 14059,
+   "event": {
+    "type": "breaking",
+    "id": 1,
+    "breaking": {
+     "call": "acct.withdraw(501)",
+     "original": "raises ValueError",
+     "mutant": "None"
+    }
+   }
+  },
+  {
+   "t": 16240,
    "event": {
     "type": "done",
     "results": [
-     {
-      "id": 1,
-      "line": 2,
-      "before": "    def __init__(self, balance=0, daily_limit=500):",
-      "after": "    def __init__(self, balance=0, daily_limit=501):",
-      "verified": true,
-      "test_code": "def test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"",
-      "reason": "The existing tests never check the exact default daily-limit boundary, so they miss that 501 is allowed instead of rejected.",
-      "attempts": 1,
-      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3743,
-      "detail": null
-     },
      {
       "id": 4,
       "line": 11,
       "before": "        if amount > self.balance:",
       "after": "        if amount >= self.balance:",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
-      "reason": "The existing tests never withdraw the exact full balance, so they miss the boundary between \"more than the balance\" (rejected) and \"exactly the balance\" (allowed).",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 7152,
-      "detail": null
+      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0",
+      "reason": "The existing tests never withdraw exactly the full balance, so they do not exercise the equality boundary where the mutant behaves differently.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 13232,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 2717,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_4_withdraw_exact_balance():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 4533,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 3143,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 13225,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(10)\n    acct.withdraw(10)\n    assert acct.balance == 0"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 5344,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_4_full_balance_withdrawal():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       }
+      ],
+      "winner": 2,
+      "breaking": null,
+      "equivalence": null
      },
      {
       "id": 2,
       "line": 5,
       "before": "        self.spent_today = 0",
       "after": "        self.spent_today = 1",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass",
-      "reason": "Your tests never check `spent_today` directly or make a withdrawal large enough that the extra 1 unit of spending would push it over the daily limit boundary.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 8317,
-      "detail": null
+      "test_code": "def test_blitz_2_initial_spent_today():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 0",
+      "reason": "The existing tests never make a withdrawal that reaches the daily limit, so they do not notice that the mutant starts with one unit already spent.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 12885,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 4380,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_2_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 9\n    assert acct.spent_today == 1"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 6974,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2_initial_spent_today_allows_exact_daily_limit():\n    acct = BankAccount(balance=500, daily_limit=500)\n    acct.withdraw(500)\n    assert acct.balance == 0\n    assert acct.spent_today == 500"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12881,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_2_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(500)\n    acct.withdraw(500)\n    assert acct.balance == 0\n    assert acct.spent_today == 500"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 6246,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_2_initial_spent_today():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 0"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12424,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_2_spent_today_tracks_withdrawals():\n    acct = BankAccount(100)\n    acct.withdraw(10)\n    assert acct.spent_today == 10"
+       }
+      ],
+      "winner": 3,
+      "breaking": null,
+      "equivalence": null
      },
      {
-      "id": 6,
-      "line": 13,
-      "before": "        if self.spent_today + amount > self.daily_limit:",
-      "after": "        if self.spent_today + amount >= self.daily_limit:",
+      "id": 1,
+      "line": 2,
+      "before": "    def __init__(self, balance=0, daily_limit=500):",
+      "after": "    def __init__(self, balance=0, daily_limit=501):",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100",
-      "reason": "The existing tests never exercise the exact daily-limit boundary where spent_today plus amount equals daily_limit.",
-      "attempts": 1,
+      "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(501)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(501)",
+      "reason": "The existing tests never withdraw an amount that crosses the default daily-limit boundary, so they cannot distinguish a default limit of 500 from 501.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 7837,
-      "detail": null
+      "ms": 13191,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 11187,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(501)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(501)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12985,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 3,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\nimport pytest\n\n\ndef test_blitz_1_daily_limit_default_boundary():\n    acct = BankAccount(1000)\n    acct.withdraw(500)\n    assert acct.spent_today == 500\n    with pytest.raises(ValueError):\n        acct.withdraw(1)\n    assert acct.spent_today == 500"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10901,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_1_default_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000)\n    try:\n        acct.withdraw(501)\n    except ValueError:\n        pass\n    else:\n        assert False, \"withdrawal above default daily limit should raise\""
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12612,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(balance=1000)\n    with pytest.raises(ValueError):\n        acct.withdraw(501)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 13184,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_1_default_daily_limit_boundary():\n    from code_under_test import BankAccount\n    import pytest\n\n    acct = BankAccount()\n    acct.deposit(1000)\n    acct.withdraw(500)\n    assert acct.balance == 500\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(1)"
+       }
+      ],
+      "winner": 0,
+      "breaking": {
+       "call": "acct.withdraw(501)",
+       "original": "raises ValueError",
+       "mutant": "None"
+      },
+      "equivalence": null
      },
      {
       "id": 5,
       "line": 13,
       "before": "        if self.spent_today + amount > self.daily_limit:",
       "after": "        if self.spent_today - amount > self.daily_limit:",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
-      "reason": "The existing tests never trigger the daily-limit check with a withdrawal that would exceed the limit, so the changed arithmetic is never exercised.",
-      "attempts": 1,
+      "test_code": "import pytest\nfrom code_under_test import BankAccount\n\ndef test_blitz_5_daily_limit_boundary():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(101)",
+      "reason": "The existing tests never make a withdrawal that exceeds the daily limit, so they never exercise the daily-limit branch where the mutation changes behavior.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 5678,
-      "detail": null
+      "ms": 11657,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 8731,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\ndef test_blitz_5_daily_limit_boundary():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(101)"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 8040,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 12,
+         "asserts": 5,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_5_daily_limit_exact():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    try:\n        acct.withdraw(60)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n        assert acct.balance == 100\n        assert acct.spent_today == 0\n    else:\n        assert acct.balance == 100\n        assert acct.spent_today == 0"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 11653,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_daily_limit_with_prior_spending():\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(30)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(30)"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10220,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_daily_limit_positive_withdrawal():\n    acct = BankAccount(balance=10, daily_limit=5)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(6)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10262,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_5_cumulative_daily_limit():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(50)"
+       }
+      ],
+      "winner": 0,
+      "breaking": {
+       "call": "acct.withdraw(101)",
+       "original": "raises ValueError",
+       "mutant": "None"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 6,
+      "line": 13,
+      "before": "        if self.spent_today + amount > self.daily_limit:",
+      "after": "        if self.spent_today + amount >= self.daily_limit:",
+      "file": null,
+      "module": null,
+      "smart": false,
+      "verified": true,
+      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_exact_daily_limit_is_allowed():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100",
+      "reason": "Existing tests never withdraw an amount that exactly reaches the daily limit, so they do not distinguish `>` from `>=` at that boundary.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 13084,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12177,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_6_exact_daily_limit_allowed():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12581,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_6_daily_limit_exact_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(50)\n    assert acct.balance == 50\n    assert acct.spent_today == 50"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 13080,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_6_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=100, daily_limit=50)\n    acct.withdraw(50)\n    assert acct.balance == 50\n    assert acct.spent_today == 50"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10226,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_daily_limit_boundary():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 4766,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_6_exact_daily_limit_is_allowed():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100"
+       }
+      ],
+      "winner": 4,
+      "breaking": null,
+      "equivalence": null
      },
      {
       "id": 8,
       "line": 16,
       "before": "        self.spent_today = self.spent_today + amount",
       "after": "        self.spent_today = self.spent_today - amount",
+      "file": null,
+      "module": null,
+      "smart": false,
       "verified": true,
-      "test_code": "def test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30",
-      "reason": "The existing tests never check the `spent_today` value after a withdrawal, so they cannot detect that it was decremented instead of incremented.",
-      "attempts": 1,
+      "test_code": "from code_under_test import BankAccount\n\ndef test_blitz_8_spent_today_increments():\n    acct = BankAccount(10)\n    acct.withdraw(1)\n    assert acct.spent_today == 1",
+      "reason": "The existing tests never check `spent_today` after a withdrawal, so they cannot detect that the mutant decreases it instead of increasing it.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4364,
-      "detail": null
-     },
-     {
-      "id": 9,
-      "line": 4,
-      "before": "        self.daily_limit = daily_limit",
-      "after": "        self.daily_limit = 500",
-      "verified": true,
-      "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass",
-      "reason": "The tests never use a custom daily_limit (they always rely on the default 500), so a mutant that hardcodes 500 into daily_limit behaves identically under them.",
-      "attempts": 1,
-      "model_used": "glm-5p3",
-      "ms": 6717,
-      "detail": null
+      "ms": 10860,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 5765,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 9,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_8_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    try:\n        acct.withdraw(1)\n        assert False, \"daily limit should have been enforced\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\""
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 8052,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_8_spent_today_after_withdraw():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 8233,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 8,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_8_daily_limit_accumulates():\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(300)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(300)\n    assert acct.balance == 700"
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 7944,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 5,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\ndef test_blitz_8_spent_today_increments():\n    acct = BankAccount(10)\n    acct.withdraw(1)\n    assert acct.spent_today == 1"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10858,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_8_cumulative_daily_limit():\n    acct = BankAccount(1000, daily_limit=100)\n    acct.withdraw(60)\n    with pytest.raises(ValueError):\n        acct.withdraw(60)"
+       }
+      ],
+      "winner": 3,
+      "breaking": null,
+      "equivalence": null
      },
      {
       "id": 12,
       "line": 13,
       "before": "        if self.spent_today + amount > self.daily_limit:",
       "after": "        if amount > self.daily_limit:",
+      "file": null,
+      "module": null,
+      "smart": true,
       "verified": true,
-      "test_code": "def test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass",
-      "reason": "The existing tests never make multiple withdrawals whose combined amount exceeds the daily limit.",
-      "attempts": 1,
+      "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_accumulated_daily_limit():\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    with pytest.raises(ValueError):\n        acct.withdraw(1)",
+      "reason": "The existing tests never make a second withdrawal after part of the daily limit has already been spent, so they miss that accumulated spending must count toward the limit.",
+      "attempts": 5,
       "model_used": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 5939,
-      "detail": null
+      "ms": 12380,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 10173,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 10,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_12_cumulative_daily_limit_boundary():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=200, daily_limit=100)\n    acct.withdraw(60)\n\n    try:\n        acct.withdraw(50)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    else:\n        assert False, \"expected daily limit exceeded\""
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12234,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 11,
+         "asserts": 4,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_12_cumulative_daily_limit():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    assert acct.balance == 940\n    assert acct.spent_today == 60"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12379,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 10,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_12_cumulative_daily_limit():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=200, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n    else:\n        assert False, \"expected daily limit exceeded\""
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 11468,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 7,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "import pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_accumulated_daily_limit():\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    with pytest.raises(ValueError):\n        acct.withdraw(1)"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "glm-5p3",
+        "note": null,
+        "ms": 11497,
+        "verified": false,
+        "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+        "metrics": null,
+        "test_code": "import pytest\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_daily_limit_accumulates_across_withdrawals():\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(300)\n    with pytest.raises(ValueError):\n        acct.withdraw(200)\n    assert acct.balance == 700\n    assert acct.spent_today == 300"
+       }
+      ],
+      "winner": 3,
+      "breaking": {
+       "call": "acct.withdraw(1)",
+       "original": "raises ValueError",
+       "mutant": "None"
+      },
+      "equivalence": null
+     },
+     {
+      "id": 13,
+      "line": 16,
+      "before": "        self.spent_today = self.spent_today + amount",
+      "after": "        self.spent_today = amount",
+      "file": null,
+      "module": null,
+      "smart": true,
+      "verified": true,
+      "test_code": "def test_blitz_13_spent_today_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(100)\n    acct.withdraw(150)\n    assert acct.spent_today == 250",
+      "reason": "The existing tests only make a single withdrawal per account and never check `spent_today`, so they cannot detect that a second withdrawal resets the daily total instead of accumulating it.",
+      "attempts": 5,
+      "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 12688,
+      "detail": null,
+      "lanes": [
+       {
+        "lane": 0,
+        "angle": "boundary value",
+        "temperature": 0.2,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12068,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_13_daily_limit_boundary_accumulates_spent_today():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(40)\n    assert acct.spent_today == 100"
+       },
+       {
+        "lane": 1,
+        "angle": "exact equality",
+        "temperature": 0.38,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 11497,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 6,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_13_spent_today_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(100)\n    acct.withdraw(150)\n    assert acct.spent_today == 250"
+       },
+       {
+        "lane": 2,
+        "angle": "error case",
+        "temperature": 0.55,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12323,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 10,
+         "asserts": 2,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "def test_blitz_13_daily_limit_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(30)\n\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\""
+       },
+       {
+        "lane": 3,
+        "angle": "minimal input",
+        "temperature": 0.72,
+        "model": "glm-5p3",
+        "note": null,
+        "ms": 12681,
+        "verified": false,
+        "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+        "metrics": null,
+        "test_code": "from code_under_test import BankAccount\n\n\ndef test_blitz_13_spent_today_accumulates():\n    acct = BankAccount(100, daily_limit=100)\n    acct.withdraw(30)\n    acct.withdraw(30)\n    # Original: spent_today = 60, still within limit.\n    # Mutant: spent_today = 30, so this withdrawal would succeed.\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised ValueError for daily limit\"\n    except ValueError:\n        pass"
+       },
+       {
+        "lane": 4,
+        "angle": "property-style",
+        "temperature": 0.9,
+        "model": "deepseek-v4p1-flash-1017-ultrafast",
+        "note": null,
+        "ms": 12687,
+        "verified": true,
+        "detail": null,
+        "metrics": {
+         "lines": 8,
+         "asserts": 1,
+         "nondeterministic": false,
+         "clear_name": true
+        },
+        "test_code": "from code_under_test import BankAccount\nimport pytest\n\n\ndef test_blitz_13_daily_spend_accumulates():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    acct.withdraw(30)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(20)"
+       }
+      ],
+      "winner": 1,
+      "breaking": null,
+      "equivalence": null
      }
     ],
-    "new_tests_text": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n\n\ndef test_blitz_1():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(1000)\n    try:\n        acct.withdraw(501)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError as exc:\n        assert str(exc) == \"daily limit exceeded\"\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_4():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_2():\n    acct = BankAccount(100, daily_limit=100)\n    assert acct.spent_today == 0\n    acct.withdraw(99)\n    assert acct.spent_today == 99\n    try:\n        acct.withdraw(2)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_6():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 900\n    assert acct.spent_today == 100\n\n\ndef test_blitz_5():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100, daily_limit=10)\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_8():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(100)\n    acct.withdraw(30)\n    assert acct.spent_today == 30\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_9():\n    acct = BankAccount(balance=100, daily_limit=60)\n    acct.withdraw(50)\n    assert acct.spent_today == 50\n    try:\n        acct.withdraw(20)\n        assert False, \"should have raised due to custom daily limit\"\n    except ValueError:\n        pass\n\n\ndef test_blitz_12():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=100)\n    acct.withdraw(60)\n    try:\n        acct.withdraw(50)\n        assert False, \"should have raised daily limit exceeded\"\n    except ValueError:\n        pass\n",
+    "new_tests_text": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_4_withdraw_exact_balance():\n    acct = BankAccount(100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n\n\ndef test_blitz_2_initial_spent_today():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1, daily_limit=1)\n    acct.withdraw(1)\n    assert acct.balance == 0\n\n\nimport pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_1_default_daily_limit_boundary():\n    acct = BankAccount(501)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(501)\n\n\nimport pytest\nfrom code_under_test import BankAccount\n\ndef test_blitz_5_daily_limit_boundary():\n    acct = BankAccount(balance=1000, daily_limit=100)\n    with pytest.raises(ValueError, match=\"daily limit exceeded\"):\n        acct.withdraw(101)\n\n\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_6_exact_daily_limit_is_allowed():\n    acct = BankAccount(balance=100, daily_limit=100)\n    acct.withdraw(100)\n    assert acct.balance == 0\n    assert acct.spent_today == 100\n\n\nfrom code_under_test import BankAccount\n\ndef test_blitz_8_spent_today_increments():\n    acct = BankAccount(10)\n    acct.withdraw(1)\n    assert acct.spent_today == 1\n\n\nimport pytest\nfrom code_under_test import BankAccount\n\n\ndef test_blitz_12_accumulated_daily_limit():\n    acct = BankAccount(balance=10, daily_limit=1)\n    acct.withdraw(1)\n    with pytest.raises(ValueError):\n        acct.withdraw(1)\n\n\ndef test_blitz_13_spent_today_accumulates():\n    from code_under_test import BankAccount\n\n    acct = BankAccount(balance=1000, daily_limit=500)\n    acct.withdraw(100)\n    acct.withdraw(150)\n    assert acct.spent_today == 250\n",
     "score_before": 47,
     "score_after": 100,
-    "total_ms": 10460,
+    "adjusted_score_before": 47,
+    "adjusted_score_after": 100,
+    "likely_equivalent": 0,
+    "total_mutants": 15,
+    "total_ms": 16172,
+    "swarm": {
+     "agents": 5,
+     "bugs": 8,
+     "attempts": 40,
+     "verified_candidates": 38,
+     "wall_ms": 13239,
+     "sum_call_ms": 193041,
+     "speedup": 14.6,
+     "p50_ms": 3832,
+     "p95_ms": 10158,
+     "ultrafast_requested": false,
+     "fallback_note": null
+    },
+    "phases": {
+     "swarm_ms": 13239,
+     "explain_ms": 754,
+     "rescore_ms": 2177
+    },
     "ai_calls": [
      {
-      "step": "write test for mutant #1 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 1",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 2548,
+      "ms": 1687,
       "tokens": {
-       "prompt": 635,
-       "completion": 890,
-       "total": 1525
+       "prompt": 785,
+       "completion": 548,
+       "total": 1333
       },
-      "tokens_per_second": 349.3
+      "tokens_per_second": 324.8,
+      "temperature": 0.2
      },
      {
-      "step": "write test for mutant #8 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 3",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 3282,
+      "ms": 2036,
       "tokens": {
-       "prompt": 629,
-       "completion": 411,
-       "total": 1040
+       "prompt": 794,
+       "completion": 381,
+       "total": 1175
       },
-      "tokens_per_second": 125.2
+      "tokens_per_second": 187.1,
+      "temperature": 0.55
      },
      {
-      "step": "write test for mutant #5 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 1",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4617,
+      "ms": 3171,
       "tokens": {
-       "prompt": 629,
-       "completion": 1269,
-       "total": 1898
+       "prompt": 792,
+       "completion": 935,
+       "total": 1727
       },
-      "tokens_per_second": 274.9
+      "tokens_per_second": 294.9,
+      "temperature": 0.2
      },
      {
-      "step": "write test for mutant #12 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 2",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 4735,
+      "ms": 3258,
       "tokens": {
-       "prompt": 617,
+       "prompt": 786,
+       "completion": 510,
+       "total": 1296
+      },
+      "tokens_per_second": 156.5,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1909,
+      "tokens": {
+       "prompt": 812,
+       "completion": 510,
+       "total": 1322
+      },
+      "tokens_per_second": 267.2,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3974,
+      "tokens": {
+       "prompt": 784,
+       "completion": 441,
+       "total": 1225
+      },
+      "tokens_per_second": 111.0,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2198,
+      "tokens": {
+       "prompt": 812,
+       "completion": 1031,
+       "total": 1843
+      },
+      "tokens_per_second": 469.1,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4664,
+      "tokens": {
+       "prompt": 793,
+       "completion": 643,
+       "total": 1436
+      },
+      "tokens_per_second": 137.9,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 4820,
+      "tokens": {
+       "prompt": 793,
+       "completion": 501,
+       "total": 1294
+      },
+      "tokens_per_second": 103.9,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1662,
+      "tokens": {
+       "prompt": 813,
+       "completion": 685,
+       "total": 1498
+      },
+      "tokens_per_second": 412.2,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5299,
+      "tokens": {
+       "prompt": 814,
+       "completion": 2198,
+       "total": 3012
+      },
+      "tokens_per_second": 414.8,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2176,
+      "tokens": {
+       "prompt": 813,
+       "completion": 454,
+       "total": 1267
+      },
+      "tokens_per_second": 208.6,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2156,
+      "tokens": {
+       "prompt": 821,
+       "completion": 840,
+       "total": 1661
+      },
+      "tokens_per_second": 389.6,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5540,
+      "tokens": {
+       "prompt": 813,
+       "completion": 1247,
+       "total": 2060
+      },
+      "tokens_per_second": 225.1,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1694,
+      "tokens": {
+       "prompt": 801,
+       "completion": 689,
+       "total": 1490
+      },
+      "tokens_per_second": 406.7,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5949,
+      "tokens": {
+       "prompt": 814,
+       "completion": 976,
+       "total": 1790
+      },
+      "tokens_per_second": 164.1,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5996,
+      "tokens": {
+       "prompt": 812,
+       "completion": 891,
+       "total": 1703
+      },
+      "tokens_per_second": 148.6,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 5991,
+      "tokens": {
+       "prompt": 814,
+       "completion": 596,
+       "total": 1410
+      },
+      "tokens_per_second": 99.5,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6582,
+      "tokens": {
+       "prompt": 827,
+       "completion": 759,
+       "total": 1586
+      },
+      "tokens_per_second": 115.3,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #8 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2621,
+      "tokens": {
+       "prompt": 811,
+       "completion": 970,
+       "total": 1781
+      },
+      "tokens_per_second": 370.1,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 6785,
+      "tokens": {
+       "prompt": 818,
+       "completion": 972,
+       "total": 1790
+      },
+      "tokens_per_second": 143.3,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1580,
+      "tokens": {
+       "prompt": 801,
+       "completion": 506,
+       "total": 1307
+      },
+      "tokens_per_second": 320.3,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1742,
+      "tokens": {
+       "prompt": 802,
+       "completion": 856,
+       "total": 1658
+      },
+      "tokens_per_second": 491.4,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #5 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7119,
+      "tokens": {
+       "prompt": 822,
+       "completion": 797,
+       "total": 1619
+      },
+      "tokens_per_second": 112.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2091,
+      "tokens": {
+       "prompt": 800,
+       "completion": 633,
+       "total": 1433
+      },
+      "tokens_per_second": 302.7,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 1",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 7494,
+      "tokens": {
+       "prompt": 813,
+       "completion": 684,
+       "total": 1497
+      },
+      "tokens_per_second": 91.3,
+      "temperature": 0.2
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 3006,
+      "tokens": {
+       "prompt": 802,
+       "completion": 1347,
+       "total": 2149
+      },
+      "tokens_per_second": 448.1,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2409,
+      "tokens": {
+       "prompt": 809,
        "completion": 766,
-       "total": 1383
+       "total": 1575
       },
-      "tokens_per_second": 161.8
+      "tokens_per_second": 318.0,
+      "temperature": 0.55
      },
      {
-      "step": "write test for mutant #9 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 5694,
-      "tokens": {
-       "prompt": 552,
-       "completion": 121,
-       "total": 673
-      },
-      "tokens_per_second": 21.3
-     },
-     {
-      "step": "write test for mutant #4 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 6115,
-      "tokens": {
-       "prompt": 548,
-       "completion": 161,
-       "total": 709
-      },
-      "tokens_per_second": 26.3
-     },
-     {
-      "step": "write test for mutant #6 (attempt 1)",
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 3",
+      "requested_model": "auto",
       "model": "deepseek-v4p1-flash-1017-ultrafast",
-      "ms": 6830,
+      "ms": 3258,
       "tokens": {
-       "prompt": 629,
-       "completion": 625,
-       "total": 1254
+       "prompt": 810,
+       "completion": 1183,
+       "total": 1993
       },
-      "tokens_per_second": 91.5
+      "tokens_per_second": 363.1,
+      "temperature": 0.55
      },
      {
-      "step": "write test for mutant #2 (attempt 1)",
-      "model": "glm-5p3",
-      "ms": 7302,
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8076,
       "tokens": {
-       "prompt": 556,
-       "completion": 122,
-       "total": 678
+       "prompt": 791,
+       "completion": 647,
+       "total": 1438
       },
-      "tokens_per_second": 16.7
+      "tokens_per_second": 80.1,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8343,
+      "tokens": {
+       "prompt": 814,
+       "completion": 785,
+       "total": 1599
+      },
+      "tokens_per_second": 94.1,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 8426,
+      "tokens": {
+       "prompt": 819,
+       "completion": 428,
+       "total": 1247
+      },
+      "tokens_per_second": 50.8,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2720,
+      "tokens": {
+       "prompt": 799,
+       "completion": 731,
+       "total": 1530
+      },
+      "tokens_per_second": 268.8,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #13 lane 4",
+      "requested_model": "auto",
+      "model": "glm-5p3",
+      "ms": 2892,
+      "tokens": {
+       "prompt": 737,
+       "completion": 147,
+       "total": 884
+      },
+      "tokens_per_second": 50.8,
+      "temperature": 0.72
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #12 lane 5",
+      "requested_model": "auto",
+      "model": "glm-5p3",
+      "ms": 3690,
+      "tokens": {
+       "prompt": 736,
+       "completion": 185,
+       "total": 921
+      },
+      "tokens_per_second": 50.1,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #2 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 9146,
+      "tokens": {
+       "prompt": 801,
+       "completion": 614,
+       "total": 1415
+      },
+      "tokens_per_second": 67.1,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 2",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 9523,
+      "tokens": {
+       "prompt": 819,
+       "completion": 1300,
+       "total": 2119
+      },
+      "tokens_per_second": 136.5,
+      "temperature": 0.38
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #6 lane 3",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10145,
+      "tokens": {
+       "prompt": 822,
+       "completion": 487,
+       "total": 1309
+      },
+      "tokens_per_second": 48.0,
+      "temperature": 0.55
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #1 lane 5",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10411,
+      "tokens": {
+       "prompt": 817,
+       "completion": 696,
+       "total": 1513
+      },
+      "tokens_per_second": 66.9,
+      "temperature": 0.9
+     },
+     {
+      "group": "swarm",
+      "note": null,
+      "step": "swarm #4 lane 4",
+      "requested_model": "auto",
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 10802,
+      "tokens": {
+       "prompt": 786,
+       "completion": 581,
+       "total": 1367
+      },
+      "tokens_per_second": 53.8,
+      "temperature": 0.72
      }
-    ]
+    ],
+    "ai_error": null
    }
   }
  ]

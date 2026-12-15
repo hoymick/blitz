@@ -45,3 +45,12 @@ Commit: 85a90b7 (F1 A–D).
 | B. Demo | `examples/demo-project/` (shipfast) + `.github/workflows/blitz.yml`; README "Try the PR bot" | demo tests: 3 passed | a7aecbd |
 | C. Badge | `blitz badge` → shields.io endpoint JSON; `blitz-badge.json` committed, README badge + how to make your own | Blitz on its own non-AI core (4 files, 65 AST mutants, no AI, 1170s): **28%** — mutator 9/12, stats 7/15, badge 2/12, smart_mutants 0/26 (only exercised against the live API). Published as measured | b87fc0c |
 | Demo branch | `demo/blitz-pr-bot` (f224433): EU free shipping ≥ 100.00 in `examples/demo-project` — open it as a PR to see the bot | demo tests: 3 passed | f224433 |
+
+## Task 5 — Final (re-record, rebuild, redeploy, README)
+
+| Part | What changed | Measured | Commit |
+|---|---|---|---|
+| README | Features list, swarm pipeline diagram, Nexus Auto at runtime (groups, 24-way concurrency, routing, Ultra-fast fallback, usage cap), benchmarks table, project-mode API, updated limitations, Python 3.11+ | — | FINAL_HASH |
+| Re-record replays | `scripts/record_replays.py` against the live app with smart mutants on and swarm 5; refuses to record if the AI is unavailable | cart 45% → 100% (55 attempts in 21.1s) · vote 64% → 100% (25 in 13.3s) · password 29% → 100% (50 in 17.1s, 12.3× speedup) · bank 47% → 100% (40 in 13.2s) | FINAL_HASH |
+| Rebuild + redeploy | `scripts/build_site.py`; `wrangler pages deploy site --project-name blitz-tests` | local + live (https://blitz-tests.pages.dev): 4 demos replay with swarm lanes, 🏆 winners, breaking inputs; 0 backend requests, 0 console errors | FINAL_HASH |
+| Screenshots | `docs/swarm-racing.png`, `docs/app-after-swarm.png`, `docs/fixed-card.png` (from the replay) | — | FINAL_HASH |

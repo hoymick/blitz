@@ -30,3 +30,4 @@ stats.tmp
 
 # Benchmark clones (results are committed, clones are not)
 benchmarks/.work/
+build/
