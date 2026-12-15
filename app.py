@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 import ai
 import fixer
+from examples import get_examples
 from mutator import generate_mutants
 from runner import run_pytest
 from smart_mutants import generate_smart_mutants
@@ -61,6 +62,11 @@ def index():
 @app.get("/api/ai-status")
 def ai_status():
     return {"enabled": ai.is_enabled(), "message": None if ai.is_enabled() else ai.MISSING_KEY_MESSAGE}
+
+
+@app.get("/api/examples")
+def examples():
+    return {"examples": get_examples()}
 
 
 # --- mutation run core ------------------------------------------------------

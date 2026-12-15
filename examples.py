@@ -1,0 +1,162 @@
+"""Demo examples for the Blitz UI.
+
+Each example is a realistic small module plus tests that PASS on the
+original code but are weak in a realistic way (untested boundaries,
+untested branches, single happy path). The point: a green test suite can
+still hide real holes.
+
+The default example is the shopping cart.
+"""
+
+EXAMPLES = [
+    {
+        "id": "cart",
+        "name": "Shopping cart",
+        "default": True,
+        "code": '''def cart_total(items, coupon=False):
+    """Total price for a cart of (name, price, qty) tuples.
+
+    10% off orders over $100, $10 off with a coupon, free shipping
+    over $50 (otherwise $5), plus 8% tax rounded to cents.
+    """
+    subtotal = 0
+    for name, price, qty in items:
+        subtotal = subtotal + price * qty
+    if subtotal > 100:
+        subtotal = subtotal * 0.9
+    if coupon:
+        subtotal = subtotal - 10
+    if subtotal > 50:
+        shipping = 0
+    else:
+        shipping = 5
+    tax = round(subtotal * 0.08, 2)
+    return subtotal + shipping + tax
+''',
+        "tests": '''from code_under_test import cart_total
+
+
+def test_happy_path_cart():
+    items = [("mug", 12, 2), ("pen", 3, 1)]
+    assert cart_total(items) == 34.16
+''',
+    },
+    {
+        "id": "vote",
+        "name": "Voting age",
+        "default": False,
+        "code": '''def can_vote(age):
+    if age >= 18:
+        return True
+    return False
+
+
+def discount(price, is_student):
+    total = price - 2
+    if is_student:
+        total = total - 3
+    return total
+''',
+        "tests": '''from code_under_test import can_vote, discount
+
+
+def test_can_vote():
+    assert can_vote(30) is True
+    assert can_vote(10) is False
+
+
+def test_discount():
+    assert discount(10, False) == 8
+''',
+    },
+    {
+        "id": "password",
+        "name": "Password checker",
+        "default": False,
+        "code": '''COMMON_PASSWORDS = ("password1", "qwerty123", "letmein99")
+
+
+def password_ok(password):
+    """A good password: 8-64 chars, a digit, an uppercase letter,
+    and not one of the common passwords."""
+    if len(password) < 8:
+        return False
+    if len(password) > 64:
+        return False
+    if not any(ch.isdigit() for ch in password):
+        return False
+    if not any(ch.isupper() for ch in password):
+        return False
+    if password.lower() in COMMON_PASSWORDS:
+        return False
+    return True
+''',
+        "tests": '''from code_under_test import password_ok
+
+
+def test_strong_password():
+    assert password_ok("Str0ngPass!") is True
+
+
+def test_obviously_weak_password():
+    assert password_ok("abcdefgh") is False
+''',
+    },
+    {
+        "id": "bank",
+        "name": "Bank account",
+        "default": False,
+        "code": '''class BankAccount:
+    def __init__(self, balance=0, daily_limit=500):
+        self.balance = balance
+        self.daily_limit = daily_limit
+        self.spent_today = 0
+
+    def deposit(self, amount):
+        self.balance = self.balance + amount
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise ValueError("insufficient funds")
+        if self.spent_today + amount > self.daily_limit:
+            raise ValueError("daily limit exceeded")
+        self.balance = self.balance - amount
+        self.spent_today = self.spent_today + amount
+
+    def transfer(self, other, amount):
+        self.withdraw(amount)
+        other.deposit(amount)
+''',
+        "tests": '''from code_under_test import BankAccount
+
+
+def test_deposit_and_withdraw():
+    acct = BankAccount(100)
+    acct.deposit(50)
+    assert acct.balance == 150
+    acct.withdraw(30)
+    assert acct.balance == 120
+
+
+def test_insufficient_funds():
+    acct = BankAccount(10)
+    try:
+        acct.withdraw(100)
+        assert False, "should have raised"
+    except ValueError:
+        pass
+
+
+def test_transfer():
+    a = BankAccount(100)
+    b = BankAccount()
+    a.transfer(b, 20)
+    assert a.balance == 80
+    assert b.balance == 20
+''',
+    },
+]
+
+
+def get_examples():
+    return EXAMPLES

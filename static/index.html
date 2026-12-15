@@ -78,6 +78,17 @@
       font-weight: 500;
       border-radius: 7px;
     }
+    select.picker {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select.picker:focus { outline: 2px solid var(--accent); border-color: transparent; }
     .elapsed {
       color: var(--muted);
       font-size: 14px;
@@ -264,7 +275,7 @@
       </div>
     </div>
     <div class="actions">
-      <button id="load-example">Load example</button>
+      <select id="example-picker" class="picker" title="Pick an example to load"></select>
       <button id="run" class="primary">Run Blitz</button>
       <button id="fix" class="fix" style="display: none;">⚡ Write missing tests</button>
       <button id="copy-all" style="display: none;">Copy all new tests</button>
@@ -299,37 +310,12 @@
   </main>
 
   <script>
-    const EXAMPLE_CODE = `def can_vote(age):
-    if age >= 18:
-        return True
-    return False
-
-
-def discount(price, is_student):
-    total = price - 2
-    if is_student:
-        total = total - 3
-    return total
-`;
-
-    const EXAMPLE_TESTS = `from code_under_test import can_vote, discount
-
-
-def test_can_vote():
-    assert can_vote(30) is True
-    assert can_vote(10) is False
-
-
-def test_discount():
-    assert discount(10, False) == 8
-    assert discount(10, True) == 5
-`;
-
     const codeEl = document.getElementById("code");
     const testsEl = document.getElementById("tests");
     const runBtn = document.getElementById("run");
     const fixBtn = document.getElementById("fix");
     const copyAllBtn = document.getElementById("copy-all");
+    const pickerEl = document.getElementById("example-picker");
     const aiBanner = document.getElementById("ai-banner");
     const errorEl = document.getElementById("error");
     const summaryEl = document.getElementById("summary");
@@ -349,10 +335,36 @@ def test_discount():
     let fixState = {};       // mutant id -> { status, result? }
     let newTestsText = null;
 
-    document.getElementById("load-example").addEventListener("click", () => {
-      codeEl.value = EXAMPLE_CODE;
-      testsEl.value = EXAMPLE_TESTS;
-    });
+    // --- example picker ------------------------------------------------------
+    async function initExamples() {
+      let data = null;
+      try {
+        const res = await fetch("/api/examples");
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      const examples = (data && data.examples) || [];
+      for (const ex of examples) {
+        const option = document.createElement("option");
+        option.value = ex.id;
+        option.textContent = "📦 " + ex.name;
+        if (ex.default) option.selected = true;
+        pickerEl.appendChild(option);
+      }
+      pickerEl.addEventListener("change", () => {
+        const ex = examples.find((e) => e.id === pickerEl.value);
+        if (ex) {
+          codeEl.value = ex.code;
+          testsEl.value = ex.tests;
+        }
+      });
+      const initial = examples.find((e) => e.default) || examples[0];
+      if (initial) {
+        codeEl.value = initial.code;
+        testsEl.value = initial.tests;
+      }
+    }
 
     function escapeHtml(s) {
       return String(s)
@@ -664,6 +676,7 @@ def test_discount():
       if (newTestsText) await copyText(newTestsText);
     });
 
+    initExamples();
     initAiStatus();
   </script>
 </body>
