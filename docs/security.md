@@ -19,7 +19,7 @@ classified by the words in their condition. Smart mutants get a security angle t
 separate **Security score**, and the swarm is told what the bug would let someone do, so it writes
 the test a security reviewer would want.
 
-Measured on the **Wallet & refunds (fintech)** example (its tests pass but only cover happy paths):
+Measured on the **Wallet & refunds (fintech)** example, written for Blitz (its tests pass but only cover happy paths):
 
 | | Mutation score | 🛡 Security score |
 |---|---|---|

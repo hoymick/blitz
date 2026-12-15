@@ -39,8 +39,9 @@ run.
 
 ## Measured on real open-source projects
 
-`blitz run --fix --swarm 3 --max-mutants 25` (up to 25 sampled mutants per file, plus up to 6
-smart ones), pinned commits:
+`blitz run --fix --swarm 3 --max-mutants 25` on pinned commits. Sampling is deterministic: up to 25
+AST mutants per file, evenly spaced (no random seed), plus up to 6 AI "smart" mutants per file. The
+AI outputs vary between runs.
 
 | Project @ commit | Mutants | Score before → after | Verified tests | Wall-clock |
 |---|---|---|---|---|

@@ -6,7 +6,7 @@
   all_mutants, swarm, ultrafast}` → `state`, `lane` (per swarm agent), `ai_call`, `result`,
   `breaking`, `equiv`, `done` (scores, adjusted score, swarm stats, phase timings)
 - `POST /api/race/stream` (SSE): same body as fix → every event tagged `race_lane`
-  (`blitz` | `baseline`), then `race_done` with both lanes' ms, verified tests and `speedup`
+  (`blitz` | `baseline`), then `race_done` with both lanes' ms, verified tests and `speedup` (one-at-a-time wall-clock ÷ swarm wall-clock)
 - `GET /api/sandbox`: `{sandboxed, mode, docker, limits, message}`
 - `POST /api/project/upload` (zip), `POST /api/project/stream` (`{url | upload_id, branch,
   subfolder, include, max_files, max_mutants}`), `POST /api/project/fix/stream` (`{session_id,

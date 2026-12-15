@@ -12,7 +12,7 @@ the model that actually answered (from the response), plus ms, tokens and tok/s.
 
 - **Parallel by design.** Up to 24 calls are in flight at once (a global semaphore), and 429/5xx
   errors back off and retry. Measured on the Password checker: **55 swarm calls in 18.8s**, i.e.
-  226.7s of model time in 18.8s of wall-clock (**12.1×**), p50 2.4s, p95 10.9s.
+  226.7s of summed call time in 18.8s of wall-clock (parallel fan-out), p50 2.4s, p95 10.9s (an example written for Blitz).
 - **Routing.** Nexus Auto sent swarm calls mostly to `deepseek-v4p1-flash-1017-ultrafast`, and others
   to `glm-5p3` / `glm-5p3-flash` / `kimi-k3p1-pro-ultrafast`, sometimes all within one fix job.
 - **"⚡ Ultra-fast first"** requests `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`

@@ -18,7 +18,7 @@ never runs `pip install` or `npm install` on your machine. Images are cached by 
 Without Docker, the web UI shows a **⚠ Not sandboxed** badge. With Docker, it shows **🔒 Sandboxed ·
 Docker**.
 
-Measured cost (`benchmarks/sandbox_overhead.py`; same mutants and same scores in both modes):
+Measured cost (`benchmarks/sandbox_overhead.py`; snippet rows use examples written for Blitz, project rows use `examples/`; same mutants and same scores in both modes):
 
 | Case | Mutants | Plain: wall-clock | Plain: per mutant | Sandbox: wall-clock | Sandbox: per mutant | Overhead |
 |---|---|---|---|---|---|---|

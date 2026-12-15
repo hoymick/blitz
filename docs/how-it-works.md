@@ -43,7 +43,7 @@ wrong, would any test notice?*
                            │
                            ▼
    Re-score every mutant with the winners → raw + adjusted score
-   e.g. Password checker 39% → 100%
+   e.g. Password checker (an example written for Blitz) 39% → 100%
 ```
 
 ## Examples
@@ -78,7 +78,7 @@ The swarm racing: 5 agents per missed bug, each lane writing and verifying its o
 
 ![Blitz swarm lanes racing](swarm-racing.png)
 
-After the fix: 28% → 100%, 65 attempts in 22.0s (10.8× parallel speedup). The Nexus panel
+After the fix (an example written for Blitz): 28% → 100%, 65 attempts in 22.0s of wall-clock (238.7s of summed call time: parallel fan-out). The Nexus panel
 groups calls by step with p50/p95 and tok/s:
 
 ![Blitz workspace after a swarm fix](app-after-swarm.png)
@@ -88,7 +88,7 @@ bug, and the verified test:
 
 ![A fixed mutant card](fixed-card.png)
 
-TypeScript + Vitest: the Checkout example, 48% → 100% with smart mutants, the swarm and breaking
+TypeScript + Vitest: the Checkout example (written for Blitz), 48% → 100% with smart mutants, the swarm and breaking
 inputs (real web run):
 
 ![Blitz on a TypeScript example](typescript.png)

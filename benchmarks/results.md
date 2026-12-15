@@ -12,4 +12,4 @@ Every number below was measured by `benchmarks/run_benchmarks.py` (`blitz run --
 
 **Totals:** 299 mutants, 57 missed by the existing suites, 45 new tests written and verified (each passes on the project's code and fails on the bug), 1 likely-equivalent mutants.
 
-Notes: mutants are sampled evenly across each file (max per file above); each mutant runs only the tests that import its module; "Score" is the mutation score on the sampled mutants before and after adding Blitz's verified tests. Measured 2026-12-15.
+Notes: sampling is deterministic. Up to `--max-mutants` (25) AST mutants per file are taken evenly spaced (every k-th; no random seed is involved), plus up to 6 AI "smart" mutants per file. Swarm lanes use a fixed angle and temperature order. The AI's outputs (smart mutants, tests) vary between runs, so re-runs give similar but not identical numbers. Each mutant runs only the tests that import its module. "Score" is the mutation score on the sampled mutants before and after adding Blitz's verified tests. Measured 2026-12-15.

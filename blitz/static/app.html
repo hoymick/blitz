@@ -440,11 +440,7 @@
               </div>
             </div>
             <div class="hint">Parallel attempts per missed mutant; every candidate is verified and the simplest one wins.</div>
-            <label class="switch" id="ultra-switch">
-              <input type="checkbox" id="ultrafast" />
-              <span class="track"></span> ⚡ Ultra-fast first
-            </label>
-            <div class="hint">Asks for the Ultra-fast router for test writing; falls back to <code>auto</code> if your plan doesn't include it.</div>
+            <input type="checkbox" id="ultrafast" hidden />  <!-- explicit Ultra-fast router id: 403 on this Nexus plan; Nexus Auto already routes swarm calls to it -->
             <label class="switch" id="security-switch">
               <input type="checkbox" id="security" />
               <span class="track"></span> 🛡 Security
@@ -549,13 +545,13 @@
           </div>
           <div class="race-panel" id="race-panel">
             <div class="race-lane" id="race-blitz-lane">
-              <div class="race-name">⚡ Blitz swarm <span>parallel · Nexus Auto</span></div>
+              <div class="race-name">🐝 Swarm + parallel <span>N agents per bug · Nexus Auto</span></div>
               <div class="race-time" id="race-blitz-time">0.0s</div>
               <div class="race-stats"><b id="race-blitz-verified">0</b>/<span id="race-blitz-total">0</span> verified · <span id="race-blitz-calls">0</span> AI calls</div>
             </div>
             <div class="race-vs" id="race-verdict">Racing…</div>
             <div class="race-lane" id="race-baseline-lane">
-              <div class="race-name">🐢 Baseline <span>1 agent · 1 call at a time</span></div>
+              <div class="race-name">🐢 One at a time <span>1 agent · 1 call · Nexus Auto</span></div>
               <div class="race-time" id="race-baseline-time">0.0s</div>
               <div class="race-stats"><b id="race-baseline-verified">0</b>/<span id="race-baseline-total">0</span> verified · <span id="race-baseline-calls">0</span> AI calls</div>
             </div>
@@ -810,7 +806,6 @@
           $("swarm-val").textContent = $("swarm").value;
           $("swarm").disabled = true;
           $("ultrafast").disabled = true;
-          $("ultra-switch").classList.add("disabled");
           codeEl.readOnly = testsEl.readOnly = true;
         }
       } else {
@@ -1269,9 +1264,12 @@
             const sw = ev.swarm || {}, ph = ev.phases || {};
             timingEl.textContent = `AI fix: ${(ev.total_ms / 1000).toFixed(1)}s total · swarm ${(ph.swarm_ms / 1000).toFixed(1)}s · ` +
               `explain ${(ph.explain_ms / 1000).toFixed(1)}s · re-score ${(ph.rescore_ms / 1000).toFixed(1)}s`;
-            $("swarm-line").innerHTML = `🐝 Swarm: ${sw.agents} agent${sw.agents === 1 ? "" : "s"} × ${sw.bugs} bug${sw.bugs === 1 ? "" : "s"} = ${sw.attempts} attempts in ${(sw.wall_ms / 1000).toFixed(1)}s` +
+            const swarmCalls = (ev.ai_calls || []).filter((c) => (c.group || "swarm") === "swarm");
+            const fast = swarmCalls.filter((c) => /ultrafast/i.test(c.model || "")).length;
+            $("swarm-line").innerHTML = `🐝 Swarm: ${sw.agents} agent${sw.agents === 1 ? "" : "s"} × ${sw.bugs} bug${sw.bugs === 1 ? "" : "s"} = ${sw.attempts} attempts` +
               ` · ${sw.verified_candidates} verified candidates` +
-              (sw.speedup ? ` · speedup ${sw.speedup}× (${(sw.sum_call_ms / 1000).toFixed(1)}s of calls in ${(sw.wall_ms / 1000).toFixed(1)}s)` : "") +
+              (sw.sum_call_ms ? ` · parallel fan-out: ${sw.attempts} calls in ${(sw.wall_ms / 1000).toFixed(1)}s wall-clock vs ${(sw.sum_call_ms / 1000).toFixed(1)}s summed call time` : "") +
+              (swarmCalls.length ? ` · ${fast}/${swarmCalls.length} answered by an Ultra-fast model (Nexus Auto's choice, from each response's model field)` : "") +
               (sw.fallback_note ? ` · ⚡ ${esc(sw.fallback_note)}` : "");
             $("swarm-line").classList.add("visible");
             if (ev.ai_error) { showError(ev.ai_error); log("missed", ev.ai_error); }
@@ -1337,9 +1335,9 @@
       }
       renderRace();
       const v = $("race-verdict");
-      v.textContent = ev.speedup ? `Blitz was ${ev.speedup.toFixed(1)}× faster` : "Race finished";
+      v.textContent = ev.speedup ? `Swarm + parallel finished ${ev.speedup.toFixed(1)}× sooner than one-at-a-time` : "Race finished";
       v.classList.add("won");
-      log("fixed", `⚔️ Race: Blitz ${fmt(ev.blitz.ms)} vs baseline ${fmt(ev.baseline.ms)} → ${ev.speedup}× faster`);
+      log("fixed", `⚔️ Race: swarm + parallel ${fmt(ev.blitz.ms)} vs one-at-a-time ${fmt(ev.baseline.ms)} (wall-clock ratio ${ev.speedup}×)`);
     }
 
     fixBtn.addEventListener("click", async () => {

@@ -10,7 +10,7 @@
   and the score going up. They were recorded **without the Docker sandbox**, so they play back
   at full speed, and the badge says so. A recorded **⚔️ race** is at
   [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1)
-  (Blitz 32.8s vs one sequential agent 110.6s, **3.4×**, 13/13 verified each).
+  (swarm + parallel 32.8s vs one-at-a-time 110.6s of wall-clock, 13/13 verified each; Password checker, an example written for Blitz).
 - **🧪 Live in your browser: [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html).**
   It runs real mutation testing on your own Python code and pytest tests, in the page, with no server
   and no shared key. Blitz's own engine (mutator, security operators, prompts, verification rules)
@@ -19,7 +19,7 @@
   test-writing swarm) are optional. Paste your own Fireworks key: it stays in the tab's memory and
   goes straight to `api.fireworks.ai`, which allows browser requests. Limits: Python only, 20 KB of
   code + tests, 40 mutants, one pytest run at a time, no equivalence check (that runs in the
-  CLI/local app). Measured: Voting age, 8 mutants in 1.4s (first load of Pyodide ≈ 10s); Shopping
+  CLI/local app). Measured on examples written for Blitz: Voting age, 8 mutants in 1.4s (first load of Pyodide ≈ 10s); Shopping
   cart with your key, swarm 5: 40% → 100% in 44s, 🛡 security 0% → 100%. On the deployed site: the
   wallet example judged 40 mutants in 9.0s (🛡 security 8%); Voting age with a key 50% → 100% in 10.5s. The page always says which
   mode you're in: **"Live in your browser"** or **"Replay of a recorded run"**.

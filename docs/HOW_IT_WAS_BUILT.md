@@ -49,14 +49,15 @@ Each of these numbers has a row in `BUILD_LOG.md` with the commit that measured 
 
 - **Dogfood:** Blitz on its own core went from 47% to 86%. It wrote 40 verified tests; after review
   23 were kept and 3 dropped. Re-measured after the sandbox + security code: 83% (the badge).
-- **🛡 Security mode**, fintech example: Security score 8% → 100% (12/12 security bugs get a
+- **🛡 Security mode**, fintech example (written for Blitz): Security score 8% → 100% (12/12 security bugs get a
   verified test).
 - **A real Claude Code run:** the Blitz Stop hook stopped the agent at 40% on its changed lines,
   and `blitz_fix` took it to 90% (100% adjusted).
 - **PR bot** on its own repo (PR #1): the first run failed with a 403 on PR creation. After the
   fix it's a green check with a sticky comment ("0% → 100%").
-- **Sandbox:** +0.2–0.4 s per mutant (2.1–3.5×), with the same scores.
-- **Race:** the swarm is 1.7–3.4× faster than one sequential agent.
+- **Sandbox:** +0.2–0.4 s per mutant (judging takes 2.1–3.5× as long), with the same scores.
+- **Race** (examples written for Blitz): swarm + parallel finished 1.7–3.4× sooner (wall-clock) than one
+  agent making one call at a time.
 - **Live in the browser** (Pyodide): 8 mutants judged in 1.4 s.
 
 ## What was hard (and fixed because measuring exposed it)

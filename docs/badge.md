@@ -24,7 +24,7 @@ Every generated test was reviewed by hand before it was kept:
 
 Two engine fixes came out of this run: project workspaces no longer copy `.env` files (user code
 could otherwise read the key from disk), and `from pkg import sibling` no longer makes a test
-"relevant" to every module of `pkg` (each mutant now runs about 40s faster).
+"relevant" to every module of `pkg` (judging these 74 mutants took 1296s before the fix, 42s after).
 
 Make one for your own project:
 

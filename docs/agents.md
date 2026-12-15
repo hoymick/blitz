@@ -15,7 +15,7 @@ AI, and blocks the agent once if the score is under the threshold. Full setup fo
 
 A real recorded run is in [examples/agent-demo/RUN.md](../examples/agent-demo/RUN.md). Claude is
 asked for a loyalty discount with "just one quick happy-path test". The hook stops it at
-**40%** (4/10) on the changed lines. Claude calls `blitz_fix`, and finishes at **90%** (100%
+**40%** (4/10) on the changed lines (a small shop project written for the demo). Claude calls `blitz_fix`, and finishes at **90%** (100%
 adjusted: the survivor is an equivalent default value), with 13 tests passing.
 
 Coding agents write tests that go green. Blitz tells them whether those tests would actually

@@ -1,4 +1,4 @@
-# ⚔️ Race mode
+# ⚔️ Race mode: swarm + parallel vs one-at-a-time
 
 Switch on **⚔️ Race** in `/app` and Blitz runs the same fix job twice at the same time:
 
@@ -7,11 +7,11 @@ Switch on **⚔️ Race** in `/app` and Blitz runs the same fix job twice at the
 - **🐢 Baseline:** one agent, one AI call at a time, then sequential verification and re-scoring.
 
 Both lanes get two big live timers and verified-test counters. When both finish, the verdict
-*"Blitz was X.X× faster"* is computed from the server's own timings.
+*"Swarm + parallel finished X.X× sooner than one-at-a-time"* is the ratio of the two lanes' wall-clock times, measured by the server.
 
-Measured (sandboxed web server, swarm 5):
+Measured on examples written for Blitz (swarm 5); the last column is one-at-a-time wall-clock ÷ swarm + parallel wall-clock:
 
-| Example | Blitz swarm | Baseline | Verified (both) | Speed-up |
+| Example (written for Blitz) | Swarm + parallel | One at a time | Verified (both) | Wall-clock ratio |
 |---|---|---|---|---|
 | Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
 | Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
@@ -22,7 +22,7 @@ To be honest about the comparison: both lanes use Nexus Auto, because this key's
 "non-Ultra-fast" model directly. The race measures what parallel agents plus parallel
 verification buy over one sequential agent. The swarm also makes 5× the AI calls (25 vs 5) to
 pick the simplest verified test. With both lanes sharing one machine, the speed-up is lower than
-the swarm's own call parallelism (4.6–12×).
+the swarm's own call fan-out (e.g. Password checker, swarm alone: 226.7 s of summed call time in 18.8 s of wall-clock).
 
 
 ---

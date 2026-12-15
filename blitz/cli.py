@@ -139,7 +139,8 @@ def _summary(out, show_all=False):
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]
         detail += (f"\n🐝 swarm {sw['agents']} × {sw['bugs']} bugs = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s"
-                   f" (speedup {sw['speedup']}×) · {sum(1 for r in fix['results'] if r['verified'])} verified tests"
+                   f" (parallel fan-out: {sw['sum_call_ms'] / 1000:.1f}s of summed call time in {sw['wall_ms'] / 1000:.1f}s)"
+                   f" · {sum(1 for r in fix['results'] if r['verified'])} verified tests"
                    f" · explain {ph['explain_ms'] / 1000:.1f}s · re-score {ph['rescore_ms'] / 1000:.1f}s")
         if sw.get("fallback_note"):
             detail += f"\n⚡ {sw['fallback_note']}"
@@ -337,7 +338,7 @@ def build_parser():
         p.add_argument("--smart", action=argparse.BooleanOptionalAction, default=None,
                        help="AI smart mutants (default: on when FIREWORKS_API_KEY is set)")
         p.add_argument("--swarm", type=int, default=fixer.DEFAULT_SWARM, help="AI agents per missed mutant (1-8)")
-        p.add_argument("--ultrafast", action="store_true", help="ask for the Ultra-fast router for test writing")
+        p.add_argument("--ultrafast", action="store_true", help="request the explicit Ultra-fast router id (403 on Nexus-only plans -> falls back to auto)")
         p.add_argument("--json", metavar="FILE", help="write the full result as JSON")
         p.add_argument("--html", metavar="FILE", help="write a standalone HTML report")
         p.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES)

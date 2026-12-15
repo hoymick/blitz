@@ -13,7 +13,7 @@ This repo uses it on `examples/demo-project/` (a small shipping-fee calculator w
 3. **Open a PR that changes a line in `examples/demo-project/src/shipfast/fees.py`**, e.g. from the
    prepared branch `demo/blitz-pr-bot`:
    *Pull requests → New pull request → base: `main`, compare: `demo/blitz-pr-bot` → Create*.
-4. Watch the **Blitz** check run. You get a comment like *"Score 0% → 80% · adjusted 100%"* with
+4. Watch the **Blitz** check run. On this repo's PR #1 the comment read *"Score 0% → 100% on 3 mutants in the changed lines"*, with
    the missed mutants, each verified test and its breaking input, and a PR
    `Blitz: N verified tests for #<n>` into your branch.
 

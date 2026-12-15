@@ -122,9 +122,12 @@ def write_markdown(all_data):
         f"{tot('verified')} new tests written and verified (each passes on the project's code and fails on the bug), "
         f"{tot('equivalent')} likely-equivalent mutants.",
         "",
-        "Notes: mutants are sampled evenly across each file (max per file above); each mutant runs only the tests "
-        "that import its module; \"Score\" is the mutation score on the sampled mutants before and after adding "
-        "Blitz's verified tests. Measured "
+        "Notes: sampling is deterministic. Up to `--max-mutants` (25) AST mutants per file are taken evenly "
+        "spaced (every k-th; no random seed is involved), plus up to 6 AI \"smart\" mutants per file. Swarm lanes "
+        "use a fixed angle and temperature order. The AI's outputs (smart mutants, tests) vary between runs, so "
+        "re-runs give similar but not identical numbers. Each mutant runs only the tests that import its module. "
+        "\"Score\" is the mutation score on the sampled mutants before and after adding Blitz's verified tests. "
+        "Measured "
         + ", ".join(sorted({d['_bench']['measured_at'][:10] for d in all_data})) + ".",
     ]
     (ROOT / "benchmarks" / "results.md").write_text("\n".join(lines) + "\n")
