@@ -22,6 +22,8 @@ from smart_mutants import generate_smart_mutants
 app = FastAPI(title="Blitz")
 
 MAX_PARALLEL_MUTANTS = 8
+MAX_INPUT_BYTES = 50 * 1024  # code + tests
+MAX_MUTANTS = 60             # per run, AST + smart combined
 ROOT = Path(__file__).resolve().parent
 
 # run_pytest status -> mutant status
@@ -43,6 +45,13 @@ class FixRequest(BaseModel):
 
 
 def _syntax_error(code, tests):
+    """Validate input size and syntax; returns {"error": ...} or None."""
+    size = len(code.encode("utf-8")) + len(tests.encode("utf-8"))
+    if size > MAX_INPUT_BYTES:
+        return {
+            "error": f"Code + tests are {size // 1024} KB; Blitz accepts up "
+            f"to {MAX_INPUT_BYTES // 1024} KB per run."
+        }
     for label, text in (("code", code), ("tests", tests)):
         try:
             ast.parse(text)
@@ -83,6 +92,8 @@ def run_mutation(code, tests, on_event=None, smart=False):
     if not mutants:
         emit({"type": "error", "error": "No mutants could be generated from your code."})
         return {"error": "No mutants could be generated from your code."}
+    capped = len(mutants) > MAX_MUTANTS
+    mutants = mutants[:MAX_MUTANTS]
 
     original_status, _ = run_pytest(code, tests)
     if original_status == "timeout":
@@ -96,7 +107,11 @@ def run_mutation(code, tests, on_event=None, smart=False):
         emit({"type": "error", "error": error})
         return {"error": error}
 
-    if smart and ai.is_enabled():
+    if capped:
+        emit({"type": "status",
+              "message": f"Capped at {MAX_MUTANTS} mutants for this run."})
+
+    if smart and ai.is_enabled() and len(mutants) < MAX_MUTANTS:
         emit({"type": "status", "message": "Asking Nexus for smart mutants…"})
 
         def chat_fn(prompt, step):
@@ -110,7 +125,7 @@ def run_mutation(code, tests, on_event=None, smart=False):
                 start_id=len(mutants),
                 existing_codes={m["code"] for m in mutants},
             )
-            mutants.extend(extra)
+            mutants.extend(extra[: MAX_MUTANTS - len(mutants)])
             if smart_error:
                 emit({"type": "status", "message": smart_error})
             elif extra:

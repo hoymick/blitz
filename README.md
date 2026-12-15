@@ -1,85 +1,158 @@
 # ⚡ Blitz
 
-Blitz shows how strong a Python project's tests are, using mutation
-testing. You paste a Python module and some pytest tests; Blitz generates
-mutants of your code (small, single changes like flipping `>=` to `>` or
-swapping `+` for `-`), runs your tests against each mutant, and scores how
-many your tests catch. A mutant your tests still pass on is a hole in your
-test suite.
+**Hundreds of bug checks in seconds.**
 
-Then Blitz can fix the holes: with a Fireworks API key, **⚡ Write missing
-tests** asks Fireworks Nexus Auto to write one new test per missed mutant,
-verifies each test against the original code and the mutant, and re-scores.
+Blitz shows how strong a Python project's tests really are, and then writes
+the tests that are missing. It plants small bugs in your code on purpose
+(mutation testing), runs your tests against each one, and shows you exactly
+which bugs got past them. Fireworks Nexus Auto then writes a new test for each
+bug that got through, and Blitz verifies every one of those tests before it
+reaches you.
+
+## The problem
+
+AI now writes code faster than anyone can write tests for it. Test suites go
+green while hiding real gaps: the boundary age of 18 that's never checked, the
+coupon branch that never runs, the exact-balance withdrawal nobody tried.
+Coverage numbers miss this, because a line can run without any test checking
+what it does. Mutation testing finds these gaps by asking: *if this line were
+wrong, would any test notice?*
+
+## How it works
+
+```
+ Your code + your tests
+          │
+          ▼
+ ┌─────────────────────┐      ┌──────────────────────────────┐
+ │ AST mutator         │      │ 🧠 Smart mutants (Nexus Auto)│
+ │ >= ↔ >, + ↔ -, ...  │      │ realistic bugs: off-by-one,  │
+ │ one change/mutant   │      │ wrong variable, swapped args │
+ └─────────┬───────────┘      └──────────────┬───────────────┘
+           └───────────────┬─────────────────┘
+                           ▼
+          pytest per mutant, in a fresh temp dir,
+          10 s timeout, 8 in parallel, streamed live (SSE)
+                           │
+              caught ✅ / missed ❌ / timeout ⏱
+                           │
+                           ▼  "⚡ Write missing tests"
+          Nexus Auto writes one test per missed mutant
+          (8 calls in parallel), plus a one-line reason
+                           │
+                           ▼
+          Verify: passes on original AND fails on mutant
+          (1 retry with pytest output fed back)
+                           │
+                           ▼
+          Re-run every mutant with the new tests → new score
+          Score 45% → 100%
+```
+
+## How Nexus Auto is used at runtime
+
+Every AI call goes through Fireworks with `model="auto"`
+(`base_url=https://api.fireworks.ai/inference/v1`, via the `openai` package).
+Nexus Auto picks the model for each call, and Blitz records the model it
+actually used from the response.
+
+| Step | What's asked | Calls |
+|---|---|---|
+| `smart mutants` | up to 6 realistic bugs as strict JSON `[{line, before, after, why}]` | 1 per run |
+| `write test for mutant #N (attempt K)` | one `test_blitz_N` function + a reason sentence | 1–2 per missed mutant, **8 in parallel** |
+
+- **Different models per step.** In our runs Nexus routed calls to Ultra-fast
+  models such as `deepseek-v4p1-flash-…-ultrafast` and to `glm-5p3`, sometimes
+  both within one fix job.
+- **Parallel calls.** Fix calls run 8 at a time, so the fix time shown is
+  wall-clock time, not the sum of the calls. In one run, 11 tests took 19.6s
+  of wall-clock time.
+- **The Nexus panel** lists every call with its step, model, ms, tokens,
+  output tokens/second (Ultra-fast calls reached several hundred tok/s), a
+  per-call time bar, and the total time.
 
 ## Run it
 
-You need Python 3.9+.
+You need Python 3.10+.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env      # then put your Fireworks key in .env
+cp .env.example .env            # then add your key (see below)
 .venv/bin/uvicorn app:app --reload
 ```
 
-Then open http://127.0.0.1:8000
+Open **http://127.0.0.1:8000**, pick an example, and click **Run Blitz**.
 
-AI test writing needs `FIREWORKS_API_KEY` in `.env`. Without it everything
-else still works; the page shows "Add FIREWORKS_API_KEY to .env to enable
-AI test writing". Restart the server after creating or changing `.env`.
+### Setting `FIREWORKS_API_KEY`
 
-## Use it
+Put your Fireworks key in `.env`:
 
-1. Click **Load example** to get a small module (`can_vote`, `discount`)
-   plus tests that pass but are weak — they never check the boundary age
-   18, so boundary-breaking mutants survive.
-2. Or paste your own code and tests. Tests must import from the module
-   name `code_under_test`.
-3. Click **Run Blitz**. You get:
-   - a score: caught mutants ÷ total, as a percentage
-   - a card per mutant — green if your tests caught it, red if they
-     missed it, yellow if it timed out — with the line number and the
-     before/after line.
-4. If any mutants were missed, click **⚡ Write missing tests**. Each red
-   card shows "writing test…" while the AI works, then "verified ✅" with
-   a one-sentence reason and the new test (copyable), or "couldn't
-   verify". The big line shows the score change, e.g. `Score 75% → 100%`.
-   **Copy all new tests** copies your existing tests plus the verified
-   ones. The **Nexus panel** at the bottom lists every AI call — step,
-   model Nexus chose, time in ms, tokens — and the total time.
+```
+FIREWORKS_API_KEY=fw_...
+```
 
-## How it works
+Restart the server after changing it. `.env` is gitignored. Without a key,
+Blitz still runs plain mutation testing. The page shows "Add
+FIREWORKS_API_KEY to .env to enable AI test writing", and the smart mutants
+and test writing are hidden.
 
-- `mutator.py` parses your code with Python's `ast` module and generates
-  one mutant per change: flipped comparison operators (`>=`↔`>`,
-  `<`↔`<=`, `==`↔`!=`), `+`↔`-`, `True`↔`False`, integer constants
-  bumped by 1, and removed `not`s.
-- `runner.py` writes the code and tests into a fresh temp folder and runs
-  `pytest` in a subprocess with a 10-second timeout.
-- `app.py` runs the original code's tests first; if they fail (or hang)
-  it stops with an error. Otherwise it judges the mutants in parallel, up
-  to 8 at a time. A mutant is **caught** if tests fail, **missed** if
-  tests pass, **timeout** if it hangs.
-- `ai.py` talks to Fireworks Nexus Auto through the `openai` package
-  (`base_url=https://api.fireworks.ai/inference/v1`, `model="auto"`) and
-  records step, the model Nexus actually used, ms and token usage per
-  call.
-- `fixer.py` runs a fix job in the background: for each missed mutant (up
-  to 8 at a time) it asks for one test named `test_blitz_<id>` plus a
-  one-sentence reason. Each test is verified — existing tests + new test
-  must pass on the original code and fail on the mutant — with one retry
-  (max 2 attempts) that feeds the failure back to the model. Verified
-  tests are combined with your existing tests and every mutant is re-run
-  to compute the new score.
+### Run Blitz's own tests
+
+```bash
+.venv/bin/pytest tests
+```
+
+These cover the mutator (each operator), the runner (pass/fail/timeout,
+isolation), the fixer's verification logic (with a stubbed AI client, so no
+network is used), and the API limits.
+
+## Examples
+
+The picker has four demos. Each has tests that pass but are weak in a
+realistic way:
+
+- **Shopping cart** (default): only one happy-path cart is tested. The
+  discount threshold, coupon, free-shipping boundary and tax rounding are
+  never checked.
+- **Voting age**: the boundary age 18 and the student discount are never
+  checked.
+- **Password checker**: tests use one strong and one obviously weak
+  password, so the length limits, digit, uppercase and common-password
+  rules are never checked one at a time.
+- **Bank account**: the exact-balance and exact-daily-limit cases are never
+  tested.
+
+## Screenshots
+
+_Placeholder: add screenshots of the run grid, the fix flow and the Nexus
+panel here._
 
 ## API
 
-- `POST /api/run` — `{code, tests}` → score, counts and the mutant list.
-- `POST /api/fix` — `{code, tests, mutants, score_before}` → `{job_id}`.
-  A job runs in the background so the UI can show per-mutant progress.
-- `GET /api/fix/{job_id}` — job state while running (`done: false`, plus
-  per-mutant `states` and AI calls so far), then the full result: per-mutant
-  `{id, verified, test_code, reason, attempts, model_used, ms}`, the
-  combined `new_tests_text`, `score_before`, `score_after`, `ai_calls`
-  (step, model, ms, tokens) and `total_ms`.
-- `GET /api/ai-status` — whether a Fireworks key is configured.
+- `POST /api/run/stream` (SSE): `{code, tests, smart}` → `start`, `mutant`,
+  `ai_call`, `status`, `done` events
+- `POST /api/fix/stream` (SSE): `{code, tests, mutants, score_before,
+  all_mutants}` → `state` (writing/verifying), `ai_call`, `result`, `done`
+- `POST /api/run`, `POST /api/fix` + `GET /api/fix/{job_id}`: the original
+  JSON endpoints, still supported
+- `GET /api/examples`, `GET /api/ai-status`
+
+## Limitations
+
+- **It runs your code locally.** Every mutant runs as real Python in a
+  subprocess, in a temp dir with a 10s timeout, but it is **not sandboxed**.
+  Only use code you trust.
+- Code and tests together are limited to 50 KB, and each run to 60 mutants.
+- It handles a single module only. Tests must import from `code_under_test`.
+- The AST mutation operators are deliberately simple. Some mutants are
+  "equivalent" (they behave the same as the original), and no test can
+  catch those.
+- AI output varies from run to run. Smart mutants and generated tests can
+  differ each time, but Blitz only keeps tests that pass verification.
+- Fix jobs for the JSON API are kept in memory and are lost on restart.
+
+---
+
+Built during the Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) with
+Claude Code routed through Fireworks Nexus.
