@@ -229,7 +229,8 @@ def eval_test_source(setup, call, framework):
             "  let __out;\n"
             f"  try {{ __out = __blitzRepr(await (async () => ({call}))()); }}\n"
             "  catch (e) { __out = \"throws \" + ((e && e.constructor && e.constructor.name) || \"Error\"); }\n"
-            "  const __fs = await import(\"node:fs\");\n"
+            + ("  const __fs = require(\"fs\");\n" if framework == "jest" else
+               "  const __fs = await import(\"node:fs\");\n") +
             "  __fs.writeFileSync(process.env.BLITZ_EVAL_OUT, JSON.stringify(String(__out).slice(0, 400)));\n"
             "});\n")
 

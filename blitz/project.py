@@ -213,13 +213,13 @@ def module_exists(root, src_roots, name):
 
 # --- git diff (diff mode) -------------------------------------------------------
 
-def changed_lines(root, ref=None):
-    """{relpath: set(line numbers)} of added/changed lines in .py files vs `ref`."""
+def changed_lines(root, ref=None, patterns=("*.py",)):
+    """{relpath: set(line numbers)} of added/changed lines in matching files vs `ref`."""
     root = Path(root)
     if ref is None:
         ref = "origin/main" if _git_ok(root, "rev-parse", "--verify", "-q", "origin/main") else "HEAD~1"
     try:
-        out = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--relative", "--no-color", ref, "--", "*.py"],
+        out = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--relative", "--no-color", ref, "--", *patterns],
                              capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ProjectError(f"git diff failed: {exc}") from exc
@@ -239,7 +239,7 @@ def changed_lines(root, ref=None):
                 result[current].update(range(start, start + count))
     # untracked new files (e.g. just written by a coding agent) are entirely "changed"
     try:
-        new = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", "*.py"],
+        new = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", *patterns],
                              capture_output=True, text=True, timeout=60, env=safe_env({"GIT_TERMINAL_PROMPT": "0"}))
         for rel in new.stdout.splitlines() if new.returncode == 0 else []:
             try:
@@ -680,6 +680,10 @@ class Project:
         if self.ws:
             self.ws.cleanup()
 
+    def target(self):
+        """The fixer target for this project (JS projects return their own)."""
+        return ProjectTarget(self)
+
     # -- verified tests → files in the project ------------------------------------------
     def test_dir(self):
         for cand in ("tests", "test", "testing"):
@@ -865,6 +869,16 @@ class ProjectTarget:
         return names
 
 
+def open_project(path, **kwargs):
+    """Project or JsProject, by what the folder contains (package.json + vitest/jest → JS)."""
+    from blitz.js_project import JsProject, is_js_project
+    root = Path(path)
+    has_py_tests = any(_is_test_file(p) for p in _walk_py(root.resolve())) if root.is_dir() else False
+    if is_js_project(root) and not has_py_tests:
+        return JsProject(path, **kwargs)
+    return Project(path, **kwargs)
+
+
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
@@ -878,7 +892,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         emit({"type": "ai_call", "call": rec})
 
     t0 = time.perf_counter()
-    project = Project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
+    project = open_project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
                       baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
     try:
         project.setup()
@@ -916,7 +930,7 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
     counted = [m for m in project.judged if m["status"] != "skipped"]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
-    summary = fixer.fix_flow(ProjectTarget(project), missed, counted, score_before,
+    summary = fixer.fix_flow(project.target(), missed, counted, score_before,
                              swarm=swarm, ultrafast=ultrafast, emit=emit)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"

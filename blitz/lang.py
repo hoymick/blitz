@@ -182,15 +182,33 @@ def get_lang(name, framework="vitest"):
 # --- merging JS test snippets into one file (for display / writing) -------------------------
 
 _IMPORT_RE = re.compile(r"^\s*import\s+(?P<what>.+?)\s+from\s+(?P<q>['\"])(?P<src>[^'\"]+)(?P=q)\s*;?\s*$")
+_REQUIRE_RE = re.compile(r"^\s*(?:const|let|var)\s*\{(?P<names>[^}]*)\}\s*=\s*require\(\s*(?P<q>['\"])(?P<src>[^'\"]+)(?P=q)\s*\)\s*;?\s*$")
+_REQUIRE_ANY_RE = re.compile(r"^\s*(?:const|let|var)\s+\w+\s*=\s*require\(")
 
 
 def merge_js_tests(texts, header=None):
     """Combine JS/TS test snippets: one import per source with the union of named imports."""
-    named, other_imports, bodies = {}, [], []
+    named, other_imports, bodies, seen = {}, [], [], set()
+    required, req_order = {}, []
     order = []
     for text in texts:
         body = []
         for line in (text or "").splitlines():
+            r = _REQUIRE_RE.match(line)
+            if r:
+                src = r.group("src")
+                if src not in required:
+                    required[src] = []
+                    req_order.append(src)
+                for part in r.group("names").split(","):
+                    part = part.strip()
+                    if part and part not in required[src]:
+                        required[src].append(part)
+                continue
+            if _REQUIRE_ANY_RE.match(line):
+                if line.strip() not in other_imports:
+                    other_imports.append(line.strip())
+                continue
             m = _IMPORT_RE.match(line)
             if m:
                 what, src = m.group("what").strip(), m.group("src")
@@ -209,8 +227,16 @@ def merge_js_tests(texts, header=None):
                 continue
             body.append(line)
         chunk = "\n".join(body).strip("\n")
-        if chunk.strip() and chunk not in bodies:
-            bodies.append(chunk)
-    imports = [f'import {{ {", ".join(named[s])} }} from "{s}";' for s in order] + other_imports
+        if not chunk.strip():
+            continue
+        # identical test bodies (the swarm often writes the same check for neighbouring mutants)
+        # catch the same bugs: keep the first one
+        key = re.sub(r"\s+", " ", re.sub(r"(\b(?:test|it)\s*\(\s*)(['\"`]).*?\2", r'\1""', chunk, count=1))
+        if key in seen:
+            continue
+        seen.add(key)
+        bodies.append(chunk)
+    imports = ([f'import {{ {", ".join(named[s])} }} from "{s}";' for s in order] + other_imports
+               + [f'const {{ {", ".join(required[s])} }} = require("{s}");' for s in req_order])
     out = (header + "\n\n" if header else "") + "\n".join(imports) + "\n\n" + "\n\n".join(bodies) + "\n"
     return out

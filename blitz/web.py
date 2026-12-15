@@ -404,7 +404,7 @@ def project_stream(request: ProjectRunRequest):
             def emit_call(rec):
                 emit({"type": "ai_call", "call": rec})
 
-            project_obj = project.Project(root, include=request.include,
+            project_obj = project.open_project(root, include=request.include,
                                           max_files=max(1, min(request.max_files, 20)),
                                           max_mutants_per_file=max(1, min(request.max_mutants, 40)),
                                           emit=emit)

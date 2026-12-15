@@ -82,12 +82,19 @@ def test_js_lang_rules():
 
 
 def test_merge_js_tests_unions_imports():
-    a = 'import { test, expect } from "vitest";\nimport { canVote } from "./code_under_test";\n\ntest("a", () => {});\n'
-    b = 'import { test, expect } from "vitest";\nimport { price } from "./code_under_test";\n\ntest("b", () => {});\n'
+    a = 'import { test, expect } from "vitest";\nimport { canVote } from "./code_under_test";\n\ntest("a", () => { expect(canVote(1)).toBe(false); });\n'
+    b = 'import { test, expect } from "vitest";\nimport { price } from "./code_under_test";\n\ntest("b", () => { expect(price(5, true)).toBe(3); });\n'
     merged = merge_js_tests([a, b])
     assert merged.count('from "vitest"') == 1
     assert 'import { canVote, price } from "./code_under_test";' in merged
     assert 'test("a"' in merged and 'test("b"' in merged
+    c = 'import { test, expect } from "vitest";\ntest("blitz_8 same check", () => {\n  expect(f(21)).toBe(62);\n});\n'
+    d = 'import { test, expect } from "vitest";\ntest("blitz_9 other title", () => {\n  expect(f(21)).toBe(62);\n});\n'
+    assert merge_js_tests([c, d]).count("test(") == 1
+    e = 'const { grade } = require("../lib/grade");\n\ntest("blitz_0 x", () => { expect(grade(0)).toBe("F"); });\n'
+    f = 'const { grade, passed } = require("../lib/grade");\ntest("blitz_1 y", () => { expect(passed(50)).toBe(true); });\n'
+    cjs = merge_js_tests([e, f])
+    assert cjs.count("require(") == 1 and 'const { grade, passed } = require("../lib/grade");' in cjs
 
 
 def test_fix_flow_on_typescript_snippet(monkeypatch):
@@ -109,3 +116,70 @@ def test_fix_flow_on_typescript_snippet(monkeypatch):
     assert res["breaking"] == {"call": "canVote(18)", "original": "true", "mutant": "false"}
     assert summary["score_after"] > summary["score_before"]
     assert summary["new_tests_text"].count('from "vitest"') == 1
+
+
+# --- project mode (Vitest) -------------------------------------------------------------------
+
+@pytest.fixture()
+def jsproj(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "test").mkdir()
+    (tmp_path / "package.json").write_text(
+        '{"name": "fees", "version": "1.0.0", "type": "module", "private": true,'
+        ' "scripts": {"test": "vitest run"}, "devDependencies": {"vitest": "5.1.2"}}\n')
+    (tmp_path / "src" / "fees.ts").write_text(
+        "export function shippingFee(weightKg: number, express = false): number {\n"
+        "  let fee = 5 + 2 * weightKg;\n"
+        "  if (weightKg > 20) fee += 15;\n"
+        "  if (express) fee = fee * 2;\n"
+        "  return fee;\n"
+        "}\n")
+    (tmp_path / "src" / "other.ts").write_text("export const twice = (x: number) => x * 2;\n")
+    (tmp_path / "test" / "fees.test.ts").write_text(
+        'import { test, expect } from "vitest";\nimport { shippingFee } from "../src/fees";\n\n'
+        'test("basic", () => {\n  expect(shippingFee(3)).toBe(11);\n});\n')
+    (tmp_path / ".env").write_text("FIREWORKS_API_KEY=fw_secret\n")
+    return tmp_path
+
+
+def test_open_project_picks_js_and_judges_with_vitest(jsproj):
+    from blitz.js_project import JsProject
+    from blitz.project import open_project, run_project
+    p = open_project(jsproj, include=["fees.ts"])
+    assert isinstance(p, JsProject) and p.framework == "vitest"
+    out = run_project(jsproj, include=["fees.ts"])
+    run = out["run"]
+    assert run["total"] >= 8 and 0 < run["caught"] < run["total"]
+    assert {m["file"] for m in out["mutants"]} == {"src/fees.ts"}
+
+
+def test_js_project_fix_flow_verifies_and_writes_next_to_tests(jsproj, monkeypatch):
+    from blitz.project import fix_project, open_project
+    p = open_project(jsproj, include=["fees.ts"])
+    try:
+        p.setup()
+        assert not (p.ws.base / ".env").exists()          # secrets never reach the workspace
+        assert p.file_tests  == {} and p.test_imports["test/fees.test.ts"] == {"src/fees.ts"}
+        p.plan()
+        p.file_baselines()
+        p.run()
+        assert p.file_tests["src/fees.ts"] == ["test/fees.test.ts"]
+        boundary = next(m for m in p.judged if m["status"] == "missed" and m["after"].strip() == "if (weightKg >= 20) fee += 15;")
+
+        def fake_chat(prompt, step, temperature=None, model=None, group=None):
+            assert 'from "../src/fees"' in prompt
+            return (f'REASON: 20 kg is never tested.\n```ts\nimport {{ test, expect }} from "vitest";\n'
+                    f'import {{ shippingFee }} from "../src/fees";\n\n'
+                    f'test("blitz_{boundary["id"]} no surcharge at exactly 20 kg", () => {{\n'
+                    f'  expect(shippingFee(20)).toBe(45);\n}});\n```\n',
+                    {"step": step, "model": "stub", "ms": 1, "tokens": {}})
+
+        monkeypatch.setattr(fixer.ai, "chat", fake_chat)
+        summary = fix_project(p, swarm=1, mutant_ids={boundary["id"]})
+        [res] = summary["results"]
+        assert res["verified"]
+        assert res["breaking"] == {"call": "shippingFee(20)", "original": "45", "mutant": "60"}
+        assert list(summary["new_test_files"]) == ["test/blitz_fees.test.ts"]
+        assert summary["score_after"] > summary["score_before"]
+    finally:
+        p.cleanup()

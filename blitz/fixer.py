@@ -268,6 +268,13 @@ def _python_lang():
     return PYTHON
 
 
+def lang_of(target, mutant):
+    """The language helper for one mutant (JS projects can mix .ts and .js files)."""
+    if hasattr(target, "lang_for"):
+        return target.lang_for(mutant)
+    return getattr(target, "lang", None) or _python_lang()
+
+
 # --- the snippet target (pasted module + tests) -----------------------------------------
 
 class SnippetTarget:
@@ -324,7 +331,7 @@ class SnippetTarget:
 
 def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
     mid = mutant["id"]
-    lang = getattr(target, "lang", None) or _python_lang()
+    lang = lang_of(target, mutant)
     info = target.prompt_info(mutant)
     angle_name, angle_hint = ANGLES[lane % len(ANGLES)]
     temperature = round(0.2 + 0.7 * (lane / (n_lanes - 1)), 2) if n_lanes > 1 else None
@@ -433,7 +440,7 @@ def _parse_json_object(text):
 
 def check_equivalence(target, mutant, chat):
     info = target.prompt_info(mutant)
-    prompt = (getattr(target, "lang", None) or _python_lang()).equiv_prompt(info, mutant)
+    prompt = lang_of(target, mutant).equiv_prompt(info, mutant)
     verdict = {"verdict": "unresolved", "why": None, "call": None, "original": None, "mutant": None}
     try:
         reply, _ = chat(prompt, step=f"equivalence #{mutant['id']}", temperature=0.2, model=None)
@@ -540,7 +547,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     def explain(res):
         m = by_id[res["id"]]
         if res["verified"]:
-            extracted = (getattr(target, "lang", None) or _python_lang()).breaking(res["test_code"], names)
+            extracted = lang_of(target, m).breaking(res["test_code"], names)
             if extracted:
                 setup, call, display = extracted
                 outcome = target.compare(setup, call, m)

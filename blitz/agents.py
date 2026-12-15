@@ -205,7 +205,8 @@ def _claude_stop_hook(stdin_text, cwd, threshold, run, info):
         return None
     root = Path(payload.get("cwd") or cwd)
     try:
-        changed, _ = changed_lines(root, "HEAD")
+        from blitz.js_project import JS_DIFF_PATTERNS
+        changed, _ = changed_lines(root, "HEAD", ("*.py", *JS_DIFF_PATTERNS))
     except ProjectError:
         return None  # not a git repo / no HEAD yet
     if not changed:

@@ -153,8 +153,10 @@ function importsOf(code, filename) {
 function breaking(code, filename, names) {
   const ast = parseCode(code, filename);
   const want = new Set(names || []);
-  const imports = ast.program.body.filter((s) => s.type === "ImportDeclaration"
-    && !/^(vitest|@jest\/globals)$/.test(s.source.value));
+  const isRequire = (s) => s.type === "VariableDeclaration" && s.declarations.some((d) => d.init
+    && d.init.type === "CallExpression" && d.init.callee.type === "Identifier" && d.init.callee.name === "require");
+  const imports = ast.program.body.filter((s) => (s.type === "ImportDeclaration"
+    && !/^(vitest|@jest\/globals)$/.test(s.source.value)) || isRequire(s));
   let test = null;
   walk(ast.program, (n) => {
     if (test || n.type !== "CallExpression") return;
