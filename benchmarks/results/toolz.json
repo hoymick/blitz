@@ -1,0 +1,2075 @@
+{
+ "project": {
+  "root": "/Users/user/blitz/benchmarks/.work/toolz",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "toolz/dicttoolz.py",
+   "toolz/functoolz.py",
+   "toolz/itertoolz.py"
+  ],
+  "tests": [
+   "toolz/sandbox/tests/test_core.py",
+   "toolz/sandbox/tests/test_parallel.py",
+   "toolz/tests/test_compatibility.py",
+   "toolz/tests/test_curried.py",
+   "toolz/tests/test_curried_doctests.py",
+   "toolz/tests/test_dicttoolz.py",
+   "toolz/tests/test_functoolz.py",
+   "toolz/tests/test_inspect_args.py",
+   "toolz/tests/test_itertoolz.py",
+   "toolz/tests/test_package.py",
+   "toolz/tests/test_recipes.py",
+   "toolz/tests/test_serialization.py",
+   "toolz/tests/test_signatures.py",
+   "toolz/tests/test_tlz.py",
+   "toolz/tests/test_utils.py"
+  ],
+  "conftests": [],
+  "configs": [
+   "pyproject.toml",
+   "tox.ini"
+  ],
+  "requirements": [],
+  "testpaths": [
+   "toolz"
+  ],
+  "diff": null,
+  "baseline_ms": 1704
+ },
+ "run": {
+  "score": 89,
+  "total": 81,
+  "caught": 72,
+  "missed": 7,
+  "timeouts": 2,
+  "skipped": 0,
+  "smart": 18,
+  "run_ms": 176293,
+  "by_file": {
+   "toolz/dicttoolz.py": {
+    "total": 19,
+    "caught": 17
+   },
+   "toolz/functoolz.py": {
+    "total": 31,
+    "caught": 28
+   },
+   "toolz/itertoolz.py": {
+    "total": 31,
+    "caught": 27
+   }
+  },
+  "smart_ms": 23171
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 11,
+    "line": 217,
+    "before": "    if len(keys) < len(d) * 0.6:",
+    "after": "    if len(keys) <= len(d) * 0.6:",
+    "file": "toolz/dicttoolz.py",
+    "module": "toolz.dicttoolz",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_11_dissoc_boundary_factory():\n    from toolz.dicttoolz import dissoc\n\n    class NoDelDict(dict):\n        def __delitem__(self, key):\n            raise AssertionError(\"unexpected deletion in dissoc boundary case\")\n\n    d = {1: \"a\", 2: \"b\", 3: \"c\", 4: \"d\", 5: \"e\"}\n    result = dissoc(d, 1, 2, 3, factory=NoDelDict)\n    assert result == {4: \"d\", 5: \"e\"}",
+    "reason": "The existing tests never exercise the exact boundary where `len(keys) == len(d) * 0.6`, so they cannot distinguish `<` from `<=`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 113934,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9511,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 21,
+       "asserts": 4,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_11_dissoc_boundary_branch():\n    from toolz.dicttoolz import dissoc\n\n    class RecordingDict(dict):\n        def __init__(self):\n            super().__init__()\n            self.ops = []\n\n        def update(self, *args, **kwargs):\n            self.ops.append(('update',))\n            return super().update(*args, **kwargs)\n\n        def __setitem__(self, key, value):\n            self.ops.append(('setitem', key))\n            return super().__setitem__(key, value)\n\n        def __delitem__(self, key):\n            self.ops.append(('delitem', key))\n            return super().__delitem__(key)\n\n    d = {0: 'a', 1: 'b', 2: 'c', 3: 'd', 4: 'e'}\n    result = dissoc(d, 0, 1, 2, factory=RecordingDict)\n\n    assert result == {3: 'd', 4: 'e'}\n    assert ('update',) not in result.ops\n    assert all(op[0] == 'setitem' for op in result.ops)\n    assert {op[1] for op in result.ops} == {3, 4}"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3-flash",
+      "note": null,
+      "ms": 113932,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 10,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_11_dissoc_boundary_exact():\n    from toolz.dicttoolz import dissoc\n\n    class NoUpdateDict(dict):\n        # If dissoc takes the copy-then-delete path it calls .update(),\n        # which must never happen for this input size.\n        def update(self, *args, **kwargs):\n            raise AssertionError(\n                \"dissoc took the wrong branch for len(keys) == len(d) * 0.6\"\n            )\n\n    d = {'a': 1, 'b': 2, 'c': 3, 'd': 4, 'e': 5}\n    # len(keys) == 3 == len(d) * 0.6: exactly on the branch boundary.\n    # Original: 3 < 3.0 is False -> rebuilds from remaining keys (no update call).\n    # Mutant:   3 <= 3.0 is True  -> copies via .update() and fails.\n    result = dissoc(d, 'a', 'b', 'c', factory=NoUpdateDict)\n    assert result == {'d': 4, 'e': 5}"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10128,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_11_dissoc_boundary_factory():\n    from toolz.dicttoolz import dissoc\n\n    class NoDelDict(dict):\n        def __delitem__(self, key):\n            raise AssertionError(\"unexpected deletion in dissoc boundary case\")\n\n    d = {1: \"a\", 2: \"b\", 3: \"c\", 4: \"d\", 5: \"e\"}\n    result = dissoc(d, 1, 2, 3, factory=NoDelDict)\n    assert result == {4: \"d\", 5: \"e\"}"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 24,
+    "line": 381,
+    "before": "        modname, qualname = func.rsplit(':', 1)",
+    "after": "        modname, qualname = func.rsplit(':', 2)",
+    "file": "toolz/functoolz.py",
+    "module": "toolz.functoolz",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_24_restore_curry_colon_in_module():\n    import sys\n    import types\n    from toolz.functoolz import _restore_curry\n\n    modname = \"toolz_test_fake:module\"\n    fake = types.ModuleType(modname)\n    sentinel = object()\n    fake.func = sentinel\n    sys.modules[modname] = fake\n    try:\n        restored = _restore_curry(None, f\"{modname}:func\", (), {}, {}, True)\n        assert restored is sentinel\n    finally:\n        del sys.modules[modname]",
+    "reason": "The existing tests never call `_restore_curry` with a string containing two colons, which is the exact boundary where `rsplit` maxsplit 1 and 2 differ.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 56476,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 17815,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 14,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_24_restore_curry_colon_in_module():\n    import sys\n    import types\n    from toolz.functoolz import _restore_curry\n\n    modname = \"toolz_test_fake:module\"\n    fake = types.ModuleType(modname)\n    sentinel = object()\n    fake.func = sentinel\n    sys.modules[modname] = fake\n    try:\n        restored = _restore_curry(None, f\"{modname}:func\", (), {}, {}, True)\n        assert restored is sentinel\n    finally:\n        del sys.modules[modname]"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 56459,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "import sys\nimport types\n\nfrom toolz.functoolz import _restore_curry, curry\n\n\ndef test_blitz_24_rsplit_on_last_colon():\n    # A pickled curry stores its function as \"modname:qualname\".  When the\n    # qualname part itself contains a colon, the reference must be split on\n    # the LAST colon (rsplit(':', 1)).  With rsplit(':', 2) the string\n    # 'blitz24_restore_mod:curry:extra' splits into three parts and the\n    # unpacking \"modname, qualname = ...\" raises ValueError instead of\n    # resolving the attribute.\n    mod = types.ModuleType('blitz24_restore_mod')\n    setattr(mod, 'curry:extra', 42)\n    sys.modules['blitz24_restore_mod'] = mod\n    try:\n        result = _restore_curry(curry, 'blitz24_restore_mod:curry:extra',\n                                (), {}, (), True)\n        assert result == 42\n    finally:\n        del sys.modules['blitz24_restore_mod']"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9130,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_24_pickle_curry_colon_qualname():\n    import pickle\n    import importlib\n    from toolz.functoolz import curry\n\n    module = importlib.import_module(__name__)\n\n    def target(x):\n        return x + 1\n\n    target.__module__ = __name__\n    target.__qualname__ = 'blitz24:target'\n    curried = curry(target)\n    setattr(module, 'blitz24:target', curried)\n    try:\n        restored = pickle.loads(pickle.dumps(curried))\n        assert restored is curried\n        assert restored(1) == 2\n    finally:\n        delattr(module, 'blitz24:target')"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 25,
+    "line": 439,
+    "before": "        is_unary = False",
+    "after": "        is_unary = True",
+    "file": "toolz/functoolz.py",
+    "module": "toolz.functoolz",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_25_memoize_noncallable_typeerror():\n    import pytest\n    from toolz.functoolz import memoize\n\n    memoized = memoize(42)\n    with pytest.raises(TypeError):\n        memoized()",
+    "reason": "The existing tests never call `memoize` with a non-callable object that triggers the `TypeError` fallback, so they never exercise the `except` branch where `is_unary` is set.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 373420,
+    "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11622,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_25_memoize_typeerror_boundary():\n    from toolz.functoolz import memoize\n\n    cached = memoize(42, cache={((1,), None): \"cached\"})\n    assert cached(1) == \"cached\""
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 373414,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_25_memoize_typeerror_no_args():\n    from toolz.functoolz import memoize\n\n    class BadSignature:\n        @property\n        def __signature__(self):\n            raise TypeError(\"signature unavailable\")\n\n        def __call__(self):\n            return 42\n\n    memoized = memoize(BadSignature())\n    assert memoized() == 42"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10134,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_25_memoize_noncallable_typeerror():\n    import pytest\n    from toolz.functoolz import memoize\n\n    memoized = memoize(42)\n    with pytest.raises(TypeError):\n        memoized()"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "When func is a non-callable (triggering the except TypeError branch), the mutant's unary key uses args[0], so a pre-seeded cache hit returns a value while the original misses the cache and raises TypeError calling the non-callable.",
+     "call": "memoize(3, cache={1: 'hit'})(1)",
+     "original": "raises TypeError",
+     "mutant": "raises TypeError"
+    }
+   },
+   {
+    "id": 31,
+    "line": 630,
+    "before": "    if sys.version_info >= (3, 14):",
+    "after": "    if sys.version_info > (3, 14):",
+    "file": "toolz/functoolz.py",
+    "module": "toolz.functoolz",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_31_version_boundary_annotate():\n    import sys\n    import importlib\n    from collections import namedtuple\n    import toolz.functoolz as ft\n\n    FakeVersionInfoBase = namedtuple(\n        'FakeVersionInfo', 'major minor micro releaselevel serial'\n    )\n\n    class FakeVersionInfo(FakeVersionInfoBase):\n        def __gt__(self, other):\n            if other == (3, 14):\n                return False\n            return super().__gt__(other)\n\n        def __ge__(self, other):\n            if other == (3, 14):\n                return True\n            return super().__ge__(other)\n\n    old_version_info = sys.version_info\n    try:\n        sys.version_info = FakeVersionInfo(3, 14, 0, 'final', 0)\n        importlib.reload(ft)\n        composed = ft.compose(lambda x: x, lambda x: x)\n        annotate = getattr(composed, '__annotate__', None)\n        assert annotate is not None\n        assert callable(annotate)\n    finally:\n        sys.version_info = old_version_info\n        importlib.reload(ft)",
+    "reason": "Existing tests never exercise the exact version boundary `(3, 14)` where `>=` and `>` differ, because real `sys.version_info` is a 5-tuple and never equals `(3, 14)`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 29910,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 29906,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_31_compose_forwardref_boundary():\n    import sys\n    import importlib\n    import toolz.functoolz as ft\n    from annotationlib import get_annotations, Format\n    from typing import ForwardRef\n\n    original_version = sys.version_info\n    try:\n        sys.version_info = (3, 14)\n        importlib.reload(ft)\n\n        def first(x: 'MyType') -> 'MyType':\n            return x\n\n        def last(y: 'MyType') -> 'MyType':\n            return y\n\n        c = ft.compose(last, first)\n        ann = get_annotations(c, format=Format.FORWARDREF)\n        assert isinstance(ann['x'], ForwardRef)\n        assert ann['x'].__forward_arg__ == 'MyType'\n        assert isinstance(ann['return'], ForwardRef)\n        assert ann['return'].__forward_arg__ == 'MyType'\n    finally:\n        sys.version_info = original_version\n        importlib.reload(ft)"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 20934,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_31_compose_annotate_value():\n    import annotationlib\n    from toolz.functoolz import compose\n\n    def f(x: int) -> str:\n        return str(x)\n\n    def g(y: float) -> int:\n        return int(y)\n\n    c = compose(f, g)\n    assert c.__annotate__(annotationlib.Format.VALUE) == {'y': float, 'return': str}"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 20321,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 28,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_31_version_boundary_annotate():\n    import sys\n    import importlib\n    from collections import namedtuple\n    import toolz.functoolz as ft\n\n    FakeVersionInfoBase = namedtuple(\n        'FakeVersionInfo', 'major minor micro releaselevel serial'\n    )\n\n    class FakeVersionInfo(FakeVersionInfoBase):\n        def __gt__(self, other):\n            if other == (3, 14):\n                return False\n            return super().__gt__(other)\n\n        def __ge__(self, other):\n            if other == (3, 14):\n                return True\n            return super().__ge__(other)\n\n    old_version_info = sys.version_info\n    try:\n        sys.version_info = FakeVersionInfo(3, 14, 0, 'final', 0)\n        importlib.reload(ft)\n        composed = ft.compose(lambda x: x, lambda x: x)\n        annotate = getattr(composed, '__annotate__', None)\n        assert annotate is not None\n        assert callable(annotate)\n    finally:\n        sys.version_info = old_version_info\n        importlib.reload(ft)"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 61,
+    "line": 960,
+    "before": "            if items.count(items[0]) != N:",
+    "after": "            if items.count(items[1]) != N:",
+    "file": "toolz/itertoolz.py",
+    "module": "toolz.itertoolz",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_61_diff_second_item_count():\n    from toolz.itertoolz import diff\n\n    class InconsistentList(list):\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([[1]])\n\n    assert list(diff(InconsistentList())) == [(1,)]",
+    "reason": "The existing tests only use normal sequences where each zipped tuple has length N, so counting the first or second element is equivalent and the mutation is invisible.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 29193,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13004,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 11,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_61_asymmetric_equality():\n    from toolz.itertoolz import diff\n\n    class Left:\n        def __eq__(self, other):\n            return False\n\n    class Right:\n        def __eq__(self, other):\n            return isinstance(other, Left)\n\n    a = Left()\n    b = Right()\n    assert list(diff([a], [b])) == []"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12545,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_61_diff_second_item_count():\n    from toolz.itertoolz import diff\n\n    class InconsistentList(list):\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([[1]])\n\n    assert list(diff(InconsistentList())) == [(1,)]"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 29190,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 22,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from toolz.itertoolz import diff\n\n\ndef test_blitz_61_diff_asymmetric_equality():\n    class Asym:\n        \"\"\"Objects where ``a == b`` is True but ``b == a`` is False.\"\"\"\n        def __init__(self, v):\n            self.v = v\n\n        def __eq__(self, other):\n            if not isinstance(other, Asym):\n                return NotImplemented\n            return self.v <= other.v\n\n        def __ne__(self, other):\n            result = self.__eq__(other)\n            if result is NotImplemented:\n                return result\n            return not result\n\n        def __repr__(self):\n            return 'Asym(%r)' % (self.v,)\n\n    a, b = Asym(0), Asym(1)\n    # sanity: equality is asymmetric in the direction we rely on\n    assert a == b\n    assert not (b == a)\n\n    # items = (a, b):\n    #   original: items.count(items[0]) == count(a) == 1 != 2 -> yields (a, b)\n    #   mutant:   items.count(items[1]) == count(b) == 2 == N  -> yields nothing\n    result = list(diff([a], [b]))\n    assert result == [(a, b)]"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "diff(InconsistentList())",
+     "original": "<generator object diff at 0x10f01af80>",
+     "mutant": "<generator object diff at 0x10d6a6f80>"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 62,
+    "line": 965,
+    "before": "            if vals.count(vals[0]) != N:",
+    "after": "            if vals.count(vals[0]) == N:",
+    "file": "toolz/itertoolz.py",
+    "module": "toolz.itertoolz",
+    "smart": false,
+    "verified": true,
+    "test_code": "from toolz.itertoolz import diff\n\ndef test_blitz_62_diff_key_behavior():\n    assert list(diff(['apples', 'bananas'], ['Apples', 'Oranges'], key=str.lower)) == [('bananas', 'Oranges')]",
+    "reason": "The existing tests never call `diff` with a `key` function, so they do not check which pairs are yielded when transformed keys are equal versus different.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8143,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 6720,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_62_diff_key_boundary():\n    from toolz.itertoolz import diff\n\n    assert list(diff([1, 2], [1, 3], key=lambda x: x)) == [(2, 3)]\n    assert list(diff([1, 2], [1, 2], key=lambda x: x)) == []"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8135,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_62_diff_key_exact():\n    from toolz.itertoolz import diff\n\n    assert list(diff([1, 2], [1, 3], key=lambda x: x)) == [(2, 3)]"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7130,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from toolz.itertoolz import diff\n\ndef test_blitz_62_diff_key_behavior():\n    assert list(diff(['apples', 'bananas'], ['Apples', 'Oranges'], key=str.lower)) == [('bananas', 'Oranges')]"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "diff(['apples', 'bananas'], ['Apples', 'Oranges'], key=str.lower)",
+     "original": "<generator object diff at 0x105a1af80>",
+     "mutant": "<generator object diff at 0x1002a2f80>"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 66,
+    "line": 293,
+    "before": "        inner[k] = inner = dtemp",
+    "after": "        inner[k] = inner = d",
+    "file": "toolz/dicttoolz.py",
+    "module": "toolz.dicttoolz",
+    "smart": true,
+    "verified": true,
+    "test_code": "def test_blitz_66_update_in_does_not_mutate_nested_input():\n    from toolz.dicttoolz import update_in\n\n    d = {'a': {'b': 1}}\n    result = update_in(d, ['a', 'b'], lambda x: x + 1)\n    assert result == {'a': {'b': 2}}\n    assert d == {'a': {'b': 1}}",
+    "reason": "The existing tests never call `update_in` or check that updating a nested key leaves the original nested dictionary unmodified.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6818,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5379,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_66_update_in_preserves_nested_input():\n    from toolz.dicttoolz import update_in\n\n    original = {'a': {'b': 1}}\n    result = update_in(original, ['a', 'b'], lambda x: x + 1)\n    assert result == {'a': {'b': 2}}\n    assert original == {'a': {'b': 1}}"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 4969,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_66_update_in_does_not_mutate_nested_input():\n    from toolz.dicttoolz import update_in\n\n    d = {'a': {'b': 1}}\n    result = update_in(d, ['a', 'b'], lambda x: x + 1)\n    assert result == {'a': {'b': 2}}\n    assert d == {'a': {'b': 1}}"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 6812,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_66_update_in_does_not_mutate_nested_input():\n    from toolz.dicttoolz import update_in\n\n    original = {'a': {'b': 0}}\n    result = update_in(original, ['a', 'b'], lambda x: x + 1)\n\n    assert result == {'a': {'b': 1}}\n    assert original == {'a': {'b': 0}}"
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   }
+  ],
+  "new_tests_text": "# ---- toolz/sandbox/tests/test_blitz_toolz_dicttoolz.py ----\n\"\"\"Tests written by Blitz for `toolz.dicttoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_11_dissoc_boundary_factory():\n    from toolz.dicttoolz import dissoc\n\n    class NoDelDict(dict):\n        def __delitem__(self, key):\n            raise AssertionError(\"unexpected deletion in dissoc boundary case\")\n\n    d = {1: \"a\", 2: \"b\", 3: \"c\", 4: \"d\", 5: \"e\"}\n    result = dissoc(d, 1, 2, 3, factory=NoDelDict)\n    assert result == {4: \"d\", 5: \"e\"}\n\n\ndef test_blitz_66_update_in_does_not_mutate_nested_input():\n    from toolz.dicttoolz import update_in\n\n    d = {'a': {'b': 1}}\n    result = update_in(d, ['a', 'b'], lambda x: x + 1)\n    assert result == {'a': {'b': 2}}\n    assert d == {'a': {'b': 1}}\n\n\n# ---- toolz/sandbox/tests/test_blitz_toolz_functoolz.py ----\n\"\"\"Tests written by Blitz for `toolz.functoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_24_restore_curry_colon_in_module():\n    import sys\n    import types\n    from toolz.functoolz import _restore_curry\n\n    modname = \"toolz_test_fake:module\"\n    fake = types.ModuleType(modname)\n    sentinel = object()\n    fake.func = sentinel\n    sys.modules[modname] = fake\n    try:\n        restored = _restore_curry(None, f\"{modname}:func\", (), {}, {}, True)\n        assert restored is sentinel\n    finally:\n        del sys.modules[modname]\n\n\ndef test_blitz_31_version_boundary_annotate():\n    import sys\n    import importlib\n    from collections import namedtuple\n    import toolz.functoolz as ft\n\n    FakeVersionInfoBase = namedtuple(\n        'FakeVersionInfo', 'major minor micro releaselevel serial'\n    )\n\n    class FakeVersionInfo(FakeVersionInfoBase):\n        def __gt__(self, other):\n            if other == (3, 14):\n                return False\n            return super().__gt__(other)\n\n        def __ge__(self, other):\n            if other == (3, 14):\n                return True\n            return super().__ge__(other)\n\n    old_version_info = sys.version_info\n    try:\n        sys.version_info = FakeVersionInfo(3, 14, 0, 'final', 0)\n        importlib.reload(ft)\n        composed = ft.compose(lambda x: x, lambda x: x)\n        annotate = getattr(composed, '__annotate__', None)\n        assert annotate is not None\n        assert callable(annotate)\n    finally:\n        sys.version_info = old_version_info\n        importlib.reload(ft)\n\n\n# ---- toolz/sandbox/tests/test_blitz_toolz_itertoolz.py ----\n\"\"\"Tests written by Blitz for `toolz.itertoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom toolz.itertoolz import diff\n\n\ndef test_blitz_61_diff_second_item_count():\n    from toolz.itertoolz import diff\n\n    class InconsistentList(list):\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([[1]])\n\n    assert list(diff(InconsistentList())) == [(1,)]\n\n\ndef test_blitz_62_diff_key_behavior():\n    assert list(diff(['apples', 'bananas'], ['Apples', 'Oranges'], key=str.lower)) == [('bananas', 'Oranges')]\n",
+  "score_before": 89,
+  "score_after": 96,
+  "adjusted_score_before": 89,
+  "adjusted_score_after": 96,
+  "likely_equivalent": 0,
+  "total_mutants": 81,
+  "total_ms": 455590,
+  "swarm": {
+   "agents": 3,
+   "bugs": 7,
+   "attempts": 21,
+   "verified_candidates": 14,
+   "wall_ms": 373436,
+   "sum_call_ms": 388691,
+   "speedup": 1.0,
+   "p50_ms": 9057,
+   "p95_ms": 55637,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 373436,
+   "explain_ms": 21498,
+   "rescore_ms": 60653
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3872,
+    "tokens": {
+     "prompt": 4601,
+     "completion": 1057,
+     "total": 5658
+    },
+    "tokens_per_second": 273.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4368,
+    "tokens": {
+     "prompt": 4600,
+     "completion": 1562,
+     "total": 6162
+    },
+    "tokens_per_second": 357.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #62 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5676,
+    "tokens": {
+     "prompt": 3118,
+     "completion": 802,
+     "total": 3920
+    },
+    "tokens_per_second": 141.3,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5757,
+    "tokens": {
+     "prompt": 4609,
+     "completion": 1020,
+     "total": 5629
+    },
+    "tokens_per_second": 177.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #62 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6151,
+    "tokens": {
+     "prompt": 3127,
+     "completion": 847,
+     "total": 3974
+    },
+    "tokens_per_second": 137.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #62 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7130,
+    "tokens": {
+     "prompt": 3119,
+     "completion": 802,
+     "total": 3921
+    },
+    "tokens_per_second": 112.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #11 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7892,
+    "tokens": {
+     "prompt": 4627,
+     "completion": 2946,
+     "total": 7573
+    },
+    "tokens_per_second": 373.3,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8182,
+    "tokens": {
+     "prompt": 3180,
+     "completion": 5245,
+     "total": 8425
+    },
+    "tokens_per_second": 641.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #11 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8709,
+    "tokens": {
+     "prompt": 4636,
+     "completion": 1909,
+     "total": 6545
+    },
+    "tokens_per_second": 219.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9057,
+    "tokens": {
+     "prompt": 3055,
+     "completion": 4402,
+     "total": 7457
+    },
+    "tokens_per_second": 486.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11162,
+    "tokens": {
+     "prompt": 3046,
+     "completion": 5234,
+     "total": 8280
+    },
+    "tokens_per_second": 468.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #61 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11635,
+    "tokens": {
+     "prompt": 3094,
+     "completion": 6537,
+     "total": 9631
+    },
+    "tokens_per_second": 561.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #61 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12056,
+    "tokens": {
+     "prompt": 3093,
+     "completion": 3984,
+     "total": 7077
+    },
+    "tokens_per_second": 330.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16964,
+    "tokens": {
+     "prompt": 3171,
+     "completion": 7683,
+     "total": 10854
+    },
+    "tokens_per_second": 452.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #31 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19415,
+    "tokens": {
+     "prompt": 3172,
+     "completion": 13528,
+     "total": 16700
+    },
+    "tokens_per_second": 696.8,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #31 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 20084,
+    "tokens": {
+     "prompt": 3164,
+     "completion": 12437,
+     "total": 15601
+    },
+    "tokens_per_second": 619.2,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #61 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 28321,
+    "tokens": {
+     "prompt": 2970,
+     "completion": 2883,
+     "total": 5853
+    },
+    "tokens_per_second": 101.8,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #31 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 29476,
+    "tokens": {
+     "prompt": 3163,
+     "completion": 26523,
+     "total": 29686
+    },
+    "tokens_per_second": 899.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 55637,
+    "tokens": {
+     "prompt": 3001,
+     "completion": 5046,
+     "total": 8047
+    },
+    "tokens_per_second": 90.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #11 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3-flash",
+    "ms": 112349,
+    "tokens": {
+     "prompt": 4427,
+     "completion": 17603,
+     "total": 22030
+    },
+    "tokens_per_second": 156.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4798,
+    "tokens": {
+     "prompt": 3047,
+     "completion": 3126,
+     "total": 6173
+    },
+    "tokens_per_second": 651.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #25",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 21244,
+    "tokens": {
+     "prompt": 1392,
+     "completion": 2226,
+     "total": 3618
+    },
+    "tokens_per_second": 104.8,
+    "temperature": 0.2
+   }
+  ],
+  "new_test_files": {
+   "toolz/sandbox/tests/test_blitz_toolz_dicttoolz.py": "\"\"\"Tests written by Blitz for `toolz.dicttoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_11_dissoc_boundary_factory():\n    from toolz.dicttoolz import dissoc\n\n    class NoDelDict(dict):\n        def __delitem__(self, key):\n            raise AssertionError(\"unexpected deletion in dissoc boundary case\")\n\n    d = {1: \"a\", 2: \"b\", 3: \"c\", 4: \"d\", 5: \"e\"}\n    result = dissoc(d, 1, 2, 3, factory=NoDelDict)\n    assert result == {4: \"d\", 5: \"e\"}\n\n\ndef test_blitz_66_update_in_does_not_mutate_nested_input():\n    from toolz.dicttoolz import update_in\n\n    d = {'a': {'b': 1}}\n    result = update_in(d, ['a', 'b'], lambda x: x + 1)\n    assert result == {'a': {'b': 2}}\n    assert d == {'a': {'b': 1}}\n",
+   "toolz/sandbox/tests/test_blitz_toolz_functoolz.py": "\"\"\"Tests written by Blitz for `toolz.functoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_24_restore_curry_colon_in_module():\n    import sys\n    import types\n    from toolz.functoolz import _restore_curry\n\n    modname = \"toolz_test_fake:module\"\n    fake = types.ModuleType(modname)\n    sentinel = object()\n    fake.func = sentinel\n    sys.modules[modname] = fake\n    try:\n        restored = _restore_curry(None, f\"{modname}:func\", (), {}, {}, True)\n        assert restored is sentinel\n    finally:\n        del sys.modules[modname]\n\n\ndef test_blitz_31_version_boundary_annotate():\n    import sys\n    import importlib\n    from collections import namedtuple\n    import toolz.functoolz as ft\n\n    FakeVersionInfoBase = namedtuple(\n        'FakeVersionInfo', 'major minor micro releaselevel serial'\n    )\n\n    class FakeVersionInfo(FakeVersionInfoBase):\n        def __gt__(self, other):\n            if other == (3, 14):\n                return False\n            return super().__gt__(other)\n\n        def __ge__(self, other):\n            if other == (3, 14):\n                return True\n            return super().__ge__(other)\n\n    old_version_info = sys.version_info\n    try:\n        sys.version_info = FakeVersionInfo(3, 14, 0, 'final', 0)\n        importlib.reload(ft)\n        composed = ft.compose(lambda x: x, lambda x: x)\n        annotate = getattr(composed, '__annotate__', None)\n        assert annotate is not None\n        assert callable(annotate)\n    finally:\n        sys.version_info = old_version_info\n        importlib.reload(ft)\n",
+   "toolz/sandbox/tests/test_blitz_toolz_itertoolz.py": "\"\"\"Tests written by Blitz for `toolz.itertoolz`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom toolz.itertoolz import diff\n\n\ndef test_blitz_61_diff_second_item_count():\n    from toolz.itertoolz import diff\n\n    class InconsistentList(list):\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([[1]])\n\n    assert list(diff(InconsistentList())) == [(1,)]\n\n\ndef test_blitz_62_diff_key_behavior():\n    assert list(diff(['apples', 'bananas'], ['Apples', 'Oranges'], key=str.lower)) == [('bananas', 'Oranges')]\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 toolz/dicttoolz.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 13042,
+   "tokens": {
+    "prompt": 3103,
+    "completion": 11734,
+    "total": 14837
+   },
+   "tokens_per_second": 899.7,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 toolz/itertoolz.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 16056,
+   "tokens": {
+    "prompt": 8346,
+    "completion": 18415,
+    "total": 26761
+   },
+   "tokens_per_second": 1146.9,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 toolz/functoolz.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 17516,
+   "tokens": {
+    "prompt": 8817,
+    "completion": 18326,
+    "total": 27143
+   },
+   "tokens_per_second": 1046.2,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3872,
+   "tokens": {
+    "prompt": 4601,
+    "completion": 1057,
+    "total": 5658
+   },
+   "tokens_per_second": 273.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4368,
+   "tokens": {
+    "prompt": 4600,
+    "completion": 1562,
+    "total": 6162
+   },
+   "tokens_per_second": 357.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #62 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5676,
+   "tokens": {
+    "prompt": 3118,
+    "completion": 802,
+    "total": 3920
+   },
+   "tokens_per_second": 141.3,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5757,
+   "tokens": {
+    "prompt": 4609,
+    "completion": 1020,
+    "total": 5629
+   },
+   "tokens_per_second": 177.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #62 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6151,
+   "tokens": {
+    "prompt": 3127,
+    "completion": 847,
+    "total": 3974
+   },
+   "tokens_per_second": 137.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #62 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7130,
+   "tokens": {
+    "prompt": 3119,
+    "completion": 802,
+    "total": 3921
+   },
+   "tokens_per_second": 112.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #11 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7892,
+   "tokens": {
+    "prompt": 4627,
+    "completion": 2946,
+    "total": 7573
+   },
+   "tokens_per_second": 373.3,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8182,
+   "tokens": {
+    "prompt": 3180,
+    "completion": 5245,
+    "total": 8425
+   },
+   "tokens_per_second": 641.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #11 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8709,
+   "tokens": {
+    "prompt": 4636,
+    "completion": 1909,
+    "total": 6545
+   },
+   "tokens_per_second": 219.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9057,
+   "tokens": {
+    "prompt": 3055,
+    "completion": 4402,
+    "total": 7457
+   },
+   "tokens_per_second": 486.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11162,
+   "tokens": {
+    "prompt": 3046,
+    "completion": 5234,
+    "total": 8280
+   },
+   "tokens_per_second": 468.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #61 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11635,
+   "tokens": {
+    "prompt": 3094,
+    "completion": 6537,
+    "total": 9631
+   },
+   "tokens_per_second": 561.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #61 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 12056,
+   "tokens": {
+    "prompt": 3093,
+    "completion": 3984,
+    "total": 7077
+   },
+   "tokens_per_second": 330.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 16964,
+   "tokens": {
+    "prompt": 3171,
+    "completion": 7683,
+    "total": 10854
+   },
+   "tokens_per_second": 452.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #31 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 19415,
+   "tokens": {
+    "prompt": 3172,
+    "completion": 13528,
+    "total": 16700
+   },
+   "tokens_per_second": 696.8,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #31 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 20084,
+   "tokens": {
+    "prompt": 3164,
+    "completion": 12437,
+    "total": 15601
+   },
+   "tokens_per_second": 619.2,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #61 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 28321,
+   "tokens": {
+    "prompt": 2970,
+    "completion": 2883,
+    "total": 5853
+   },
+   "tokens_per_second": 101.8,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #31 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 29476,
+   "tokens": {
+    "prompt": 3163,
+    "completion": 26523,
+    "total": 29686
+   },
+   "tokens_per_second": 899.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 55637,
+   "tokens": {
+    "prompt": 3001,
+    "completion": 5046,
+    "total": 8047
+   },
+   "tokens_per_second": 90.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #11 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 112349,
+   "tokens": {
+    "prompt": 4427,
+    "completion": 17603,
+    "total": 22030
+   },
+   "tokens_per_second": 156.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4798,
+   "tokens": {
+    "prompt": 3047,
+    "completion": 3126,
+    "total": 6173
+   },
+   "tokens_per_second": 651.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #25",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 21244,
+   "tokens": {
+    "prompt": 1392,
+    "completion": 2226,
+    "total": 3618
+   },
+   "tokens_per_second": 104.8,
+   "temperature": 0.2
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 15,
+   "before": "        raise TypeError(\"{}() got an unexpected keyword argument '{}'\".format(f.__name__, kwargs.popitem()[0]))",
+   "after": "        raise TypeError(\"{}() got an unexpected keyword argument '{}'\".format(f.__name__, kwargs.popitem()[1]))",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 33,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 2 and (not isinstance(dicts[0], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 33,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) != 1 and (not isinstance(dicts[0], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 33,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 1 and (not isinstance(dicts[1], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 33,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 1 and isinstance(dicts[0], Mapping):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 34,
+   "before": "        dicts = dicts[0]",
+   "after": "        dicts = dicts[1]",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 58,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 2 and (not isinstance(dicts[0], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 58,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) != 1 and (not isinstance(dicts[0], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 58,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 1 and (not isinstance(dicts[1], Mapping)):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 58,
+   "before": "    if len(dicts) == 1 and (not isinstance(dicts[0], Mapping)):",
+   "after": "    if len(dicts) == 1 and isinstance(dicts[0], Mapping):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 59,
+   "before": "        dicts = dicts[0]",
+   "after": "        dicts = dicts[1]",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 217,
+   "before": "    if len(keys) < len(d) * 0.6:",
+   "after": "    if len(keys) <= len(d) * 0.6:",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "missed"
+  },
+  {
+   "id": 12,
+   "line": 303,
+   "before": "def get_in(keys, coll, default=None, no_default=False):",
+   "after": "def get_in(keys, coll, default=None, no_default=True):",
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 10,
+   "before": "if sys.version_info >= (3, 14):",
+   "after": "if sys.version_info >= (4, 14):",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 14,
+   "line": 41,
+   "before": "    if not func_and_args:",
+   "after": "    if func_and_args:",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 75,
+   "before": "            func, args = (form[0], form[1:])",
+   "after": "            func, args = (form[0], form[2:])",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 16,
+   "line": 114,
+   "before": "            func, args = (form[0], form[1:])",
+   "after": "            func, args = (form[0], form[2:])",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 17,
+   "line": 200,
+   "before": "        func, args = (args[0], args[1:])",
+   "after": "        func, args = (args[0], args[2:])",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 18,
+   "line": 240,
+   "before": "        if is_partial_args(self.func, args, keywords, sig) is False:",
+   "after": "        if is_partial_args(self.func, args, keywords, sig) is True:",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 19,
+   "line": 248,
+   "before": "            skip += 1",
+   "after": "            skip -= 1",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 20,
+   "line": 257,
+   "before": "            elif kind == param.VAR_POSITIONAL:",
+   "after": "            elif kind != param.VAR_POSITIONAL:",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 298,
+   "before": "        return isinstance(other, curry) and self.func == other.func and (self.args == other.args) and (self.keywords == other.keywords)",
+   "after": "        return isinstance(other, curry) and self.func == other.func and (self.args == other.args) and (self.keywords != other.keywords)",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 22,
+   "line": 318,
+   "before": "            self._has_unknown_args = has_varargs(func, sigspec) is not False",
+   "after": "            self._has_unknown_args = has_varargs(func, sigspec) is not True",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 23,
+   "line": 330,
+   "before": "        elif not is_valid_args(func, args, kwargs, sigspec):",
+   "after": "        elif is_valid_args(func, args, kwargs, sigspec):",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 24,
+   "line": 381,
+   "before": "        modname, qualname = func.rsplit(':', 1)",
+   "after": "        modname, qualname = func.rsplit(':', 2)",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "missed"
+  },
+  {
+   "id": 25,
+   "line": 439,
+   "before": "        is_unary = False",
+   "after": "        is_unary = True",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "missed"
+  },
+  {
+   "id": 26,
+   "line": 501,
+   "before": "        self.funcs = funcs[1:]",
+   "after": "        self.funcs = funcs[2:]",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 27,
+   "line": 529,
+   "before": "            return 'lambda *args, **kwargs: ' + composed_doc(*reversed((self.first,) + self.funcs))",
+   "after": "            return 'lambda *args, **kwargs: ' + composed_doc(*reversed((self.first,) - self.funcs))",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 28,
+   "line": 546,
+   "before": "        return '{.__class__.__name__}{!r}'.format(self, tuple(reversed((self.first,) + self.funcs)))",
+   "after": "        return '{.__class__.__name__}{!r}'.format(self, tuple(reversed((self.first,) - self.funcs)))",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 29,
+   "line": 571,
+   "before": "        last = inspect.signature(self.funcs[-1])",
+   "after": "        last = inspect.signature(self.funcs[-2])",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 30,
+   "line": 608,
+   "before": "                if not lazy:",
+   "after": "                if lazy:",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 31,
+   "line": 630,
+   "before": "    if sys.version_info >= (3, 14):",
+   "after": "    if sys.version_info > (3, 14):",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "missed"
+  },
+  {
+   "id": 32,
+   "line": 672,
+   "before": "    if len(funcs) == 1:",
+   "after": "    if len(funcs) == 2:",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 33,
+   "line": 759,
+   "before": "        if len(funcs) == 1 and (not callable(funcs[0])):",
+   "after": "        if len(funcs) != 1 and (not callable(funcs[0])):",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 34,
+   "line": 760,
+   "before": "            funcs = funcs[0]",
+   "after": "            funcs = funcs[1]",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 35,
+   "line": 972,
+   "before": "    return any((p.kind == p.VAR_POSITIONAL for p in sigspec.parameters.values()))",
+   "after": "    return any((p.kind != p.VAR_POSITIONAL for p in sigspec.parameters.values()))",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 36,
+   "line": 1005,
+   "before": "        return False",
+   "after": "        return True",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 37,
+   "line": 1031,
+   "before": "            return False",
+   "after": "            return True",
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 38,
+   "line": 58,
+   "before": "    if initial == no_default:",
+   "after": "    if initial != no_default:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 39,
+   "line": 123,
+   "before": "    if len(seqs) == 0:",
+   "after": "    if len(seqs) != 0:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 40,
+   "line": 126,
+   "before": "        return iter(seqs[0])",
+   "after": "        return iter(seqs[1])",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 41,
+   "line": 139,
+   "before": "        seq1 = iter(L1[0])",
+   "after": "        seq1 = iter(L1[1])",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 42,
+   "line": 144,
+   "before": "        seq2 = iter(L2[0])",
+   "after": "        seq2 = iter(L2[1])",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 43,
+   "line": 178,
+   "before": "    if len(L1) == 1:",
+   "after": "    if len(L1) == 2:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 44,
+   "line": 183,
+   "before": "    if len(L2) == 1:",
+   "after": "    if len(L2) == 2:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 45,
+   "line": 197,
+   "before": "        if key2 < key1:",
+   "after": "        if key2 <= key1:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 46,
+   "line": 284,
+   "before": "        return False",
+   "after": "        return True",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 47,
+   "line": 309,
+   "before": "        return len(seq) == len(set(seq))",
+   "after": "        return len(seq) != len(set(seq))",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 48,
+   "line": 404,
+   "before": "rest = partial(drop, 1)",
+   "after": "rest = partial(drop, 2)",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 49,
+   "line": 452,
+   "before": "                if len(ind) > 1:",
+   "after": "                if len(ind) >= 1:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 50,
+   "line": 465,
+   "before": "        if default == no_default:",
+   "after": "        if default != no_default:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 51,
+   "line": 614,
+   "before": "    if not is_no_default and (not callable(init)):",
+   "after": "    if is_no_default and (not callable(init)):",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 52,
+   "line": 657,
+   "before": "    while True:",
+   "after": "    while False:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 53,
+   "line": 735,
+   "before": "            if prev[end - 1] is no_pad or prev[end] is not no_pad:",
+   "after": "            if prev[end + 1] is no_pad or prev[end] is not no_pad:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 54,
+   "line": 747,
+   "before": "                mid = (lo + hi) // 2",
+   "after": "                mid = (lo - hi) // 2",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "timeout"
+  },
+  {
+   "id": 55,
+   "line": 751,
+   "before": "                    lo = mid + 1",
+   "after": "                    lo = mid - 1",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "timeout"
+  },
+  {
+   "id": 56,
+   "line": 806,
+   "before": "        if len(index) == 1:",
+   "after": "        if len(index) != 1:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 57,
+   "line": 879,
+   "before": "    if not callable(rightkey):",
+   "after": "    if callable(rightkey):",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 58,
+   "line": 891,
+   "before": "    elif left_default != no_default and right_default == no_default:",
+   "after": "    elif left_default != no_default and right_default != no_default:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 59,
+   "line": 947,
+   "before": "    if N == 1 and isinstance(seqs[0], list):",
+   "after": "    if N == 2 and isinstance(seqs[0], list):",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 60,
+   "line": 948,
+   "before": "        seqs = seqs[0]",
+   "after": "        seqs = seqs[1]",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 61,
+   "line": 960,
+   "before": "            if items.count(items[0]) != N:",
+   "after": "            if items.count(items[1]) != N:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "missed"
+  },
+  {
+   "id": 62,
+   "line": 965,
+   "before": "            if vals.count(vals[0]) != N:",
+   "after": "            if vals.count(vals[0]) == N:",
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "missed"
+  },
+  {
+   "id": 63,
+   "line": 12,
+   "before": "    factory = kwargs.pop('factory', dict)",
+   "after": "    factory = kwargs.pop('factory')",
+   "why": "Forgetting the default makes every call without an explicit factory raise KeyError.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 64,
+   "line": 85,
+   "before": "    rv.update(zip(d.keys(), map(func, d.values())))",
+   "after": "    rv.update(zip(d.keys(), map(func, d.keys())))",
+   "why": "Applies the value-mapping function to keys instead of values.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 65,
+   "line": 224,
+   "before": "        remaining.difference_update(keys)",
+   "after": "        remaining.intersection_update(keys)",
+   "why": "Uses the wrong set operation and keeps the keys that should be removed.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 66,
+   "line": 293,
+   "before": "        inner[k] = inner = dtemp",
+   "after": "        inner[k] = inner = d",
+   "why": "Stores the original nested dictionary instead of the copied one, mutating the input.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "missed"
+  },
+  {
+   "id": 67,
+   "line": 335,
+   "before": "        return reduce(operator.getitem, keys, coll)",
+   "after": "        return reduce(operator.getitem, coll, keys)",
+   "why": "Swaps the keys and collection arguments to reduce.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 68,
+   "line": 336,
+   "before": "    except (KeyError, IndexError, TypeError):",
+   "after": "    except (KeyError, IndexError):",
+   "why": "Omits TypeError so non-subscriptable intermediate values do not fall back to the default.",
+   "smart": true,
+   "file": "toolz/dicttoolz.py",
+   "module": "toolz.dicttoolz",
+   "status": "caught"
+  },
+  {
+   "id": 69,
+   "line": 115,
+   "before": "            args = args + (val,)",
+   "after": "            args = (val,) + args",
+   "why": "Swapping the tuple concatenation order makes thread_last insert the threaded value as the first argument instead of the last.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 70,
+   "line": 449,
+   "before": "                    frozenset(kwargs.items()) if kwargs else None,",
+   "after": "                    kwargs.items() if kwargs else None,",
+   "why": "Using dict_items directly as part of the cache key makes keyword-bearing calls unhashable and breaks memoization.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 71,
+   "line": 571,
+   "before": "        last = inspect.signature(self.funcs[-1])",
+   "after": "        last = inspect.signature(self.first)",
+   "why": "Taking the signature of the first function instead of the last one gives the wrong return annotation for a composition.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 72,
+   "line": 696,
+   "before": "    return compose(*reversed(funcs))",
+   "after": "    return compose(*funcs)",
+   "why": "Forgetting to reverse the functions makes compose_left apply functions in the same order as compose.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 73,
+   "line": 823,
+   "before": "    return func(b, a)",
+   "after": "    return func(a, b)",
+   "why": "Calling the function with the original argument order means flip no longer flips its arguments.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 74,
+   "line": 870,
+   "before": "            return self.handler(e)",
+   "after": "            return self.handler()",
+   "why": "Dropping the exception argument prevents handlers that inspect the exception from working.",
+   "smart": true,
+   "file": "toolz/functoolz.py",
+   "module": "toolz.functoolz",
+   "status": "caught"
+  },
+  {
+   "id": 75,
+   "line": 322,
+   "before": "    return itertools.islice(seq, n)",
+   "after": "    return itertools.islice(seq, n, None)",
+   "why": "take would skip the first n elements instead of returning them.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 76,
+   "line": 486,
+   "before": "    return itertools.chain.from_iterable(seqs)",
+   "after": "    return itertools.chain(seqs)",
+   "why": "concat would yield the sub-iterables themselves instead of flattening them.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 77,
+   "line": 517,
+   "before": "    return itertools.chain([el], seq)",
+   "after": "    return itertools.chain(seq, [el])",
+   "why": "cons would append the element at the end instead of prepending it.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 78,
+   "line": 528,
+   "before": "    inposed = concat(zip(itertools.repeat(el), seq))",
+   "after": "    inposed = concat(zip(seq, itertools.repeat(el)))",
+   "why": "interpose would place separators before and after elements rather than between them.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 79,
+   "line": 987,
+   "before": "    return tuple(heapq.nlargest(k, seq, key=key))",
+   "after": "    return tuple(heapq.nsmallest(k, seq, key=key))",
+   "why": "topk would return the smallest elements instead of the largest.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  },
+  {
+   "id": 80,
+   "line": 1005,
+   "before": "    return item, itertools.chain((item,), iterator)",
+   "after": "    return item, itertools.chain(iterator, (item,))",
+   "why": "peek would put the peeked item at the end of the returned iterator instead of the beginning.",
+   "smart": true,
+   "file": "toolz/itertoolz.py",
+   "module": "toolz.itertoolz",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 677861,
+ "_bench": {
+  "name": "toolz",
+  "url": "https://github.com/pytoolz/toolz",
+  "commit": "451af60dec590a6010e2babdbf391ea8f815122f",
+  "include": [
+   "toolz/itertoolz.py",
+   "toolz/dicttoolz.py",
+   "toolz/functoolz.py"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 678.5,
+  "measured_at": "2026-12-15T05:35:31+00:00"
+ }
+}

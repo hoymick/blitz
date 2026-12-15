@@ -134,6 +134,41 @@ These cover the mutator (each operator), the runner (pass/fail/timeout,
 isolation), the fixer's verification logic (with a stubbed AI client, so no
 network is used), and the API limits.
 
+## Use it on a real project (CLI)
+
+```bash
+.venv/bin/pip install -e .                    # installs the `blitz` command (into the venv)
+
+blitz run path/to/project                     # judge the tests: score + missed mutants
+blitz run . --diff origin/main                # only lines changed vs a git ref (what the PR bot uses)
+blitz run . --fix --swarm 5 --html report.html --json blitz.json
+blitz fix . --yes                             # run + write the verified tests into tests/test_blitz_<module>.py
+blitz run . --min-score 70                    # exit 1 below 70% (CI gate)
+blitz serve                                   # the web UI on http://127.0.0.1:8000/app
+```
+
+How project mode works:
+1. **Detect.** Blitz finds source files (`src/` or flat layout), test files (pytest `testpaths` if
+   set), configs and `conftest.py`.
+2. **Set up an isolated venv.** It creates one per project, cached in `~/.blitz/venvs` by a hash of
+   the dependency spec, and installs the dependencies and pytest. Your project itself is put on
+   `PYTHONPATH` from a temp workspace copy, so mutated copies always shadow it.
+3. **Run a baseline.** The suite must pass before mutation; otherwise Blitz stops with the pytest
+   output.
+4. **Mutate per file.** Each mutant runs only the tests that import its module (static import scan),
+   in parallel worker copies, one per CPU (up to 8).
+5. **Same AI pipeline as the web app.** Smart mutants, the swarm, two-way verification, equivalence
+   checks and breaking inputs all work as they do in the web UI. Verified tests are written in your
+   project's style to `tests/test_blitz_<module>.py`.
+
+Limits: `--max-files` (default 20), `--max-mutants` per file (default 40, sampled evenly), `--budget`
+seconds. The CLI reads `FIREWORKS_API_KEY` from the environment or from a `.env` in the current
+folder. In the web app, the **Project** tab does the same for a public GitHub URL or an uploaded `.zip`.
+
+**Benchmarks on real projects** (boltons, toolz, more-itertools; pinned commits, every number
+measured): see [`benchmarks/results.md`](benchmarks/results.md). Reproduce with
+`.venv/bin/python benchmarks/run_benchmarks.py`.
+
 ## Examples
 
 The picker has four demos. Each has tests that pass but are weak in a

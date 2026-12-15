@@ -609,6 +609,10 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
         },
         "phases": {"swarm_ms": swarm_ms, "explain_ms": explain_ms, "rescore_ms": rescore_ms},
         "ai_calls": calls,
+        # when no AI call succeeded, surface why (e.g. usage cap) instead of a silent 0
+        "ai_error": None if swarm_calls else next(
+            (l["detail"].removeprefix("AI call failed: ") for r in ordered for l in r["lanes"]
+             if (l.get("detail") or "").startswith("AI call failed")), None),
     }
 
 

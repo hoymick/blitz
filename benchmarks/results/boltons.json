@@ -1,0 +1,4669 @@
+{
+ "project": {
+  "root": "/Users/user/blitz/benchmarks/.work/boltons",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "boltons/mathutils.py",
+   "boltons/queueutils.py",
+   "boltons/strutils.py"
+  ],
+  "tests": [
+   "tests/test_cacheutils.py",
+   "tests/test_debugutils_trace.py",
+   "tests/test_dictutils.py",
+   "tests/test_ecoutils.py",
+   "tests/test_excutils.py",
+   "tests/test_fileutils.py",
+   "tests/test_formatutils.py",
+   "tests/test_funcutils.py",
+   "tests/test_funcutils_fb.py",
+   "tests/test_funcutils_fb_py3.py",
+   "tests/test_gcutils.py",
+   "tests/test_ioutils.py",
+   "tests/test_iterutils.py",
+   "tests/test_jsonutils.py",
+   "tests/test_listutils.py",
+   "tests/test_mathutils.py",
+   "tests/test_namedutils.py",
+   "tests/test_pathutils.py",
+   "tests/test_queueutils.py",
+   "tests/test_setutils.py",
+   "tests/test_socketutils.py",
+   "tests/test_statsutils.py",
+   "tests/test_statsutils_histogram.py",
+   "tests/test_strutils.py",
+   "tests/test_tableutils.py",
+   "tests/test_tbutils.py",
+   "tests/test_tbutils_parsed_exc.py",
+   "tests/test_timeutils.py",
+   "tests/test_typeutils.py",
+   "tests/test_urlutils.py"
+  ],
+  "conftests": [
+   "tests/conftest.py"
+  ],
+  "configs": [
+   "pyproject.toml",
+   "setup.cfg",
+   "tox.ini"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "diff": null,
+  "baseline_ms": 4637
+ },
+ "run": {
+  "score": 66,
+  "total": 68,
+  "caught": 45,
+  "missed": 23,
+  "timeouts": 0,
+  "skipped": 0,
+  "smart": 12,
+  "run_ms": 20472,
+  "by_file": {
+   "boltons/mathutils.py": {
+    "total": 31,
+    "caught": 27
+   },
+   "boltons/queueutils.py": {
+    "total": 6,
+    "caught": 3
+   },
+   "boltons/strutils.py": {
+    "total": 31,
+    "caught": 15
+   }
+  },
+  "smart_ms": 149726
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 0,
+    "line": 66,
+    "before": "    if upper < lower:",
+    "after": "    if upper <= lower:",
+    "file": "boltons/mathutils.py",
+    "module": "boltons.mathutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_0_equal_bounds():\n    from boltons.mathutils import clamp\n\n    assert clamp(1, 2, 2) == 2",
+    "reason": "The existing tests never call clamp with equal lower and upper bounds, so they cannot see the mutant raising an error for that valid case.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10634,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 6889,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.mathutils import clamp\n\n\ndef test_blitz_0_equal_bounds():\n    # original: upper == lower is allowed and returns that value\n    # mutant: upper <= lower raises ValueError\n    assert clamp(5, 5, 5) == 5"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10628,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_0_equal_bounds():\n    from boltons.mathutils import clamp\n\n    assert clamp(5, lower=5, upper=5) == 5"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5077,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_0_equal_bounds():\n    from boltons.mathutils import clamp\n\n    assert clamp(1, 2, 2) == 2"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "clamp(1, 2, 2)",
+     "original": "2",
+     "mutant": "raises ValueError"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 3,
+    "line": 140,
+    "before": "    def __init__(self, val=0, len_=None):",
+    "after": "    def __init__(self, val=1, len_=None):",
+    "file": "boltons/mathutils.py",
+    "module": "boltons.mathutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "from boltons.mathutils import Bits\n\ndef test_blitz_3_bits_default_value():\n    assert Bits().as_int() == 0\n    assert Bits().as_bin() == '0'",
+    "reason": "The existing tests only exercise ecoutils and never instantiate `Bits()` with its default value, so they cannot observe that the default changed from 0 to 1.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13151,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13147,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.mathutils import Bits\n\ndef test_blitz_3_bits_default_value():\n    assert Bits().as_int() == 0\n    assert Bits().as_bin() == '0'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8597,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_3_bits_default_value_is_zero():\n    from boltons.mathutils import Bits\n\n    assert Bits().as_int() == 0\n    assert Bits().as_bin() == '0'\n    assert Bits() == Bits('0')"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10195,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 4,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.mathutils import Bits\n\n\ndef test_blitz_3_default_bits_is_zero():\n    bits = Bits()\n    assert bits.as_int() == 0\n    assert bits.as_bin() == '0'\n    assert bits.as_list() == [False]\n    assert len(bits) == 1"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "Bits()",
+     "original": "Bits('0')",
+     "mutant": "Bits('1')"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 13,
+    "line": 177,
+    "before": "            if k < 0 or k >= self.len:",
+    "after": "            if k < 0 or k > self.len:",
+    "file": "boltons/mathutils.py",
+    "module": "boltons.mathutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_13_index_equal_length_raises_indexerror():\n    import pytest\n    from boltons.mathutils import Bits\n\n    with pytest.raises(IndexError):\n        Bits('0')[1]",
+    "reason": "The existing tests only cover ecoutils and never call `Bits.__getitem__` at the exact out-of-range boundary `k == len`, so they miss that the mutant raises `ValueError` instead of `IndexError`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11989,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5886,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import pytest\nfrom boltons.mathutils import Bits\n\n\ndef test_blitz_13_index_equal_to_length_raises_indexerror():\n    bits = Bits('1')\n    with pytest.raises(IndexError):\n        bits[1]"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 4279,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import pytest\nfrom boltons.mathutils import Bits\n\n\ndef test_blitz_13_index_at_length_boundary():\n    bits = Bits('1010')\n    with pytest.raises(IndexError) as excinfo:\n        bits[4]\n    assert excinfo.value.args == (4,)"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11981,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_13_index_equal_length_raises_indexerror():\n    import pytest\n    from boltons.mathutils import Bits\n\n    with pytest.raises(IndexError):\n        Bits('0')[1]"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 21,
+    "line": 221,
+    "before": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 0))}X'",
+    "after": "        tmpl = f'%0{2 * (self.len // 9 + (self.len % 8 != 0))}X'",
+    "file": "boltons/mathutils.py",
+    "module": "boltons.mathutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "from boltons.mathutils import Bits\n\ndef test_blitz_21_as_hex_padding():\n    assert Bits(0, 16).as_hex() == '0000'",
+    "reason": "The existing tests never call `Bits.as_hex`, so they cannot observe the changed padding width.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13724,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3-flash",
+      "note": null,
+      "ms": 7284,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_21_hex_padding_boundary():\n    from boltons.mathutils import Bits\n\n    # An 8-bit value whose most significant nibble is zero:\n    # as_hex must pad to exactly 2 hex chars (1 byte).\n    b = Bits('00001010')  # 8 bits, value 10\n    assert b.len == 8\n    assert b.as_hex() == '0A'\n    assert b.as_bytes() == b'\\x0A'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10250,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.mathutils import Bits\n\ndef test_blitz_21_as_hex_padding():\n    assert Bits(0, 16).as_hex() == '0000'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13719,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_21_zero_byte_padding():\n    from boltons.mathutils import Bits\n\n    assert Bits(0, len_=8).as_bytes() == b'\\x00'"
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 25,
+    "line": 105,
+    "before": "    _default_priority_key = staticmethod(lambda p: -float(p or 0))",
+    "after": "    _default_priority_key = staticmethod(lambda p: -float(p or 1))",
+    "file": "boltons/queueutils.py",
+    "module": "boltons.queueutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "from boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_zero_priority_ordering():\n    pq = PriorityQueue()\n    pq.add('zero-priority', 0)\n    pq.add('one-priority', 1)\n    assert pq.pop() == 'one-priority'",
+    "reason": "The existing tests only exercise `ecoutils` and never call the priority queue, so they cannot observe the changed default priority for zero/None.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16091,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 16086,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_default_priority_is_zero():\n    # A task added with the default priority (None) must be treated as\n    # priority 0, so it comes out before a later-added lower-priority\n    # task and ties are broken by insertion order.\n    pq = PriorityQueue()\n    pq.add('default-priority task')          # priority=None -> 0\n    pq.add('explicit-zero task', 0)          # priority=0\n    pq.add('negative task', -1)              # lower priority\n\n    assert pq.pop() == 'default-priority task'\n    assert pq.pop() == 'explicit-zero task'\n    assert pq.pop() == 'negative task'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7953,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_zero_priority_ordering():\n    pq = PriorityQueue()\n    pq.add('zero-priority', 0)\n    pq.add('one-priority', 1)\n    assert pq.pop() == 'one-priority'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 13495,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_default_priority_is_zero():\n    pq = PriorityQueue()\n    pq.add('default-priority task')  # priority defaults to 0\n    pq.add('priority-one task', 1)\n    # In the original, the explicit priority-1 task outranks the default\n    # priority-0 task; if the default were 1, insertion order would win.\n    assert pq.pop() == 'priority-one task'\n    assert pq.pop() == 'default-priority task'"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "pq.pop()",
+     "original": "'one-priority'",
+     "mutant": "'zero-priority'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 27,
+    "line": 147,
+    "before": "    def _cull(self, raise_exc=True):",
+    "after": "    def _cull(self, raise_exc=False):",
+    "file": "boltons/queueutils.py",
+    "module": "boltons.queueutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_27_cull_empty_queue_raises():\n    import pytest\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    with pytest.raises(IndexError):\n        pq._cull()",
+    "reason": "The existing tests only cover ecoutils and never exercise queueutils\u2019 empty-queue `_cull()` error path, so they cannot detect the changed default.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12318,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12314,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import pytest\nfrom boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_27_cull_default_raises_on_empty():\n    pq = PriorityQueue()\n    with pytest.raises(IndexError):\n        pq._cull()"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 4527,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import pytest\nfrom boltons.queueutils import HeapPriorityQueue\n\n\ndef test_blitz_27_cull_default_raises_on_empty():\n    pq = HeapPriorityQueue()\n    with pytest.raises(IndexError) as exc_info:\n        pq._cull()\n    assert exc_info.value.args == ('empty priority queue',)"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8452,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_27_cull_empty_queue_raises():\n    import pytest\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    with pytest.raises(IndexError):\n        pq._cull()"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "pq._cull()",
+     "original": "raises IndexError",
+     "mutant": "None"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 29,
+    "line": 165,
+    "before": "            _, _, task = self._pq[0]",
+    "after": "            _, _, task = self._pq[1]",
+    "file": "boltons/queueutils.py",
+    "module": "boltons.queueutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_29_single_entry_peek():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('only task', 0)\n\n    assert pq.peek() == 'only task'",
+    "reason": "The existing tests only cover `ecoutils` and never call `queueutils.peek()` on a one-entry queue, where the mutated index goes out of bounds.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12379,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9648,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_29_peek_returns_first_entry_with_two_items():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('low priority task', 0)\n    pq.add('high priority task', 2)\n\n    assert pq.peek() == 'high priority task'\n    assert len(pq) == 2"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8334,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_29_peek_returns_highest_priority_task():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('low priority task', 0)\n    pq.add('high priority task', 1)\n\n    assert pq.peek() == 'high priority task'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12375,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_29_single_entry_peek():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('only task', 0)\n\n    assert pq.peek() == 'only task'"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "pq.peek()",
+     "original": "'only task'",
+     "mutant": "raises IndexError"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 32,
+    "line": 172,
+    "before": "            if numstr[-2] == '1':",
+    "after": "            if numstr[-2] != '1':",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "from boltons.strutils import ordinalize\n\ndef test_blitz_32_teen_ordinal_boundary():\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13) == '13th'",
+    "reason": "The existing tests only check 1515, whose teen suffix is \u201cth\u201d under both the original and mutant logic, so they never probe a teen number ending in 1, 2, or 3 where the suffix differs.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12779,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11449,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import ordinalize\n\ndef test_blitz_32_teen_ordinal_boundary():\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13) == '13th'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12773,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_32_teen_ordinals():\n    from boltons.strutils import ordinalize\n\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13) == '13th'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12318,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 4,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_32_teen_ordinals():\n    from boltons.strutils import ordinalize\n\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13, ext_only=True) == 'th'\n    assert ordinalize(21) == '21st'"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "ordinalize(11)",
+     "original": "'11th'",
+     "mutant": "'11st'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 34,
+    "line": 238,
+    "before": "        singular = word[:-1]",
+    "after": "        singular = word[:-2]",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_34_two_letter_singularize():\n    from boltons.strutils import singularize\n\n    assert singularize('as') == 'a'",
+    "reason": "The existing tests only exercise ecoutils and never call singularize, so they cannot detect a change in its two-letter-word branch.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10004,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7711,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.strutils import singularize\n\n\ndef test_blitz_34_two_letter_singularize_boundary():\n    assert singularize('as') == 'a'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10001,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.strutils import singularize\n\n\ndef test_blitz_34_two_letter_singularize_exact():\n    assert singularize('as') == 'a'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7735,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_34_two_letter_singularize():\n    from boltons.strutils import singularize\n\n    assert singularize('as') == 'a'"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "uncovered",
+     "why": "For 'cats', the original strips one trailing 's' to return 'cat', while the mutant strips two characters and returns 'ca'.",
+     "call": "singularize('cats')",
+     "original": "'cat'",
+     "mutant": "'ca'"
+    }
+   },
+   {
+    "id": 36,
+    "line": 358,
+    "before": "    return f'{string[0]}{len(string[1:-1])}{string[-1]}'",
+    "after": "    return f'{string[0]}{len(string[1:-1])}{string[-2]}'",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_36_exact_last_character():\n    from boltons.strutils import a10n\n\n    assert a10n('abc') == 'a1c'",
+    "reason": "The existing tests only exercise `ecoutils` and never call `a10n`, so they cannot detect that the mutated function returns the second-to-last character instead of the last character.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10066,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10064,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_36_boundary():\n    from boltons.strutils import a10n\n    assert a10n('abc') == 'a1c'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 8545,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_36_exact_last_character():\n    from boltons.strutils import a10n\n\n    assert a10n('abc') == 'a1c'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10063,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_36_a10n_preserves_final_character():\n    from boltons.strutils import a10n\n\n    assert a10n('abc') == 'a1c'"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "a10n('abc')",
+     "original": "'a1c'",
+     "mutant": "'a1b'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 37,
+    "line": 484,
+    "before": "                ch = int(p1, 16)",
+    "after": "                ch = int(p1, 17)",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_37_deaccent_uses_hex_base():\n    from boltons.strutils import asciify\n\n    assert asciify('\u0144') == b'n'",
+    "reason": "The existing tests only exercise ecoutils and never call asciify or the deaccent map, so they cannot detect the wrong integer base in DeaccenterDict.__missing__.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 20434,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 20433,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import asciify\n\n\ndef test_blitz_37_deaccent_unmapped_base_char():\n    # U+0100 (LATIN CAPITAL LETTER A WITH MACRON) is not in the\n    # prebuilt _BASE_DEACCENT_MAP, so DeaccenterDict.__missing__ must\n    # parse its decomposition \"0041 0304\" and return the base\n    # character 0x41 ('A'). With base 17 instead of 16, int(\"0041\", 17)\n    # yields 0x45 ('E') instead of 0x41 ('A').\n    assert asciify('\\u0100') == b'A'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 10816,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_37_deaccent_uses_hex_base():\n    from boltons.strutils import asciify\n\n    assert asciify('\u0144') == b'n'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12808,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import DeaccenterDict\n\n\ndef test_blitz_37_deaccenter_uses_hex_base_for_decomposition():\n    deaccenter = DeaccenterDict()\n    assert deaccenter[0x01FC] == 0x00C6"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "asciify('\u0144')",
+     "original": "b'n'",
+     "mutant": "b't'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 38,
+    "line": 504,
+    "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 194: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_38_acute_a_mapping():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP[0xC1] == 'A'",
+    "reason": "The existing tests only cover ecoutils and never check the deaccent mapping for \u00c1 (U+00C1), so the changed map entry goes unnoticed.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 27686,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 27685,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import DEACCENT_MAP\n\n\ndef test_blitz_38_deaccent_map_A_acute():\n    # '\u00c1' (U+00C1, ord 193) must be mapped to the string 'A'.\n    # In the original, 193 is present in the base map as the str 'A';\n    # in the mutant, 193 is missing and __missing__ computes the\n    # integer code point 65, which compares unequal to 'A'.\n    assert DEACCENT_MAP[193] == 'A'\n    assert isinstance(DEACCENT_MAP[193], str)"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14429,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_38_deaccent_map_193():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP.get(193) == 'A'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14355,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_38_acute_a_mapping():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP[0xC1] == 'A'"
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 39,
+    "line": 513,
+    "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 212: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_39_deaccent_map_o_acute():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP.get(0xD3) == 'O'",
+    "reason": "The existing tests only exercise `ecoutils` and never check the deaccent mapping, so they cannot notice that the entry for `\u00d3` (U+00D3) was replaced by `\u00d4` (U+00D4).",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 37885,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 37884,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import DEACCENT_MAP\n\n\ndef test_blitz_39_o_acute_mapping():\n    # '\u00d3' (LATIN CAPITAL LETTER O WITH ACUTE, ordinal 211) must be\n    # explicitly present in the deaccent table and map to 'O'.\n    # In the original, DEACCENT_MAP[211] is the string 'O' from the\n    # base table; in the mutant the key 211 is missing, so the lookup\n    # falls through to DeaccenterDict.__missing__, which computes and\n    # returns the integer 79 (0x4F) instead of the string 'O'.\n    assert DEACCENT_MAP[211] == 'O'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11238,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_39_deaccent_o_acute_exact():\n    from boltons.strutils import deaccent\n    assert deaccent('\u00d3') == b'O'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16982,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_39_deaccent_map_o_acute():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP.get(0xD3) == 'O'"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "DEACCENT_MAP.get(211)",
+     "original": "'O'",
+     "mutant": "None"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 40,
+    "line": 522,
+    "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 229: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_40_deaccent_diaeresis_a():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u00e4') == 'ae'",
+    "reason": "The existing tests only exercise ecoutils and never call boltons.strutils.deaccent on the character \u00e4, so they do not exercise the changed deaccent mapping.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16594,
+    "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16591,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_40_deaccent_umlaut():\n    from boltons.strutils import deaccent\n    assert deaccent('\u00e4') == 'ae'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15587,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_40_deaccent_ae():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u00e4') == 'ae'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13276,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_40_deaccent_diaeresis_a():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u00e4') == 'ae'"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "The mutant maps U+00E5 to 'ae' instead of decomposing it to 'a', so deaccent(chr(229)) differs.",
+     "call": "deaccent(chr(229))",
+     "original": "raises ImportError",
+     "mutant": "raises ImportError"
+    }
+   },
+   {
+    "id": 41,
+    "line": 531,
+    "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 235: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_41_deaccent_diaeresis():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u00eb') == ''",
+    "reason": "The existing tests only exercise ecoutils and never call deaccent or check accented characters, so they cannot detect the changed deaccent mapping.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 133337,
+    "detail": "no valid test function in reply",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 32982,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 133336,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_41_deaccent_exact():\n    from boltons.strutils import deaccent\n\n    assert deaccent('\\u00ea') == 'e'\n    assert deaccent('\\u00eb') == '\\u00eb'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14403,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_41_deaccent_diaeresis():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u00eb') == ''"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "The mutation changes the deaccent mapping for U+00EA and U+00EB, so deaccent('\u00eb') differs.",
+     "call": "deaccent('\u00eb')",
+     "original": "raises ImportError",
+     "mutant": "raises ImportError"
+    }
+   },
+   {
+    "id": 42,
+    "line": 540,
+    "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+    "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8218: \"'\", 8220: '\"', 8221: '\"'}",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_42_right_single_quotation_mark_deaccent():\n    from boltons.strutils import deaccent\n\n    assert deaccent('\\u2019') == \"'\"",
+    "reason": "The existing tests only exercise ecoutils and never call deaccent on the right single quotation mark, so they cannot detect the changed mapping.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16930,
+    "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13694,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_42_deaccent_right_single_quote():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u2019') == \"'\"\n    assert deaccent('\\u201a') == '\\u201a'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16929,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_42_deaccent_right_single_quote():\n    from boltons.strutils import deaccent\n    assert deaccent('\\u2019') == \"'\""
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14534,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_42_right_single_quotation_mark_deaccent():\n    from boltons.strutils import deaccent\n\n    assert deaccent('\\u2019') == \"'\""
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "The mutant changes the mapping for U+2019 to U+201A, so deaccent differs on U+2019.",
+     "call": "deaccent('\\u2019')",
+     "original": "raises ImportError",
+     "mutant": "raises ImportError"
+    }
+   },
+   {
+    "id": 44,
+    "line": 603,
+    "before": "            self.result.append('&' + name + ';')",
+    "after": "            self.result.append('&' + name - ';')",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_44_unknown_entity_preserved():\n    from boltons.strutils import HTMLTextExtractor\n\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'",
+    "reason": "The existing tests never exercise `boltons.strutils` HTML entity handling, so they cannot catch the mutated unknown-entity path.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 18233,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 18230,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_44_unknown_entityref():\n    from boltons.strutils import HTMLTextExtractor\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16975,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_44_unknown_entityref_preserved():\n    from boltons.strutils import HTMLTextExtractor\n\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14525,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_44_unknown_entity_preserved():\n    from boltons.strutils import HTMLTextExtractor\n\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "extractor.get_text()",
+     "original": "'&bogus;'",
+     "mutant": "raises TypeError"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 50,
+    "line": 1093,
+    "before": "            range_end = max(int_list) + 1",
+    "after": "            range_end = max(int_list) - 1",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "from boltons.strutils import complement_int_list\n\n\ndef test_blitz_50_complement_default_range_end():\n    assert complement_int_list('1,3') == '0,2'",
+    "reason": "The existing tests only exercise ecoutils and never call complement_int_list, so they never check the exact default upper boundary.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16293,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15643,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_50_complement_default_range_end_boundary():\n    from boltons.strutils import complement_int_list\n\n    assert complement_int_list('1,3') == '0,2'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15608,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import complement_int_list\n\n\ndef test_blitz_50_complement_default_range_end():\n    assert complement_int_list('1,3') == '0,2'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16290,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import complement_int_list\n\n\ndef test_blitz_50_complement_default_end_uses_max_plus_one():\n    assert complement_int_list('1') == '0'"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "complement_int_list('1,3')",
+     "original": "'0,2'",
+     "mutant": "'0'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 53,
+    "line": 1348,
+    "before": "def ellipsize(text, max_len=160, *, ellipsis='\u2026'):",
+    "after": "def ellipsize(text, max_len=161, *, ellipsis='\u2026'):",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_53_ellipsize_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    text = 'a' * 161\n    assert ellipsize(text) == ('a' * 159) + '\u2026'",
+    "reason": "The existing tests only exercise ecoutils and never call ellipsize or check its default max_len boundary of 160.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 18262,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15060,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_53_ellipsize_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    text = 'a' * 161\n    assert ellipsize(text) == ('a' * 159) + '\u2026'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16771,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 4,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_53_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    text = 'a' * 161\n    assert ellipsize(text) == ('a' * 159) + '\u2026'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3-flash",
+      "note": null,
+      "ms": 18260,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_53_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    # Exactly one character longer than the default max_len of 160,\n    # with no spaces, so the default path hard-cuts at the limit.\n    text = 'a' * 161\n\n    result = ellipsize(text)\n\n    assert len(result) == 160\n    assert result == 'a' * 159 + '\u2026'"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "ellipsize(text)",
+     "original": "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026'",
+     "mutant": "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 55,
+    "line": 1397,
+    "before": "        elif ch == '.' and (not (end > 1 and text[end - 2].isdigit() and text[end].isdigit())):",
+    "after": "        elif ch == '.' and (not (end >= 1 and text[end - 2].isdigit() and text[end].isdigit())):",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_55_boundary():\n    from boltons.strutils import ellipsize\n\n    class TrickyText:\n        def __init__(self):\n            self.s = \".  5\"\n            self.index1_calls = 0\n        def __len__(self):\n            return len(self.s)\n        def __getitem__(self, index):\n            if isinstance(index, slice):\n                return self.s[index]\n            if index == 1:\n                self.index1_calls += 1\n                if self.index1_calls == 1:\n                    return ' '\n                else:\n                    return '5'\n            return self.s[index]\n        def rfind(self, sub, start, end):\n            return 3\n\n    assert ellipsize(TrickyText(), 3) == \". \u2026\"",
+    "reason": "The existing tests only cover ecoutils scrubbing and never exercise the ellipsize decimal-point preservation boundary, so they miss the off-by-one error in the `end` condition.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 37655,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 35908,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 37653,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 32809,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 21,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_55_boundary():\n    from boltons.strutils import ellipsize\n\n    class TrickyText:\n        def __init__(self):\n            self.s = \".  5\"\n            self.index1_calls = 0\n        def __len__(self):\n            return len(self.s)\n        def __getitem__(self, index):\n            if isinstance(index, slice):\n                return self.s[index]\n            if index == 1:\n                self.index1_calls += 1\n                if self.index1_calls == 1:\n                    return ' '\n                else:\n                    return '5'\n            return self.s[index]\n        def rfind(self, sub, start, end):\n            return 3\n\n    assert ellipsize(TrickyText(), 3) == \". \u2026\""
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "ellipsize(TrickyText(), 3)",
+     "original": "'. \u2026'",
+     "mutant": "'.\u2026'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 63,
+    "line": 226,
+    "before": "    elif word.endswith('ies') and word[-4:-3] not in 'aeiou':",
+    "after": "    elif word.endswith('ies') and word[-3:-2] not in 'aeiou':",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": true,
+    "verified": true,
+    "test_code": "def test_blitz_63_singularize_ies_consonant_boundary():\n    from boltons.strutils import singularize\n    assert singularize('enemies') == 'enemy'",
+    "reason": "The existing tests only exercise `ecoutils` and never call `singularize`, so they cannot detect a change in its `ies` handling.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19627,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 19625,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_63_ies_consonant_boundary():\n    from boltons.strutils import singularize\n    assert singularize('enemies') == 'enemy'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 17891,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_63_singularize_ies_consonant_boundary():\n    from boltons.strutils import singularize\n    assert singularize('enemies') == 'enemy'"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 18336,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_63_singularize_ies():\n    from boltons.strutils import singularize\n\n    assert singularize('enemies') == 'enemy'"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "singularize('enemies')",
+     "original": "'enemy'",
+     "mutant": "'enemie'"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 65,
+    "line": 760,
+    "before": "        style = 'cmd' if sys.platform == 'win32' else 'sh'",
+    "after": "        style = 'sh' if sys.platform == 'win32' else 'cmd'",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": true,
+    "verified": true,
+    "test_code": "def test_blitz_65_win32_default_style(monkeypatch):\n    import sys\n    from boltons.strutils import escape_shell_args\n\n    monkeypatch.setattr(sys, 'platform', 'win32')\n    assert escape_shell_args(['a b']) == '\"a b\"'",
+    "reason": "The existing tests only exercise `ecoutils` and never call `escape_shell_args`, so they never check which escaping style is selected by default on `win32`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19877,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 19875,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_65_win32_default_style(monkeypatch):\n    import sys\n    from boltons.strutils import escape_shell_args\n\n    monkeypatch.setattr(sys, 'platform', 'win32')\n    assert escape_shell_args(['a b']) == '\"a b\"'"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14325,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_65_default_style_matches_platform():\n    import sys\n    from boltons.strutils import escape_shell_args, args2sh, args2cmd\n\n    args = ['aa', '[bb]', \"cc'cc\", 'dd\"dd']\n    expected = args2cmd(args) if sys.platform == 'win32' else args2sh(args)\n    assert escape_shell_args(args) == expected"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 15236,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_65_default_escape_shell_args_style():\n    import sys\n    from boltons.strutils import escape_shell_args, args2sh, args2cmd\n\n    args = ['aa', '[bb]', \"cc'cc\", 'dd\"dd']\n    expected = args2cmd(args) if sys.platform == 'win32' else args2sh(args)\n    assert escape_shell_args(args) == expected"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 66,
+    "line": 1125,
+    "before": "        parse_int_list(range_string, delim, range_delim))",
+    "after": "        parse_int_list(range_string, range_delim, delim))",
+    "file": "boltons/strutils.py",
+    "module": "boltons.strutils",
+    "smart": true,
+    "verified": true,
+    "test_code": "def test_blitz_66_int_ranges_from_int_list_range_delimiter():\n    from boltons.strutils import int_ranges_from_int_list\n    assert int_ranges_from_int_list('5-8') == ((5, 8),)",
+    "reason": "The existing tests only cover ecoutils and never call int_ranges_from_int_list, so they cannot detect that swapping its delimiter arguments changes how a range like '5-8' is parsed.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 20379,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14847,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_66_custom_delimiters():\n    from boltons.strutils import int_ranges_from_int_list\n\n    assert int_ranges_from_int_list('1;3-5', delim=';', range_delim='-') == ((1, 1), (3, 5))"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 14540,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_66_int_ranges_from_int_list_range_delimiter():\n    from boltons.strutils import int_ranges_from_int_list\n    assert int_ranges_from_int_list('5-8') == ((5, 8),)"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 13388,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 9,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from boltons.strutils import int_ranges_from_int_list\n\n\ndef test_blitz_66_int_ranges_delimiters():\n    assert int_ranges_from_int_list('1,3,5-8,10-11,15') == (\n        (1, 1),\n        (3, 3),\n        (5, 8),\n        (10, 11),\n        (15, 15),\n    )"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "int_ranges_from_int_list('5-8')",
+     "original": "((5, 8),)",
+     "mutant": "((5, 5), (8, 8))"
+    },
+    "equivalence": null
+   }
+  ],
+  "new_tests_text": "# ---- tests/test_blitz_boltons_mathutils.py ----\n\"\"\"Tests written by Blitz for `boltons.mathutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.mathutils import Bits\n\n\ndef test_blitz_0_equal_bounds():\n    from boltons.mathutils import clamp\n\n    assert clamp(1, 2, 2) == 2\n\n\ndef test_blitz_3_bits_default_value():\n    assert Bits().as_int() == 0\n    assert Bits().as_bin() == '0'\n\n\ndef test_blitz_13_index_equal_length_raises_indexerror():\n    import pytest\n    from boltons.mathutils import Bits\n\n    with pytest.raises(IndexError):\n        Bits('0')[1]\n\n\ndef test_blitz_21_as_hex_padding():\n    assert Bits(0, 16).as_hex() == '0000'\n\n\n# ---- tests/test_blitz_boltons_queueutils.py ----\n\"\"\"Tests written by Blitz for `boltons.queueutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_zero_priority_ordering():\n    pq = PriorityQueue()\n    pq.add('zero-priority', 0)\n    pq.add('one-priority', 1)\n    assert pq.pop() == 'one-priority'\n\n\ndef test_blitz_27_cull_empty_queue_raises():\n    import pytest\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    with pytest.raises(IndexError):\n        pq._cull()\n\n\ndef test_blitz_29_single_entry_peek():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('only task', 0)\n\n    assert pq.peek() == 'only task'\n\n\n# ---- tests/test_blitz_boltons_strutils.py ----\n\"\"\"Tests written by Blitz for `boltons.strutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.strutils import complement_int_list\nfrom boltons.strutils import ordinalize\n\n\ndef test_blitz_32_teen_ordinal_boundary():\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13) == '13th'\n\n\ndef test_blitz_36_exact_last_character():\n    from boltons.strutils import a10n\n\n    assert a10n('abc') == 'a1c'\n\n\ndef test_blitz_37_deaccent_uses_hex_base():\n    from boltons.strutils import asciify\n\n    assert asciify('\u0144') == b'n'\n\n\ndef test_blitz_38_acute_a_mapping():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP[0xC1] == 'A'\n\n\ndef test_blitz_39_deaccent_map_o_acute():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP.get(0xD3) == 'O'\n\n\ndef test_blitz_44_unknown_entity_preserved():\n    from boltons.strutils import HTMLTextExtractor\n\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'\n\n\ndef test_blitz_50_complement_default_range_end():\n    assert complement_int_list('1,3') == '0,2'\n\n\ndef test_blitz_53_ellipsize_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    text = 'a' * 161\n    assert ellipsize(text) == ('a' * 159) + '\u2026'\n\n\ndef test_blitz_55_boundary():\n    from boltons.strutils import ellipsize\n\n    class TrickyText:\n        def __init__(self):\n            self.s = \".  5\"\n            self.index1_calls = 0\n        def __len__(self):\n            return len(self.s)\n        def __getitem__(self, index):\n            if isinstance(index, slice):\n                return self.s[index]\n            if index == 1:\n                self.index1_calls += 1\n                if self.index1_calls == 1:\n                    return ' '\n                else:\n                    return '5'\n            return self.s[index]\n        def rfind(self, sub, start, end):\n            return 3\n\n    assert ellipsize(TrickyText(), 3) == \". \u2026\"\n\n\ndef test_blitz_63_singularize_ies_consonant_boundary():\n    from boltons.strutils import singularize\n    assert singularize('enemies') == 'enemy'\n\n\ndef test_blitz_65_win32_default_style(monkeypatch):\n    import sys\n    from boltons.strutils import escape_shell_args\n\n    monkeypatch.setattr(sys, 'platform', 'win32')\n    assert escape_shell_args(['a b']) == '\"a b\"'\n\n\ndef test_blitz_66_int_ranges_from_int_list_range_delimiter():\n    from boltons.strutils import int_ranges_from_int_list\n    assert int_ranges_from_int_list('5-8') == ((5, 8),)\n",
+  "score_before": 66,
+  "score_after": 94,
+  "adjusted_score_before": 66,
+  "adjusted_score_after": 94,
+  "likely_equivalent": 0,
+  "total_mutants": 68,
+  "total_ms": 176699,
+  "swarm": {
+   "agents": 3,
+   "bugs": 23,
+   "attempts": 69,
+   "verified_candidates": 53,
+   "wall_ms": 133394,
+   "sum_call_ms": 494524,
+   "speedup": 3.7,
+   "p50_ms": 4850,
+   "p95_ms": 22580,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 133394,
+   "explain_ms": 21239,
+   "rescore_ms": 22063
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3387,
+    "tokens": {
+     "prompt": 3044,
+     "completion": 647,
+     "total": 3691
+    },
+    "tokens_per_second": 191.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #27 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3605,
+    "tokens": {
+     "prompt": 2738,
+     "completion": 1730,
+     "total": 4468
+    },
+    "tokens_per_second": 479.9,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3940,
+    "tokens": {
+     "prompt": 3028,
+     "completion": 624,
+     "total": 3652
+    },
+    "tokens_per_second": 158.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4850,
+    "tokens": {
+     "prompt": 3043,
+     "completion": 452,
+     "total": 3495
+    },
+    "tokens_per_second": 93.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 5344,
+    "tokens": {
+     "prompt": 2830,
+     "completion": 140,
+     "total": 2970
+    },
+    "tokens_per_second": 26.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3-flash",
+    "ms": 5571,
+    "tokens": {
+     "prompt": 2925,
+     "completion": 405,
+     "total": 3330
+    },
+    "tokens_per_second": 72.7,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #34 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2466,
+    "tokens": {
+     "prompt": 2703,
+     "completion": 1255,
+     "total": 3958
+    },
+    "tokens_per_second": 508.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #34 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 1948,
+    "tokens": {
+     "prompt": 2712,
+     "completion": 830,
+     "total": 3542
+    },
+    "tokens_per_second": 426.1,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5991,
+    "tokens": {
+     "prompt": 2766,
+     "completion": 1410,
+     "total": 4176
+    },
+    "tokens_per_second": 235.4,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #27 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6160,
+    "tokens": {
+     "prompt": 2746,
+     "completion": 1916,
+     "total": 4662
+    },
+    "tokens_per_second": 311.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6207,
+    "tokens": {
+     "prompt": 2734,
+     "completion": 800,
+     "total": 3534
+    },
+    "tokens_per_second": 128.9,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 1531,
+    "tokens": {
+     "prompt": 2946,
+     "completion": 378,
+     "total": 3324
+    },
+    "tokens_per_second": 246.9,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6391,
+    "tokens": {
+     "prompt": 3061,
+     "completion": 682,
+     "total": 3743
+    },
+    "tokens_per_second": 106.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6423,
+    "tokens": {
+     "prompt": 2733,
+     "completion": 1187,
+     "total": 3920
+    },
+    "tokens_per_second": 184.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #34 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2844,
+    "tokens": {
+     "prompt": 2704,
+     "completion": 1330,
+     "total": 4034
+    },
+    "tokens_per_second": 467.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2125,
+    "tokens": {
+     "prompt": 2945,
+     "completion": 669,
+     "total": 3614
+    },
+    "tokens_per_second": 314.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2093,
+    "tokens": {
+     "prompt": 2954,
+     "completion": 618,
+     "total": 3572
+    },
+    "tokens_per_second": 295.3,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7820,
+    "tokens": {
+     "prompt": 3069,
+     "completion": 596,
+     "total": 3665
+    },
+    "tokens_per_second": 76.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7816,
+    "tokens": {
+     "prompt": 3121,
+     "completion": 1615,
+     "total": 4736
+    },
+    "tokens_per_second": 206.6,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7972,
+    "tokens": {
+     "prompt": 3020,
+     "completion": 428,
+     "total": 3448
+    },
+    "tokens_per_second": 53.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #37 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2447,
+    "tokens": {
+     "prompt": 2760,
+     "completion": 1510,
+     "total": 4270
+    },
+    "tokens_per_second": 617.1,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #32 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8497,
+    "tokens": {
+     "prompt": 2175,
+     "completion": 707,
+     "total": 2882
+    },
+    "tokens_per_second": 83.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9156,
+    "tokens": {
+     "prompt": 3052,
+     "completion": 875,
+     "total": 3927
+    },
+    "tokens_per_second": 95.6,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #29 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9579,
+    "tokens": {
+     "prompt": 2742,
+     "completion": 1359,
+     "total": 4101
+    },
+    "tokens_per_second": 141.9,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3296,
+    "tokens": {
+     "prompt": 3947,
+     "completion": 1582,
+     "total": 5529
+    },
+    "tokens_per_second": 480.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #32 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9703,
+    "tokens": {
+     "prompt": 2184,
+     "completion": 999,
+     "total": 3183
+    },
+    "tokens_per_second": 103.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #27 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10222,
+    "tokens": {
+     "prompt": 2737,
+     "completion": 2829,
+     "total": 5566
+    },
+    "tokens_per_second": 276.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #32 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10542,
+    "tokens": {
+     "prompt": 2176,
+     "completion": 514,
+     "total": 2690
+    },
+    "tokens_per_second": 48.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #37 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4190,
+    "tokens": {
+     "prompt": 2768,
+     "completion": 2029,
+     "total": 4797
+    },
+    "tokens_per_second": 484.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10871,
+    "tokens": {
+     "prompt": 3060,
+     "completion": 483,
+     "total": 3543
+    },
+    "tokens_per_second": 44.4,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 11134,
+    "tokens": {
+     "prompt": 2585,
+     "completion": 484,
+     "total": 3069
+    },
+    "tokens_per_second": 43.5,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11367,
+    "tokens": {
+     "prompt": 3129,
+     "completion": 2231,
+     "total": 5360
+    },
+    "tokens_per_second": 196.3,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #40 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4440,
+    "tokens": {
+     "prompt": 3952,
+     "completion": 3134,
+     "total": 7086
+    },
+    "tokens_per_second": 705.9,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5781,
+    "tokens": {
+     "prompt": 3944,
+     "completion": 3864,
+     "total": 7808
+    },
+    "tokens_per_second": 668.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6386,
+    "tokens": {
+     "prompt": 3936,
+     "completion": 5012,
+     "total": 8948
+    },
+    "tokens_per_second": 784.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3021,
+    "tokens": {
+     "prompt": 2684,
+     "completion": 2307,
+     "total": 4991
+    },
+    "tokens_per_second": 763.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #42 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3678,
+    "tokens": {
+     "prompt": 4003,
+     "completion": 2972,
+     "total": 6975
+    },
+    "tokens_per_second": 808.0,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #53 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2222,
+    "tokens": {
+     "prompt": 2103,
+     "completion": 420,
+     "total": 2523
+    },
+    "tokens_per_second": 189.0,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #41 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4760,
+    "tokens": {
+     "prompt": 3939,
+     "completion": 3582,
+     "total": 7521
+    },
+    "tokens_per_second": 752.5,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #50 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2620,
+    "tokens": {
+     "prompt": 2407,
+     "completion": 1271,
+     "total": 3678
+    },
+    "tokens_per_second": 485.1,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #42 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3597,
+    "tokens": {
+     "prompt": 4012,
+     "completion": 1741,
+     "total": 5753
+    },
+    "tokens_per_second": 484.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #50 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2963,
+    "tokens": {
+     "prompt": 2406,
+     "completion": 1096,
+     "total": 3502
+    },
+    "tokens_per_second": 369.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 13589,
+    "tokens": {
+     "prompt": 2576,
+     "completion": 458,
+     "total": 3034
+    },
+    "tokens_per_second": 33.7,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #50 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2725,
+    "tokens": {
+     "prompt": 2415,
+     "completion": 1230,
+     "total": 3645
+    },
+    "tokens_per_second": 451.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #53 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2206,
+    "tokens": {
+     "prompt": 2104,
+     "completion": 883,
+     "total": 2987
+    },
+    "tokens_per_second": 400.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #40 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6143,
+    "tokens": {
+     "prompt": 3944,
+     "completion": 4586,
+     "total": 8530
+    },
+    "tokens_per_second": 746.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4670,
+    "tokens": {
+     "prompt": 2676,
+     "completion": 3182,
+     "total": 5858
+    },
+    "tokens_per_second": 681.4,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8186,
+    "tokens": {
+     "prompt": 3955,
+     "completion": 7083,
+     "total": 11038
+    },
+    "tokens_per_second": 865.3,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #40 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6834,
+    "tokens": {
+     "prompt": 3943,
+     "completion": 5645,
+     "total": 9588
+    },
+    "tokens_per_second": 826.0,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #42 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6818,
+    "tokens": {
+     "prompt": 4004,
+     "completion": 5957,
+     "total": 9961
+    },
+    "tokens_per_second": 873.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #63 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2668,
+    "tokens": {
+     "prompt": 2645,
+     "completion": 1313,
+     "total": 3958
+    },
+    "tokens_per_second": 492.1,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #44 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5735,
+    "tokens": {
+     "prompt": 2675,
+     "completion": 5224,
+     "total": 7899
+    },
+    "tokens_per_second": 910.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #53 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3-flash",
+    "ms": 4609,
+    "tokens": {
+     "prompt": 1994,
+     "completion": 750,
+     "total": 2744
+    },
+    "tokens_per_second": 162.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #63 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4040,
+    "tokens": {
+     "prompt": 2653,
+     "completion": 2270,
+     "total": 4923
+    },
+    "tokens_per_second": 561.9,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #65 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3413,
+    "tokens": {
+     "prompt": 2358,
+     "completion": 2003,
+     "total": 4361
+    },
+    "tokens_per_second": 586.9,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #63 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4298,
+    "tokens": {
+     "prompt": 2644,
+     "completion": 2144,
+     "total": 4788
+    },
+    "tokens_per_second": 498.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #65 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4058,
+    "tokens": {
+     "prompt": 2366,
+     "completion": 1567,
+     "total": 3933
+    },
+    "tokens_per_second": 386.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #65 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4820,
+    "tokens": {
+     "prompt": 2357,
+     "completion": 3406,
+     "total": 5763
+    },
+    "tokens_per_second": 706.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4316,
+    "tokens": {
+     "prompt": 2335,
+     "completion": 3019,
+     "total": 5354
+    },
+    "tokens_per_second": 699.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4194,
+    "tokens": {
+     "prompt": 2344,
+     "completion": 2378,
+     "total": 4722
+    },
+    "tokens_per_second": 567.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #66 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4568,
+    "tokens": {
+     "prompt": 2336,
+     "completion": 3588,
+     "total": 5924
+    },
+    "tokens_per_second": 785.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #37 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 12736,
+    "tokens": {
+     "prompt": 2581,
+     "completion": 1250,
+     "total": 3831
+    },
+    "tokens_per_second": 98.1,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 20541,
+    "tokens": {
+     "prompt": 3822,
+     "completion": 2078,
+     "total": 5900
+    },
+    "tokens_per_second": 101.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19119,
+    "tokens": {
+     "prompt": 1769,
+     "completion": 20938,
+     "total": 22707
+    },
+    "tokens_per_second": 1095.1,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #41 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 25203,
+    "tokens": {
+     "prompt": 3930,
+     "completion": 32768,
+     "total": 36698
+    },
+    "tokens_per_second": 1300.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 23940,
+    "tokens": {
+     "prompt": 1760,
+     "completion": 32768,
+     "total": 34528
+    },
+    "tokens_per_second": 1368.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 30636,
+    "tokens": {
+     "prompt": 3832,
+     "completion": 3097,
+     "total": 6929
+    },
+    "tokens_per_second": 101.1,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #55 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 24944,
+    "tokens": {
+     "prompt": 1761,
+     "completion": 32768,
+     "total": 34529
+    },
+    "tokens_per_second": 1313.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #41 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4559,
+    "tokens": {
+     "prompt": 3931,
+     "completion": 2470,
+     "total": 6401
+    },
+    "tokens_per_second": 541.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #34",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 3524,
+    "tokens": {
+     "prompt": 2077,
+     "completion": 2007,
+     "total": 4084
+    },
+    "tokens_per_second": 569.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #40",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5699,
+    "tokens": {
+     "prompt": 2740,
+     "completion": 3747,
+     "total": 6487
+    },
+    "tokens_per_second": 657.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #42",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11143,
+    "tokens": {
+     "prompt": 2800,
+     "completion": 10332,
+     "total": 13132
+    },
+    "tokens_per_second": 927.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #41",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19990,
+    "tokens": {
+     "prompt": 2727,
+     "completion": 22593,
+     "total": 25320
+    },
+    "tokens_per_second": 1130.2,
+    "temperature": 0.2
+   }
+  ],
+  "new_test_files": {
+   "tests/test_blitz_boltons_mathutils.py": "\"\"\"Tests written by Blitz for `boltons.mathutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.mathutils import Bits\n\n\ndef test_blitz_0_equal_bounds():\n    from boltons.mathutils import clamp\n\n    assert clamp(1, 2, 2) == 2\n\n\ndef test_blitz_3_bits_default_value():\n    assert Bits().as_int() == 0\n    assert Bits().as_bin() == '0'\n\n\ndef test_blitz_13_index_equal_length_raises_indexerror():\n    import pytest\n    from boltons.mathutils import Bits\n\n    with pytest.raises(IndexError):\n        Bits('0')[1]\n\n\ndef test_blitz_21_as_hex_padding():\n    assert Bits(0, 16).as_hex() == '0000'\n",
+   "tests/test_blitz_boltons_queueutils.py": "\"\"\"Tests written by Blitz for `boltons.queueutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.queueutils import PriorityQueue\n\n\ndef test_blitz_25_zero_priority_ordering():\n    pq = PriorityQueue()\n    pq.add('zero-priority', 0)\n    pq.add('one-priority', 1)\n    assert pq.pop() == 'one-priority'\n\n\ndef test_blitz_27_cull_empty_queue_raises():\n    import pytest\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    with pytest.raises(IndexError):\n        pq._cull()\n\n\ndef test_blitz_29_single_entry_peek():\n    from boltons.queueutils import PriorityQueue\n\n    pq = PriorityQueue()\n    pq.add('only task', 0)\n\n    assert pq.peek() == 'only task'\n",
+   "tests/test_blitz_boltons_strutils.py": "\"\"\"Tests written by Blitz for `boltons.strutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom boltons.strutils import complement_int_list\nfrom boltons.strutils import ordinalize\n\n\ndef test_blitz_32_teen_ordinal_boundary():\n    assert ordinalize(11) == '11th'\n    assert ordinalize(12) == '12th'\n    assert ordinalize(13) == '13th'\n\n\ndef test_blitz_36_exact_last_character():\n    from boltons.strutils import a10n\n\n    assert a10n('abc') == 'a1c'\n\n\ndef test_blitz_37_deaccent_uses_hex_base():\n    from boltons.strutils import asciify\n\n    assert asciify('\u0144') == b'n'\n\n\ndef test_blitz_38_acute_a_mapping():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP[0xC1] == 'A'\n\n\ndef test_blitz_39_deaccent_map_o_acute():\n    from boltons.strutils import DEACCENT_MAP\n    assert DEACCENT_MAP.get(0xD3) == 'O'\n\n\ndef test_blitz_44_unknown_entity_preserved():\n    from boltons.strutils import HTMLTextExtractor\n\n    extractor = HTMLTextExtractor()\n    extractor.handle_entityref('bogus')\n    assert extractor.get_text() == '&bogus;'\n\n\ndef test_blitz_50_complement_default_range_end():\n    assert complement_int_list('1,3') == '0,2'\n\n\ndef test_blitz_53_ellipsize_default_max_len_boundary():\n    from boltons.strutils import ellipsize\n\n    text = 'a' * 161\n    assert ellipsize(text) == ('a' * 159) + '\u2026'\n\n\ndef test_blitz_55_boundary():\n    from boltons.strutils import ellipsize\n\n    class TrickyText:\n        def __init__(self):\n            self.s = \".  5\"\n            self.index1_calls = 0\n        def __len__(self):\n            return len(self.s)\n        def __getitem__(self, index):\n            if isinstance(index, slice):\n                return self.s[index]\n            if index == 1:\n                self.index1_calls += 1\n                if self.index1_calls == 1:\n                    return ' '\n                else:\n                    return '5'\n            return self.s[index]\n        def rfind(self, sub, start, end):\n            return 3\n\n    assert ellipsize(TrickyText(), 3) == \". \u2026\"\n\n\ndef test_blitz_63_singularize_ies_consonant_boundary():\n    from boltons.strutils import singularize\n    assert singularize('enemies') == 'enemy'\n\n\ndef test_blitz_65_win32_default_style(monkeypatch):\n    import sys\n    from boltons.strutils import escape_shell_args\n\n    monkeypatch.setattr(sys, 'platform', 'win32')\n    assert escape_shell_args(['a b']) == '\"a b\"'\n\n\ndef test_blitz_66_int_ranges_from_int_list_range_delimiter():\n    from boltons.strutils import int_ranges_from_int_list\n    assert int_ranges_from_int_list('5-8') == ((5, 8),)\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 boltons/mathutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 12647,
+   "tokens": {
+    "prompt": 2475,
+    "completion": 11490,
+    "total": 13965
+   },
+   "tokens_per_second": 908.5,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 boltons/queueutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 12731,
+   "tokens": {
+    "prompt": 2168,
+    "completion": 10857,
+    "total": 13025
+   },
+   "tokens_per_second": 852.8,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 boltons/strutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 18312,
+   "tokens": {
+    "prompt": 13729,
+    "completion": 22270,
+    "total": 35999
+   },
+   "tokens_per_second": 1216.1,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3387,
+   "tokens": {
+    "prompt": 3044,
+    "completion": 647,
+    "total": 3691
+   },
+   "tokens_per_second": 191.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #27 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3605,
+   "tokens": {
+    "prompt": 2738,
+    "completion": 1730,
+    "total": 4468
+   },
+   "tokens_per_second": 479.9,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3940,
+   "tokens": {
+    "prompt": 3028,
+    "completion": 624,
+    "total": 3652
+   },
+   "tokens_per_second": 158.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4850,
+   "tokens": {
+    "prompt": 3043,
+    "completion": 452,
+    "total": 3495
+   },
+   "tokens_per_second": 93.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 5344,
+   "tokens": {
+    "prompt": 2830,
+    "completion": 140,
+    "total": 2970
+   },
+   "tokens_per_second": 26.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 5571,
+   "tokens": {
+    "prompt": 2925,
+    "completion": 405,
+    "total": 3330
+   },
+   "tokens_per_second": 72.7,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #34 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2466,
+   "tokens": {
+    "prompt": 2703,
+    "completion": 1255,
+    "total": 3958
+   },
+   "tokens_per_second": 508.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #34 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 1948,
+   "tokens": {
+    "prompt": 2712,
+    "completion": 830,
+    "total": 3542
+   },
+   "tokens_per_second": 426.1,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5991,
+   "tokens": {
+    "prompt": 2766,
+    "completion": 1410,
+    "total": 4176
+   },
+   "tokens_per_second": 235.4,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #27 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6160,
+   "tokens": {
+    "prompt": 2746,
+    "completion": 1916,
+    "total": 4662
+   },
+   "tokens_per_second": 311.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6207,
+   "tokens": {
+    "prompt": 2734,
+    "completion": 800,
+    "total": 3534
+   },
+   "tokens_per_second": 128.9,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 1531,
+   "tokens": {
+    "prompt": 2946,
+    "completion": 378,
+    "total": 3324
+   },
+   "tokens_per_second": 246.9,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6391,
+   "tokens": {
+    "prompt": 3061,
+    "completion": 682,
+    "total": 3743
+   },
+   "tokens_per_second": 106.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6423,
+   "tokens": {
+    "prompt": 2733,
+    "completion": 1187,
+    "total": 3920
+   },
+   "tokens_per_second": 184.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #34 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2844,
+   "tokens": {
+    "prompt": 2704,
+    "completion": 1330,
+    "total": 4034
+   },
+   "tokens_per_second": 467.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2125,
+   "tokens": {
+    "prompt": 2945,
+    "completion": 669,
+    "total": 3614
+   },
+   "tokens_per_second": 314.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2093,
+   "tokens": {
+    "prompt": 2954,
+    "completion": 618,
+    "total": 3572
+   },
+   "tokens_per_second": 295.3,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7820,
+   "tokens": {
+    "prompt": 3069,
+    "completion": 596,
+    "total": 3665
+   },
+   "tokens_per_second": 76.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7816,
+   "tokens": {
+    "prompt": 3121,
+    "completion": 1615,
+    "total": 4736
+   },
+   "tokens_per_second": 206.6,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7972,
+   "tokens": {
+    "prompt": 3020,
+    "completion": 428,
+    "total": 3448
+   },
+   "tokens_per_second": 53.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #37 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2447,
+   "tokens": {
+    "prompt": 2760,
+    "completion": 1510,
+    "total": 4270
+   },
+   "tokens_per_second": 617.1,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #32 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8497,
+   "tokens": {
+    "prompt": 2175,
+    "completion": 707,
+    "total": 2882
+   },
+   "tokens_per_second": 83.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9156,
+   "tokens": {
+    "prompt": 3052,
+    "completion": 875,
+    "total": 3927
+   },
+   "tokens_per_second": 95.6,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #29 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9579,
+   "tokens": {
+    "prompt": 2742,
+    "completion": 1359,
+    "total": 4101
+   },
+   "tokens_per_second": 141.9,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3296,
+   "tokens": {
+    "prompt": 3947,
+    "completion": 1582,
+    "total": 5529
+   },
+   "tokens_per_second": 480.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #32 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9703,
+   "tokens": {
+    "prompt": 2184,
+    "completion": 999,
+    "total": 3183
+   },
+   "tokens_per_second": 103.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #27 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10222,
+   "tokens": {
+    "prompt": 2737,
+    "completion": 2829,
+    "total": 5566
+   },
+   "tokens_per_second": 276.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #32 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10542,
+   "tokens": {
+    "prompt": 2176,
+    "completion": 514,
+    "total": 2690
+   },
+   "tokens_per_second": 48.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #37 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4190,
+   "tokens": {
+    "prompt": 2768,
+    "completion": 2029,
+    "total": 4797
+   },
+   "tokens_per_second": 484.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10871,
+   "tokens": {
+    "prompt": 3060,
+    "completion": 483,
+    "total": 3543
+   },
+   "tokens_per_second": 44.4,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 11134,
+   "tokens": {
+    "prompt": 2585,
+    "completion": 484,
+    "total": 3069
+   },
+   "tokens_per_second": 43.5,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11367,
+   "tokens": {
+    "prompt": 3129,
+    "completion": 2231,
+    "total": 5360
+   },
+   "tokens_per_second": 196.3,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #40 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4440,
+   "tokens": {
+    "prompt": 3952,
+    "completion": 3134,
+    "total": 7086
+   },
+   "tokens_per_second": 705.9,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5781,
+   "tokens": {
+    "prompt": 3944,
+    "completion": 3864,
+    "total": 7808
+   },
+   "tokens_per_second": 668.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6386,
+   "tokens": {
+    "prompt": 3936,
+    "completion": 5012,
+    "total": 8948
+   },
+   "tokens_per_second": 784.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3021,
+   "tokens": {
+    "prompt": 2684,
+    "completion": 2307,
+    "total": 4991
+   },
+   "tokens_per_second": 763.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #42 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3678,
+   "tokens": {
+    "prompt": 4003,
+    "completion": 2972,
+    "total": 6975
+   },
+   "tokens_per_second": 808.0,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #53 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2222,
+   "tokens": {
+    "prompt": 2103,
+    "completion": 420,
+    "total": 2523
+   },
+   "tokens_per_second": 189.0,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #41 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4760,
+   "tokens": {
+    "prompt": 3939,
+    "completion": 3582,
+    "total": 7521
+   },
+   "tokens_per_second": 752.5,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #50 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2620,
+   "tokens": {
+    "prompt": 2407,
+    "completion": 1271,
+    "total": 3678
+   },
+   "tokens_per_second": 485.1,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #42 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3597,
+   "tokens": {
+    "prompt": 4012,
+    "completion": 1741,
+    "total": 5753
+   },
+   "tokens_per_second": 484.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #50 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2963,
+   "tokens": {
+    "prompt": 2406,
+    "completion": 1096,
+    "total": 3502
+   },
+   "tokens_per_second": 369.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 13589,
+   "tokens": {
+    "prompt": 2576,
+    "completion": 458,
+    "total": 3034
+   },
+   "tokens_per_second": 33.7,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #50 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2725,
+   "tokens": {
+    "prompt": 2415,
+    "completion": 1230,
+    "total": 3645
+   },
+   "tokens_per_second": 451.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #53 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2206,
+   "tokens": {
+    "prompt": 2104,
+    "completion": 883,
+    "total": 2987
+   },
+   "tokens_per_second": 400.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #40 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6143,
+   "tokens": {
+    "prompt": 3944,
+    "completion": 4586,
+    "total": 8530
+   },
+   "tokens_per_second": 746.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4670,
+   "tokens": {
+    "prompt": 2676,
+    "completion": 3182,
+    "total": 5858
+   },
+   "tokens_per_second": 681.4,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8186,
+   "tokens": {
+    "prompt": 3955,
+    "completion": 7083,
+    "total": 11038
+   },
+   "tokens_per_second": 865.3,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #40 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6834,
+   "tokens": {
+    "prompt": 3943,
+    "completion": 5645,
+    "total": 9588
+   },
+   "tokens_per_second": 826.0,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #42 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6818,
+   "tokens": {
+    "prompt": 4004,
+    "completion": 5957,
+    "total": 9961
+   },
+   "tokens_per_second": 873.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #63 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2668,
+   "tokens": {
+    "prompt": 2645,
+    "completion": 1313,
+    "total": 3958
+   },
+   "tokens_per_second": 492.1,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #44 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5735,
+   "tokens": {
+    "prompt": 2675,
+    "completion": 5224,
+    "total": 7899
+   },
+   "tokens_per_second": 910.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #53 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 4609,
+   "tokens": {
+    "prompt": 1994,
+    "completion": 750,
+    "total": 2744
+   },
+   "tokens_per_second": 162.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #63 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4040,
+   "tokens": {
+    "prompt": 2653,
+    "completion": 2270,
+    "total": 4923
+   },
+   "tokens_per_second": 561.9,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #65 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3413,
+   "tokens": {
+    "prompt": 2358,
+    "completion": 2003,
+    "total": 4361
+   },
+   "tokens_per_second": 586.9,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #63 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4298,
+   "tokens": {
+    "prompt": 2644,
+    "completion": 2144,
+    "total": 4788
+   },
+   "tokens_per_second": 498.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #65 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4058,
+   "tokens": {
+    "prompt": 2366,
+    "completion": 1567,
+    "total": 3933
+   },
+   "tokens_per_second": 386.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #65 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4820,
+   "tokens": {
+    "prompt": 2357,
+    "completion": 3406,
+    "total": 5763
+   },
+   "tokens_per_second": 706.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4316,
+   "tokens": {
+    "prompt": 2335,
+    "completion": 3019,
+    "total": 5354
+   },
+   "tokens_per_second": 699.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4194,
+   "tokens": {
+    "prompt": 2344,
+    "completion": 2378,
+    "total": 4722
+   },
+   "tokens_per_second": 567.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #66 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4568,
+   "tokens": {
+    "prompt": 2336,
+    "completion": 3588,
+    "total": 5924
+   },
+   "tokens_per_second": 785.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #37 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 12736,
+   "tokens": {
+    "prompt": 2581,
+    "completion": 1250,
+    "total": 3831
+   },
+   "tokens_per_second": 98.1,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 20541,
+   "tokens": {
+    "prompt": 3822,
+    "completion": 2078,
+    "total": 5900
+   },
+   "tokens_per_second": 101.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 19119,
+   "tokens": {
+    "prompt": 1769,
+    "completion": 20938,
+    "total": 22707
+   },
+   "tokens_per_second": 1095.1,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #41 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 25203,
+   "tokens": {
+    "prompt": 3930,
+    "completion": 32768,
+    "total": 36698
+   },
+   "tokens_per_second": 1300.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 23940,
+   "tokens": {
+    "prompt": 1760,
+    "completion": 32768,
+    "total": 34528
+   },
+   "tokens_per_second": 1368.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 30636,
+   "tokens": {
+    "prompt": 3832,
+    "completion": 3097,
+    "total": 6929
+   },
+   "tokens_per_second": 101.1,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #55 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 24944,
+   "tokens": {
+    "prompt": 1761,
+    "completion": 32768,
+    "total": 34529
+   },
+   "tokens_per_second": 1313.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #41 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4559,
+   "tokens": {
+    "prompt": 3931,
+    "completion": 2470,
+    "total": 6401
+   },
+   "tokens_per_second": 541.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #34",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 3524,
+   "tokens": {
+    "prompt": 2077,
+    "completion": 2007,
+    "total": 4084
+   },
+   "tokens_per_second": 569.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #40",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5699,
+   "tokens": {
+    "prompt": 2740,
+    "completion": 3747,
+    "total": 6487
+   },
+   "tokens_per_second": 657.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #42",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11143,
+   "tokens": {
+    "prompt": 2800,
+    "completion": 10332,
+    "total": 13132
+   },
+   "tokens_per_second": 927.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #41",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 19990,
+   "tokens": {
+    "prompt": 2727,
+    "completion": 22593,
+    "total": 25320
+   },
+   "tokens_per_second": 1130.2,
+   "temperature": 0.2
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 66,
+   "before": "    if upper < lower:",
+   "after": "    if upper <= lower:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "missed"
+  },
+  {
+   "id": 1,
+   "line": 92,
+   "before": "    if i == len(options):",
+   "after": "    if i != len(options):",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 121,
+   "before": "    return options[i - 1]",
+   "after": "    return options[i - 2]",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 140,
+   "before": "    def __init__(self, val=0, len_=None):",
+   "after": "    def __init__(self, val=1, len_=None):",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "missed"
+  },
+  {
+   "id": 4,
+   "line": 150,
+   "before": "                        len_ = (len_ - 2) * 4",
+   "after": "                        len_ = (len_ + 2) * 4",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 152,
+   "before": "                    val = int(val, 16)",
+   "after": "                    val = int(val, 17)",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 155,
+   "before": "                    val = int(val, 2)",
+   "after": "                    val = int(val, 3)",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 160,
+   "before": "        if val < 0:",
+   "after": "        if val < 1:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 164,
+   "before": "        if len_ < 0:",
+   "after": "        if len_ < 1:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 166,
+   "before": "        if val >= 2 ** len_:",
+   "after": "        if val >= 3 ** len_:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 175,
+   "before": "            if k < 0:",
+   "after": "            if k < 1:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 175,
+   "before": "            if k < 0:",
+   "after": "            if k <= 0:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 177,
+   "before": "            if k < 0 or k >= self.len:",
+   "after": "            if k < 1 or k >= self.len:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 177,
+   "before": "            if k < 0 or k >= self.len:",
+   "after": "            if k < 0 or k > self.len:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "missed"
+  },
+  {
+   "id": 14,
+   "line": 179,
+   "before": "            return bool(1 << self.len - k - 1 & self.val)",
+   "after": "            return bool(1 << self.len + k - 1 & self.val)",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 179,
+   "before": "            return bool(1 << self.len - k - 1 & self.val)",
+   "after": "            return bool(1 << self.len - k + 1 & self.val)",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 16,
+   "line": 188,
+   "before": "        return self.val == other.val and self.len == other.len",
+   "after": "        return self.val != other.val and self.len == other.len",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 17,
+   "line": 201,
+   "before": "        return Bits(self.val << other, self.len + other)",
+   "after": "        return Bits(self.val << other, self.len - other)",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 18,
+   "line": 204,
+   "before": "        return Bits(self.val >> other, max(0, self.len - other))",
+   "after": "        return Bits(self.val >> other, max(0, self.len + other))",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 19,
+   "line": 213,
+   "before": "        if not self.len:",
+   "after": "        if self.len:",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 20,
+   "line": 221,
+   "before": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 0))}X'",
+   "after": "        tmpl = f'%0{3 * (self.len // 8 + (self.len % 8 != 0))}X'",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 221,
+   "before": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 0))}X'",
+   "after": "        tmpl = f'%0{2 * (self.len // 9 + (self.len % 8 != 0))}X'",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "missed"
+  },
+  {
+   "id": 22,
+   "line": 221,
+   "before": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 0))}X'",
+   "after": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 1))}X'",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 23,
+   "line": 221,
+   "before": "        tmpl = f'%0{2 * (self.len // 8 + (self.len % 8 != 0))}X'",
+   "after": "        tmpl = f'%0{2 * (self.len // 8 - (self.len % 8 != 0))}X'",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 24,
+   "line": 245,
+   "before": "        if not hex.startswith('0x'):",
+   "after": "        if hex.startswith('0x'):",
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 25,
+   "line": 105,
+   "before": "    _default_priority_key = staticmethod(lambda p: -float(p or 0))",
+   "after": "    _default_priority_key = staticmethod(lambda p: -float(p or 1))",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "missed"
+  },
+  {
+   "id": 26,
+   "line": 145,
+   "before": "        entry[-1] = _REMOVED",
+   "after": "        entry[-2] = _REMOVED",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "caught"
+  },
+  {
+   "id": 27,
+   "line": 147,
+   "before": "    def _cull(self, raise_exc=True):",
+   "after": "    def _cull(self, raise_exc=False):",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "missed"
+  },
+  {
+   "id": 28,
+   "line": 150,
+   "before": "            priority, count, task = self._pq[0]",
+   "after": "            priority, count, task = self._pq[1]",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "caught"
+  },
+  {
+   "id": 29,
+   "line": 165,
+   "before": "            _, _, task = self._pq[0]",
+   "after": "            _, _, task = self._pq[1]",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "missed"
+  },
+  {
+   "id": 30,
+   "line": 216,
+   "before": "        return backend.pop(0)",
+   "after": "        return backend.pop(1)",
+   "file": "boltons/queueutils.py",
+   "module": "boltons.queueutils",
+   "status": "caught"
+  },
+  {
+   "id": 31,
+   "line": 64,
+   "before": "_punct_ws_str = string.punctuation + string.whitespace",
+   "after": "_punct_ws_str = string.punctuation - string.whitespace",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 32,
+   "line": 172,
+   "before": "            if numstr[-2] == '1':",
+   "after": "            if numstr[-2] != '1':",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 33,
+   "line": 224,
+   "before": "    elif len(word) == 2:",
+   "after": "    elif len(word) != 2:",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 34,
+   "line": 238,
+   "before": "        singular = word[:-1]",
+   "after": "        singular = word[:-2]",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 35,
+   "line": 269,
+   "before": "    if not master.strip():",
+   "after": "    if master.strip():",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 36,
+   "line": 358,
+   "before": "    return f'{string[0]}{len(string[1:-1])}{string[-1]}'",
+   "after": "    return f'{string[0]}{len(string[1:-1])}{string[-2]}'",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 37,
+   "line": 484,
+   "before": "                ch = int(p1, 16)",
+   "after": "                ch = int(p1, 17)",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 38,
+   "line": 504,
+   "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 194: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 39,
+   "line": 513,
+   "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 212: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 40,
+   "line": 522,
+   "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 229: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 41,
+   "line": 531,
+   "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 235: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 42,
+   "line": 540,
+   "before": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8217: \"'\", 8220: '\"', 8221: '\"'}",
+   "after": "_BASE_DEACCENT_MAP = {198: 'AE', 208: 'D', 216: 'OE', 222: 'Th', 196: 'Ae', 214: 'Oe', 220: 'Ue', 192: 'A', 193: 'A', 195: 'A', 199: 'C', 200: 'E', 201: 'E', 202: 'E', 204: 'I', 205: 'I', 210: 'O', 211: 'O', 213: 'O', 217: 'U', 218: 'U', 223: 'ss', 230: 'ae', 240: 'd', 248: 'oe', 254: 'th', 228: 'ae', 246: 'oe', 252: 'ue', 224: 'a', 225: 'a', 227: 'a', 231: 'c', 232: 'e', 233: 'e', 234: 'e', 236: 'i', 237: 'i', 242: 'o', 243: 'o', 245: 'o', 249: 'u', 250: 'u', 8216: \"'\", 8218: \"'\", 8220: '\"', 8221: '\"'}",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 43,
+   "line": 586,
+   "before": "        super().__init__(convert_charrefs=True)",
+   "after": "        super().__init__(convert_charrefs=False)",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 44,
+   "line": 603,
+   "before": "            self.result.append('&' + name + ';')",
+   "after": "            self.result.append('&' + name - ';')",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 45,
+   "line": 734,
+   "before": "    if not isinstance(obj, uuid.UUID):",
+   "after": "    if isinstance(obj, uuid.UUID):",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 46,
+   "line": 794,
+   "before": "        if not arg:",
+   "after": "        if arg:",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 47,
+   "line": 910,
+   "before": "            output += list(range(min(range_limits), max(range_limits) + 1))",
+   "after": "            output += list(range(min(range_limits), max(range_limits) - 1))",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 48,
+   "line": 953,
+   "before": "            delta = x - contig_range[-1]",
+   "after": "            delta = x + contig_range[-1]",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 49,
+   "line": 981,
+   "before": "            elif delta > 1:",
+   "after": "            elif delta > 2:",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 50,
+   "line": 1093,
+   "before": "            range_end = max(int_list) + 1",
+   "after": "            range_end = max(int_list) - 1",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 51,
+   "line": 1222,
+   "before": "                exp = vals[0].pattern",
+   "after": "                exp = vals[1].pattern",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 52,
+   "line": 1338,
+   "before": "    if len(items) == 1:",
+   "after": "    if len(items) == 2:",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 53,
+   "line": 1348,
+   "before": "def ellipsize(text, max_len=160, *, ellipsis='\u2026'):",
+   "after": "def ellipsize(text, max_len=161, *, ellipsis='\u2026'):",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 54,
+   "line": 1391,
+   "before": "        return text[:limit] + ellipsis",
+   "after": "        return text[:limit] - ellipsis",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 55,
+   "line": 1397,
+   "before": "        elif ch == '.' and (not (end > 1 and text[end - 2].isdigit() and text[end].isdigit())):",
+   "after": "        elif ch == '.' and (not (end >= 1 and text[end - 2].isdigit() and text[end].isdigit())):",
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 56,
+   "line": 69,
+   "before": "    return min(max(x, lower), upper)",
+   "after": "    return min(max(x, upper), lower)",
+   "why": "Swaps the lower and upper bounds in the clamp expression.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 57,
+   "line": 91,
+   "before": "    i = bisect.bisect_left(options, x)",
+   "after": "    i = bisect.bisect_right(options, x)",
+   "why": "Uses bisect_right instead of bisect_left, skipping exact matches for ceil.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 58,
+   "line": 118,
+   "before": "    i = bisect.bisect_right(options, x)",
+   "after": "    i = bisect.bisect_left(options, x)",
+   "why": "Uses bisect_left instead of bisect_right, breaking exact matches for floor.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 59,
+   "line": 150,
+   "before": "                        len_ = (len_ - 2) * 4",
+   "after": "                        len_ = (len_ - 2) * 8",
+   "why": "Computes 8 bits per hex digit instead of 4.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 60,
+   "line": 201,
+   "before": "        return Bits(self.val << other, self.len + other)",
+   "after": "        return Bits(self.val << other, self.len)",
+   "why": "Forgets to extend the bit length when left shifting.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 61,
+   "line": 251,
+   "before": "        return cls(int_, len_)",
+   "after": "        return cls(len_, int_)",
+   "why": "Swaps the value and length arguments to the constructor.",
+   "smart": true,
+   "file": "boltons/mathutils.py",
+   "module": "boltons.mathutils",
+   "status": "caught"
+  },
+  {
+   "id": 62,
+   "line": 216,
+   "before": "    if not word or word in _IRR_S2P:",
+   "after": "    if not word or word in _IRR_P2S:",
+   "why": "singularize consults the plural-to-singular map as if it were the singular-to-plural map.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 63,
+   "line": 226,
+   "before": "    elif word.endswith('ies') and word[-4:-3] not in 'aeiou':",
+   "after": "    elif word.endswith('ies') and word[-3:-2] not in 'aeiou':",
+   "why": "The slice checks the i in -ies instead of the preceding consonant, so ies plurals are mishandled.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 64,
+   "line": 715,
+   "before": "    indented_lines = [(margin + line if key(line) else line)",
+   "after": "    indented_lines = [(line + margin if key(line) else line)",
+   "why": "The margin is appended to each indented line rather than prepended.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  },
+  {
+   "id": 65,
+   "line": 760,
+   "before": "        style = 'cmd' if sys.platform == 'win32' else 'sh'",
+   "after": "        style = 'sh' if sys.platform == 'win32' else 'cmd'",
+   "why": "The platform default is inverted, selecting cmd on non-Windows and sh on Windows.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 66,
+   "line": 1125,
+   "before": "        parse_int_list(range_string, delim, range_delim))",
+   "after": "        parse_int_list(range_string, range_delim, delim))",
+   "why": "The delimiter and range delimiter arguments are swapped when normalizing the range string.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "missed"
+  },
+  {
+   "id": 67,
+   "line": 1313,
+   "before": "    if text.startswith(prefix):",
+   "after": "    if text.endswith(prefix):",
+   "why": "removeprefix checks the suffix instead of the prefix, so it strips characters from the wrong end.",
+   "smart": true,
+   "file": "boltons/strutils.py",
+   "module": "boltons.strutils",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 367705,
+ "_bench": {
+  "name": "boltons",
+  "url": "https://github.com/mahmoud/boltons",
+  "commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+  "include": [
+   "boltons/strutils.py",
+   "boltons/mathutils.py",
+   "boltons/queueutils.py"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 368.3,
+  "measured_at": "2026-12-15T05:24:12+00:00"
+ }
+}

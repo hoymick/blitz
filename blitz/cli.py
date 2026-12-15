@@ -135,6 +135,8 @@ def _summary(out, show_all=False):
                    f" · explain {ph['explain_ms'] / 1000:.1f}s · re-score {ph['rescore_ms'] / 1000:.1f}s")
         if sw.get("fallback_note"):
             detail += f"\n⚡ {sw['fallback_note']}"
+    if fix.get("ai_error"):
+        detail += f"\n[red]⚠ {fix['ai_error']}[/]"
     console.print(Panel(f"{line}\n[dim]{detail}[/]", title="Blitz", border_style="magenta"))
 
     calls = out.get("calls") or []

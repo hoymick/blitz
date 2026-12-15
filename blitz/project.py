@@ -55,7 +55,7 @@ EXCLUDE_DIRS = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", ".env", ".tox", ".nox", "node_modules",
     "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "build", "dist", "site",
     "site_src", "docs", "doc", "examples", "example", "benchmarks", "benchmark", ".github",
-    ".eggs", "htmlcov", "scripts",
+    ".eggs", "htmlcov", "scripts", "bench",
 }
 CONFIG_NAMES = ("pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "pytest.ini")
 _STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
@@ -73,6 +73,31 @@ def _is_test_file(rel):
         or (name == "conftest.py")
 
 
+def pytest_testpaths(root):
+    """`testpaths` from pyproject / pytest.ini / tox.ini / setup.cfg (first one wins), or None."""
+    root = Path(root)
+    pyproject = root / "pyproject.toml"
+    if pyproject.exists() and tomllib:
+        try:
+            opts = tomllib.loads(pyproject.read_text()).get("tool", {}).get("pytest", {}).get("ini_options", {})
+            tp = opts.get("testpaths")
+            if tp:
+                return [tp] if isinstance(tp, str) else list(tp)
+        except Exception:  # noqa: BLE001
+            pass
+    for name, section in (("pytest.ini", "pytest"), ("tox.ini", "pytest"), ("setup.cfg", "tool:pytest")):
+        f = root / name
+        if f.exists():
+            cp = configparser.ConfigParser()
+            try:
+                cp.read(f)
+            except configparser.Error:
+                continue
+            if cp.has_option(section, "testpaths"):
+                return cp.get(section, "testpaths").split()
+    return None
+
+
 def _walk_py(root):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS and not d.startswith("."))
@@ -88,6 +113,10 @@ def detect(root, include=None):
         raise ProjectError(f"Not a folder: {root}")
     all_py = list(_walk_py(root))
     tests = [p for p in all_py if _is_test_file(p) and p.name != "conftest.py"]
+    testpaths = pytest_testpaths(root)
+    if testpaths:  # the project's own definition of its suite
+        roots = [Path(t.strip("/")) for t in testpaths]
+        tests = [p for p in tests if any(r == Path(".") or p.parts[: len(r.parts)] == r.parts for r in roots)]
     conftests = [p for p in all_py if p.name == "conftest.py"]
     test_dirs = {p.parts[0] for p in tests if len(p.parts) > 1 and p.parts[0] in ("tests", "test", "testing")}
 
@@ -115,6 +144,7 @@ def detect(root, include=None):
         "conftests": [str(p) for p in conftests],
         "configs": configs,
         "requirements": reqs,
+        "testpaths": testpaths,
     }
 
 
@@ -245,6 +275,19 @@ def dependency_spec(root):
     return reqs, files
 
 
+def _project_name(root):
+    root = Path(root)
+    pyproject = root / "pyproject.toml"
+    if pyproject.exists() and tomllib:
+        try:
+            name = (tomllib.loads(pyproject.read_text()).get("project", {}) or {}).get("name")
+            if name:
+                return name
+        except Exception:  # noqa: BLE001
+            pass
+    return root.resolve().name
+
+
 def _clean_requirements_file(path, dest_dir):
     """Copy a requirements file without editable/self installs; keep -r includes resolvable."""
     out = dest_dir / f"req-{uuid.uuid4().hex[:8]}.txt"
@@ -271,6 +314,7 @@ def ensure_venv(root, emit=None):
     reqs, files = dependency_spec(root)
     h = hashlib.sha256()
     h.update(sys.version.encode())
+    h.update(_project_name(root).encode())
     h.update("\n".join(reqs).encode())
     for f in files:
         h.update(f.name.encode() + f.read_bytes())
@@ -298,6 +342,19 @@ def ensure_venv(root, emit=None):
                                  env=safe_env(for_pip=True), cwd=tmp)
         if res.returncode != 0:
             raise ProjectError("Installing the project's dependencies failed:\n" + (res.stderr or res.stdout)[-1500:])
+        # Also install the project itself (no deps) so tests that read its package metadata work.
+        # Its code is still imported from the workspace copy on PYTHONPATH, which shadows this install.
+        if any((Path(root) / n).exists() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
+            remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+            try:
+                meta = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-deps",
+                                       "--disable-pip-version-check", str(Path(root).resolve())],
+                                      capture_output=True, text=True, timeout=max(30, remaining),
+                                      env=safe_env(for_pip=True))
+                if meta.returncode != 0:
+                    emit({"type": "status", "message": "Couldn't install the project's own metadata (continuing)."})
+            except subprocess.TimeoutExpired:
+                emit({"type": "status", "message": "Installing the project's metadata timed out (continuing)."})
     except subprocess.TimeoutExpired as exc:
         shutil.rmtree(venv, ignore_errors=True)
         raise ProjectError(f"Installing dependencies took longer than {INSTALL_TIMEOUT}s.") from exc
@@ -393,6 +450,7 @@ class Project:
         self.test_imports = {}
         self.file_tests = {}       # source rel -> relevant test files
         self.file_timeout = {}     # source rel -> per-mutant pytest timeout
+        self.file_baseline_s = {}  # source rel -> seconds for its relevant tests (clean)
         self.sources_text = {}
         self.mutants = []
 
@@ -496,7 +554,8 @@ class Project:
             if status != "pass":  # subset fails in isolation → use the whole suite
                 self.file_tests[rel] = list(self.info["tests"])
                 ms = self.baseline_ms / 1000
-            self.file_timeout[rel] = max(10, min(180, ms * 3 + 5))
+            self.file_baseline_s[rel] = ms
+            self.file_timeout[rel] = max(30, min(600, ms * 5 + 10))
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             list(pool.map(one, [r for r in self.info["sources"] if any(m["file"] == r for m in self.mutants)]))
 
@@ -525,6 +584,18 @@ class Project:
                 jm = {**m, "status": status}
                 judged.append(jm)
                 self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
+        # Parallel runs compete for CPU, so a slow suite can look like a hang. Re-run every
+        # timeout alone with a 10x limit before believing it.
+        timeouts = [m for m in judged if m["status"] == "timeout"]
+        if timeouts:
+            self.emit({"type": "status", "message": f"Confirming {len(timeouts)} timeout(s) one at a time…"})
+            for jm in timeouts:
+                limit = max(60, min(900, self.file_baseline_s.get(jm["file"], 30) * 10 + 30))
+                with self.ws.acquire() as w, swapped(w, jm["file"], jm["code"]):
+                    status, _, _ = self.pytest(w, self.file_tests[jm["file"]], limit)
+                jm["status"] = _STATUS_MAP[status]
+                if jm["status"] != "timeout":
+                    self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
         ms = int((time.perf_counter() - started) * 1000)
         judged.sort(key=lambda m: m["id"])
         counted = [m for m in judged if m["status"] != "skipped"]

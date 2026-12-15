@@ -1,0 +1,2424 @@
+{
+ "project": {
+  "root": "/Users/user/blitz/benchmarks/.work/more-itertools",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "more_itertools/more.py",
+   "more_itertools/recipes.py"
+  ],
+  "tests": [
+   "tests/test_more.py",
+   "tests/test_recipes.py"
+  ],
+  "conftests": [],
+  "configs": [
+   "pyproject.toml",
+   "setup.cfg",
+   "tox.ini"
+  ],
+  "requirements": [
+   "requirements/development.txt",
+   "requirements/packaging.txt",
+   "requirements/testing.txt",
+   "requirements/typechecks.txt"
+  ],
+  "testpaths": null,
+  "diff": null,
+  "baseline_ms": 16979
+ },
+ "run": {
+  "score": 73,
+  "total": 62,
+  "caught": 45,
+  "missed": 11,
+  "timeouts": 6,
+  "skipped": 0,
+  "smart": 12,
+  "run_ms": 1595445,
+  "by_file": {
+   "more_itertools/more.py": {
+    "total": 31,
+    "caught": 23
+   },
+   "more_itertools/recipes.py": {
+    "total": 31,
+    "caught": 22
+   }
+  },
+  "smart_ms": 141320
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 0,
+    "line": 197,
+    "before": "        hi = t - (t - x)",
+    "after": "        hi = t - (t + x)",
+    "file": "more_itertools/more.py",
+    "module": "more_itertools.more",
+    "smart": false,
+    "verified": false,
+    "test_code": "def test_blitz_0_dl_split_positive_one():\n    from more_itertools.more import dl_split\n\n    assert dl_split(1.0) == (1.0, 0.0)",
+    "reason": "The existing tests never call the fallback `dl_split` with a value such as 1.0, so they do not observe the high/low split that the mutation corrupts.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12470,
+    "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12429,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_0_dl_split_boundary():\n    from more_itertools.more import dl_split\n\n    assert dl_split(1.0) == (1.0, 0.0)"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9985,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_0_dl_split_exact():\n    from more_itertools.more import dl_split\n\n    assert dl_split(1.0) == (1.0, 0.0)"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7036,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_0_dl_split_positive_one():\n    from more_itertools.more import dl_split\n\n    assert dl_split(1.0) == (1.0, 0.0)"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "AI call failed: Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing",
+     "call": null,
+     "original": null,
+     "mutant": null
+    }
+   },
+   {
+    "id": 1,
+    "line": 468,
+    "before": "        has_negative_index = index.start is not None and index.start < 0 or (index.stop is not None and index.stop < 0) or (step < 0 and index.start is None)",
+    "after": "        has_negative_index = index.start is not None and index.start < 0 or (index.stop is not None and index.stop <= 0) or (step < 0 and index.start is None)",
+    "file": "more_itertools/more.py",
+    "module": "more_itertools.more",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_1_stop_zero_consumption():\n    from more_itertools.more import peekable\n\n    consumed = []\n\n    def source():\n        for item in (1, 2, 3):\n            consumed.append(item)\n            yield item\n\n    p = peekable(source())\n    assert p[:0] == []\n    assert consumed == [1]",
+    "reason": "Existing tests never check a slice with stop exactly 0 on a peekable, so they miss that the mutant over-consumes the underlying iterator.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 19347,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 18499,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 10,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from more_itertools.more import peekable\n\n\ndef test_blitz_1_slice_stop_zero_caches_only_one_item():\n    # With slice stop == 0 (and a non-negative start), the original code\n    # takes the \"rightmost index\" path and only pulls one item from the\n    # underlying iterable into the cache. The mutant treats stop == 0 as a\n    # negative index and drains the entire iterable.\n    consumed = []\n\n    def gen():\n        for i in range(5):\n            consumed.append(i)\n            yield i\n\n    p = peekable(gen())\n    assert p[0:0] == []\n    # Original: only the first item is pulled from the generator.\n    # Mutant: the whole generator is consumed.\n    assert consumed == [0]"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11701,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 10,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_1_stop_zero_consumption():\n    from more_itertools.more import peekable\n\n    consumed = []\n\n    def source():\n        for item in (1, 2, 3):\n            consumed.append(item)\n            yield item\n\n    p = peekable(source())\n    assert p[:0] == []\n    assert consumed == [1]"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 19243,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 11,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from more_itertools.more import peekable\n\n\ndef test_blitz_1_slice_stop_zero_stays_lazy():\n    # A slice with stop == 0 (e.g. [0:0]) is *not* a negative index, so the\n    # original implementation must not drain the underlying iterable: it\n    # should only pull as many items as the slice requires (here, just one).\n    consumed = []\n\n    def gen():\n        for i in range(5):\n            consumed.append(i)\n            yield i\n\n    p = peekable(gen())\n    assert p[0:0] == []\n    # Original pulls only 1 item (rightmost index 0 -> cache up to 1 item);\n    # the mutant treats stop == 0 as negative and exhausts all 5 items.\n    assert len(consumed) == 1\n    assert consumed == [0]"
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 8,
+    "line": 2354,
+    "before": "        self._growing = self._step > self._zero",
+    "after": "        self._growing = self._step >= self._zero",
+    "file": "more_itertools/more.py",
+    "module": "more_itertools.more",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_8_boundary_step_ge_zero():\n    from more_itertools.more import numeric_range\n\n    class Step:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, Step(1))) is False",
+    "reason": "The existing tests only use ordinary numeric steps where `>= 0` and `> 0` agree, so they never exercise the boundary case where the two comparisons differ.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12118,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7444,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_8_boundary_step_ge_zero():\n    from more_itertools.more import numeric_range\n\n    class Step:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, Step(1))) is False"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9814,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_8_zero_step_comparison_boundary():\n    from more_itertools.more import numeric_range\n\n    class Step:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, Step(1))) == False"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12019,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from more_itertools.more import numeric_range\n\n\ndef test_blitz_8_numeric_range_boundary_comparison():\n    class WeirdStep:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, WeirdStep(1))) is False"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "numeric_range(0, 1, Step(1))",
+     "original": "numeric_range(0, 1, <Step object at 0x107e9e120>)",
+     "mutant": "numeric_range(0, 1, <Step object at 0x10db6e120>)"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 21,
+    "line": 4955,
+    "before": "                if hi < x:",
+    "after": "                if hi <= x:",
+    "file": "more_itertools/more.py",
+    "module": "more_itertools.more",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_21_minmax_nonstandard_le_tie():\n    from more_itertools.more import minmax\n\n    class Weird:\n        def __init__(self, name):\n            self.name = name\n\n        def __lt__(self, other):\n            return (self.name, other.name) == ('c', 'b')\n\n        def __le__(self, other):\n            return (self.name, other.name) == ('a', 'b')\n\n        def __eq__(self, other):\n            return self is other\n\n        def __repr__(self):\n            return f'Weird({self.name!r})'\n\n    a, b, c = Weird('a'), Weird('b'), Weird('c')\n    assert minmax([a, b, c]) == (a, a)",
+    "reason": "The existing tests never use an ordering where `a <= b` is true but `a < b` is false for distinct objects, so the changed branch has no observable effect.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11854,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11079,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 16,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_21_equal_maximum_identity():\n    from more_itertools.more import minmax\n\n    class Item:\n        def __init__(self, value, name):\n            self.value = value\n            self.name = name\n\n        def __lt__(self, other):\n            return self.value < other.value\n\n        def __le__(self, other):\n            return self.value <= other.value\n\n    first = Item(10, \"first\")\n    equal_max = Item(10, \"equal_max\")\n    smaller = Item(5, \"smaller\")\n\n    lo, hi = minmax([first, equal_max, smaller])\n\n    assert lo is smaller\n    assert hi is first"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 11074,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 15,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_21_minmax_nonstandard_le_tie():\n    from more_itertools.more import minmax\n\n    class Weird:\n        def __init__(self, name):\n            self.name = name\n\n        def __lt__(self, other):\n            return (self.name, other.name) == ('c', 'b')\n\n        def __le__(self, other):\n            return (self.name, other.name) == ('a', 'b')\n\n        def __eq__(self, other):\n            return self is other\n\n        def __repr__(self):\n            return f'Weird({self.name!r})'\n\n    a, b, c = Weird('a'), Weird('b'), Weird('c')\n    assert minmax([a, b, c]) == (a, a)"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3-flash",
+      "note": null,
+      "ms": 11831,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_21_tie_identity():\n    from more_itertools.more import minmax\n\n    class V:\n        def __init__(self, v):\n            self.v = v\n\n        def __lt__(self, other):\n            return self.v < other.v\n\n        def __le__(self, other):\n            return self.v <= other.v\n\n    # Three distinct objects that all compare equal: the maximum is a tie.\n    a, b, c = V(1), V(1), V(1)\n    lo, hi = minmax([a, b, c])\n    # With the correct `if hi < x`, the first-seen maximum `a` is kept;\n    # the mutated `if hi <= x` overwrites it with the later equal item `c`.\n    assert hi is a"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "minmax([a, b, c])",
+     "original": "(Weird('a'), Weird('a'))",
+     "mutant": "(Weird('a'), Weird('b'))"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 23,
+    "line": 5354,
+    "before": "    if not approximate or n <= 1000000:",
+    "after": "    if approximate or n <= 1000000:",
+    "file": "more_itertools/more.py",
+    "module": "more_itertools.more",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_23_boundary():\n    from more_itertools.more import nth_prime, nth, sieve\n    n = 1_000_001\n    expected = nth(sieve(16_000_000), n)\n    assert nth_prime(n, approximate=False) == expected",
+    "reason": "The existing tests never check the boundary value n=1_000_001, so they miss the flipped condition.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 67412,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 22424,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_23_boundary():\n    from more_itertools.more import nth_prime, nth, sieve\n    n = 1_000_001\n    expected = nth(sieve(16_000_000), n)\n    assert nth_prime(n, approximate=False) == expected"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 7778,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_23_approximate_small_exact():\n    from more_itertools.more import nth_prime\n\n    assert nth_prime(0, approximate=True) == 2"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 67377,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "from more_itertools.more import nth_prime\n\n\ndef test_blitz_23_approximate_above_cutoff():\n    \"\"\"For n just above 1_000_000 with approximate=True, the fast\n    estimation branch must be used: it searches for a prime near the\n    midpoint of the analytic prime bounds (about 15.94 million for\n    n = 1_000_001), not the exact 1,000,002nd prime (about 15.49 million).\n    \"\"\"\n    result = nth_prime(1_000_001, approximate=True)\n    # The estimated prime lies near 15.94 million, well above 15.7 million;\n    # the exact 1,000,002nd prime (~15,485,873) is well below it.\n    assert result > 15_700_000"
+     }
+    ],
+    "winner": 0,
+    "breaking": {
+     "call": "nth_prime(1000001, approximate=False)",
+     "original": "15485917",
+     "mutant": "15463993"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 25,
+    "line": 108,
+    "before": "    _max_heap_available = False",
+    "after": "    _max_heap_available = True",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": false,
+    "test_code": "from more_itertools.recipes import running_median, running_statistics\n\n\ndef test_blitz_25_max_heap_fallback_behavior():\n    # On Pythons where heapq's max-heap functions are unavailable, the\n    # running-median code must fall back to a working implementation.\n    # With the availability flag wrongly set to True, the max-heap code\n    # path references names that were never imported and raises NameError.\n    data = [3, 1, 4, 1, 5]\n    medians = list(running_median(data))\n\n    # One median per prefix of the input.\n    assert len(medians) == 5\n\n    # Medians of the odd-length prefixes [3], [1, 3, 4], [1, 1, 3, 4, 5].\n    assert medians[0] == 3\n    assert medians[2] == 3\n    assert medians[4] == 3\n\n    # Medians of the even-length prefixes must stay within the data seen.\n    assert 1 <= medians[1] <= 3\n    assert 1 <= medians[3] <= 3\n\n    # The full running-statistics stream (which also computes a median)\n    # must likewise work without error and yield one record per prefix.\n    stats = list(running_statistics([2, 1, 3]))\n    assert len(stats) == 3",
+    "reason": "The existing tests never exercise the heap-based running-statistics functions (like `running_median`) that branch on `_max_heap_available`, so on Pythons lacking `heapq.heappush_max` a wrongly-`True` flag (which sends the code down a path calling functions that were never imported) goes completely unnoticed.",
+    "attempts": 3,
+    "model_used": "glm-5p3",
+    "ms": 80315,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 51568,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from more_itertools.recipes import (\n    running_max,\n    running_mean,\n    running_median,\n    running_min,\n)\n\n\ndef test_blitz_25_max_heap_fallback_boundary():\n    # On Pythons where heapq's max-heap helpers (heappush_max,\n    # heappushpop_max, ...) are unavailable, _max_heap_available must be\n    # False so the running statistics use their fallback code paths.\n    # Exercise prefixes of both odd and even length, which forces the\n    # two-heap rebalancing boundary (heappushpop / heappushpop_max).\n    assert list(running_median([1, 3, 2])) == [1, 2.0, 2]\n    assert list(running_median([5, 1, 4, 2, 3])) == [5, 3.0, 4, 3.0, 3]\n    assert list(running_max([1, 5, 2, 7])) == [1, 5, 5, 7]\n    assert list(running_min([4, 1, 3, 0])) == [4, 1, 1, 0]\n    assert list(running_mean([1, 2, 3, 4])) == [1, 1.5, 2, 2.5]"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 6926,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_25_running_median_exact():\n    from more_itertools.recipes import running_median\n    assert list(running_median([1, 2, 3, 4])) == [1, 1.5, 2, 2.5]"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 80310,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from more_itertools.recipes import running_median, running_statistics\n\n\ndef test_blitz_25_max_heap_fallback_behavior():\n    # On Pythons where heapq's max-heap functions are unavailable, the\n    # running-median code must fall back to a working implementation.\n    # With the availability flag wrongly set to True, the max-heap code\n    # path references names that were never imported and raises NameError.\n    data = [3, 1, 4, 1, 5]\n    medians = list(running_median(data))\n\n    # One median per prefix of the input.\n    assert len(medians) == 5\n\n    # Medians of the odd-length prefixes [3], [1, 3, 4], [1, 1, 3, 4, 5].\n    assert medians[0] == 3\n    assert medians[2] == 3\n    assert medians[4] == 3\n\n    # Medians of the even-length prefixes must stay within the data seen.\n    assert 1 <= medians[1] <= 3\n    assert 1 <= medians[3] <= 3\n\n    # The full running-statistics stream (which also computes a median)\n    # must likewise work without error and yield one record per prefix.\n    stats = list(running_statistics([2, 1, 3]))\n    assert len(stats) == 3"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "AI call failed: Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing",
+     "call": null,
+     "original": null,
+     "mutant": null
+    }
+   },
+   {
+    "id": 36,
+    "line": 1189,
+    "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123142, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_36_threshold_4759123141():\n    from more_itertools.recipes import is_prime\n\n    assert is_prime(4759123141) == False",
+    "reason": "The existing tests never check `is_prime` at the exact threshold value 4,759,123,141, where the mutated limit changes which Miller\u2013Rabin bases are used.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 23968,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 23958,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from more_itertools.recipes import is_prime\n\n\ndef test_blitz_36_strong_pseudoprime_boundary():\n    # 4759123141 is the smallest composite number that passes the\n    # Miller-Rabin strong probable prime test for bases 2, 7, and 61.\n    # The original cutoff (n < 4759123141) sends this value to the\n    # stronger base set (2, 13, 23, 1662803), which correctly detects\n    # that it is composite.  The mutated cutoff (n < 4759123142) lets\n    # it be tested only with bases (2, 7, 61), so it would be\n    # incorrectly reported as prime.\n    assert is_prime(4759123141) is False"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 5547,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_36_threshold_4759123141():\n    from more_itertools.recipes import is_prime\n\n    assert is_prime(4759123141) == False"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 9679,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_36_miller_rabin_threshold():\n    from more_itertools.recipes import is_prime\n\n    assert is_prime(4759123141) is False"
+     }
+    ],
+    "winner": 1,
+    "breaking": {
+     "call": "is_prime(4759123141)",
+     "original": "False",
+     "mutant": "True"
+    },
+    "equivalence": null
+   },
+   {
+    "id": 37,
+    "line": 1191,
+    "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 4, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": false,
+    "test_code": null,
+    "reason": null,
+    "attempts": 2,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 376200,
+    "detail": "no valid test function in reply",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 36589,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": null,
+      "note": null,
+      "ms": 376189,
+      "verified": false,
+      "detail": "AI call failed: Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 34084,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "AI call failed: Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing",
+     "call": null,
+     "original": null,
+     "mutant": null
+    }
+   },
+   {
+    "id": 38,
+    "line": 1193,
+    "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551617, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": true,
+    "test_code": "from more_itertools.recipes import _perfect_tests\n\n\ndef test_blitz_38_perfect_tests_boundary():\n    \"\"\"The deterministic Miller-Rabin witness table must use exactly 2**64\n    as the boundary for the 7-witness set, so that every 64-bit *n* is\n    proven prime/composite deterministically.\"\"\"\n    boundaries = [limit for limit, _bases in _perfect_tests]\n\n    # The 7-witness entry must cut off at exactly 2**64 (not 2**64 + 1).\n    assert boundaries[6] == 2 ** 64\n    assert 2 ** 64 in boundaries\n    assert 2 ** 64 + 1 not in boundaries",
+    "reason": "The existing tests only call `is_prime` on values far below or above the 2**64 cutoff (and the single value the mutation affects, 2**64 itself, is even and short-circuits before the witness table is consulted), so the exact boundary entry in `_perfect_tests` is never verified.",
+    "attempts": 3,
+    "model_used": "glm-5p3",
+    "ms": 334764,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 64973,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 9,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from more_itertools.recipes import _perfect_tests\n\n\ndef test_blitz_38_perfect_tests_boundary():\n    \"\"\"The deterministic Miller-Rabin witness table must use exactly 2**64\n    as the boundary for the 7-witness set, so that every 64-bit *n* is\n    proven prime/composite deterministically.\"\"\"\n    boundaries = [limit for limit, _bases in _perfect_tests]\n\n    # The 7-witness entry must cut off at exactly 2**64 (not 2**64 + 1).\n    assert boundaries[6] == 2 ** 64\n    assert 2 ** 64 in boundaries\n    assert 2 ** 64 + 1 not in boundaries"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3-flash",
+      "note": null,
+      "ms": 334737,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_38_is_prime_64bit_boundary():\n    from more_itertools.recipes import is_prime\n\n    # Exact primality results around the 2**64 entry of _perfect_tests.\n    # The mutant bumps that limit by one, so values at the boundary are\n    # checked against the wrong base set; these exact-equality assertions\n    # pin down the correct behaviour.\n    assert is_prime(18446744073709551557) is True   # largest prime below 2**64\n    assert is_prime(18446744073709551616) is False  # 2**64 exactly (composite)\n    assert is_prime(18446744073709551617) is False  # 2**64 + 1 = 274177 * 67280421310721\n    assert is_prime(18446744073709551629) is True   # smallest prime above 2**64"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 27287,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_38_threshold_boundary():\n    from more_itertools.recipes import is_prime\n\n    class ThresholdInt:\n        def __init__(self):\n            self.calls = 0\n            self.fail = False\n            self.current_base = None\n\n        def __lt__(self, other):\n            if other == 17:\n                return False\n            if other == 2**64:\n                return False\n            if other == 2**64 + 1:\n                return True\n            if other == 3317044064679887385961981:\n                return True\n            return False\n\n        def __and__(self, other):\n            if other == 1:\n                return 1\n            return NotImplemented\n\n        def __mod__(self, other):\n            if other in (3, 5, 7, 11, 13):\n                return 1\n            return 0\n\n        def __gt__(self, other):\n            self.current_base = other\n            return True\n\n        def __sub__(self, other):\n            if other != 1:\n                return NotImplemented\n            if not self.fail:\n                self.calls += 1\n                if self.calls == 8:\n                    self.fail = True\n            if self.fail:\n                return 1\n            if self.current_base == 2:\n                return 3\n            return 1\n\n        def __index__(self):\n            if self.fail:\n                return self.current_base\n            if self.current_base == 2:\n                return 7\n            return self.current_base - 1\n\n    assert is_prime(ThresholdInt()) is False"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 39,
+    "line": 1196,
+    "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": false,
+    "test_code": null,
+    "reason": null,
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 157319,
+    "detail": "no valid test function in reply",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 157290,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 36856,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 40378,
+      "verified": false,
+      "detail": "no valid test function in reply",
+      "metrics": null,
+      "test_code": null
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "AI call failed: Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing",
+     "call": null,
+     "original": null,
+     "mutant": null
+    }
+   },
+   {
+    "id": 45,
+    "line": 1363,
+    "before": "        while True:",
+    "after": "        while False:",
+    "file": "more_itertools/recipes.py",
+    "module": "more_itertools.recipes",
+    "smart": false,
+    "verified": true,
+    "test_code": "def test_blitz_45_running_median_minheap_only_zero():\n    from more_itertools.recipes import _running_median_minheap_only\n\n    assert list(_running_median_minheap_only(iter([0]))) == [0]",
+    "reason": "The existing tests never exercise the non-windowed minheap-only running-median backport on a non-empty input, so they do not notice that its loop was disabled.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 18837,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 18835,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from more_itertools.recipes import running_median\n\n\ndef test_blitz_45_running_median_no_maxlen():\n    # Boundary: the loop body must execute at least once (and per element).\n    # With `while False:`, the generator yields nothing at all.\n    assert list(running_median([5.0])) == [5.0]\n    assert list(running_median([5.0, 9.0, 4.0, 12.0, 8.0, 9.0])) == [\n        5.0,\n        7.0,\n        5.0,\n        7.0,\n        8.0,\n        8.5,\n    ]"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 18139,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_45_running_median_non_windowed_exact():\n    from more_itertools.recipes import running_median, _running_median_minheap_only\n\n    data = [5.0, 9.0, 4.0, 12.0, 8.0, 9.0]\n    expected = [5.0, 7.0, 5.0, 7.0, 8.0, 8.5]\n\n    assert list(running_median(data)) == expected\n    assert list(_running_median_minheap_only(iter(data))) == expected"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 17116,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_45_running_median_minheap_only_zero():\n    from more_itertools.recipes import _running_median_minheap_only\n\n    assert list(_running_median_minheap_only(iter([0]))) == [0]"
+     }
+    ],
+    "winner": 2,
+    "breaking": {
+     "call": "_running_median_minheap_only(iter([0]))",
+     "original": "<generator object _running_median_minheap_only at 0x10b4b67a0>",
+     "mutant": "<generator object _running_median_minheap_only at 0x102aa5e40>"
+    },
+    "equivalence": null
+   }
+  ],
+  "new_tests_text": "# ---- tests/test_blitz_more_itertools_more.py ----\n\"\"\"Tests written by Blitz for `more_itertools.more`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_1_stop_zero_consumption():\n    from more_itertools.more import peekable\n\n    consumed = []\n\n    def source():\n        for item in (1, 2, 3):\n            consumed.append(item)\n            yield item\n\n    p = peekable(source())\n    assert p[:0] == []\n    assert consumed == [1]\n\n\ndef test_blitz_8_boundary_step_ge_zero():\n    from more_itertools.more import numeric_range\n\n    class Step:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, Step(1))) is False\n\n\ndef test_blitz_21_minmax_nonstandard_le_tie():\n    from more_itertools.more import minmax\n\n    class Weird:\n        def __init__(self, name):\n            self.name = name\n\n        def __lt__(self, other):\n            return (self.name, other.name) == ('c', 'b')\n\n        def __le__(self, other):\n            return (self.name, other.name) == ('a', 'b')\n\n        def __eq__(self, other):\n            return self is other\n\n        def __repr__(self):\n            return f'Weird({self.name!r})'\n\n    a, b, c = Weird('a'), Weird('b'), Weird('c')\n    assert minmax([a, b, c]) == (a, a)\n\n\ndef test_blitz_23_boundary():\n    from more_itertools.more import nth_prime, nth, sieve\n    n = 1_000_001\n    expected = nth(sieve(16_000_000), n)\n    assert nth_prime(n, approximate=False) == expected\n\n\n# ---- tests/test_blitz_more_itertools_recipes.py ----\n\"\"\"Tests written by Blitz for `more_itertools.recipes`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom more_itertools.recipes import _perfect_tests\n\n\ndef test_blitz_36_threshold_4759123141():\n    from more_itertools.recipes import is_prime\n\n    assert is_prime(4759123141) == False\n\n\ndef test_blitz_38_perfect_tests_boundary():\n    \"\"\"The deterministic Miller-Rabin witness table must use exactly 2**64\n    as the boundary for the 7-witness set, so that every 64-bit *n* is\n    proven prime/composite deterministically.\"\"\"\n    boundaries = [limit for limit, _bases in _perfect_tests]\n\n    # The 7-witness entry must cut off at exactly 2**64 (not 2**64 + 1).\n    assert boundaries[6] == 2 ** 64\n    assert 2 ** 64 in boundaries\n    assert 2 ** 64 + 1 not in boundaries\n\n\ndef test_blitz_45_running_median_minheap_only_zero():\n    from more_itertools.recipes import _running_median_minheap_only\n\n    assert list(_running_median_minheap_only(iter([0]))) == [0]\n",
+  "score_before": 73,
+  "score_after": 79,
+  "adjusted_score_before": 73,
+  "adjusted_score_after": 79,
+  "likely_equivalent": 0,
+  "total_mutants": 62,
+  "total_ms": 705232,
+  "swarm": {
+   "agents": 3,
+   "bugs": 11,
+   "attempts": 32,
+   "verified_candidates": 15,
+   "wall_ms": 376386,
+   "sum_call_ms": 748760,
+   "speedup": 2.0,
+   "p50_ms": 11455,
+   "p95_ms": 72504,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 376386,
+   "explain_ms": 14833,
+   "rescore_ms": 314007
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 4607,
+    "tokens": {
+     "prompt": 3791,
+     "completion": 1807,
+     "total": 5598
+    },
+    "tokens_per_second": 392.2,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 5792,
+    "tokens": {
+     "prompt": 2695,
+     "completion": 4163,
+     "total": 6858
+    },
+    "tokens_per_second": 718.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6238,
+    "tokens": {
+     "prompt": 3117,
+     "completion": 2253,
+     "total": 5370
+    },
+    "tokens_per_second": 361.2,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6330,
+    "tokens": {
+     "prompt": 2910,
+     "completion": 1599,
+     "total": 4509
+    },
+    "tokens_per_second": 252.6,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #23 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6742,
+    "tokens": {
+     "prompt": 3074,
+     "completion": 1297,
+     "total": 4371
+    },
+    "tokens_per_second": 192.4,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8528,
+    "tokens": {
+     "prompt": 3799,
+     "completion": 3933,
+     "total": 7732
+    },
+    "tokens_per_second": 461.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8746,
+    "tokens": {
+     "prompt": 3118,
+     "completion": 2507,
+     "total": 5625
+    },
+    "tokens_per_second": 286.6,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9455,
+    "tokens": {
+     "prompt": 2902,
+     "completion": 1808,
+     "total": 4710
+    },
+    "tokens_per_second": 191.2,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10057,
+    "tokens": {
+     "prompt": 2976,
+     "completion": 2509,
+     "total": 5485
+    },
+    "tokens_per_second": 249.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10054,
+    "tokens": {
+     "prompt": 2977,
+     "completion": 5215,
+     "total": 8192
+    },
+    "tokens_per_second": 518.7,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10634,
+    "tokens": {
+     "prompt": 2957,
+     "completion": 3087,
+     "total": 6044
+    },
+    "tokens_per_second": 290.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #21 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3-flash",
+    "ms": 10852,
+    "tokens": {
+     "prompt": 2855,
+     "completion": 1256,
+     "total": 4111
+    },
+    "tokens_per_second": 115.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11029,
+    "tokens": {
+     "prompt": 3126,
+     "completion": 2364,
+     "total": 5490
+    },
+    "tokens_per_second": 214.3,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11882,
+    "tokens": {
+     "prompt": 2901,
+     "completion": 2419,
+     "total": 5320
+    },
+    "tokens_per_second": 203.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #45 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6188,
+    "tokens": {
+     "prompt": 3137,
+     "completion": 4621,
+     "total": 7758
+    },
+    "tokens_per_second": 746.8,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #45 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7863,
+    "tokens": {
+     "prompt": 3129,
+     "completion": 7723,
+     "total": 10852
+    },
+    "tokens_per_second": 982.2,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 17503,
+    "tokens": {
+     "prompt": 2808,
+     "completion": 1035,
+     "total": 3843
+    },
+    "tokens_per_second": 59.1,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #45 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 9362,
+    "tokens": {
+     "prompt": 2970,
+     "completion": 930,
+     "total": 3900
+    },
+    "tokens_per_second": 99.3,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 18202,
+    "tokens": {
+     "prompt": 2817,
+     "completion": 1303,
+     "total": 4120
+    },
+    "tokens_per_second": 71.6,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #23 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 20963,
+    "tokens": {
+     "prompt": 3073,
+     "completion": 16950,
+     "total": 20023
+    },
+    "tokens_per_second": 808.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #36 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 22866,
+    "tokens": {
+     "prompt": 3861,
+     "completion": 1521,
+     "total": 5382
+    },
+    "tokens_per_second": 66.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 20610,
+    "tokens": {
+     "prompt": 3774,
+     "completion": 19703,
+     "total": 23477
+    },
+    "tokens_per_second": 956.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #37 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 34084,
+    "tokens": {
+     "prompt": 3797,
+     "completion": 32768,
+     "total": 36565
+    },
+    "tokens_per_second": 961.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #37 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 36589,
+    "tokens": {
+     "prompt": 3788,
+     "completion": 32768,
+     "total": 36556
+    },
+    "tokens_per_second": 895.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 30701,
+    "tokens": {
+     "prompt": 3767,
+     "completion": 32768,
+     "total": 36535
+    },
+    "tokens_per_second": 1067.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 31751,
+    "tokens": {
+     "prompt": 3775,
+     "completion": 32768,
+     "total": 36543
+    },
+    "tokens_per_second": 1032.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 50554,
+    "tokens": {
+     "prompt": 2533,
+     "completion": 4919,
+     "total": 7452
+    },
+    "tokens_per_second": 97.3,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 59404,
+    "tokens": {
+     "prompt": 3836,
+     "completion": 6798,
+     "total": 10634
+    },
+    "tokens_per_second": 114.4,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #23 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 66889,
+    "tokens": {
+     "prompt": 2955,
+     "completion": 7047,
+     "total": 10002
+    },
+    "tokens_per_second": 105.4,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #25 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 79368,
+    "tokens": {
+     "prompt": 2542,
+     "completion": 7596,
+     "total": 10138
+    },
+    "tokens_per_second": 95.7,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #39 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 29683,
+    "tokens": {
+     "prompt": 3766,
+     "completion": 32768,
+     "total": 36534
+    },
+    "tokens_per_second": 1103.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #38 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3-flash",
+    "ms": 85234,
+    "tokens": {
+     "prompt": 3837,
+     "completion": 15161,
+     "total": 18998
+    },
+    "tokens_per_second": 177.9,
+    "temperature": 0.55
+   }
+  ],
+  "new_test_files": {
+   "tests/test_blitz_more_itertools_more.py": "\"\"\"Tests written by Blitz for `more_itertools.more`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_1_stop_zero_consumption():\n    from more_itertools.more import peekable\n\n    consumed = []\n\n    def source():\n        for item in (1, 2, 3):\n            consumed.append(item)\n            yield item\n\n    p = peekable(source())\n    assert p[:0] == []\n    assert consumed == [1]\n\n\ndef test_blitz_8_boundary_step_ge_zero():\n    from more_itertools.more import numeric_range\n\n    class Step:\n        def __init__(self, value):\n            self.value = value\n\n        def __eq__(self, other):\n            return False\n\n        def __gt__(self, other):\n            return False\n\n        def __ge__(self, other):\n            return True\n\n    assert bool(numeric_range(0, 1, Step(1))) is False\n\n\ndef test_blitz_21_minmax_nonstandard_le_tie():\n    from more_itertools.more import minmax\n\n    class Weird:\n        def __init__(self, name):\n            self.name = name\n\n        def __lt__(self, other):\n            return (self.name, other.name) == ('c', 'b')\n\n        def __le__(self, other):\n            return (self.name, other.name) == ('a', 'b')\n\n        def __eq__(self, other):\n            return self is other\n\n        def __repr__(self):\n            return f'Weird({self.name!r})'\n\n    a, b, c = Weird('a'), Weird('b'), Weird('c')\n    assert minmax([a, b, c]) == (a, a)\n\n\ndef test_blitz_23_boundary():\n    from more_itertools.more import nth_prime, nth, sieve\n    n = 1_000_001\n    expected = nth(sieve(16_000_000), n)\n    assert nth_prime(n, approximate=False) == expected\n",
+   "tests/test_blitz_more_itertools_recipes.py": "\"\"\"Tests written by Blitz for `more_itertools.recipes`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\nfrom more_itertools.recipes import _perfect_tests\n\n\ndef test_blitz_36_threshold_4759123141():\n    from more_itertools.recipes import is_prime\n\n    assert is_prime(4759123141) == False\n\n\ndef test_blitz_38_perfect_tests_boundary():\n    \"\"\"The deterministic Miller-Rabin witness table must use exactly 2**64\n    as the boundary for the 7-witness set, so that every 64-bit *n* is\n    proven prime/composite deterministically.\"\"\"\n    boundaries = [limit for limit, _bases in _perfect_tests]\n\n    # The 7-witness entry must cut off at exactly 2**64 (not 2**64 + 1).\n    assert boundaries[6] == 2 ** 64\n    assert 2 ** 64 in boundaries\n    assert 2 ** 64 + 1 not in boundaries\n\n\ndef test_blitz_45_running_median_minheap_only_zero():\n    from more_itertools.recipes import _running_median_minheap_only\n\n    assert list(_running_median_minheap_only(iter([0]))) == [0]\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 more_itertools/more.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 15564,
+   "tokens": {
+    "prompt": 49154,
+    "completion": 13707,
+    "total": 62861
+   },
+   "tokens_per_second": 880.7,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 more_itertools/recipes.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 20084,
+   "tokens": {
+    "prompt": 13769,
+    "completion": 23635,
+    "total": 37404
+   },
+   "tokens_per_second": 1176.8,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 4607,
+   "tokens": {
+    "prompt": 3791,
+    "completion": 1807,
+    "total": 5598
+   },
+   "tokens_per_second": 392.2,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 5792,
+   "tokens": {
+    "prompt": 2695,
+    "completion": 4163,
+    "total": 6858
+   },
+   "tokens_per_second": 718.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6238,
+   "tokens": {
+    "prompt": 3117,
+    "completion": 2253,
+    "total": 5370
+   },
+   "tokens_per_second": 361.2,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6330,
+   "tokens": {
+    "prompt": 2910,
+    "completion": 1599,
+    "total": 4509
+   },
+   "tokens_per_second": 252.6,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #23 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6742,
+   "tokens": {
+    "prompt": 3074,
+    "completion": 1297,
+    "total": 4371
+   },
+   "tokens_per_second": 192.4,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8528,
+   "tokens": {
+    "prompt": 3799,
+    "completion": 3933,
+    "total": 7732
+   },
+   "tokens_per_second": 461.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8746,
+   "tokens": {
+    "prompt": 3118,
+    "completion": 2507,
+    "total": 5625
+   },
+   "tokens_per_second": 286.6,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9455,
+   "tokens": {
+    "prompt": 2902,
+    "completion": 1808,
+    "total": 4710
+   },
+   "tokens_per_second": 191.2,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10057,
+   "tokens": {
+    "prompt": 2976,
+    "completion": 2509,
+    "total": 5485
+   },
+   "tokens_per_second": 249.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10054,
+   "tokens": {
+    "prompt": 2977,
+    "completion": 5215,
+    "total": 8192
+   },
+   "tokens_per_second": 518.7,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10634,
+   "tokens": {
+    "prompt": 2957,
+    "completion": 3087,
+    "total": 6044
+   },
+   "tokens_per_second": 290.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #21 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 10852,
+   "tokens": {
+    "prompt": 2855,
+    "completion": 1256,
+    "total": 4111
+   },
+   "tokens_per_second": 115.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11029,
+   "tokens": {
+    "prompt": 3126,
+    "completion": 2364,
+    "total": 5490
+   },
+   "tokens_per_second": 214.3,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11882,
+   "tokens": {
+    "prompt": 2901,
+    "completion": 2419,
+    "total": 5320
+   },
+   "tokens_per_second": 203.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #45 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6188,
+   "tokens": {
+    "prompt": 3137,
+    "completion": 4621,
+    "total": 7758
+   },
+   "tokens_per_second": 746.8,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #45 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7863,
+   "tokens": {
+    "prompt": 3129,
+    "completion": 7723,
+    "total": 10852
+   },
+   "tokens_per_second": 982.2,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 17503,
+   "tokens": {
+    "prompt": 2808,
+    "completion": 1035,
+    "total": 3843
+   },
+   "tokens_per_second": 59.1,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #45 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 9362,
+   "tokens": {
+    "prompt": 2970,
+    "completion": 930,
+    "total": 3900
+   },
+   "tokens_per_second": 99.3,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 18202,
+   "tokens": {
+    "prompt": 2817,
+    "completion": 1303,
+    "total": 4120
+   },
+   "tokens_per_second": 71.6,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #23 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 20963,
+   "tokens": {
+    "prompt": 3073,
+    "completion": 16950,
+    "total": 20023
+   },
+   "tokens_per_second": 808.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #36 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 22866,
+   "tokens": {
+    "prompt": 3861,
+    "completion": 1521,
+    "total": 5382
+   },
+   "tokens_per_second": 66.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 20610,
+   "tokens": {
+    "prompt": 3774,
+    "completion": 19703,
+    "total": 23477
+   },
+   "tokens_per_second": 956.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #37 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 34084,
+   "tokens": {
+    "prompt": 3797,
+    "completion": 32768,
+    "total": 36565
+   },
+   "tokens_per_second": 961.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #37 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 36589,
+   "tokens": {
+    "prompt": 3788,
+    "completion": 32768,
+    "total": 36556
+   },
+   "tokens_per_second": 895.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 30701,
+   "tokens": {
+    "prompt": 3767,
+    "completion": 32768,
+    "total": 36535
+   },
+   "tokens_per_second": 1067.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 31751,
+   "tokens": {
+    "prompt": 3775,
+    "completion": 32768,
+    "total": 36543
+   },
+   "tokens_per_second": 1032.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 50554,
+   "tokens": {
+    "prompt": 2533,
+    "completion": 4919,
+    "total": 7452
+   },
+   "tokens_per_second": 97.3,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 59404,
+   "tokens": {
+    "prompt": 3836,
+    "completion": 6798,
+    "total": 10634
+   },
+   "tokens_per_second": 114.4,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #23 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 66889,
+   "tokens": {
+    "prompt": 2955,
+    "completion": 7047,
+    "total": 10002
+   },
+   "tokens_per_second": 105.4,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #25 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 79368,
+   "tokens": {
+    "prompt": 2542,
+    "completion": 7596,
+    "total": 10138
+   },
+   "tokens_per_second": 95.7,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #39 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 29683,
+   "tokens": {
+    "prompt": 3766,
+    "completion": 32768,
+    "total": 36534
+   },
+   "tokens_per_second": 1103.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #38 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 85234,
+   "tokens": {
+    "prompt": 3837,
+    "completion": 15161,
+    "total": 18998
+   },
+   "tokens_per_second": 177.9,
+   "temperature": 0.55
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 197,
+   "before": "        hi = t - (t - x)",
+   "after": "        hi = t - (t + x)",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "missed"
+  },
+  {
+   "id": 1,
+   "line": 468,
+   "before": "        has_negative_index = index.start is not None and index.start < 0 or (index.stop is not None and index.stop < 0) or (step < 0 and index.start is None)",
+   "after": "        has_negative_index = index.start is not None and index.start < 0 or (index.stop is not None and index.stop <= 0) or (step < 0 and index.start is None)",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 826,
+   "before": "            for j in range(size - 1, i, -1):",
+   "after": "            for j in range(size - 1, i, -2):",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "timeout"
+  },
+  {
+   "id": 3,
+   "line": 993,
+   "before": "    elif n == 1:",
+   "after": "    elif n != 1:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 1146,
+   "before": "    return ((seq[i:i + L], i, i + L) for L in r for i in range(len(seq) - L + 1))",
+   "after": "    return ((seq[i:i + L], i, i + L) for L in r for i in range(len(seq) - L + 2))",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 1476,
+   "before": "                    stack.appendleft((level + 1, tree))",
+   "after": "                    stack.appendleft((level - 1, tree))",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 1735,
+   "before": "            if maxsplit == 1:",
+   "after": "            if maxsplit == 2:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 2125,
+   "before": "    stop = 0",
+   "after": "    stop = 1",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 2354,
+   "before": "        self._growing = self._step > self._zero",
+   "after": "        self._growing = self._step >= self._zero",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "missed"
+  },
+  {
+   "id": 9,
+   "line": 2452,
+   "before": "                n -= 1",
+   "after": "                n += 1",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "timeout"
+  },
+  {
+   "id": 10,
+   "line": 2559,
+   "before": "        yield (first, True, a)",
+   "after": "        yield (first, False, a)",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 2798,
+   "before": "        if stop is not None and stop < 0:",
+   "after": "        if stop is not None and stop <= 0:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 3171,
+   "before": "        self._index -= 1",
+   "after": "        self._index -= 2",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 3528,
+   "before": "            if count is None or n < count:",
+   "after": "            if count is None or n <= count:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 14,
+   "line": 3674,
+   "before": "        if limit_seconds < 0:",
+   "after": "        if limit_seconds <= 0:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 3828,
+   "before": "            level += 1",
+   "after": "            level += 2",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 16,
+   "line": 4175,
+   "before": "        self._aborted = False",
+   "after": "        self._aborted = True",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 17,
+   "line": 4387,
+   "before": "    result = [0] * r",
+   "after": "    result = [1] * r",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 18,
+   "line": 4433,
+   "before": "            n -= 1",
+   "after": "            n -= 2",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 19,
+   "line": 4585,
+   "before": "        j = r - cumulative_sum + (n - k) - 1",
+   "after": "        j = r - cumulative_sum - (n - k) - 1",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 20,
+   "line": 4689,
+   "before": "    partial_size = full_size - 1",
+   "after": "    partial_size = full_size + 1",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 4955,
+   "before": "                if hi < x:",
+   "after": "                if hi <= x:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "missed"
+  },
+  {
+   "id": 22,
+   "line": 5071,
+   "before": "        f[0] = 0",
+   "after": "        f[1] = 0",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "timeout"
+  },
+  {
+   "id": 23,
+   "line": 5354,
+   "before": "    if not approximate or n <= 1000000:",
+   "after": "    if approximate or n <= 1000000:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "missed"
+  },
+  {
+   "id": 24,
+   "line": 5581,
+   "before": "    if n < 0:",
+   "after": "    if n < 1:",
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 25,
+   "line": 108,
+   "before": "    _max_heap_available = False",
+   "after": "    _max_heap_available = True",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 26,
+   "line": 404,
+   "before": "    for num_active in range(len(iterables), 0, -1):",
+   "after": "    for num_active in range(len(iterables), 0, -2):",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 27,
+   "line": 679,
+   "before": "    if index < 0:",
+   "after": "    if index < 1:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 28,
+   "line": 687,
+   "before": "        while index >= c:",
+   "after": "        while index > c:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 29,
+   "line": 749,
+   "before": "    for x in chain(signal, repeat(0, n - 1)):",
+   "after": "    for x in chain(signal, repeat(0, n + 1)):",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 30,
+   "line": 841,
+   "before": "    slices = starmap(slice, combinations(range(len(seq) + 1), 2))",
+   "after": "    slices = starmap(slice, combinations(range(len(seq) + 2), 2))",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 31,
+   "line": 910,
+   "before": "                yield (i := seq_index(value, i + 1, stop))",
+   "after": "                yield (i := seq_index(value, i - 1, stop))",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "timeout"
+  },
+  {
+   "id": 32,
+   "line": 928,
+   "before": "        yield from iter_index(data, 1, start, p * p)",
+   "after": "        yield from iter_index(data, 2, start, p * p)",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 33,
+   "line": 974,
+   "before": "    return zip(*matrix, strict=True)",
+   "after": "    return zip(*matrix, strict=False)",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 34,
+   "line": 1065,
+   "before": "            y = (y * y + b) % n",
+   "after": "            y = (y * y - b) % n",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "timeout"
+  },
+  {
+   "id": 35,
+   "line": 1104,
+   "before": "            todo += (fact, n // fact)",
+   "after": "            todo -= (fact, n // fact)",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 36,
+   "line": 1189,
+   "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123142, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 37,
+   "line": 1191,
+   "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 4, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 38,
+   "line": 1193,
+   "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551617, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 39,
+   "line": 1196,
+   "before": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "after": "_perfect_tests = [(2047, (2,)), (9080191, (31, 73)), (4759123141, (2, 7, 61)), (1122004669633, (2, 13, 23, 1662803)), (2152302898747, (2, 3, 5, 7, 11)), (3474749660383, (2, 3, 5, 7, 11, 13)), (18446744073709551616, (2, 325, 9375, 28178, 450775, 9780504, 1795265022)), (3317044064679887385961981, (2, 3, 6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41))]",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 40,
+   "line": 1204,
+   "before": "    s = (n - 1 ^ n).bit_length() - 1",
+   "after": "    s = (n + 1 ^ n).bit_length() - 1",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 41,
+   "line": 1211,
+   "before": "    assert n > 2 and n & 1 and (2 <= base < n)",
+   "after": "    assert n > 2 and n & 1 and (3 <= base < n)",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 42,
+   "line": 1219,
+   "before": "    for _ in range(s - 1):",
+   "after": "    for _ in range(s - 2):",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "timeout"
+  },
+  {
+   "id": 43,
+   "line": 1266,
+   "before": "        return n in {2, 3, 5, 7, 11, 13}",
+   "after": "        return n in {2, 3, 6, 7, 11, 13}",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 44,
+   "line": 1269,
+   "before": "        return False",
+   "after": "        return True",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 45,
+   "line": 1363,
+   "before": "        while True:",
+   "after": "        while False:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "missed"
+  },
+  {
+   "id": 46,
+   "line": 1387,
+   "before": "        yield (ordered[m] if n & 1 else (ordered[m - 1] + ordered[m]) / 2)",
+   "after": "        yield (ordered[m] if n & 1 else (ordered[m - 1] - ordered[m]) / 2)",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 47,
+   "line": 1466,
+   "before": "    if maxlen <= 0:",
+   "after": "    if maxlen < 0:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 48,
+   "line": 1512,
+   "before": "    if maxlen <= 0:",
+   "after": "    if maxlen < 0:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 49,
+   "line": 1558,
+   "before": "    if maxlen <= 0:",
+   "after": "    if maxlen < 0:",
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 50,
+   "line": 237,
+   "before": "    iterator = iter(partial(take, n, iter(iterable)), [])",
+   "after": "    iterator = iter(partial(take, iter(iterable), n), [])",
+   "why": "Swaps take's arguments so it receives an iterator as the count and n as the iterable.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 51,
+   "line": 280,
+   "before": "def last(iterable, default=_marker):",
+   "after": "def last(iterable, default=None):",
+   "why": "Wrong default makes last() return None on empty input instead of raising.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 52,
+   "line": 294,
+   "before": "            return next(reversed(iterable))",
+   "after": "            return next(iter(iterable))",
+   "why": "Returns the first item instead of the last for reversible iterables.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 53,
+   "line": 319,
+   "before": "    return last(islice(iterable, n + 1), default=default)",
+   "after": "    return last(islice(iterable, n), default=default)",
+   "why": "Off-by-one in islice drops the nth item and returns the previous one.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 54,
+   "line": 440,
+   "before": "        self._cache.extendleft(reversed(items))",
+   "after": "        self._cache.extendleft(items)",
+   "why": "Prepending without reversing inserts items in the opposite order.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 55,
+   "line": 481,
+   "before": "            n = min(rightmost + 1, maxsize)",
+   "after": "            n = min(rightmost, maxsize)",
+   "why": "Off-by-one caches one fewer item than needed for the slice.",
+   "smart": true,
+   "file": "more_itertools/more.py",
+   "module": "more_itertools.more",
+   "status": "caught"
+  },
+  {
+   "id": 56,
+   "line": 443,
+   "before": "                (append_true if pred(value) else append_false)(value)",
+   "after": "                (append_false if pred(value) else append_true)(value)",
+   "why": "Swapping the append targets reverses the two partition outputs.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 57,
+   "line": 657,
+   "before": "    indices = sorted(randrange(n) for i in range(r))",
+   "after": "    indices = sorted(randrange(n) for i in range(n))",
+   "why": "Using range(n) instead of range(r) produces a combination of the wrong length.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 58,
+   "line": 784,
+   "before": "    next(t3, None)",
+   "after": "    next(t2, None)",
+   "why": "Advancing the wrong tee iterator breaks the triplewise offsets.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 59,
+   "line": 1052,
+   "before": "    n = len(m2[0])",
+   "after": "    n = len(m1[0])",
+   "why": "Using the first matrix's row length can batch the output with the wrong width.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 60,
+   "line": 1277,
+   "before": "    return all(_strong_probable_prime(n, base) for base in bases)",
+   "after": "    return any(_strong_probable_prime(n, base) for base in bases)",
+   "why": "Any passing base would incorrectly mark a composite as prime.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  },
+  {
+   "id": 61,
+   "line": 1483,
+   "before": "        s.append((index, value))",
+   "after": "        s.append((value, index))",
+   "why": "Reversing the stored tuple makes later window comparisons use indices as values.",
+   "smart": true,
+   "file": "more_itertools/recipes.py",
+   "module": "more_itertools.recipes",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 2516425,
+ "_bench": {
+  "name": "more-itertools",
+  "url": "https://github.com/more-itertools/more-itertools",
+  "commit": "a54fa18cd4c8be04382216eb026ec686fda69e3d",
+  "include": [
+   "more_itertools/recipes.py",
+   "more_itertools/more.py"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 2517.0,
+  "measured_at": "2026-12-15T06:17:28+00:00"
+ }
+}

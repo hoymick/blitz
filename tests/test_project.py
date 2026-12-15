@@ -106,3 +106,12 @@ def test_merge_test_sources_dedupes_imports():
     ], "title")
     assert merged.count("from m import f") == 1 and "import pytest" in merged
     compile(merged, "x", "exec")
+
+
+def test_testpaths_limit_the_suite(proj):
+    (proj / "bench").mkdir()
+    (proj / "bench" / "test_slow.py").write_text("def test_x():\n    open('missing.txt')\n")
+    (proj / "other").mkdir()
+    (proj / "other" / "test_other.py").write_text("def test_y():\n    assert False\n")
+    (proj / "pyproject.toml").write_text((proj / "pyproject.toml").read_text() + '\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
+    assert detect(proj)["tests"] == ["tests/test_fees.py"]

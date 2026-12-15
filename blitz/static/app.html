@@ -673,6 +673,11 @@
           // recordings were made with smart mutants on; editors are read-only
           $("smart").checked = true;
           $("smart").disabled = true;
+          $("swarm").value = window.BLITZ_REPLAY_SWARM || 5;
+          $("swarm-val").textContent = $("swarm").value;
+          $("swarm").disabled = true;
+          $("ultrafast").disabled = true;
+          $("ultra-switch").classList.add("disabled");
           codeEl.readOnly = testsEl.readOnly = true;
         }
       } else {
@@ -1112,6 +1117,7 @@
               (sw.speedup ? ` · speedup ${sw.speedup}× (${(sw.sum_call_ms / 1000).toFixed(1)}s of calls in ${(sw.wall_ms / 1000).toFixed(1)}s)` : "") +
               (sw.fallback_note ? ` · ⚡ ${esc(sw.fallback_note)}` : "");
             $("swarm-line").classList.add("visible");
+            if (ev.ai_error) { showError(ev.ai_error); log("missed", ev.ai_error); }
             if (ev.likely_equivalent > 0 && ev.adjusted_score_after != null) {
               $("adj").textContent = `adjusted ${ev.adjusted_score_after}% · ${ev.likely_equivalent} likely equivalent excluded ⓘ`;
               $("adj").style.display = "inline-block";

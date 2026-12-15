@@ -23,3 +23,23 @@ instead of four (see the commit message for the per-part breakdown).
 | D. Breaking inputs | Winning test's call extracted via `ast` (literals inlined, `pytest.raises` handled), run on original vs mutant | Password: 11/11 fixed cards show one, e.g. `password_ok('Abcdefg1') → original True, bug False` |
 
 Commit: 85a90b7 (F1 A–D).
+
+## Task 3 — Real-repo mode, CLI, diff mode (BLITZ_F2_REPO.md)
+
+| Part | What changed | Measured | Commit |
+|---|---|---|---|
+| A. Engine: project mode (+ B. diff mode) | Modules moved into the `blitz/` package (`app.py` shim keeps `uvicorn app:app`); `blitz/project.py`: detection (src/flat, tests, configs, pytest `testpaths`), cached venvs in `~/.blitz/venvs` (deps only; project on PYTHONPATH so mutated copies shadow it), baseline gate, per-file mutation, relevant tests via static import scan, one workspace copy per worker, limits; `ProjectTarget` reuses swarm/verify/equivalence/breaking inputs; diff mode via `git diff -U0` | mini src-layout project: venv 8.7s (then cached), 12 mutants judged in 1.7s on 8 workers; swarm fix 33% → 100% (24/24 candidates verified) | 0264227 |
+| C. CLI | `pyproject.toml` (console script `blitz`): `run` / `fix` / `serve` / `badge`, rich live UI, JSON + HTML report, `--min-score` exit 1 | `blitz fix` on the mini project: 22 mutants (10 AI), 41% → 100%, 13 tests written; the project's own pytest then passes 14/14 | c55b938 |
+| D. Web repo mode | Project tab in `/app`: public GitHub URL (+branch/subfolder/globs) or `.zip`; shallow clone (github.com only, ≤ 50 MB, timeouts, no tokens), safe zip extraction, results grouped by file, fix via session | boltons `strutils.py` from the browser: baseline 621 tests in 5.4s, 15 mutants in 5.1s, 67% → 100% (5/5). Swarm was slow here (116s) because `strutils.py` is large → long prompts | 81806b7 |
+| Fix found by benchmarks | Detection honours pytest `testpaths` (toolz's suite is `toolz/`; its `bench/` tests need a data file that isn't in the repo) | — | (with E) |
+| Fix found by benchmarks | **False timeouts:** on more-itertools, 36/62 mutants were reported "timeout" — 8 workers each running an 18s, 21k-subtest suite starved each other past the 3× limit; one such mutant passed in 18.4s alone (a real *miss*). Now: per-mutant limit 5× file baseline + 10s (≥ 30s), and every timeout is re-run alone with a 10× limit before it counts | — | (with E) |
+| Fix found by benchmarks | toolz's `test_has_version` reads installed package metadata → venv now also gets `pip install --no-deps <project>` (code still shadowed by the workspace on PYTHONPATH); venv cache key includes the project name | — | (with E) |
+| E. Benchmarks | `benchmarks/run_benchmarks.py` clones boltons, toolz, more-itertools at pinned commits and runs `blitz run --fix --swarm 3 --max-mutants 25`; table in `benchmarks/results.md`, JSON per project | boltons 66% → **94%** (19 tests, 368s); toolz 89% → **96%** (6 tests, 678s); more-itertools 73% → **79%** (7 tests, 2517s; slow 18s suite). Totals: 211 mutants, 41 missed, 32 verified tests | E_HASH |
+| Fix found by benchmarks | The benchmarks used up the Nexus plan's rolling 5-hour usage cap; Blitz then silently reported "0 attempts". Now a usage-cap 429 is not retried, and the reason ("Fireworks usage cap reached (resets …)") shows in the UI error bar and the CLI summary | vote example with cap hit: fails in 3.3s (was 15.3s of useless retries) | E_HASH |
+
+## Task 4 — PR bot (BLITZ_F3_PRBOT.md)
+
+| Part | What changed | Measured | Commit |
+|---|---|---|---|
+| A. Action | `action.yml` (composite) + `blitz/github.py`: diff-mode run, artifact, sticky comment (hidden marker), test PR into the contributor branch, min-score gate. Rehearsed locally (the action's bash step run against a demo change) | demo change: 0% → 80%, adjusted 100% (1 likely equivalent), 4 verified tests. The rehearsal exposed a test that monkeypatched `builtins.max` to "catch" an equivalent mutant → such tests are now rejected | 0fcd261 |
+| B. Demo | `examples/demo-project/` (shipfast) + `.github/workflows/blitz.yml`; README "Try the PR bot" | demo tests: 3 passed | a7aecbd |

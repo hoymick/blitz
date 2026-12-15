@@ -158,3 +158,17 @@ def test_patching_builtins_or_module_under_test_is_rejected():
     assert fixer.inspects_implementation("monkeypatch.setattr(fees, 'PER_KG', 0)", "shipfast.fees")
     assert not fixer.inspects_implementation("monkeypatch.setattr(time, 'time', lambda: 0)", "shipfast.fees")
     assert not fixer.inspects_implementation("assert shipping_fee('eu', 3, 10) == 11.49", "shipfast.fees")
+
+
+def test_usage_cap_is_not_retried_and_message_is_clear():
+    from blitz import ai
+
+    class Exc(Exception):
+        pass
+
+    e = Exc("Error code: 429 - Your Nexus plan's rolling 5-hour usage cap has been reached. "
+            "It resets on December 15, 2026 at 7:35 AM UTC. Convert to paid Pro")
+    assert ai._is_quota_error(e)
+    assert not ai._is_quota_error(Exc("Error code: 429 - too many requests"))
+    msg = ai._quota_message(e)
+    assert "usage cap" in msg and "7:35 AM UTC" in msg and "Convert" not in msg

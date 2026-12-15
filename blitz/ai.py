@@ -12,6 +12,7 @@ errors are retried with exponential backoff.
 
 import os
 import random
+import re
 import threading
 import time
 
@@ -48,6 +49,22 @@ def _get_client():
 
             _client = OpenAI(api_key=api_key(), base_url=BASE_URL, timeout=120.0, max_retries=0)
         return _client
+
+
+class AIQuotaError(RuntimeError):
+    """The account's usage cap/quota is exhausted: retrying now won't help."""
+
+
+def _is_quota_error(exc):
+    text = str(exc).lower()
+    return any(k in text for k in ("usage cap", "quota", "credits", "billing"))
+
+
+def _quota_message(exc):
+    text = str(exc)
+    m = re.search(r"resets? on ([^.]+?(?:AM|PM) UTC)", text)
+    when = f" (resets {m.group(1)})" if m else ""
+    return f"Fireworks usage cap reached{when} — AI calls are paused; mutation testing still works."
 
 
 def _short(model):
@@ -89,7 +106,9 @@ def chat(prompt, step, temperature=None, model=None, group=None):
                 continue
             raise
         except (openai.RateLimitError, openai.APIConnectionError, openai.APITimeoutError,
-                openai.InternalServerError):
+                openai.InternalServerError) as exc:
+            if isinstance(exc, openai.RateLimitError) and _is_quota_error(exc):
+                raise AIQuotaError(_quota_message(exc)) from exc
             attempt += 1
             if attempt > MAX_RETRIES:
                 raise
