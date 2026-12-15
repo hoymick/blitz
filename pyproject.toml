@@ -33,7 +33,7 @@ Demo = "https://blitz-tests.pages.dev"
 packages = ["blitz", "blitz_mcp"]
 
 [tool.setuptools.package-data]
-blitz = ["static/*"]
+blitz = ["static/*", "js/*.mjs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

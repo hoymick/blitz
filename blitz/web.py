@@ -16,8 +16,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from blitz import ai, fixer, project, repo_mode, stats
+from blitz import ai, fixer, js_runtime, project, repo_mode, stats
 from blitz.examples import get_examples
+from blitz.lang import get_lang
 from blitz.mutator import generate_mutants
 from blitz.runner import run_pytest
 from blitz.smart_mutants import generate_smart_mutants
@@ -37,6 +38,7 @@ class RunRequest(BaseModel):
     code: str
     tests: str
     smart: bool = False
+    language: str | None = None   # python | typescript | javascript (auto-detected if missing)
 
 
 class FixRequest(BaseModel):
@@ -48,9 +50,19 @@ class FixRequest(BaseModel):
     swarm: int = 1            # lanes per missed mutant (UI default 5)
     ultrafast: bool = False   # request the Ultra-fast router for test writing
     equivalence: bool = True  # run equivalent-mutant detection
+    language: str | None = None
 
 
-def _syntax_error(code, tests):
+LANGUAGES = ("python", "typescript", "javascript")
+
+
+def resolve_language(code, tests, language=None):
+    if language in LANGUAGES:
+        return language
+    return js_runtime.detect_language(code, tests)
+
+
+def _syntax_error(code, tests, language="python"):
     """Validate input size and syntax; returns {"error": ...} or None."""
     size = len(code.encode("utf-8")) + len(tests.encode("utf-8"))
     if size > MAX_INPUT_BYTES:
@@ -58,6 +70,18 @@ def _syntax_error(code, tests):
             "error": f"Code + tests are {size // 1024} KB; Blitz accepts up "
             f"to {MAX_INPUT_BYTES // 1024} KB per run."
         }
+    if language != "python":
+        if not js_runtime.node_available():
+            return {"error": "TypeScript/JavaScript needs Node.js 18+ and npm on the server."}
+        name = "TypeScript" if language == "typescript" else "JavaScript"
+        for label, text in (("code", code), ("tests", tests)):
+            try:
+                ok, err = js_runtime.parse_check(text, js_runtime.snippet_filename(language))
+            except js_runtime.JsError as exc:
+                return {"error": str(exc)}
+            if not ok:
+                return {"error": f"Your {label} {'is' if label == 'code' else 'are'} not valid {name}: {err}"}
+        return None
     for label, text in (("code", code), ("tests", tests)):
         try:
             ast.parse(text)
@@ -99,30 +123,42 @@ def examples():
 
 # --- mutation run core ------------------------------------------------------
 
-def run_mutation(code, tests, on_event=None, smart=False):
+def run_mutation(code, tests, on_event=None, smart=False, language="python"):
     """Full mutation run. Returns the summary dict (or {"error": ...}).
 
     `on_event` receives SSE-style event dicts; it is called from the
     calling thread and from worker threads.
     """
     emit = on_event or (lambda event: None)
+    is_py = language == "python"
+    lang = get_lang(language)
+    if is_py:
+        mutants, _ = generate_mutants(code)
+        run_tests, parallel, limit_s = run_pytest, MAX_PARALLEL_MUTANTS, 10
+    else:
+        mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))
 
-    mutants, _ = generate_mutants(code)
+        def run_tests(c, t):
+            return js_runtime.run_snippet_tests(c, t, language)
+        parallel, limit_s = 6, js_runtime.JS_TEST_TIMEOUT_SECONDS
+    emit({"type": "language", "language": language})
     if not mutants:
         emit({"type": "error", "error": "No mutants could be generated from your code."})
         return {"error": "No mutants could be generated from your code."}
     capped = len(mutants) > MAX_MUTANTS
     mutants = mutants[:MAX_MUTANTS]
 
-    original_status, _ = run_pytest(code, tests)
+    original_status, original_out = run_tests(code, tests)
     if original_status == "timeout":
-        error = ("Your tests timed out (over 10 seconds) on the original "
+        error = (f"Your tests timed out (over {limit_s} seconds) on the original "
                  "code. Blitz only works when the tests pass.")
         emit({"type": "error", "error": error})
         return {"error": error}
     if original_status == "fail":
         error = ("Your tests fail on the original code. Fix the tests "
                  "first, then run Blitz again.")
+        if not is_py:
+            error += "\n" + (original_out or "")[-800:]
         emit({"type": "error", "error": error})
         return {"error": error}
 
@@ -140,10 +176,14 @@ def run_mutation(code, tests, on_event=None, smart=False):
 
         smart_started = time.perf_counter()
         try:
+            existing = ({m["code"] for m in mutants} if is_py else
+                        set(js_runtime.normalize_many([m["code"] for m in mutants],
+                                                      js_runtime.snippet_filename(language))))
             extra, _, smart_error = generate_smart_mutants(
                 code, chat_fn,
                 start_id=len(mutants),
-                existing_codes={m["code"] for m in mutants},
+                existing_codes=existing,
+                lang=lang,
             )
             mutants.extend(extra[: MAX_MUTANTS - len(mutants)])
             if smart_error:
@@ -172,8 +212,8 @@ def run_mutation(code, tests, on_event=None, smart=False):
 
     started = time.perf_counter()
     judged = []
-    with ThreadPoolExecutor(max_workers=MAX_PARALLEL_MUTANTS) as pool:
-        futures = {pool.submit(run_pytest, m["code"], tests): m for m in mutants}
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        futures = {pool.submit(run_tests, m["code"], tests): m for m in mutants}
         for future in as_completed(futures):
             mutant = futures[future]
             pytest_status, _ = future.result()
@@ -193,6 +233,7 @@ def run_mutation(code, tests, on_event=None, smart=False):
         "mutants": judged,
         "run_ms": ms,
         "smart_ms": smart_ms,
+        "language": language,
     }
     try:
         stats.record_run(len(judged), ms)
@@ -206,10 +247,11 @@ def run_mutation(code, tests, on_event=None, smart=False):
 
 @app.post("/api/run")
 def run(request: RunRequest):
-    error = _syntax_error(request.code, request.tests)
+    language = resolve_language(request.code, request.tests, request.language)
+    error = _syntax_error(request.code, request.tests, language)
     if error:
         return error
-    return run_mutation(request.code, request.tests, smart=request.smart)
+    return run_mutation(request.code, request.tests, smart=request.smart, language=language)
 
 
 @app.post("/api/fix")
@@ -274,12 +316,14 @@ def _sse_stream(worker):
 
 @app.post("/api/run/stream")
 def run_stream(request: RunRequest):
-    error = _syntax_error(request.code, request.tests)
+    language = resolve_language(request.code, request.tests, request.language)
+    error = _syntax_error(request.code, request.tests, language)
     if error:
         error["type"] = "error"
         return _sse_stream(lambda emit: emit(error))
     return _sse_stream(
-        lambda emit: run_mutation(request.code, request.tests, on_event=emit, smart=request.smart)
+        lambda emit: run_mutation(request.code, request.tests, on_event=emit, smart=request.smart,
+                                  language=language)
     )
 
 
@@ -288,7 +332,8 @@ def fix_stream(request: FixRequest):
     if not ai.is_enabled():
         message = {"type": "error", "error": ai.MISSING_KEY_MESSAGE}
         return _sse_stream(lambda emit: emit(message))
-    error = _syntax_error(request.code, request.tests)
+    language = resolve_language(request.code, request.tests, request.language)
+    error = _syntax_error(request.code, request.tests, language)
     if error:
         error["type"] = "error"
         return _sse_stream(lambda emit: emit({**error, "type": "error"}))
@@ -303,6 +348,7 @@ def fix_stream(request: FixRequest):
             request.code, request.tests, mutant_dicts,
             request.score_before, all_mutants=request.all_mutants, emit=emit,
             swarm=request.swarm, ultrafast=request.ultrafast, equivalence=request.equivalence,
+            language=language,
         )
 
     return _sse_stream(worker)

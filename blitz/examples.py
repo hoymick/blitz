@@ -167,6 +167,53 @@ def test_transfer():
     assert b.balance == 20
 ''',
     },
+    {
+        "id": "checkout",
+        "blurb": 'TypeScript + Vitest: tiered discounts, a promo code and shipping, tested with two orders.',
+        "missed_line": 14,
+        "missed_note": 'subtotal >= 100 → subtotal > 100 survives',
+        "name": "Checkout (TypeScript, Vitest)",
+        "language": "typescript",
+        "default": False,
+        "code": '''export interface Item {
+  price: number;
+  qty: number;
+}
+
+export const FREE_SHIPPING_FROM = 50;
+export const SHIPPING = 4.99;
+
+export function subtotal(items: Item[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.qty, 0);
+}
+
+export function discountRate(amount: number, isMember: boolean): number {
+  if (amount >= 100) return isMember ? 0.15 : 0.1;
+  if (isMember && amount >= 30) return 0.05;
+  return 0;
+}
+
+export function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {
+  if (items.length === 0) throw new Error("empty cart");
+  let total = subtotal(items);
+  total = total - total * discountRate(total, opts.member ?? false);
+  if (opts.promo === "WELCOME5" && total > 20) total -= 5;
+  if (total < FREE_SHIPPING_FROM) total += SHIPPING;
+  return Math.round(total * 100) / 100;
+}
+''',
+        "tests": '''import { test, expect } from "vitest";
+import { checkout } from "./code_under_test";
+
+test("a small order pays shipping", () => {
+  expect(checkout([{ price: 10, qty: 2 }])).toBe(24.99);
+});
+
+test("a big order gets a discount", () => {
+  expect(checkout([{ price: 200, qty: 1 }])).toBe(180);
+});
+''',
+    },
 ]
 
 

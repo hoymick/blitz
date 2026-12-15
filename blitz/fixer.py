@@ -127,7 +127,7 @@ def parse_reply(text):
         if stripped.lower().startswith("reason:"):
             reason = stripped.split(":", 1)[1].strip()
             break
-    match = re.search(r"```(?:python)?\s*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
+    match = re.search(r"```(?:[\w+-]+)?[ \t]*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
     test_code = match.group(1).strip() if match else None
     return reason, test_code
 
@@ -263,6 +263,11 @@ def extract_breaking_call(test_code, module_names):
     return None
 
 
+def _python_lang():
+    from blitz.lang import PYTHON
+    return PYTHON
+
+
 # --- the snippet target (pasted module + tests) -----------------------------------------
 
 class SnippetTarget:
@@ -319,10 +324,11 @@ class SnippetTarget:
 
 def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
     mid = mutant["id"]
+    lang = getattr(target, "lang", None) or _python_lang()
     info = target.prompt_info(mutant)
     angle_name, angle_hint = ANGLES[lane % len(ANGLES)]
     temperature = round(0.2 + 0.7 * (lane / (n_lanes - 1)), 2) if n_lanes > 1 else None
-    prompt = build_prompt(info, mutant)
+    prompt = lang.build_prompt(info, mutant)
     if n_lanes > 1:
         prompt += _ANGLE_TEMPLATE.format(name=angle_name, hint=angle_hint)
     max_attempts = 2 if n_lanes == 1 else 1
@@ -351,12 +357,11 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
         cand["model"], cand["note"] = call.get("model"), call.get("note")
         reason, test_code = parse_reply(reply)
         cand["test_code"], cand["reason"] = test_code, reason
-        if not has_test_named(test_code, mid):
-            feedback = ("Your reply did not include a fenced Python code block that defines "
-                        f"a test function whose name starts with `test_blitz_{mid}`.")
+        if not lang.has_test_named(test_code, mid):
+            feedback = lang.missing_test_feedback(mid)
             cand["detail"] = "no valid test function in reply"
             continue
-        if inspects_implementation(test_code, info.get("module")):
+        if lang.inspects(test_code, info.get("module")):
             feedback = ("The test inspects or patches the implementation (source, bytecode, stack frames, "
                         "built-ins, or the module under test itself) instead of testing behaviour. Call the "
                         "code and check what it returns, raises or changes.")
@@ -366,7 +371,7 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None):
         ok, feedback = target.verify(test_code, mutant)
         if ok:
             cand["verified"], cand["detail"] = True, None
-            cand["metrics"] = candidate_metrics(test_code, mid)
+            cand["metrics"] = lang.metrics(test_code, mid)
             break
         cand["detail"] = feedback.splitlines()[0] if feedback else "failed verification"
     cand["ms"] = int((time.perf_counter() - started) * 1000)
@@ -428,9 +433,7 @@ def _parse_json_object(text):
 
 def check_equivalence(target, mutant, chat):
     info = target.prompt_info(mutant)
-    prompt = _EQUIV_TEMPLATE.format(module=info["module"], source=info["source"].strip(),
-                                    line=mutant["line"], before=mutant["before"].strip(),
-                                    after=mutant["after"].strip())
+    prompt = (getattr(target, "lang", None) or _python_lang()).equiv_prompt(info, mutant)
     verdict = {"verdict": "unresolved", "why": None, "call": None, "original": None, "mutant": None}
     try:
         reply, _ = chat(prompt, step=f"equivalence #{mutant['id']}", temperature=0.2, model=None)
@@ -537,7 +540,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     def explain(res):
         m = by_id[res["id"]]
         if res["verified"]:
-            extracted = extract_breaking_call(res["test_code"], names)
+            extracted = (getattr(target, "lang", None) or _python_lang()).breaking(res["test_code"], names)
             if extracted:
                 setup, call, display = extracted
                 outcome = target.compare(setup, call, m)
@@ -618,8 +621,19 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
 
 # --- snippet-mode entry points (used by app.py) ---------------------------------------------
 
-def _snippet_targets(code, mutant_dicts, all_mutants):
-    ast_mutants, _ = generate_mutants(code)
+def _snippet_target(code, tests, language="python"):
+    if language in (None, "python"):
+        return SnippetTarget(code, tests)
+    from blitz.js_targets import JsSnippetTarget
+    return JsSnippetTarget(code, tests, language)
+
+
+def _snippet_targets(code, mutant_dicts, all_mutants, language="python"):
+    if language in (None, "python"):
+        ast_mutants, _ = generate_mutants(code)
+    else:
+        from blitz import js_runtime
+        ast_mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))
     by_id = {m["id"]: m for m in ast_mutants}
 
     def resolve(d):
@@ -635,18 +649,19 @@ def _snippet_targets(code, mutant_dicts, all_mutants):
 
 
 def stream_fix(code, tests, mutant_dicts, score_before=None, all_mutants=None, emit=None,
-               swarm=1, ultrafast=False, equivalence=True):
+               swarm=1, ultrafast=False, equivalence=True, language="python"):
     emit = emit or (lambda ev: None)
     emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before,
           "swarm": max(1, min(MAX_LANES, int(swarm or 1)))})
     try:
-        targets, pool = _snippet_targets(code, mutant_dicts, all_mutants)
+        targets, pool = _snippet_targets(code, mutant_dicts, all_mutants, language)
         if not targets:
             raise ValueError("None of the missed mutants match the current code.")
+        target = _snippet_target(code, tests, language)
         if score_before is None:
-            statuses = SnippetTarget(code, tests).rescore(pool, [])
+            statuses = target.rescore(pool, [])
             score_before = round(statuses.count("caught") / len(statuses) * 100)
-        summary = fix_flow(SnippetTarget(code, tests), targets, pool, score_before,
+        summary = fix_flow(target, targets, pool, score_before,
                            swarm=swarm, ultrafast=ultrafast, emit=emit, equivalence=equivalence)
     except Exception as exc:  # noqa: BLE001
         emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
