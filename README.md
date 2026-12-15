@@ -71,7 +71,19 @@ real Blitz runs (four Python, one TypeScript) recorded with Fireworks Nexus Auto
 sandbox, at their original timing. You see the mutants, the 5-agent swarm racing per bug,
 breaking inputs, equivalence verdicts, Nexus calls and the score going up. A recorded
 **⚔️ race** is at [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1).
-It is a static site with no backend, so the demo doesn't run any code.
+It is a static site with no backend: **demo.html** is a replay and never runs code.
+
+**🧪 Live in your browser: [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html).**
+It runs real mutation testing on your own Python code and pytest tests, in the page, with no server
+and no shared key. Blitz's own engine (mutator, security operators, prompts, verification rules)
+runs with pytest inside a Web Worker via [Pyodide](https://pyodide.org) (Python in WebAssembly).
+A stuck test is a timeout: the worker is killed and restarted. The AI steps (smart mutants, the
+test-writing swarm) are optional. Paste your own Fireworks key: it stays in the tab's memory and
+goes straight to `api.fireworks.ai`, which allows browser requests. Limits: Python only, 20 KB of
+code + tests, 40 mutants, one pytest run at a time, no equivalence check (that runs in the
+CLI/local app). Measured: Voting age, 8 mutants in 1.4s (first load of Pyodide ≈ 10s); Shopping
+cart with your key, swarm 5: 40% → 100% in 44s, 🛡 security 0% → 100%. The page always says which
+mode you're in: **"Live in your browser"** or **"Replay of a recorded run"**.
 
 ### Run it yourself
 

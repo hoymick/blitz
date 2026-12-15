@@ -793,12 +793,14 @@
       $("ai-dot").style.background = color;
       $("ai-pill-dot").style.background = color;
       if (state.aiEnabled) {
-        const replay = window.BLITZ_MODE === "replay";
-        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : "Nexus connected";
-        $("ai-pill-text").textContent = replay ? "Replay mode" : "Nexus connected";
+        const replay = window.BLITZ_MODE === "replay", liveMode = window.BLITZ_MODE === "live";
+        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : liveMode ? "Your Fireworks key" : "Nexus connected";
+        $("ai-pill-text").textContent = replay ? "Replay mode" : liveMode ? "Live · your key" : "Nexus connected";
         $("ai-hint").textContent = replay
           ? "Every event plays back at the timing it was recorded with Fireworks Nexus Auto."
+          : liveMode ? "AI calls go straight from this page to api.fireworks.ai with your key (kept in memory only)."
           : "AI steps use Fireworks Nexus Auto (model \"auto\").";
+        if (!replay) { $("smart").disabled = false; $("smart-switch").classList.remove("disabled"); }
         if (replay) {
           // recordings were made with smart mutants on; editors are read-only
           $("smart").checked = true;
@@ -813,7 +815,12 @@
       } else {
         $("ai-text").textContent = "AI off";
         $("ai-pill-text").textContent = "AI off";
-        $("ai-hint").innerHTML = "Add <code>FIREWORKS_API_KEY</code> to <code>.env</code> to enable AI test writing.";
+        if (window.BLITZ_MODE === "live" && status && status.message) {
+          $("ai-pill-text").textContent = "Live · AI off";
+          $("ai-hint").textContent = status.message;
+        } else {
+          $("ai-hint").innerHTML = "Add <code>FIREWORKS_API_KEY</code> to <code>.env</code> to enable AI test writing.";
+        }
         $("smart").checked = false;
         $("smart").disabled = true;
         $("smart-switch").classList.add("disabled");
@@ -1463,7 +1470,14 @@
         $("zip-status").textContent = `✓ ${f.name} ready — hit Run Blitz`;
       } catch (err) { $("zip-status").textContent = "✗ upload failed"; }
     });
-    if (window.BLITZ_MODE === "replay") $("project-tab").style.display = "none";
+    if (window.BLITZ_MODE === "replay" || window.BLITZ_MODE === "live") $("project-tab").style.display = "none";
+    if (window.BLITZ_MODE === "live") {   // needs the local server: repo mode, race, Ultra-fast router
+      for (const id of ["race-switch", "ultra-switch"]) {
+        const el = $(id);
+        if (el) { el.style.display = "none"; if (el.nextElementSibling) el.nextElementSibling.style.display = "none"; }
+      }
+      $("swarm").max = 5;
+    }
 
     // ---------- boot ----------
     initExamples();
