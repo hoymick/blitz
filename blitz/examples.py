@@ -214,6 +214,17 @@ test("a big order gets a discount", () => {
 });
 ''',
     },
+    {
+        "id": "wallet",
+        "blurb": 'Fintech: payments, refunds, an idempotency key, admin-only reversal and a login lockout; only happy paths are tested.',
+        "missed_line": 46,
+        "missed_note": 'removing the "refund ≤ paid" check survives',
+        "name": "Wallet & refunds (fintech)",
+        "security": True,
+        "default": False,
+        "code": 'MAX_DEPOSIT = 10_000\nMAX_LOGIN_ATTEMPTS = 5\n\n\nclass WalletError(Exception):\n    pass\n\n\nclass Wallet:\n    def __init__(self, owner, pin):\n        self.owner = owner\n        self.pin = pin\n        self.balance = 0\n        self.paid = {}            # order_id -> amount paid\n        self.refunded = {}        # order_id -> amount refunded\n        self.processed = set()    # idempotency keys already applied\n        self.failed_logins = 0\n\n    def login(self, pin):\n        if self.failed_logins >= MAX_LOGIN_ATTEMPTS:\n            raise WalletError("account locked")\n        if pin != self.pin:\n            self.failed_logins += 1\n            raise WalletError("wrong pin")\n        self.failed_logins = 0\n        return True\n\n    def deposit(self, amount):\n        if amount <= 0 or amount > MAX_DEPOSIT:\n            raise WalletError("invalid amount")\n        self.balance += amount\n        return self.balance\n\n    def pay(self, order_id, amount, idempotency_key):\n        if idempotency_key in self.processed:\n            return self.balance\n        if amount > self.balance:\n            raise WalletError("insufficient funds")\n        self.balance -= amount\n        self.paid[order_id] = self.paid.get(order_id, 0) + amount\n        self.processed.add(idempotency_key)\n        return self.balance\n\n    def refund(self, order_id, amount):\n        already = self.refunded.get(order_id, 0)\n        if already + amount > self.paid.get(order_id, 0):\n            raise WalletError("refund exceeds payment")\n        self.refunded[order_id] = already + amount\n        self.balance += amount\n        return self.balance\n\n    def reverse(self, user, order_id):\n        if not user.get("is_admin"):\n            raise PermissionError("admins only")\n        amount = self.paid.pop(order_id, 0)\n        self.balance += amount\n        return amount\n\n    def withdraw_fee(self, amount):\n        fee = round(amount * 0.015, 2)\n        return round(amount - fee, 2)\n',
+        "tests": 'import pytest\n\nfrom code_under_test import Wallet, WalletError\n\n\ndef test_deposit_and_pay():\n    w = Wallet("ana", pin="4821")\n    w.deposit(100)\n    assert w.pay("order-1", 40, idempotency_key="k1") == 60\n\n\ndef test_refund():\n    w = Wallet("ana", pin="4821")\n    w.deposit(100)\n    w.pay("order-1", 40, idempotency_key="k1")\n    assert w.refund("order-1", 40) == 100\n\n\ndef test_login():\n    w = Wallet("ana", pin="4821")\n    assert w.login("4821") is True\n    with pytest.raises(WalletError):\n        w.login("0000")\n\n\ndef test_admin_can_reverse():\n    w = Wallet("ana", pin="4821")\n    w.deposit(50)\n    w.pay("order-9", 20, idempotency_key="k9")\n    assert w.reverse({"is_admin": True}, "order-9") == 20\n',
+    },
 ]
 
 

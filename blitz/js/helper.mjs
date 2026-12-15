@@ -211,6 +211,80 @@ function breaking(code, filename, names) {
   return {};
 }
 
+// ---- 🛡 security candidates ---------------------------------------------------------------
+const SECRET = /^(token|accessToken|access_token|password|passwd|pwd|secret|apiKey|api_key|pin|otp|cardNumber|cvv|privateKey|sessionId)$/i;
+
+function fnName(n, parent) {
+  if (n.id && n.id.name) return n.id.name;
+  if (n.key && (n.key.name || n.key.value)) return n.key.name || n.key.value;
+  if (parent && parent.type === "VariableDeclarator" && parent.id.name) return parent.id.name;
+  if (parent && (parent.type === "ObjectProperty" || parent.type === "ClassProperty") && parent.key) return parent.key.name || "";
+  return "";
+}
+
+function securityCandidates(code, filename) {
+  const ast = parseCode(code, filename);
+  const lines = code.split("\n");
+  const out = [];
+  const isFn = (n) => /Function|Method/.test(n.type);
+  const emit = (start, end, text, extra) => {
+    const mutated = code.slice(0, start) + text + code.slice(end);
+    try { parseCode(mutated, filename); } catch (e) { return; }
+    const line = lineOf(code, start);
+    const mlines = mutated.split("\n");
+    out.push({ line, before: lines[line - 1] ?? "", after: text === "" ? `// 🛡 check removed: ${(lines[line - 1] || "").trim()}` : (mlines[line - 1] ?? ""), code: mutated, ...extra });
+  };
+  function visit(node, parent, fn, secrets) {
+    if (!node || typeof node.type !== "string") return;
+    if (node.type.startsWith("TS") && !/^TS(AsExpression|NonNullExpression|SatisfiesExpression)$/.test(node.type)) return;
+    if (isFn(node)) {
+      fn = fnName(node, parent);
+      secrets = (node.params || []).map((p) => (p.type === "AssignmentPattern" ? p.left : p))
+        .filter((p) => p.type === "Identifier" && SECRET.test(p.name)).map((p) => p.name);
+    }
+    if (node.type === "IfStatement" && !node.alternate) {
+      const c = node.consequent;
+      const stmts = c.type === "BlockStatement" ? c.body : [c];
+      const last = stmts[stmts.length - 1];
+      if (stmts.length >= 1 && stmts.length <= 2 && last && (last.type === "ThrowStatement" || last.type === "ReturnStatement")) {
+        // remove whole lines when the if owns them
+        let s = node.start, e = node.end;
+        const ls = code.lastIndexOf("\n", s - 1) + 1;
+        const le = code.indexOf("\n", e);
+        if (code.slice(ls, s).trim() === "" && code.slice(e, le === -1 ? code.length : le).trim() === "") {
+          s = ls; e = le === -1 ? code.length : le + 1;
+        }
+        emit(s, e, "", { op: "guard", cond: code.slice(node.test.start, node.test.end), fn });
+      }
+    }
+    if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && !node.callee.computed
+        && node.callee.object.type === "Identifier" && node.callee.object.name === "Math"
+        && node.callee.property.name === "round") {
+      emit(node.callee.property.start, node.callee.property.end, "trunc", { op: "rounding", fn });
+    }
+    if (secrets && secrets.length) {
+      let call = null;
+      if (node.type === "ThrowStatement" && node.argument && /Expression$/.test(node.argument.type)
+          && node.argument.arguments) call = node.argument;
+      if (node.type === "CallExpression" && node.callee.type === "MemberExpression"
+          && node.callee.object.type === "Identifier" && /^(console|logger|log)$/.test(node.callee.object.name)) call = node;
+      if (call && call.arguments && call.arguments[0] && call.arguments[0].type === "StringLiteral") {
+        const a = call.arguments[0];
+        emit(a.start, a.end, `${code.slice(a.start, a.end)} + " " + String(${secrets[0]})`, { op: "secret_leak", fn, secret: secrets[0] });
+      }
+    }
+    for (const key of Object.keys(node)) {
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "extra"
+          || key === "typeAnnotation" || key === "returnType" || key === "typeParameters") continue;
+      const v = node[key];
+      if (Array.isArray(v)) v.forEach((ch) => ch && typeof ch.type === "string" && visit(ch, node, fn, secrets));
+      else if (v && typeof v.type === "string") visit(v, node, fn, secrets);
+    }
+  }
+  visit(ast.program, null, "", []);
+  return out;
+}
+
 let input = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (d) => (input += d));
@@ -233,6 +307,8 @@ process.stdin.on("end", () => {
       }
     } else if (req.cmd === "normalize_many") {
       out = { normalized: req.codes.map((c) => { try { return normalized(parseCode(c, req.filename)); } catch (e) { return null; } }) };
+    } else if (req.cmd === "security") {
+      out = { candidates: securityCandidates(req.code, req.filename) };
     } else if (req.cmd === "exports") out = { names: exportsOf(req.code, req.filename) };
     else if (req.cmd === "imports") out = { sources: importsOf(req.code, req.filename) };
     else if (req.cmd === "breaking") out = breaking(req.code, req.filename, req.names);

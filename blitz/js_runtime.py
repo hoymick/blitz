@@ -134,6 +134,14 @@ def normalize_many(codes, filename):
     return helper("normalize_many", codes=list(codes), filename=filename)["normalized"]
 
 
+def security_candidates(code, filename):
+    """Guard removals, Math.round -> Math.trunc and secret leaks (classified in blitz.security)."""
+    try:
+        return helper("security", code=code, filename=filename)["candidates"]
+    except JsError:
+        return []
+
+
 def exported_names(code, filename):
     try:
         return set(helper("exports", code=code, filename=filename)["names"])
