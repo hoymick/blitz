@@ -11,6 +11,7 @@ Exit code: 0 ok · 1 score below --min-score · 2 usage / project error.
 
 import argparse
 import json
+import re
 import sys
 import threading
 import time
@@ -160,6 +161,15 @@ def _jsonable(out):
     return {k: v for k, v in out.items() if not k.startswith("_")}
 
 
+def _parse_lines(values):
+    out = set()
+    for v in values or []:
+        rel, _, line = v.rpartition(":")
+        if rel and line.isdigit():
+            out.add((rel.replace("\\", "/"), int(line)))
+    return out or None
+
+
 def cmd_run(args, write=False):
     path = Path(args.path).resolve()
     smart = args.smart if args.smart is not None else ai.is_enabled()
@@ -173,7 +183,7 @@ def cmd_run(args, write=False):
                               max_mutants_per_file=args.max_mutants, diff_ref=args.diff, smart=smart,
                               fix=want_fix, swarm=args.swarm, ultrafast=args.ultrafast,
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
-                              emit=view, keep=write)
+                              emit=view, keep=write, only_lines=_parse_lines(args.line))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -193,7 +203,8 @@ def cmd_run(args, write=False):
                 console.print("[yellow]No verified tests to write.[/]")
             else:
                 for rel, text in files.items():
-                    console.print(f"[bold]{rel}[/] ({text.count('def test_')} tests)")
+                    n = text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                    console.print(f"[bold]{rel}[/] ({n} tests)")
                 ok = args.yes or (sys.stdin.isatty() and console.input("Write these files into the project? [y/N] ").strip().lower() in ("y", "yes"))
                 if ok:
                     written = project.write_tests(out["fix"]["results"])
@@ -230,7 +241,7 @@ def cmd_check(args):
     try:
         out = run_project(Path(args.path), diff_ref=args.diff, smart=bool(args.smart and ai.is_enabled()),
                           max_files=args.max_files, max_mutants_per_file=args.max_mutants,
-                          budget_seconds=args.budget)
+                          budget_seconds=args.budget, include=args.include)
     except ProjectError as exc:
         console.print(f"[red]✗[/] {exc}")
         return 2
@@ -239,7 +250,8 @@ def cmd_check(args):
     if args.json_out:
         print(json.dumps({"score": run["score"], "caught": run["caught"], "missed": run["missed"],
                           "total": run["total"], "missed_mutants": [
-                              {k: m.get(k) for k in ("id", "file", "line", "before", "after")} for m in missed]}))
+                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart")}
+                              for m in missed]}))
     else:
         print(f"Blitz mutation score {run['score']}% ({run['caught']}/{run['total']} planted bugs caught)")
         for m in missed:
@@ -317,6 +329,8 @@ def build_parser():
         p.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES)
         p.add_argument("--max-mutants", type=int, default=DEFAULT_MAX_MUTANTS_PER_FILE, help="per file")
         p.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
+        p.add_argument("--line", action="append", metavar="FILE:LINE", default=None,
+                       help="fix only the missed mutants on this line (repeatable; editor integrations)")
         p.add_argument("--budget", type=int, default=DEFAULT_BUDGET_SECONDS, help="seconds for judging mutants")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
@@ -343,6 +357,7 @@ def build_parser():
     p_check.add_argument("--budget", type=int, default=600)
     p_check.add_argument("--min-score", type=int, default=None)
     p_check.add_argument("--json", dest="json_out", action="store_true")
+    p_check.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
     p_check.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None)
     sub.add_parser("mcp", help="MCP server for coding agents (stdio)")
     p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")

@@ -1,0 +1,94 @@
+{
+  "name": "blitz-mutation-testing",
+  "displayName": "Blitz — mutation testing",
+  "description": "Shows the bugs your tests would miss (mutation testing) as squiggles, and writes verified tests for them with one click.",
+  "version": "0.1.0",
+  "publisher": "blitz-tests",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hoymick/blitz"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing",
+    "Linters"
+  ],
+  "keywords": [
+    "mutation testing",
+    "pytest",
+    "vitest",
+    "jest",
+    "tests"
+  ],
+  "main": "./out/src/extension.js",
+  "activationEvents": [
+    "onLanguage:python",
+    "onLanguage:typescript",
+    "onLanguage:javascript"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "blitz.checkFile",
+        "title": "Blitz: Check this file"
+      },
+      {
+        "command": "blitz.checkChanges",
+        "title": "Blitz: Check my changes (vs HEAD)"
+      },
+      {
+        "command": "blitz.clear",
+        "title": "Blitz: Clear results"
+      }
+    ],
+    "configuration": {
+      "title": "Blitz",
+      "properties": {
+        "blitz.command": {
+          "type": "string",
+          "default": "blitz",
+          "description": "Path to the blitz CLI (e.g. /path/to/project/.venv/bin/blitz)."
+        },
+        "blitz.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run `blitz check --diff HEAD` after saving a Python/JS/TS file."
+        },
+        "blitz.debounceMs": {
+          "type": "number",
+          "default": 1500,
+          "description": "Wait this long after the last save before checking."
+        },
+        "blitz.swarm": {
+          "type": "number",
+          "default": 3,
+          "description": "AI agents per missed mutant when writing a test."
+        },
+        "blitz.sandbox": {
+          "type": "string",
+          "enum": [
+            "off",
+            "auto",
+            "docker"
+          ],
+          "default": "off",
+          "description": "Run tests in throwaway Docker containers."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "node out/test/core.test.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "^3.1.0",
+    "typescript": "5.9.3"
+  }
+}

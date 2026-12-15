@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "module": "commonjs", "target": "ES2022", "outDir": "out", "rootDir": ".",
+    "strict": true, "sourceMap": false, "lib": ["ES2022"], "types": ["node", "vscode"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

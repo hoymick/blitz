@@ -926,8 +926,11 @@ def open_project(path, **kwargs):
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
-                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False):
-    """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep)."""
+                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None):
+    """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
+
+    `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
+    """
     emit = emit or (lambda ev: None)
     calls = []
 
@@ -950,7 +953,12 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         run_summary["smart_ms"] = smart_ms if smart else None
         fix_summary = None
         if fix and run_summary["missed"] and ai.is_enabled():
-            fix_summary = fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit)
+            ids = None
+            if only_lines:
+                ids = {m["id"] for m in project.judged if m["status"] == "missed"
+                       and (m["file"], m["line"]) in only_lines}
+            fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids)
+                           if ids is None or ids else None)
             calls.extend(fix_summary.get("ai_calls", []))
         out = {"project": {**project.info, "diff": project.diff, "baseline_ms": project.baseline_ms},
                "run": run_summary, "fix": fix_summary, "calls": calls,
