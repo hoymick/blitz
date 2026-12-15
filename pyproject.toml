@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blitz-tests"
+version = "0.4.0"
+description = "Mutation testing that writes the missing tests — and verifies every one (Fireworks Nexus Auto)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pytest",
+    "openai",
+    "python-dotenv",
+    "rich",
+    "python-multipart",
+]
+
+[project.scripts]
+blitz = "blitz.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/hoymick/blitz"
+Demo = "https://blitz-tests.pages.dev"
+
+[tool.setuptools]
+packages = ["blitz"]
+
+[tool.setuptools.package-data]
+blitz = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
