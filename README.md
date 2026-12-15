@@ -13,6 +13,9 @@ reaches you.
 
 ## Features
 
+- **🛡 Security mode.** It plants the bugs that cost money or leak data (a removed permission
+  check, a refund limit, a double charge, a missing lockout, a secret in an error message) and
+  reports a separate Security score. The fintech example goes from 8% to 100%.
 - **Mutation testing, streamed live.** AST mutants plus 🧠 *smart mutants* (realistic bugs proposed
   by Nexus Auto), each judged by pytest in parallel, results streamed to the grid as they land.
 - **🐝 Test-writing swarm.** For each missed bug, N agents (default 5) write competing tests in
@@ -239,7 +242,7 @@ baseline is red.
 
 ## Examples
 
-The picker has five demos. Each has tests that pass but are weak in a
+The picker has six demos. Each has tests that pass but are weak in a
 realistic way:
 
 - **Shopping cart** (default): only one happy-path cart is tested. The
@@ -252,6 +255,9 @@ realistic way:
   rules are never checked one at a time.
 - **Bank account**: the exact-balance and exact-daily-limit cases are never
   tested.
+- **Wallet & refunds (fintech, 🛡 Security)**: payments, refunds, an idempotency key,
+  admin-only reversal and a login lockout. The tests pass, but they never try a second refund, a
+  replayed payment, a non-admin, a sixth login attempt, or check what an error message reveals.
 - **Checkout (TypeScript, Vitest)**: two orders are tested, so the 100.00 discount tier, the
   member discount, the promo threshold and the free-shipping boundary are never pinned down.
 
@@ -303,6 +309,37 @@ npx wrangler pages deploy site --project-name blitz-tests
 
 `demo.html` replays the recordings through the same UI code as `/app`; it
 never calls a backend. Re-record after changing examples or the UI.
+
+## 🛡 Security mode
+
+Ordinary mutants ask *"would your tests notice an off-by-one?"*. Security mode asks *"would your
+tests notice if a protection vanished?"*. Switch on **🛡 Security** in `/app` (or pass
+`blitz run|fix|check --security`) and Blitz also plants these bugs, each a single change that
+parses:
+
+| Kind | Example change | Impact shown on the card |
+|---|---|---|
+| authorization | `if not user.get("is_admin"): raise …` removed | anyone could call reverse() without the permission it checks |
+| idempotency | `if idempotency_key in self.processed: return …` removed | the same request could go through pay() twice (a double charge) |
+| money rule | `if already + amount > paid: raise …` removed · `round(x, 2)` → truncation · fee sign flipped | refund() would let a customer refund more than they paid |
+| lockout | `if self.failed_logins >= MAX_LOGIN_ATTEMPTS: raise …` removed | attackers could keep trying login() without ever being locked out |
+| input validation | `if amount <= 0 or amount > MAX: raise …` removed | deposit() would accept invalid input |
+| secret leak | `raise WalletError("wrong pin")` → `… + str(pin)` | the pin would be written into error messages / logs |
+
+Guards are found structurally: an `if` without `else` whose body only raises or returns. They are
+classified by the words in their condition. Smart mutants get a security angle too. The result is a
+separate **Security score**, and the swarm is told what the bug would let someone do, so it writes
+the test a security reviewer would want.
+
+Measured on the **Wallet & refunds (fintech)** example (its tests pass but only cover happy paths):
+
+| | Mutation score | 🛡 Security score |
+|---|---|---|
+| Existing tests | 29% (12/41) | **8% (1/12)** |
+| After `--fix --swarm 3 --security` (72.7s) | 100% | **100% (12/12)**, every security bug has a verified test |
+
+The same numbers come out of project mode (`blitz check --security` on the wallet as a package).
+In the browser with smart mutants on: 26% → 100%, security 6% → 100% (18 security mutants).
 
 ## Works inside your coding agent
 
