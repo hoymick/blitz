@@ -49,14 +49,20 @@ def chat(prompt, step):
     ms = int((time.perf_counter() - started) * 1000)
 
     usage = getattr(response, "usage", None)
+    prompt_tokens = getattr(usage, "prompt_tokens", None)
+    completion_tokens = getattr(usage, "completion_tokens", None)
+    tokens_per_second = None
+    if completion_tokens and ms:
+        tokens_per_second = round(completion_tokens / (ms / 1000), 1)
     record = {
         "step": step,
         "model": getattr(response, "model", MODEL),
         "ms": ms,
         "tokens": {
-            "prompt": getattr(usage, "prompt_tokens", None),
-            "completion": getattr(usage, "completion_tokens", None),
+            "prompt": prompt_tokens,
+            "completion": completion_tokens,
             "total": getattr(usage, "total_tokens", None),
         },
+        "tokens_per_second": tokens_per_second,
     }
     return response.choices[0].message.content or "", record

@@ -1,10 +1,15 @@
-"""Level 2: AI writes the missing tests for missed mutants.
+"""AI-assisted fix flow: write missing tests for missed mutants.
 
-A fix job runs in the background: for each missed mutant (up to 8 at a
-time) the model is asked for one new pytest test, which is then verified
-against the original code and the mutant. Verified tests are combined and
-all mutants re-run to compute the new score. The UI polls the job to show
-per-mutant progress.
+The core flow (`_fix_flow`) drives everything: for each missed mutant (up
+to 8 at a time) the model is asked for one new pytest test, which is then
+verified against the original code and the mutant. Verified tests are
+combined and all mutants re-run to compute the new score.
+
+It is used two ways:
+  - job-based (`start_fix_job` + `get_job`): the old JSON API polls a job.
+  - streaming (`stream_fix`): the SSE endpoint emits events as they happen.
+
+Callbacks (on_state, on_result, on_call) are invoked from worker threads.
 """
 
 import re
@@ -94,11 +99,12 @@ def parse_reply(text):
     return reason, test_code
 
 
-def fix_mutant(code, tests, mutant, chat_fn):
+def fix_mutant(code, tests, mutant, chat_fn, on_state=None):
     """Ask the AI for a test that catches `mutant`, then verify it.
 
     Up to 2 attempts; a failed first attempt is retried with the error
-    output included. Returns the per-mutant result dict.
+    output included. `on_state` ("writing" / "verifying") is called as the
+    work progresses. Returns the per-mutant result dict.
     """
     mid = mutant["id"]
     started = time.perf_counter()
@@ -119,6 +125,8 @@ def fix_mutant(code, tests, mutant, chat_fn):
     feedback = ""
     for attempt in (1, 2):
         result["attempts"] = attempt
+        if on_state:
+            on_state("writing")
         full_prompt = prompt + ("" if not feedback else _RETRY_TEMPLATE.format(error=feedback))
         try:
             reply, call = chat_fn(full_prompt, step=f"write test for mutant #{mid} (attempt {attempt})")
@@ -136,6 +144,8 @@ def fix_mutant(code, tests, mutant, chat_fn):
             )
             continue
 
+        if on_state:
+            on_state("verifying")
         combined = tests.rstrip("\n") + "\n\n\n" + test_code + "\n"
         status_orig, output_orig = run_pytest(code, combined)
         if status_orig != "pass":
@@ -169,6 +179,78 @@ def _judge_all(mutants, tests):
     return round(caught / len(statuses) * 100) if statuses else 0
 
 
+def _fix_flow(code, tests, mutant_dicts, score_before=None,
+              on_state=None, on_result=None, on_call=None):
+    """Drive the whole fix flow; returns the summary dict.
+
+    `mutant_dicts` are the missed mutants (need id, line, before, after and
+    the mutated `code` for smart/AI mutants).
+    """
+    started = time.perf_counter()
+    # AST mutants are regenerated server-side (deterministic); others
+    # (e.g. smart mutants) must carry their own code.
+    ast_mutants, _ = generate_mutants(code)
+    by_id = {m["id"]: m for m in ast_mutants}
+    targets = []
+    for d in mutant_dicts:
+        mid = d.get("id")
+        if mid in by_id:
+            targets.append(by_id[mid])
+        elif d.get("code"):
+            targets.append(d)
+    if not targets:
+        raise ValueError("None of the missed mutants match the current code.")
+
+    if score_before is None:
+        score_before = _judge_all(ast_mutants, tests)
+
+    call_lock = threading.Lock()
+
+    def chat_fn(prompt, step):
+        reply, record = ai.chat(prompt, step)
+        with call_lock:
+            if on_call:
+                on_call(record)
+        return reply, record
+
+    def work(mutant):
+        def state(s, mid=mutant["id"]):
+            if on_state:
+                on_state(mid, s)
+
+        result = fix_mutant(code, tests, mutant, chat_fn, on_state=state)
+        if on_result:
+            on_result(result)
+        return result
+
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        results = list(pool.map(work, targets))
+
+    verified = [r for r in results if r["verified"]]
+    if verified:
+        new_tests_text = (
+            tests.rstrip("\n")
+            + "\n\n\n"
+            + "\n\n\n".join(r["test_code"] for r in verified)
+            + "\n"
+        )
+        all_mutants = ast_mutants + [d for d in mutant_dicts if d.get("code") and d["id"] not in by_id]
+        score_after = _judge_all(all_mutants, new_tests_text)
+    else:
+        new_tests_text = tests
+        score_after = score_before
+
+    return {
+        "results": results,
+        "new_tests_text": new_tests_text,
+        "score_before": score_before,
+        "score_after": score_after,
+        "total_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+
+# --- job-based API (old JSON endpoints) -----------------------------------
+
 def start_fix_job(code, tests, missed_ids, score_before=None):
     """Start a background fix job; returns the job id."""
     job_id = uuid.uuid4().hex[:12]
@@ -176,7 +258,7 @@ def start_fix_job(code, tests, missed_ids, score_before=None):
         "id": job_id,
         "done": False,
         "error": None,
-        # mutant id (as string) -> "queued" | "writing" | "verified" | "failed"
+        # mutant id (as string) -> "queued" | "writing" | "verifying" | "verified" | "failed"
         "states": {str(i): "queued" for i in missed_ids},
         "results": [],
         "ai_calls": [],
@@ -193,60 +275,60 @@ def start_fix_job(code, tests, missed_ids, score_before=None):
 
 
 def _run_job(job, code, tests, missed_ids):
-    started = time.perf_counter()
     try:
-        mutants, _ = generate_mutants(code)
-        by_id = {m["id"]: m for m in mutants}
-        targets = [by_id[i] for i in missed_ids if i in by_id]
-        if not targets:
-            raise ValueError("None of the missed mutants match the current code.")
+        mutant_dicts = [{"id": i} for i in missed_ids]
 
-        if job["score_before"] is None:
-            job["score_before"] = _judge_all(mutants, tests)
-
-        call_lock = threading.Lock()
-
-        def chat_fn(prompt, step):
-            reply, record = ai.chat(prompt, step)
-            with call_lock:
-                job["ai_calls"].append(record)
-            return reply, record
-
-        def work(mutant):
+        def on_state(mid, state):
             with _lock:
-                job["states"][str(mutant["id"])] = "writing"
-            result = fix_mutant(code, tests, mutant, chat_fn)
+                job["states"][str(mid)] = state
+
+        def on_result(result):
             with _lock:
-                job["states"][str(mutant["id"])] = "verified" if result["verified"] else "failed"
+                job["states"][str(result["id"])] = "verified" if result["verified"] else "failed"
                 job["results"].append(result)
-            return result
 
-        with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
-            results = list(pool.map(work, targets))
+        def on_call(record):
+            with _lock:
+                job["ai_calls"].append(record)
 
+        summary = _fix_flow(code, tests, mutant_dicts, job["score_before"],
+                            on_state=on_state, on_result=on_result, on_call=on_call)
         with _lock:
-            job["results"] = results
-
-        verified = [r for r in results if r["verified"]]
-        if verified:
-            new_tests_text = (
-                tests.rstrip("\n")
-                + "\n\n\n"
-                + "\n\n\n".join(r["test_code"] for r in verified)
-                + "\n"
-            )
-            job["new_tests_text"] = new_tests_text
-            job["score_after"] = _judge_all(mutants, new_tests_text)
-        else:
-            job["new_tests_text"] = tests
-            job["score_after"] = job["score_before"]
+            job.update(summary)
+            job["results"] = summary["results"]
     except Exception as exc:
         job["error"] = f"{type(exc).__name__}: {exc}"
     finally:
-        job["total_ms"] = int((time.perf_counter() - started) * 1000)
         job["done"] = True
 
 
 def get_job(job_id):
     with _lock:
         return _jobs.get(job_id)
+
+
+# --- streaming API (SSE endpoint) -------------------------------------------
+
+def stream_fix(code, tests, mutant_dicts, score_before=None, emit=None):
+    """Run the fix flow, calling emit(event_dict) as things happen."""
+    emit = emit or (lambda event: None)
+    ai_calls = []
+
+    def on_call(record):
+        ai_calls.append(record)
+        emit({"type": "ai_call", "call": record})
+
+    def on_state(mid, state):
+        emit({"type": "state", "id": mid, "state": state})
+
+    def on_result(result):
+        emit({"type": "result", "result": result})
+
+    emit({"type": "start", "missed": len(mutant_dicts), "score_before": score_before})
+    try:
+        summary = _fix_flow(code, tests, mutant_dicts, score_before,
+                            on_state=on_state, on_result=on_result, on_call=on_call)
+    except Exception as exc:
+        emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return
+    emit({"type": "done", **summary, "ai_calls": ai_calls})

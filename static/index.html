@@ -57,7 +57,7 @@
       tab-size: 4;
     }
     textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    .actions { display: flex; gap: 12px; margin: 16px 0 24px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 12px; margin: 16px 0 24px; flex-wrap: wrap; align-items: center; }
     button {
       border: 1px solid var(--border);
       background: var(--panel);
@@ -77,6 +77,11 @@
       font-size: 12px;
       font-weight: 500;
       border-radius: 7px;
+    }
+    .elapsed {
+      color: var(--muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
     }
     .banner {
       display: none;
@@ -129,6 +134,7 @@
     .counts .caught { color: var(--caught); font-weight: 700; }
     .counts .missed { color: var(--missed); font-weight: 700; }
     .counts .timeout { color: var(--timeout); font-weight: 700; }
+    .timing { color: var(--muted); font-size: 13px; margin-top: 6px; }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -145,7 +151,8 @@
     .card.caught { border-left-color: var(--caught); }
     .card.missed { border-left-color: var(--missed); }
     .card.timeout { border-left-color: var(--timeout); }
-    .card.writing { border-left-color: var(--accent); }
+    .card.pending { border-left-color: #565d70; }
+    .card.writing, .card.verifying { border-left-color: var(--accent); }
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -165,8 +172,8 @@
     .caught .badge, .badge.verified { color: var(--caught); }
     .missed .badge, .badge.failed { color: var(--missed); }
     .timeout .badge { color: var(--timeout); }
-    .badge.writing { color: var(--accent); }
-    .badge.writing::after { content: "…"; animation: blink 1s infinite; }
+    .badge.pending, .badge.writing, .badge.verifying { color: #8a91a3; }
+    .badge.writing::after, .badge.verifying::after { content: "…"; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0.3; } }
     .code-line, .test-code {
       font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -236,6 +243,7 @@
       <button id="run" class="primary">Run Blitz</button>
       <button id="fix" class="fix" style="display: none;">⚡ Write missing tests</button>
       <button id="copy-all" style="display: none;">Copy all new tests</button>
+      <span id="elapsed" class="elapsed" style="display: none;"></span>
     </div>
     <div id="error" class="error"></div>
     <section id="summary" class="summary">
@@ -246,6 +254,7 @@
       </div>
       <div class="bar"><div id="bar-fill" class="bar-fill" style="width: 0%"></div></div>
       <div id="counts" class="counts"></div>
+      <div id="timing" class="timing"></div>
     </section>
     <section id="grid" class="grid"></section>
     <section id="nexus" class="nexus">
@@ -253,7 +262,7 @@
       <div class="powered">Powered by Fireworks Nexus Auto</div>
       <table>
         <thead>
-          <tr><th>Step</th><th>Model used</th><th class="ms">Time (ms)</th><th class="ms">Tokens</th></tr>
+          <tr><th>Step</th><th>Model used</th><th class="ms">Time (ms)</th><th class="ms">Tokens</th><th class="ms">tok/s</th></tr>
         </thead>
         <tbody id="nexus-body"></tbody>
       </table>
@@ -299,15 +308,17 @@ def test_discount():
     const scoreEl = document.getElementById("score");
     const barFill = document.getElementById("bar-fill");
     const countsEl = document.getElementById("counts");
+    const timingEl = document.getElementById("timing");
     const gridEl = document.getElementById("grid");
     const fixResultEl = document.getElementById("fix-result");
     const nexusEl = document.getElementById("nexus");
     const nexusBody = document.getElementById("nexus-body");
     const nexusTotal = document.getElementById("nexus-total");
+    const elapsedEl = document.getElementById("elapsed");
 
     let aiEnabled = null;
-    let currentRun = null;   // { code, tests, data } from the last successful /api/run
-    let fixState = {};       // mutant id -> { status, result? } during/after a fix job
+    let currentRun = null;   // { code, tests, mutants: [...], summary }
+    let fixState = {};       // mutant id -> { status, result? }
     let newTestsText = null;
 
     document.getElementById("load-example").addEventListener("click", () => {
@@ -336,7 +347,49 @@ def test_discount():
       }
     }
 
-    // --- AI status ---------------------------------------------------------
+    // --- SSE client ----------------------------------------------------------
+    async function streamSSE(url, payload, onEvent) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const chunk = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of chunk.split("\n")) {
+            if (line.startsWith("data: ")) onEvent(JSON.parse(line.slice(6)));
+          }
+        }
+      }
+    }
+
+    // --- live elapsed timer ----------------------------------------------------
+    let elapsedTimer = null;
+    function startElapsed() {
+      const t0 = performance.now();
+      elapsedEl.style.display = "inline";
+      elapsedEl.textContent = "0.0s";
+      clearInterval(elapsedTimer);
+      elapsedTimer = setInterval(() => {
+        elapsedEl.textContent = ((performance.now() - t0) / 1000).toFixed(1) + "s";
+      }, 100);
+    }
+    function stopElapsed() {
+      clearInterval(elapsedTimer);
+      elapsedEl.style.display = "none";
+    }
+
+    // --- AI status ---------------------------------------------------------------
     async function initAiStatus() {
       let status = null;
       try {
@@ -353,20 +406,7 @@ def test_discount():
       }
     }
 
-    // --- Level 1: run -------------------------------------------------------
-    function renderSummary(data) {
-      summaryEl.style.display = "block";
-      scoreEl.textContent = data.score + "%";
-      barFill.style.width = data.score + "%";
-      barFill.style.background = data.score >= 80 ? "var(--caught)"
-        : data.score >= 50 ? "var(--timeout)" : "var(--missed)";
-      countsEl.innerHTML =
-        `<span class="caught">${data.caught} caught</span> · ` +
-        `<span class="missed">${data.missed} missed</span> · ` +
-        `<span class="timeout">${data.timeouts} timed out</span> · ` +
-        `${data.total} mutants total`;
-    }
-
+    // --- mutant grid ---------------------------------------------------------------
     function cardHtml(mutant) {
       const fix = fixState[mutant.id];
       let cls = mutant.status;
@@ -377,14 +417,12 @@ def test_discount():
         <div class="code-line after">${escapeHtml(mutant.after)}</div>`;
 
       if (fix) {
-        if (fix.status === "writing") {
-          cls = "writing";
-          badge = `<span class="badge writing">writing test</span>`;
+        if (fix.status === "writing" || fix.status === "verifying") {
+          cls = fix.status;
+          badge = `<span class="badge ${fix.status}">${fix.status} test</span>`;
         } else if (fix.status === "verified") {
-          cls = "missed verified-card";
           badge = `<span class="badge verified">verified ✅</span>`;
         } else {
-          cls = "missed";
           badge = `<span class="badge failed">couldn't verify</span>`;
         }
         const r = fix.result;
@@ -410,7 +448,7 @@ def test_discount():
 
     function renderGrid() {
       if (!currentRun) return;
-      gridEl.innerHTML = currentRun.data.mutants.map(cardHtml).join("");
+      gridEl.innerHTML = currentRun.mutants.map(cardHtml).join("");
       gridEl.querySelectorAll("button[data-copy]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = Number(btn.dataset.copy);
@@ -420,6 +458,23 @@ def test_discount():
       });
     }
 
+    function scoreColor(score) {
+      return score >= 80 ? "var(--caught)" : score >= 50 ? "var(--timeout)" : "var(--missed)";
+    }
+
+    function renderSummary(summary) {
+      summaryEl.style.display = "block";
+      scoreEl.textContent = summary.score + "%";
+      barFill.style.width = summary.score + "%";
+      barFill.style.background = scoreColor(summary.score);
+      countsEl.innerHTML =
+        `<span class="caught">${summary.caught} caught</span> · ` +
+        `<span class="missed">${summary.missed} missed</span> · ` +
+        `<span class="timeout">${summary.timeouts} timed out</span> · ` +
+        `${summary.total} mutants total`;
+    }
+
+    // --- Level 1: run (streamed) -------------------------------------------------
     runBtn.addEventListener("click", async () => {
       runBtn.disabled = true;
       runBtn.textContent = "Running…";
@@ -429,70 +484,70 @@ def test_discount():
       fixBtn.style.display = "none";
       copyAllBtn.style.display = "none";
       fixResultEl.style.display = "none";
+      timingEl.textContent = "";
       nexusEl.style.display = "none";
       fixState = {};
       newTestsText = null;
+      currentRun = null;
+      startElapsed();
       try {
-        const response = await fetch("/api/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: codeEl.value, tests: testsEl.value }),
+        await streamSSE("/api/run/stream", { code: codeEl.value, tests: testsEl.value }, (ev) => {
+          if (ev.type === "error") {
+            showError(ev.error);
+          } else if (ev.type === "start") {
+            currentRun = {
+              code: codeEl.value,
+              tests: testsEl.value,
+              mutants: ev.mutants.map((m) => ({ ...m, status: "pending" })),
+              summary: null,
+            };
+            renderGrid();
+          } else if (ev.type === "mutant") {
+            const idx = currentRun.mutants.findIndex((m) => m.id === ev.mutant.id);
+            if (idx !== -1) currentRun.mutants[idx] = ev.mutant;
+            renderGrid();
+          } else if (ev.type === "done") {
+            currentRun.summary = ev;
+            renderSummary(ev);
+            timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants`;
+            if (ev.missed > 0 && aiEnabled) fixBtn.style.display = "inline-block";
+          }
         });
-        const data = await response.json();
-        if (data.error) {
-          showError(data.error);
-        } else {
-          currentRun = { code: codeEl.value, tests: testsEl.value, data };
-          renderSummary(data);
-          renderGrid();
-          if (data.missed > 0 && aiEnabled) fixBtn.style.display = "inline-block";
-        }
       } catch (err) {
         showError("Something went wrong talking to the server: " + err);
       } finally {
+        stopElapsed();
         runBtn.disabled = false;
         runBtn.textContent = "Run Blitz";
       }
     });
 
-    // --- Level 2: AI writes the missing tests -------------------------------
-    function applyJob(job) {
-      for (const [id, status] of Object.entries(job.states || {})) {
-        fixState[Number(id)] = { status, result: null };
-      }
-      for (const r of job.results || []) {
-        fixState[r.id] = { status: r.verified ? "verified" : "failed", result: r };
-      }
-      renderGrid();
-      renderNexus(job);
-    }
+    // --- Level 2: AI writes the missing tests (streamed) ----------------------------
+    let nexusCalls = [];
 
-    function renderNexus(job) {
-      const calls = job.ai_calls || [];
-      if (calls.length === 0 && !job.done) return;
+    function renderNexus(calls, totalMs) {
+      if (calls.length === 0) return;
       nexusEl.style.display = "block";
       nexusBody.innerHTML = calls.map((c) => {
         const t = c.tokens || {};
         const tokens = t.total != null
           ? `${t.total} (${t.prompt ?? "?"} in / ${t.completion ?? "?"} out)`
           : "—";
+        const tps = c.tokens_per_second != null ? c.tokens_per_second.toFixed(1) : "—";
         return `<tr>
           <td>${escapeHtml(c.step)}</td>
           <td>${escapeHtml(c.model || "—")}</td>
           <td class="ms">${c.ms}</td>
           <td class="ms">${escapeHtml(tokens)}</td>
+          <td class="ms">${escapeHtml(tps)}</td>
         </tr>`;
       }).join("");
-      if (job.done && job.total_ms != null) {
-        nexusTotal.innerHTML = `Total time: <strong>${job.total_ms} ms</strong> for ${calls.length} AI call${calls.length === 1 ? "" : "s"}`;
+      if (totalMs != null) {
+        nexusTotal.innerHTML = `Total time: <strong>${totalMs} ms</strong> for ${calls.length} AI call${calls.length === 1 ? "" : "s"}`;
       }
     }
 
-    function finishJob(job) {
-      if (job.error) {
-        showError(job.error);
-        return;
-      }
+    function finishFix(job) {
       const before = job.score_before;
       const after = job.score_after;
       if (after != null) {
@@ -501,32 +556,12 @@ def test_discount():
         fixResultEl.style.display = "inline";
         scoreEl.textContent = after + "%";
         barFill.style.width = after + "%";
-        barFill.style.background = after >= 80 ? "var(--caught)"
-          : after >= 50 ? "var(--timeout)" : "var(--missed)";
+        barFill.style.background = scoreColor(after);
       }
       newTestsText = job.new_tests_text;
       const verifiedCount = (job.results || []).filter((r) => r.verified).length;
       if (verifiedCount > 0) copyAllBtn.style.display = "inline-block";
-    }
-
-    async function pollJob(jobId) {
-      let job;
-      try {
-        const res = await fetch("/api/fix/" + jobId);
-        job = await res.json();
-      } catch (err) {
-        showError("Lost contact with the server: " + err);
-        fixBtn.disabled = false;
-        return;
-      }
-      if (job.error && !job.states) { showError(job.error); fixBtn.disabled = false; return; }
-      applyJob(job);
-      if (!job.done) {
-        setTimeout(() => pollJob(jobId), 800);
-        return;
-      }
-      finishJob(job);
-      fixBtn.disabled = false;
+      renderNexus(nexusCalls, job.total_ms);
     }
 
     fixBtn.addEventListener("click", async () => {
@@ -536,30 +571,43 @@ def test_discount():
       fixResultEl.style.display = "none";
       copyAllBtn.style.display = "none";
       nexusEl.style.display = "none";
+      nexusCalls = [];
       fixState = {};
-      const missed = currentRun.data.mutants.filter((m) => m.status === "missed");
-      for (const m of missed) fixState[m.id] = { status: "queued", result: null };
+      const missed = currentRun.mutants.filter((m) => m.status === "missed");
+      for (const m of missed) fixState[m.id] = { status: "writing", result: null };
       renderGrid();
+      startElapsed();
       try {
-        const response = await fetch("/api/fix", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            code: currentRun.code,
-            tests: currentRun.tests,
-            mutants: missed,
-            score_before: currentRun.data.score,
-          }),
+        await streamSSE("/api/fix/stream", {
+          code: currentRun.code,
+          tests: currentRun.tests,
+          mutants: missed,
+          score_before: currentRun.summary ? currentRun.summary.score : null,
+        }, (ev) => {
+          if (ev.type === "error") {
+            showError(ev.error);
+          } else if (ev.type === "state") {
+            fixState[ev.id] = { status: ev.state, result: fixState[ev.id] && fixState[ev.id].result };
+            renderGrid();
+          } else if (ev.type === "ai_call") {
+            nexusCalls.push(ev.call);
+            renderNexus(nexusCalls, null);
+          } else if (ev.type === "result") {
+            fixState[ev.result.id] = {
+              status: ev.result.verified ? "verified" : "failed",
+              result: ev.result,
+            };
+            renderGrid();
+          } else if (ev.type === "done") {
+            finishFix(ev);
+            timingEl.textContent =
+              `AI fix: ${(ev.total_ms / 1000).toFixed(1)}s for ${ev.results.length} test${ev.results.length === 1 ? "" : "s"} (in parallel)`;
+          }
         });
-        const data = await response.json();
-        if (data.error) {
-          showError(data.error);
-          fixBtn.disabled = false;
-          return;
-        }
-        pollJob(data.job_id);
       } catch (err) {
         showError("Something went wrong talking to the server: " + err);
+      } finally {
+        stopElapsed();
         fixBtn.disabled = false;
       }
     });
