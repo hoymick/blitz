@@ -16,6 +16,7 @@ import ai
 import fixer
 from mutator import generate_mutants
 from runner import run_pytest
+from smart_mutants import generate_smart_mutants
 
 app = FastAPI(title="Blitz")
 
@@ -29,6 +30,7 @@ _STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
 class RunRequest(BaseModel):
     code: str
     tests: str
+    smart: bool = False
 
 
 class FixRequest(BaseModel):
@@ -36,6 +38,7 @@ class FixRequest(BaseModel):
     tests: str
     mutants: list[dict]  # the missed mutants from the run
     score_before: int | None = None
+    all_mutants: list[dict] | None = None  # full run list, for re-scoring
 
 
 def _syntax_error(code, tests):
@@ -62,7 +65,7 @@ def ai_status():
 
 # --- mutation run core ------------------------------------------------------
 
-def run_mutation(code, tests, on_event=None):
+def run_mutation(code, tests, on_event=None, smart=False):
     """Full mutation run. Returns the summary dict (or {"error": ...}).
 
     `on_event` receives SSE-style event dicts; it is called from the
@@ -87,11 +90,38 @@ def run_mutation(code, tests, on_event=None):
         emit({"type": "error", "error": error})
         return {"error": error}
 
+    if smart and ai.is_enabled():
+        emit({"type": "status", "message": "Asking Nexus for smart mutants…"})
+
+        def chat_fn(prompt, step):
+            reply, record = ai.chat(prompt, step)
+            emit({"type": "ai_call", "call": record})
+            return reply, record
+
+        try:
+            extra, _, smart_error = generate_smart_mutants(
+                code, chat_fn,
+                start_id=len(mutants),
+                existing_codes={m["code"] for m in mutants},
+            )
+            mutants.extend(extra)
+            if smart_error:
+                emit({"type": "status", "message": smart_error})
+            elif extra:
+                emit({"type": "status",
+                      "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
+        except Exception as exc:  # AI failure must not break the run
+            emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
+
     emit({
         "type": "start",
         "total": len(mutants),
         "mutants": [
-            {"id": m["id"], "line": m["line"], "before": m["before"], "after": m["after"]}
+            {
+                "id": m["id"], "line": m["line"], "before": m["before"],
+                "after": m["after"], "smart": m.get("smart", False),
+                "why": m.get("why"),
+            }
             for m in mutants
         ],
     })
@@ -115,6 +145,7 @@ def run_mutation(code, tests, on_event=None):
         "caught": caught,
         "missed": sum(1 for m in judged if m["status"] == "missed"),
         "timeouts": sum(1 for m in judged if m["status"] == "timeout"),
+        "smart": sum(1 for m in judged if m.get("smart")),
         "mutants": judged,
         "run_ms": ms,
     }
@@ -129,7 +160,7 @@ def run(request: RunRequest):
     error = _syntax_error(request.code, request.tests)
     if error:
         return error
-    return run_mutation(request.code, request.tests)
+    return run_mutation(request.code, request.tests, smart=request.smart)
 
 
 @app.post("/api/fix")
@@ -140,12 +171,13 @@ def fix(request: FixRequest):
     if error:
         return error
 
-    missed_ids = [m["id"] for m in request.mutants if isinstance(m.get("id"), int)]
-    if not missed_ids:
+    mutant_dicts = [m for m in request.mutants if isinstance(m.get("id"), int)]
+    if not mutant_dicts:
         return {"error": "No missed mutants were provided."}
 
     job_id = fixer.start_fix_job(
-        request.code, request.tests, missed_ids, request.score_before
+        request.code, request.tests, mutant_dicts,
+        request.score_before, all_mutants=request.all_mutants,
     )
     return {"job_id": job_id}
 
@@ -197,7 +229,9 @@ def run_stream(request: RunRequest):
     if error:
         error["type"] = "error"
         return _sse_stream(lambda emit: emit(error))
-    return _sse_stream(lambda emit: run_mutation(request.code, request.tests, on_event=emit))
+    return _sse_stream(
+        lambda emit: run_mutation(request.code, request.tests, on_event=emit, smart=request.smart)
+    )
 
 
 @app.post("/api/fix/stream")
@@ -218,7 +252,7 @@ def fix_stream(request: FixRequest):
     def worker(emit):
         fixer.stream_fix(
             request.code, request.tests, mutant_dicts,
-            request.score_before, emit=emit,
+            request.score_before, all_mutants=request.all_mutants, emit=emit,
         )
 
     return _sse_stream(worker)

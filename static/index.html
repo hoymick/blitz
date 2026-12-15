@@ -83,6 +83,30 @@
       font-size: 14px;
       font-variant-numeric: tabular-nums;
     }
+    .toggle {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle input { accent-color: var(--accent); }
+    .chip {
+      background: rgba(155, 89, 182, 0.2);
+      color: #c39bd3;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 7px;
+      white-space: nowrap;
+    }
     .banner {
       display: none;
       background: rgba(241, 196, 15, 0.1);
@@ -134,6 +158,7 @@
     .counts .caught { color: var(--caught); font-weight: 700; }
     .counts .missed { color: var(--missed); font-weight: 700; }
     .counts .timeout { color: var(--timeout); font-weight: 700; }
+    .counts .smart-count { color: #c39bd3; font-weight: 700; }
     .timing { color: var(--muted); font-size: 13px; margin-top: 6px; }
     .grid {
       display: grid;
@@ -243,6 +268,9 @@
       <button id="run" class="primary">Run Blitz</button>
       <button id="fix" class="fix" style="display: none;">⚡ Write missing tests</button>
       <button id="copy-all" style="display: none;">Copy all new tests</button>
+      <label class="toggle" id="smart-toggle">
+        <input type="checkbox" id="smart" checked /> 🧠 Smart mutants (AI)
+      </label>
       <span id="elapsed" class="elapsed" style="display: none;"></span>
     </div>
     <div id="error" class="error"></div>
@@ -403,6 +431,8 @@ def test_discount():
         aiBanner.textContent = (status && status.message) ||
           "Add FIREWORKS_API_KEY to .env to enable AI test writing";
         aiBanner.style.display = "block";
+      } else {
+        document.getElementById("smart-toggle").style.display = "inline-flex";
       }
     }
 
@@ -411,10 +441,14 @@ def test_discount():
       const fix = fixState[mutant.id];
       let cls = mutant.status;
       let badge = `<span class="badge">${mutant.status}</span>`;
+      const smartChip = mutant.smart ? `<span class="chip">🧠 AI</span>` : "";
       let body = `
         <div class="code-line before">${escapeHtml(mutant.before)}</div>
         <div class="arrow">↓ mutated to</div>
         <div class="code-line after">${escapeHtml(mutant.after)}</div>`;
+      if (mutant.smart && mutant.why) {
+        body += `<div class="reason">🧠 ${escapeHtml(mutant.why)}</div>`;
+      }
 
       if (fix) {
         if (fix.status === "writing" || fix.status === "verifying") {
@@ -440,7 +474,7 @@ def test_discount():
         <div class="card ${cls}" data-id="${mutant.id}">
           <div class="card-head">
             <span>line ${mutant.line} · mutant #${mutant.id}</span>
-            ${badge}
+            <span>${smartChip}${badge}</span>
           </div>
           ${body}
         </div>`;
@@ -471,7 +505,8 @@ def test_discount():
         `<span class="caught">${summary.caught} caught</span> · ` +
         `<span class="missed">${summary.missed} missed</span> · ` +
         `<span class="timeout">${summary.timeouts} timed out</span> · ` +
-        `${summary.total} mutants total`;
+        `${summary.total} mutants total` +
+        (summary.smart ? ` · <span class="smart-count">${summary.smart} 🧠</span>` : "");
     }
 
     // --- Level 1: run (streamed) -------------------------------------------------
@@ -489,11 +524,22 @@ def test_discount():
       fixState = {};
       newTestsText = null;
       currentRun = null;
+      nexusCalls = [];
       startElapsed();
       try {
-        await streamSSE("/api/run/stream", { code: codeEl.value, tests: testsEl.value }, (ev) => {
+        await streamSSE("/api/run/stream", {
+          code: codeEl.value,
+          tests: testsEl.value,
+          smart: aiEnabled && document.getElementById("smart").checked,
+        }, (ev) => {
           if (ev.type === "error") {
             showError(ev.error);
+          } else if (ev.type === "status") {
+            timingEl.textContent = ev.message;
+            summaryEl.style.display = "block";
+          } else if (ev.type === "ai_call") {
+            nexusCalls.push(ev.call);
+            renderNexus(nexusCalls, null);
           } else if (ev.type === "start") {
             currentRun = {
               code: codeEl.value,
@@ -509,7 +555,8 @@ def test_discount():
           } else if (ev.type === "done") {
             currentRun.summary = ev;
             renderSummary(ev);
-            timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants`;
+            const smartNote = ev.smart ? ` (${ev.smart} from AI)` : "";
+            timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${smartNote}`;
             if (ev.missed > 0 && aiEnabled) fixBtn.style.display = "inline-block";
           }
         });
@@ -583,6 +630,7 @@ def test_discount():
           tests: currentRun.tests,
           mutants: missed,
           score_before: currentRun.summary ? currentRun.summary.score : null,
+          all_mutants: currentRun.mutants,
         }, (ev) => {
           if (ev.type === "error") {
             showError(ev.error);
