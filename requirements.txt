@@ -3,3 +3,5 @@ uvicorn
 pytest
 openai
 python-dotenv
+rich
+python-multipart

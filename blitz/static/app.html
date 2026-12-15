@@ -72,6 +72,18 @@
     .switch input:checked + .track { background: var(--accent); }
     .switch input:checked + .track::after { transform: translateX(14px); }
     .switch.disabled { opacity: 0.45; cursor: not-allowed; }
+    .new-dot { font-size: 9px; color: #c4b5fd; border: 1px solid rgba(139,92,246,.45); border-radius: 999px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+    .project-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 330px; }
+    .pf-row { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted-2); }
+    .pf-row input { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius); color: var(--text); padding: 8px 10px; font: 13px var(--mono); }
+    .pf-row input:focus { outline: none; border-color: var(--accent); }
+    .pf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 1000px) { .pf-grid { grid-template-columns: 1fr 1fr; } }
+    .pf-or { font-size: 12.5px; color: var(--muted-2); }
+    .detected { font-family: var(--mono); font-size: 12px; color: var(--text-2); display: none; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: var(--cell); white-space: pre-wrap; }
+    .detected.visible { display: block; }
+    .file-head { grid-column: 1 / -1; font-family: var(--mono); font-size: 12px; color: var(--text-2); padding: 8px 2px 2px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+    .file-head .fs { color: var(--muted); }
     .slider-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13.5px; }
     .slider-line { display: flex; align-items: center; gap: 10px; }
     .slider-line input[type=range] { flex: 1; accent-color: var(--accent); }
@@ -419,10 +431,35 @@
         <div class="ed-tabs">
           <button class="ed-tab active" data-tab="code">Code</button>
           <button class="ed-tab" data-tab="tests">Tests</button>
+          <button class="ed-tab" data-tab="project" id="project-tab">Project <span class="new-dot">repo</span></button>
           <span class="file" id="ed-file">code_under_test.py</span>
         </div>
         <div class="editor-pane active" id="pane-code">
           <textarea id="code" spellcheck="false" placeholder="A Python module…"></textarea>
+        </div>
+        <div class="editor-pane" id="pane-project">
+          <div class="project-form">
+            <div class="pf-row">
+              <label for="repo-url">Public GitHub repo</label>
+              <input id="repo-url" type="url" placeholder="https://github.com/owner/repo" spellcheck="false" />
+            </div>
+            <div class="pf-grid">
+              <div class="pf-row"><label for="repo-branch">Branch <span class="muted">(optional)</span></label>
+                <input id="repo-branch" placeholder="main" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-sub">Subfolder <span class="muted">(optional)</span></label>
+                <input id="repo-sub" placeholder="e.g. packages/core" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-include">Only files <span class="muted">(globs, optional)</span></label>
+                <input id="repo-include" placeholder="e.g. strutils.py" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-max">Max files</label>
+                <input id="repo-max" type="number" min="1" max="20" value="5" /></div>
+            </div>
+            <div class="pf-or">or upload a <code>.zip</code> of your project:
+              <input id="repo-zip" type="file" accept=".zip" /> <span id="zip-status" class="muted"></span></div>
+            <div class="hint">Blitz shallow-clones the repo (github.com only, ≤ 50 MB), installs its dependencies into a cached venv,
+              runs the test suite once as a baseline, then mutates each file and runs only the tests that import it.
+              The project's code runs on this machine — only use code you trust.</div>
+            <div class="detected" id="detected"></div>
+          </div>
         </div>
         <div class="editor-pane" id="pane-tests">
           <textarea id="tests" spellcheck="false" placeholder="pytest tests importing from code_under_test…"></textarea>
@@ -526,16 +563,19 @@
       if (window.BlitzEditors) window.BlitzEditors[which].set(text);
       else (which === "code" ? codeEl : testsEl).value = text;
     }
+    let currentTab = "code";
     function showTab(which) {
+      currentTab = which;
       document.querySelectorAll(".ed-tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === which));
       $("pane-code").classList.toggle("active", which === "code");
       $("pane-tests").classList.toggle("active", which === "tests");
-      $("ed-file").textContent = which === "code" ? "code_under_test.py" : "test_code.py";
-      if (window.BlitzEditors) window.BlitzEditors[which].refresh();
+      $("pane-project").classList.toggle("active", which === "project");
+      $("ed-file").textContent = which === "code" ? "code_under_test.py" : which === "tests" ? "test_code.py" : "real repo · project mode";
+      if (window.BlitzEditors && window.BlitzEditors[which]) window.BlitzEditors[which].refresh();
     }
     document.querySelectorAll(".ed-tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
     function highlightCodeLine(line) {
-      if (!line) return;
+      if (!line || (state.run && state.run.mode === "project")) return;
       showTab("code");
       if (window.BlitzEditors) { window.BlitzEditors.code.highlightLine(line); return; }
       const lines = codeEl.value.split("\n");
@@ -804,7 +844,24 @@
       const has = !!(state.run && state.run.mutants.length);
       emptyEl.style.display = has ? "none" : "block";
       updateCounts();
-      gridEl.innerHTML = visible().map(cardHtml).join("");
+      const vis = visible();
+      if (vis.some((m) => m.file)) {
+        const sorted = [...vis].sort((a, b) => (a.file || "").localeCompare(b.file || "") || a.line - b.line);
+        let html = "", cur = null, idx = 0;
+        for (const m of sorted) {
+          if (m.file !== cur) {
+            cur = m.file;
+            const all = state.run.mutants.filter((x) => x.file === cur);
+            const caught = all.filter((x) => x.status === "caught").length;
+            const fixed = all.filter((x) => isFixed(x.id)).length;
+            html += `<div class="file-head">📄 ${esc(cur)} <span class="fs">${caught}/${all.length} caught${fixed ? ` · ${fixed} fixed` : ""}</span></div>`;
+          }
+          html += cardHtml(m, idx++);
+        }
+        gridEl.innerHTML = html;
+      } else {
+        gridEl.innerHTML = vis.map(cardHtml).join("");
+      }
       for (const m of visible()) state.seen.add(m.id);
       gridEl.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -884,7 +941,25 @@
       log("accent", `Run started${smart ? " with 🧠 smart mutants" : ""}`);
       startElapsed();
       try {
-        await streamSSE("/api/run/stream", { code: getEditorValue("code"), tests: getEditorValue("tests"), smart }, (ev) => {
+        const projectMode = currentTab === "project";
+        let url = "/api/run/stream";
+        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart };
+        if (projectMode) {
+          const include = $("repo-include").value.trim();
+          url = "/api/project/stream";
+          payload = {
+            url: $("repo-url").value.trim() || null,
+            branch: $("repo-branch").value.trim() || null,
+            subfolder: $("repo-sub").value.trim() || null,
+            upload_id: state.uploadId || null,
+            include: include ? include.split(/[\s,]+/) : null,
+            max_files: Number($("repo-max").value) || 5,
+            smart,
+          };
+          state.uploadId = null;
+          $("detected").classList.remove("visible");
+        }
+        await streamSSE(url, payload, (ev) => {
           if (ev.type === "error") {
             showError(ev.error);
             emptyEl.style.display = "block";
@@ -896,12 +971,24 @@
             state.calls.push(ev.call);
             renderCalls(null);
             log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
+          } else if (ev.type === "project") {
+            const i = ev.info;
+            $("detected").textContent = `Detected ${i.sources.length} source file(s) to mutate, ${i.tests.length} test file(s)` +
+              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + i.sources.map((f) => "  · " + f).join("\n");
+            $("detected").classList.add("visible");
+            log("accent", `Project: ${i.sources.length} source file(s), ${i.tests.length} test file(s)`);
+          } else if (ev.type === "baseline") {
+            $("detected").textContent += `\nBaseline ✓ ${ev.tests_passed ?? "?"} tests passed in ${(ev.ms / 1000).toFixed(1)}s` +
+              ` · venv ${ev.venv}${ev.venv_cached ? " (cached)" : ""}`;
+            log("caught", `Baseline green: ${ev.tests_passed ?? "?"} tests in ${(ev.ms / 1000).toFixed(1)}s`);
           } else if (ev.type === "start") {
             state.run = {
-              code: getEditorValue("code"),
-              tests: getEditorValue("tests"),
+              mode: projectMode ? "project" : "snippet",
+              code: projectMode ? null : getEditorValue("code"),
+              tests: projectMode ? null : getEditorValue("tests"),
               mutants: ev.mutants.map((m) => ({ ...m, status: "pending" })),
               summary: null,
+              sessionId: null,
             };
             resultsEl.classList.add("visible");
             scoreEl.textContent = "…";
@@ -917,6 +1004,7 @@
           } else if (ev.type === "done") {
             if (!state.run) return;
             state.run.summary = ev;
+            state.run.sessionId = ev.session_id || null;
             state.runMs = ev.run_ms;
             state.scoreBefore = ev.score;
             setScore(ev.score);
@@ -956,7 +1044,13 @@
       log("fixed", `Writing tests for ${missed.length} missed mutant${missed.length === 1 ? "" : "s"} (in parallel)`);
       startElapsed();
       try {
-        await streamSSE("/api/fix/stream", {
+        const isProject = state.run.mode === "project";
+        await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", isProject ? {
+          session_id: state.run.sessionId,
+          mutants: missed.map((m) => m.id),
+          swarm: Number($("swarm").value),
+          ultrafast: $("ultrafast").checked,
+        } : {
           code: state.run.code,
           tests: state.run.tests,
           mutants: missed,
@@ -1100,6 +1194,21 @@
     });
 
     $("swarm").addEventListener("input", () => { $("swarm-val").textContent = $("swarm").value; });
+    $("repo-zip").addEventListener("change", async () => {
+      const f = $("repo-zip").files[0];
+      if (!f) return;
+      $("zip-status").textContent = "uploading…";
+      const fd = new FormData();
+      fd.append("file", f);
+      try {
+        const res = await (await fetch("/api/project/upload", { method: "POST", body: fd })).json();
+        if (res.error) { $("zip-status").textContent = "✗ " + res.error; return; }
+        state.uploadId = res.upload_id;
+        $("repo-url").value = "";
+        $("zip-status").textContent = `✓ ${f.name} ready — hit Run Blitz`;
+      } catch (err) { $("zip-status").textContent = "✗ upload failed"; }
+    });
+    if (window.BLITZ_MODE === "replay") $("project-tab").style.display = "none";
 
     // ---------- boot ----------
     initExamples();

@@ -8,14 +8,15 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from fastapi import FastAPI
+import shutil
+
+from fastapi import FastAPI, File, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from blitz import ai
-from blitz import fixer
-from blitz import stats
+from blitz import ai, fixer, project, repo_mode, stats
 from blitz.examples import get_examples
 from blitz.mutator import generate_mutants
 from blitz.runner import run_pytest
@@ -303,5 +304,122 @@ def fix_stream(request: FixRequest):
             request.score_before, all_mutants=request.all_mutants, emit=emit,
             swarm=request.swarm, ultrafast=request.ultrafast, equivalence=request.equivalence,
         )
+
+    return _sse_stream(worker)
+
+
+# --- project (repo) mode ---------------------------------------------------------
+
+class ProjectRunRequest(BaseModel):
+    url: str | None = None
+    branch: str | None = None
+    subfolder: str | None = None
+    upload_id: str | None = None
+    smart: bool = False
+    max_files: int = 10
+    max_mutants: int = 15
+    include: list[str] | None = None
+
+
+class ProjectFixRequest(BaseModel):
+    session_id: str
+    mutants: list[int] | None = None   # ids of missed mutants to fix (default: all missed)
+    swarm: int = fixer.DEFAULT_SWARM
+    ultrafast: bool = False
+
+
+@app.post("/api/project/upload")
+async def project_upload(file: UploadFile = File(...)):
+    try:
+        upload_id = await run_in_threadpool(repo_mode.save_upload, file.file, file.filename)
+    except repo_mode.RepoError as exc:
+        return {"error": str(exc)}
+    return {"upload_id": upload_id}
+
+
+@app.post("/api/project/stream")
+def project_stream(request: ProjectRunRequest):
+    def worker(emit):
+        tmp = None
+        project_obj = None
+        try:
+            if request.upload_id:
+                emit({"type": "status", "message": "Unpacking the upload…"})
+                tmp, root = repo_mode.take_upload(request.upload_id, request.subfolder)
+            elif request.url:
+                emit({"type": "status", "message": f"Cloning {request.url} (shallow)…"})
+                t0 = time.perf_counter()
+                tmp, root = repo_mode.clone(request.url, request.branch, request.subfolder)
+                emit({"type": "status", "message": f"Cloned in {time.perf_counter() - t0:.1f}s"})
+            else:
+                emit({"type": "error", "error": "Give a GitHub repo URL or upload a .zip."})
+                return
+
+            def emit_call(rec):
+                emit({"type": "ai_call", "call": rec})
+
+            project_obj = project.Project(root, include=request.include,
+                                          max_files=max(1, min(request.max_files, 20)),
+                                          max_mutants_per_file=max(1, min(request.max_mutants, 40)),
+                                          emit=emit)
+            project_obj.setup()
+            t_plan = time.perf_counter()
+            project_obj.plan(smart=request.smart and ai.is_enabled(), emit_calls=emit_call)
+            smart_ms = int((time.perf_counter() - t_plan) * 1000) if request.smart else None
+            if not project_obj.mutants:
+                raise project.ProjectError("No mutants could be generated from the selected files.")
+            project_obj.file_baselines()
+            # run() emits start / mutant / done; tag done with the session id
+            session_id = repo_mode.put_session(project_obj, tmp)
+            tmp, project_obj_kept = None, project_obj
+            project_obj = None
+
+            def tagging_emit(ev):
+                if ev["type"] == "done":
+                    ev = {**ev, "session_id": session_id, "smart_ms": smart_ms}
+                emit(ev)
+
+            project_obj_kept.emit = tagging_emit
+            project_obj_kept.run()
+            try:
+                stats.record_run(len(project_obj_kept.judged), 0)
+            except OSError:
+                pass
+        except (repo_mode.RepoError, project.ProjectError) as exc:
+            emit({"type": "error", "error": str(exc)})
+        finally:
+            if project_obj is not None:
+                project_obj.cleanup()
+            if tmp is not None:
+                shutil.rmtree(tmp, ignore_errors=True)
+
+    return _sse_stream(worker)
+
+
+@app.post("/api/project/fix/stream")
+def project_fix_stream(request: ProjectFixRequest):
+    if not ai.is_enabled():
+        message = {"type": "error", "error": ai.MISSING_KEY_MESSAGE}
+        return _sse_stream(lambda emit: emit(message))
+    session = repo_mode.get_session(request.session_id)
+    if not session:
+        message = {"type": "error", "error": "This project session expired — run it again."}
+        return _sse_stream(lambda emit: emit(message))
+
+    def worker(emit):
+        session["busy"] = True
+        try:
+            proj = session["project"]
+            proj.emit = emit
+            summary = project.fix_project(proj, swarm=request.swarm, ultrafast=request.ultrafast, emit=emit,
+                                          mutant_ids=set(request.mutants) if request.mutants else None)
+            if summary is None:
+                emit({"type": "error", "error": "No missed mutants to fix."})
+            else:
+                emit({"type": "done", **summary})
+        except Exception as exc:  # noqa: BLE001
+            emit({"type": "error", "error": f"{type(exc).__name__}: {exc}"})
+        finally:
+            session["busy"] = False
 
     return _sse_stream(worker)
