@@ -147,6 +147,16 @@
       height: 2px;
       background: var(--accent);
     }
+    .saved { display: none; border-top: 1px solid var(--line); padding: 12px 22px; gap: 8px; flex-direction: column; }
+    .saved.visible { display: flex; }
+    .saved-m { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; }
+    .saved-m b { font-family: var(--mono); font-size: 22px; color: #e4e4e7; margin-right: 6px; }
+    .saved-m span { color: var(--muted-2); font-size: 13px; }
+    .saved .tag { margin-left: auto; font: 600 10px var(--mono); color: #86efac; border: 1px solid rgba(134,239,172,.4); padding: 1px 6px; }
+    .saved-e { font-size: 13px; color: var(--muted-2); }
+    .saved-e b { color: #fcd34d; }
+    .saved-e .est { font-style: italic; }
+    .saved-e input { width: 46px; background: var(--bg-2); border: 1px solid var(--line); color: #e4e4e7; font: inherit; padding: 0 4px; }
     .race-panel { display: none; grid-template-columns: 1fr auto 1fr; border-top: 1px solid var(--line); }
     .race-panel.visible { display: grid; }
     .race-lane { padding: 16px 22px; }
@@ -526,6 +536,17 @@
           <div class="scorebar"><div id="scorebar"></div></div>
           <div class="timing" id="timing"></div>
           <div class="swarm-line" id="swarm-line"></div>
+          <div class="saved" id="saved">
+            <div class="saved-m">
+              <div><b id="sv-tests">0</b><span>tests written &amp; verified</span></div>
+              <div><b id="sv-mutants">0</b><span>planted bugs checked</span></div>
+              <div><b id="sv-time">0s</b><span>Blitz wall-clock</span></div>
+              <div class="tag">measured</div>
+            </div>
+            <div class="saved-e">≈ <b id="sv-est">0 min</b> of hand-written tests.
+              <span class="est">Estimate, not a measurement: assumes ~<input id="sv-min" type="number" min="1" max="120" value="5" title="edit the assumption"> min
+              to write and check one test by hand.</span></div>
+          </div>
           <div class="race-panel" id="race-panel">
             <div class="race-lane" id="race-blitz-lane">
               <div class="race-name">⚡ Blitz swarm <span>parallel · Nexus Auto</span></div>
@@ -1063,6 +1084,7 @@
       $("adj").style.display = "none";
       fixBtn.style.display = copyAllBtn.style.display = downloadBtn.style.display = "none";
       resultsEl.classList.remove("visible");
+      $("saved").classList.remove("visible");
       timingEl.textContent = "";
       gridEl.innerHTML = "";
       emptyEl.style.display = "none";
@@ -1160,6 +1182,25 @@
     });
 
     // ---------- fix ----------
+    // ---------- time saved: measured numbers + a clearly labelled estimate ----------
+    const svMin = $("sv-min");
+    svMin.value = localStorage.getItem("blitz-min-per-test") || "5";
+    function renderSaved() {
+      const ev = state.fixSummary;
+      if (!ev || !state.run) return;
+      const verified = (ev.results || []).filter((r) => r.verified).length;
+      const mutants = (state.run.summary && state.run.summary.total) || state.run.mutants.length;
+      const ms = (state.runMs || 0) + (ev.total_ms || 0);
+      const per = Math.max(1, Number(svMin.value) || 5);
+      $("sv-tests").textContent = verified;
+      $("sv-mutants").textContent = mutants;
+      $("sv-time").textContent = (ms / 1000).toFixed(1) + "s";
+      const est = verified * per;
+      $("sv-est").textContent = est >= 90 ? `${(est / 60).toFixed(1)} h` : `${est} min`;
+      $("saved").classList.add("visible");
+    }
+    svMin.addEventListener("input", () => { localStorage.setItem("blitz-min-per-test", svMin.value); renderSaved(); });
+
     function onFixEvent(ev) {
           if (ev.type === "error") {
             showError(ev.error);
@@ -1206,6 +1247,7 @@
             renderStats();
             renderCalls(ev.total_ms);
             state.fixSummary = ev;
+            renderSaved();
             const sw = ev.swarm || {}, ph = ev.phases || {};
             timingEl.textContent = `AI fix: ${(ev.total_ms / 1000).toFixed(1)}s total · swarm ${(ph.swarm_ms / 1000).toFixed(1)}s · ` +
               `explain ${(ph.explain_ms / 1000).toFixed(1)}s · re-score ${(ph.rescore_ms / 1000).toFixed(1)}s`;

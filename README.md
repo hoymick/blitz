@@ -2,14 +2,27 @@
 
 [![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](#badge-blitz-on-itself)
 
-**Hundreds of bug checks in seconds.**
+**For teams shipping code written by AI coding agents. Your agent says the tests pass; Blitz
+proves whether they'd catch a bug.**
 
-Blitz shows how strong a Python project's tests really are, and then writes
-the tests that are missing. It plants small bugs in your code on purpose
-(mutation testing), runs your tests against each one, and shows you exactly
-which bugs got past them. Fireworks Nexus Auto then writes a new test for each
-bug that got through, and Blitz verifies every one of those tests before it
-reaches you.
+> **Why it matters**
+> 1. AI writes more code than people can review.
+> 2. Passing tests ≠ protective tests.
+> 3. Blitz shows the difference in seconds, and closes it with verified tests.
+
+Blitz plants small bugs in your code on purpose (mutation testing), runs your tests against
+each one, and shows you exactly which bugs got past them, including **🛡 security bugs** like a
+vanished permission check or a refund limit. Fireworks Nexus Auto then writes a test for each
+gap, and Blitz verifies every test before it reaches you: it must pass on your code and fail on
+the bug. Python and TypeScript.
+
+**Your workflow:** **Check** (score + missed bugs) → **Fix** (verified tests from a swarm of
+agents) → **Guard every PR** (GitHub Action on the changed lines) → **Inside your agent** (MCP
+server, Claude Code hook, VS Code).
+
+After every fix, the app shows a **time saved** panel. Tests written and verified, mutants
+checked and wall-clock are measured. The "≈ N min of hand-written tests" figure is labelled as an
+estimate, and its assumption (~5 min per test by default) is shown and editable.
 
 ## Features
 
