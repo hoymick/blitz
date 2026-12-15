@@ -49,7 +49,7 @@ def test_sandbox_blocks_network_writes_and_secrets(docker_mode, monkeypatch):
     ev = lambda call: runner.eval_call_on_code(code, "import os, socket", call)  # noqa: E731
     assert ev("socket.create_connection(('1.1.1.1', 80), timeout=3)") == "raises OSError"
     assert ev("open('/usr/blitz_owned', 'w')") == "raises OSError"
-    assert ev("os.getuid()") == "10001"
+    assert ev("os.getuid()") == str(sandbox._user()[0]) and ev("os.getuid()") != "0"   # never root
     assert ev("os.environ.get('FIREWORKS_API_KEY')") == "None"
 
 

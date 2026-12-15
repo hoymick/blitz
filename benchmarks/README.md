@@ -1,0 +1,42 @@
+# Benchmarks: how to reproduce
+
+Every number in [results.md](results.md) was produced by `run_benchmarks.py` from the commands
+below. The JSON per project is in [results/](results/).
+
+## Commands
+
+```bash
+# from the repo root, with FIREWORKS_API_KEY in .env (the AI steps); Docker for the sandboxed one
+.venv/bin/pip install -e ".[test]"
+.venv/bin/python benchmarks/run_benchmarks.py                    # all projects (~1 h)
+.venv/bin/python benchmarks/run_benchmarks.py --only boltons,ufo # a subset
+.venv/bin/python benchmarks/run_benchmarks.py --table-only       # rebuild results.md from the JSON
+.venv/bin/python benchmarks/sandbox_overhead.py                  # sandbox.md (no AI)
+```
+
+Each project is cloned shallowly into `benchmarks/.work/<name>`. `results.md` links the exact commit
+that was measured. To pin a different commit, `git checkout` it in `.work/<name>` before running.
+For each project the script runs:
+
+```bash
+python -m blitz.cli run <project> --fix --swarm 3 --max-mutants 25 --include <files…> \
+    [--sandbox docker] --json benchmarks/results/<name>.json -q
+```
+
+`fastapi-book-project` uses `--sandbox docker`, because its pins (pydantic-core, watchfiles) don't
+build on Python 3.14; the sandbox uses Python 3.12.
+
+## What is deterministic and what isn't
+
+| Part | Deterministic? | How |
+|---|---|---|
+| Rule-based (AST) mutants | **yes** | the same code gives the same mutants in the same order |
+| Sampling (`--max-mutants 25`) | **yes**, no random seed needed | every k-th mutant of each file (k = mutants / 25), not a random draw |
+| Swarm lanes | **yes** | lane *i* always gets angle `ANGLES[i % 5]` and temperature `0.2 + 0.7·i/(N−1)` |
+| Which tests run per mutant | **yes** | a static import scan |
+| Smart mutants, test candidates, equivalence verdicts | **no** | they come from the AI (Nexus Auto picks the model per call); re-runs plant and write somewhat different things |
+| Retry backoff | jittered | only affects timing after an API error |
+
+So two runs give the same AST mutants and the same sampling, but the AI parts, and therefore the
+final score, can differ by a few mutants. Every published number is a single real run. Nothing is
+averaged or picked.

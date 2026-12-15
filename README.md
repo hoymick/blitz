@@ -1,5 +1,6 @@
 # ⚡ Blitz
 
+[![CI](https://github.com/hoymick/blitz/actions/workflows/ci.yml/badge.svg)](https://github.com/hoymick/blitz/actions/workflows/ci.yml)
 [![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](docs/badge.md)
 
 **Blitz finds the bugs your tests would miss, then writes tests that are proven to catch them.**
@@ -68,8 +69,8 @@ AI outputs vary between runs.
 | [ufo](https://github.com/unjs/ufo/tree/f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6) `f06c800` (TypeScript) | 76 | 88% → **97%** | 7 | 237 s |
 
 "Score" is the mutation score on the sampled mutants. Every verified test passes on the
-project's code and fails on its bug. Full table, JSON and exact commands:
-[benchmarks/](benchmarks/results.md).
+project's code and fails on its bug. Full table and JSON: [benchmarks/results.md](benchmarks/results.md). Exact commands and what is
+deterministic: [benchmarks/README.md](benchmarks/README.md).
 
 ## Quickstart
 

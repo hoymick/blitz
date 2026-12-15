@@ -5,7 +5,8 @@ Each run gets:
   --read-only               read-only root filesystem (the image)
   --tmpfs /work, /tmp       the workspace lives in memory (size-limited); sources are mounted
                             read-only at /src and copied in, so nothing writes back to the host
-  --user 10001:10001        non-root
+  --user <non-root uid>     the host user on Linux (it can read the mounted temp folders),
+                            10001 elsewhere; never root
   --cap-drop ALL, no-new-privileges
   --cpus / --memory / --pids-limit
   a wall-clock timeout      the container is killed when it expires
@@ -34,6 +35,26 @@ PY_IMAGE = "blitz-sandbox-python:1"
 NODE_IMAGE = "blitz-sandbox-node:1"
 LIMITS = {"cpus": "1", "memory": "768m", "pids": "256", "tmpfs_mb": 256}
 UID = "10001:10001"
+
+
+def _user():
+    """Linux Docker enforces host permissions on bind mounts: Blitz's temp folders are 0700 and
+    owned by the host user, so the container runs as that (non-root) uid. Elsewhere (Docker
+    Desktop) or when the host user is root, use the image's uid 10001."""
+    import sys
+    if sys.platform.startswith("linux") and hasattr(os, "getuid") and os.getuid() != 0:
+        return os.getuid(), os.getgid()
+    return 10001, 10001
+
+
+def _readable(path):
+    """When the container can't be the owner (root host), make a mounted folder world-readable."""
+    for dirpath, dirnames, filenames in os.walk(path):
+        os.chmod(dirpath, 0o755)
+        for f in filenames:
+            fp = os.path.join(dirpath, f)
+            if not os.path.islink(fp):
+                os.chmod(fp, os.stat(fp).st_mode | 0o444)
 
 _state = {"mode": os.environ.get("BLITZ_SANDBOX", "off"), "available": None}
 _lock = threading.Lock()
@@ -192,11 +213,15 @@ def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
     Returns (returncode | None on timeout, combined output).
     """
     name = f"blitz-{uuid.uuid4().hex[:12]}"
+    uid, gid = _user()
+    if (uid, gid) == (10001, 10001) and hasattr(os, "getuid") and os.getuid() == 0:
+        for d in [src_dir, *[h for h, _ in extra_mounts]]:
+            _readable(d)
     cmd = ["docker", "run", "--rm", "--name", name,
            "--network", "none", "--read-only",
-           "--tmpfs", f"/work:rw,exec,size={LIMITS['tmpfs_mb']}m,uid=10001,gid=10001",
-           "--tmpfs", "/tmp:rw,exec,size=128m,uid=10001,gid=10001",
-           "--user", UID, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+           "--tmpfs", f"/work:rw,exec,size={LIMITS['tmpfs_mb']}m,uid={uid},gid={gid}",
+           "--tmpfs", f"/tmp:rw,exec,size=128m,uid={uid},gid={gid}",
+           "--user", f"{uid}:{gid}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
            "--cpus", LIMITS["cpus"], "--memory", LIMITS["memory"], "--pids-limit", LIMITS["pids"],
            "-v", f"{Path(src_dir).resolve()}:/src:ro"]
     for host, guest in extra_mounts:
