@@ -51,7 +51,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -94,14 +94,28 @@ runs:
 
     - name: Upload the HTML report
       id: artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: blitz-report
         path: ${{ runner.temp }}/blitz-report.html
         if-no-files-found: ignore
 
+    # 1) the sticky comment first: whatever happens next, the result is visible on the PR
+    - name: Post / update the sticky PR comment
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        python -m blitz.github comment --json "$RUNNER_TEMP/blitz.json" \
+          --pr "${{ github.event.pull_request.number }}" \
+          --error-file "$RUNNER_TEMP/blitz-stderr.txt" \
+          --artifact-url "${{ steps.artifact.outputs.artifact-url }}"
+
+    # 2) then the test PR. Never fails the job: on any error (e.g. 403 "GitHub Actions is not
+    #    permitted to create or approve pull requests") it adds a note to the comment and a warning.
     - name: Open a PR with the verified tests
       id: pr
+      continue-on-error: true
       if: >-
         inputs.fix == 'pr' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
@@ -113,19 +127,11 @@ runs:
         python -m blitz.github open-pr --json "$RUNNER_TEMP/blitz.json" \
           --pr "${{ github.event.pull_request.number }}" \
           --head-ref "${{ github.event.pull_request.head.ref }}" \
-          --path "${{ inputs.path }}"
-
-    - name: Post / update the sticky PR comment
-      shell: bash
-      env:
-        GITHUB_TOKEN: ${{ inputs.github-token }}
-      run: |
-        python -m blitz.github comment --json "$RUNNER_TEMP/blitz.json" \
-          --pr "${{ github.event.pull_request.number }}" \
+          --path "${{ inputs.path }}" \
           --error-file "$RUNNER_TEMP/blitz-stderr.txt" \
-          --artifact-url "${{ steps.artifact.outputs.artifact-url }}" \
-          --test-pr-url "${{ steps.pr.outputs.url }}"
+          --artifact-url "${{ steps.artifact.outputs.artifact-url }}"
 
+    # 3) only min-score decides whether the check passes
     - name: Enforce min-score
       if: ${{ inputs.min-score != '' && steps.blitz.outputs.score != '' }}
       shell: bash

@@ -24,6 +24,19 @@ API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 
 # --- REST ---------------------------------------------------------------------------
 
+class GitHubError(RuntimeError):
+    """A GitHub API call failed (status + message), e.g. 403 when Actions may not create PRs."""
+
+    def __init__(self, method, path, status, message):
+        super().__init__(f"GitHub API {method} {path} failed: {status} {message}")
+        self.status, self.message = status, message
+
+
+PR_PERMISSION_HINT = ("Couldn't open a PR with these tests: enable **Settings → Actions → General → "
+                      "\"Allow GitHub Actions to create and approve pull requests\"**. The tests are in the "
+                      "comment above and in the `blitz-report` artifact.")
+
+
 def _request(method, path, token, body=None):
     req = urllib.request.Request(
         API + path, method=method, data=json.dumps(body).encode() if body is not None else None,
@@ -34,7 +47,11 @@ def _request(method, path, token, body=None):
             data = r.read()
             return json.loads(data) if data else None
     except urllib.error.HTTPError as exc:
-        raise SystemExit(f"GitHub API {method} {path} failed: {exc.code} {exc.read()[:300]!r}") from None
+        try:
+            message = json.loads(exc.read() or b"{}").get("message", "")
+        except (ValueError, OSError):
+            message = ""
+        raise GitHubError(method, path, exc.code, message) from None
 
 
 def upsert_comment(repo, pr, body, token):
@@ -57,13 +74,13 @@ def _md(text):
     return str(text or "").replace("|", "\\|").replace("\n", " ")
 
 
-def render_comment(data, artifact_url=None, test_pr_url=None, run_url=None, error=None):
+def render_comment(data, artifact_url=None, test_pr_url=None, run_url=None, error=None, pr_error=None):
     head = f"{MARKER}\n## ⚡ Blitz — mutation testing on this PR's changed lines\n\n"
     if error:
         return head + f"Blitz couldn't run on this PR:\n\n```\n{error[-1500:]}\n```\n" + (
             f"\n[Workflow run]({run_url})\n" if run_url else "")
     if data is None:
-        return head + "No changed Python lines to mutate in this PR. ✅\n"
+        return head + "No changed source lines to mutate in this PR. ✅\n"
     run, fix = data["run"], data.get("fix") or {}
     results = {r["id"]: r for r in fix.get("results", [])}
     after = fix.get("score_after")
@@ -102,6 +119,8 @@ def render_comment(data, artifact_url=None, test_pr_url=None, run_url=None, erro
         links.append(f"[Workflow run]({run_url})")
     if links:
         lines.append(" · ".join(links) + "\n")
+    if pr_error and verified:
+        lines.append(f"> ⚠️ {pr_error}\n")
     calls = data.get("calls") or []
     models = sorted({(c.get("model") or "?").rsplit("/", 1)[-1] for c in calls})
     sw = fix.get("swarm") or {}
@@ -130,7 +149,7 @@ def open_test_pr(data, repo, pr, head_ref, path, token, workdir="."):
     rels = [str(Path(path) / rel) for rel in files]
     for rel in rels:
         if not (Path(workdir) / rel).exists():
-            raise SystemExit(f"expected written test file missing: {rel}")
+            raise RuntimeError(f"expected written test file missing: {rel}")
     _git("config", "user.name", "blitz-bot[bot]", cwd=workdir)
     _git("config", "user.email", "blitz-bot@users.noreply.github.com", cwd=workdir)
     _git("checkout", "-B", branch, cwd=workdir)
@@ -150,19 +169,40 @@ def open_test_pr(data, repo, pr, head_ref, path, token, workdir="."):
     return pr_obj["html_url"]
 
 
+def _comment_body(args, data, run_url, test_pr_url=None, pr_error=None):
+    error = None
+    if data is None and args.error_file and Path(args.error_file).exists():
+        text = Path(args.error_file).read_text()
+        if "No source files to mutate in the diff" not in text and "No mutants could be generated on the changed" not in text:
+            error = text
+    return render_comment(data, args.artifact_url, test_pr_url or args.test_pr_url, run_url, error, pr_error)
+
+
+def _pr_failure_message(exc):
+    if isinstance(exc, GitHubError) and exc.status == 403 and "not permitted to create" in exc.message.lower():
+        return PR_PERMISSION_HINT, ("GitHub Actions is not permitted to create pull requests in this repo: enable "
+                                    "Settings → Actions → General → 'Allow GitHub Actions to create and approve "
+                                    "pull requests'. The verified tests are in the PR comment and the blitz-report artifact.")
+    detail = str(exc).splitlines()[0][:300]
+    return (f"Couldn't open a PR with these tests ({_md(detail)}). The tests are in the comment above and in "
+            "the `blitz-report` artifact."), f"Blitz couldn't open the test PR: {detail}"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m blitz.github")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("comment")
-    c.add_argument("--json")
-    c.add_argument("--pr", required=True)
-    c.add_argument("--artifact-url")
-    c.add_argument("--test-pr-url")
-    c.add_argument("--error-file")
-    c.add_argument("--dry-run", action="store_true", help="print the comment instead of posting")
-    o = sub.add_parser("open-pr")
-    o.add_argument("--json", required=True)
-    o.add_argument("--pr", required=True)
+
+    def common(p):
+        p.add_argument("--json")
+        p.add_argument("--pr", required=True)
+        p.add_argument("--artifact-url")
+        p.add_argument("--test-pr-url")
+        p.add_argument("--error-file")
+        p.add_argument("--dry-run", action="store_true", help="print the comment instead of posting")
+    c = sub.add_parser("comment", help="post / update the sticky comment")
+    common(c)
+    o = sub.add_parser("open-pr", help="open the test PR, then update the sticky comment (never fails the job)")
+    common(o)
     o.add_argument("--head-ref", required=True)
     o.add_argument("--path", default=".")
     args = ap.parse_args(argv)
@@ -172,28 +212,37 @@ def main(argv=None):
                f"{os.environ['GITHUB_RUN_ID']}") if os.environ.get("GITHUB_RUN_ID") else None
     data = json.loads(Path(args.json).read_text()) if args.json and Path(args.json).exists() else None
 
-    if args.cmd == "comment":
-        error = None
-        if data is None and args.error_file and Path(args.error_file).exists():
-            text = Path(args.error_file).read_text()
-            if "No source files to mutate in the diff" not in text and "No mutants could be generated on the changed" not in text:
-                error = text
-        body = render_comment(data, args.artifact_url, args.test_pr_url, run_url, error)
+    def post(body):
         if args.dry_run or not token:
             print(body)
-            return 0
-        print(upsert_comment(repo, args.pr, body, token))
+            return None
+        try:
+            url = upsert_comment(repo, args.pr, body, token)
+            print(url)
+            return url
+        except GitHubError as exc:  # a comment we can't post must not hide the result: annotate instead
+            print(f"::warning title=Blitz::Couldn't post the PR comment: {exc}")
+            return None
+
+    if args.cmd == "comment":
+        post(_comment_body(args, data, run_url))
         return 0
     if args.cmd == "open-pr":
-        if data is None:
+        if data is None or not (data.get("fix") or {}).get("new_test_files"):
             return 0
-        url = open_test_pr(data, repo, args.pr, args.head_ref, args.path, token)
+        try:
+            url = open_test_pr(data, repo, args.pr, args.head_ref, args.path, token)
+        except Exception as exc:  # noqa: BLE001 - opening the PR is a bonus; never fail the check on it
+            pr_error, warning = _pr_failure_message(exc)
+            print(f"::warning title=Blitz: no test PR::{warning}")
+            post(_comment_body(args, data, run_url, pr_error=pr_error))
+            return 0
         if url:
-            print(url)
             out = os.environ.get("GITHUB_OUTPUT")
             if out:
                 with open(out, "a") as fh:
                     fh.write(f"url={url}\n")
+            post(_comment_body(args, data, run_url, test_pr_url=url))
         return 0
     return 2
 
