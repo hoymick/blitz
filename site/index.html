@@ -135,6 +135,16 @@
       .nexus-table th, .nexus-table td { padding: 10px 10px; font-size: 13px; }
     }
 
+    .nx2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 860px; margin: 0 auto; }
+    .nx-card { border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+    .nx-tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+    .nx-tag.closed { background: #F1F5F9; color: var(--text-2); }
+    .nx-tag.open { background: var(--accent-soft); color: var(--accent-hover); }
+    .nx-big { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+    .nx-card p { margin: 0; font-size: 14.5px; color: var(--muted-2); line-height: 1.6; }
+    .nx-src { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .nx-src a { color: var(--accent); }
+    @media (max-width: 760px) { .nx2 { grid-template-columns: 1fr; } }
     /* ---- closing band ---- */
     .closing { margin: 80px 24px 0; background: var(--text); border-radius: 24px; padding: 48px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
     .closing h2 { font-size: 32px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.03em; }
@@ -251,22 +261,26 @@
       <a class="reveal" href="https://github.com/hoymick/blitz/blob/main/docs/agents.md"><b>Inside your agent</b><span>Claude Code and Codex call Blitz themselves.</span></a>
     </section>
 
-    <!-- 7. how Nexus is used -->
+    <!-- 7. how Nexus is used: build (closed + open) and runtime (open Ultra-fast) -->
     <section class="nexus-sec" id="nexus">
-      <span class="label">HOW NEXUS IS USED</span>
-      <h2>The same fix job, three ways</h2>
-      <div class="nexus-table">
-        <table>
-          <thead><tr><th>Password checker, 8 missed bugs</th><th>Wall-clock</th><th>Verified</th></tr></thead>
-          <tbody>
-            <tr><td>Nexus Auto (<code>model="auto"</code>) · swarm 3 · parallel</td><td class="num"><b>12.8 s</b></td><td class="num">8/8</td></tr>
-            <tr><td>Nexus Auto · 1 agent, one call at a time</td><td class="num">38.7 s</td><td class="num">8/8</td></tr>
-            <tr><td>firerouter route · swarm 3 · parallel</td><td class="num">17.6 s</td><td class="num">8/8</td></tr>
-          </tbody>
-        </table>
+      <span class="label">HOW NEXUS IS USED · INDIE TRACK · NEXUS AUTO (OPEN + CLOSED)</span>
+      <h2>Two parts, both measured</h2>
+      <div class="nx2">
+        <div class="nx-card reveal">
+          <span class="nx-tag closed">Build · closed + open</span>
+          <div class="nx-big">778 / 1,026</div>
+          <p>of the coding-agent calls that built Blitz were <strong>closed Claude Opus</strong> (via <code>nexus claude</code>, the builder's Claude subscription); 248 were <strong>open-weight</strong> DeepSeek / GLM models through Nexus.</p>
+          <span class="nx-src"><code>nexus claude usage</code> · <a href="https://github.com/hoymick/blitz/blob/main/docs/nexus-usage.txt">raw output</a></span>
+        </div>
+        <div class="nx-card reveal">
+          <span class="nx-tag open">Runtime · open Ultra-fast</span>
+          <div class="nx-big">0 closed calls</div>
+          <p>The product only calls Nexus Auto (<code>model="auto"</code>). Every response's <code>model</code> field in the benchmarks and replays is an open-weight model, mostly Ultra-fast DeepSeek.</p>
+          <span class="nx-src">Password checker, 8 missed bugs: Auto + swarm <strong>12.8 s</strong> · Auto one at a time 38.7 s · firerouter 17.6 s (8/8 each) · <a href="https://github.com/hoymick/blitz/blob/main/docs/nexus.md">details</a></span>
+        </div>
       </div>
       <p class="nexus-note">Every call goes to Fireworks with <code>model="auto"</code>; Blitz shows the model that actually answered.
-        Most swarm calls were answered by the Ultra-fast DeepSeek model. On the 2-bug hero run, one-at-a-time was faster (41.7 s vs 48.4 s).
+        On the 2-bug hero run, one-at-a-time was faster (41.7 s vs 48.4 s).
         <a href="https://github.com/hoymick/blitz/blob/main/docs/nexus.md">Measured comparison →</a></p>
     </section>
 

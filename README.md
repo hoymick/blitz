@@ -5,6 +5,8 @@
 
 **Blitz finds the bugs your tests would miss, then writes tests that are proven to catch them.**
 
+`Indie track · Nexus Auto (Open + closed)`
+
 **Who it's for:** teams shipping code written by AI coding agents. Your agent says the tests
 pass. Blitz shows whether they would actually catch a bug, and fixes the gap with tests it has
 run.
@@ -40,23 +42,21 @@ one edge they missed (the agent's test data averaged to 1990.333…, where round
 agree) and closed it with a test that has been run. Prompts, diff, JSON and the human-baseline
 script (*human baseline: not yet measured*) are in [docs/hero-run.md](docs/hero-run.md).
 
-## How Fireworks Nexus is used
+## How Blitz uses Nexus
 
-- **Every AI call** goes to `api.fireworks.ai` with `model="auto"`, and Nexus Auto picks the
-  model per call. Blitz records the model that actually answered (the response's `model` field)
-  and shows it per call.
-- **Three kinds of call:** smart mutants (1 per file), the test-writing swarm (N candidates per
-  missed bug, sent in parallel) and equivalence checks (1 per bug no test could catch).
-- **Models seen** in the recorded benchmark runs: `deepseek-v4p1-flash-1017-ultrafast`,
-  `glm-5p3`, `glm-5p3-flash` and `kimi-k3p1-pro-ultrafast`. Most swarm calls were answered by
+- **Build (open + closed):** Blitz was built with Claude Code routed through Nexus (`nexus claude`).
+  In this build session, `nexus claude usage` shows **778 of 1,026 calls (76%) on closed Claude Opus**
+  for planning and coding, and **248 (24%) on open-weight DeepSeek / GLM models** via Nexus.
+- **Runtime (open Ultra-fast):** the product only calls Nexus Auto (`model="auto"`). Every response's
+  `model` field in the benchmarks and replays is an open-weight model, mostly Ultra-fast DeepSeek
+  (`deepseek-v4p1-flash-1017-ultrafast`, `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `kimi-k3p1-pro-ultrafast`).
+- **Parallel fan-out:** on the Password checker (an example written for Blitz) 60 swarm calls
+  finished in 20.8 s of wall-clock while the call times add up to 188.6 s; 60/60 were answered by
   the Ultra-fast DeepSeek model.
-- **Parallel fan-out**, measured on the Password checker (an example written for Blitz; the
-  screenshot above): 60 swarm calls finished in 20.8 s of wall-clock, while the call times add up to
-  188.6 s. 60/60 were answered by the Ultra-fast DeepSeek model.
-- **Measured, the same fix job three ways** ([docs/nexus.md](docs/nexus.md)): on the Password checker (8
-  missed bugs), Nexus Auto + swarm took **12.8 s**, Auto one-at-a-time 38.7 s and the `firerouter` route
-  17.6 s. All three verified 8/8. Auto's calls (p50 4.8 s, Ultra-fast DeepSeek) beat firerouter's (8.6 s).
-  With only 2 bugs (the hero run), one-at-a-time was faster (41.7 s vs 48.4 s).
+- **Measured, the same fix job three ways:** Nexus Auto + swarm **12.8 s**, Auto one-at-a-time
+  38.7 s, the `firerouter` route 17.6 s (Password checker, 8/8 verified each).
+- Details, raw usage output and the comparison: [docs/nexus.md](docs/nexus.md),
+  [docs/nexus-usage.txt](docs/nexus-usage.txt), [docs/nexus-compare.json](docs/nexus-compare.json).
 
 ## Measured on real open-source projects
 

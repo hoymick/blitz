@@ -1,8 +1,33 @@
-# How Fireworks Nexus Auto is used
+# How Blitz uses Fireworks Nexus: Open + closed
 
-Every AI call goes through Fireworks (`base_url=https://api.fireworks.ai/inference/v1`, the
-`openai` package) with `model="auto"`. Nexus Auto picks the model for each call, and Blitz records
-the model that actually answered (from the response), plus ms, tokens and tok/s.
+Blitz is entered in the **Indie track · Nexus Auto, Open + closed**. There are two parts, and
+both are shown with real numbers.
+
+## Build: open + closed via `nexus claude`
+
+Blitz was built by Claude Code routed through Nexus (`nexus claude on`, `Provider: Fireworks`,
+`Model: auto`; see [nexus-usage.txt](nexus-usage.txt) for the raw `nexus claude usage` /
+`nexus claude status` output). In this build session, **closed and open models both did work**:
+
+| Model (from `nexus claude usage`) | Family | Calls | Input | Cache read | Output |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | closed (Claude Opus, via the builder's Claude subscription) | 778 (75.8%) | 1,589 | 368,433,805 | 844,933 |
+| `deepseek-v4p1-flash-1214-ultrafast` | open (DeepSeek, via Nexus) | 127 (12.4%) | 225,616 | 87,053,342 | 122,252 |
+| `deepseek-v4p1-flash-1017-ultrafast` | open (DeepSeek, via Nexus) | 59 (5.8%) | 428,517 | 9,279,250 | 51,496 |
+| `glm-5p3` | open (GLM, via Nexus) | 62 (6.0%) | 155,232 | 5,605,498 | 74,197 |
+| **Total** | | **1,026** | **810,954** | **470,371,895** | **1,092,878** |
+
+So **778 of 1,026 calls (76%) were closed Claude Opus**, for the heavy planning and coding, and
+**248 (24%) were open-weight models** (DeepSeek Ultra-fast, GLM) served through Nexus. The usage
+tool couldn't price `deepseek-v4p1-flash-1214-ultrafast`, so it shows no total cost. That's why
+`nexus claude usage --plain` shows n/a for the total.
+
+## Runtime: open Ultra-fast via Nexus Auto
+
+The product itself never calls a closed model. Every AI call goes to Fireworks
+(`base_url=https://api.fireworks.ai/inference/v1`, the `openai` package) with `model="auto"`.
+Nexus Auto picks the model for each call, and Blitz records the model that actually answered
+(from the response), plus ms, tokens and tok/s.
 
 | Step (Nexus panel group) | What's asked | Calls |
 |---|---|---|
@@ -10,14 +35,25 @@ the model that actually answered (from the response), plus ms, tokens and tok/s.
 | `swarm` | one `test_blitz_N…` function + a reason, from one of 5 angles at its own temperature | N per missed mutant, all in parallel |
 | `equivalence` | "can any input tell these apart?" → JSON verdict + a distinguishing call, which Blitz executes | 1 per unfixed survivor |
 
+Models that answered at runtime, from the `model` field of each response:
+
+- **Benchmark runs** ([results.md](../benchmarks/results.md), per-project JSON in
+  [benchmarks/results/](../benchmarks/results/)): `deepseek-v4p1-flash-1017-ultrafast`,
+  `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `glm-5p3-flash`, `kimi-k3p1-pro-ultrafast`. All
+  are open-weight models. Most swarm calls were answered by an Ultra-fast DeepSeek model.
+- **The recorded demo replays:** 60 of 60 swarm calls on the Password checker were answered by
+  `deepseek-v4p1-flash-1214-ultrafast` (an Ultra-fast DeepSeek model).
+- **The measured comparison** ([nexus-compare.json](nexus-compare.json)): Auto answered with
+  `deepseek-v4p1-flash-1214-ultrafast`; `firerouter` with `deepseek-v4p1-flash-1214` and `glm-5p3`.
+
+Other runtime facts:
 - **Parallel by design.** Up to 24 calls are in flight at once (a global semaphore), and 429/5xx
   errors back off and retry. Measured on the Password checker: **55 swarm calls in 18.8s**, i.e.
-  226.7s of summed call time in 18.8s of wall-clock (parallel fan-out), p50 2.4s, p95 10.9s (an example written for Blitz).
-- **Routing.** Nexus Auto sent swarm calls mostly to `deepseek-v4p1-flash-1017-ultrafast`, and others
-  to `glm-5p3` / `glm-5p3-flash` / `kimi-k3p1-pro-ultrafast`, sometimes all within one fix job.
-- **"⚡ Ultra-fast first"** requests `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`
-  directly. Our key's plan answers 403 for that id, so Blitz falls back to `auto` by itself and says
-  so in the swarm line.
+  226.7s of summed call time in 18.8s of wall-clock (parallel fan-out), p50 2.4s, p95 10.9s (an
+  example written for Blitz).
+- **"⚡ Ultra-fast first"** (CLI `--ultrafast` only; removed from the UI) requests
+  `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` directly. Our key's plan answers
+  403 for that id, so Blitz falls back to `auto` by itself and says so.
 - **Usage caps.** If the plan's usage cap is hit, Blitz stops retrying and shows "Fireworks usage cap
   reached (resets …)". Mutation testing keeps working without AI.
 
