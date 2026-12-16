@@ -135,6 +135,7 @@ def _summary(out, show_all=False):
     detail = (f"{run['caught']} caught · {run['missed']} missed · {run['timeouts']} timeout · {run['total']} mutants"
               + (f" ({run['smart']} 🧠 AI)" if run.get("smart") else "")
               + (f" · {run['skipped']} skipped (budget)" if run.get("skipped") else "")
+              + (f" · {run['uncompiled']} didn't compile (not counted)" if run.get("uncompiled") else "")
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]

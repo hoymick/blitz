@@ -1212,7 +1212,8 @@
             setScore(ev.score);
             renderStats();
             timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
-              (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "");
+              (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
+              (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "");
             renderGrid();
             log("accent", `Run done: ${ev.score}% (${ev.caught}/${ev.total} caught) in ${(ev.run_ms / 1000).toFixed(1)}s`);
             if (ev.missed > 0 && state.aiEnabled) fixBtn.style.display = "inline-flex";

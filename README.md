@@ -7,6 +7,8 @@
 
 `Indie track · Nexus Auto (Open + closed)`
 
+**Python · TypeScript · Rust.** Live mode runs Python in your browser; the CLI runs all three.
+
 **Who it's for:** teams shipping code written by AI coding agents. Your agent says the tests
 pass. Blitz shows whether they would actually catch a bug, and fixes the gap with tests it has
 run.
