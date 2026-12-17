@@ -81,6 +81,7 @@ def strip_tests(tree, test_files, node_ids):
     by_file = {}
     for node in node_ids:
         parts = node.split("::")
+        parts[-1] = parts[-1].split("[")[0]      # parametrized ids: test_x[param] -> test_x
         by_file.setdefault(parts[0], []).append(tuple(parts[1:]))
     for rel, names in by_file.items():
         path = tree / rel
@@ -283,7 +284,10 @@ def run_case(case, budget, deadline):
     fixed_full = materialize(repo, case["fixed"], base / "fixed")
     fixed = materialize(repo, case["fixed"], base / "fixed_blitz")   # same commit, own worktree (.git for --diff)
     strip_tests(fixed, case["test_files"], case["regression_tests"])   # the upstream regression test stays out
-    trim_tests(fixed, case["test_files"])                              # same input scope as the other methods
+    # same input scope as the other methods (the touched test files); if those have no tests left
+    # besides the upstream regression test, keep the repo's other tests
+    if any("def test_" in (fixed / rel).read_text() for rel in case["test_files"]):
+        trim_tests(fixed, case["test_files"])
     python = project_python(fixed)
     res = {"id": case["id"], "repo": case["repo"], "url": case["url"], "buggy": case["buggy"],
            "fixed": case["fixed"], "title": case["title"], "scope": case["scope"],
@@ -351,17 +355,38 @@ def write_outputs(results, meta):
                      f"{r['generated_tests']} | {r['failures']} | "
                      f"{str(r['median_first_catch_s']) + ' s' if r['median_first_catch_s'] is not None else '—'} | "
                      f"{r['e2e_p50_s']} s | {r['e2e_p90_s']} s | {r['errors']} |")
+    by = {r["method"]: r for r in rows}
+    o, b = by.get("oneshot"), by.get("blitz")
+
+    def _v(x):
+        return "—" if x is None else f"{x} s"
+    lines += ["", "## Targets", "",
+              "| Target | Measured | Result |", "|---|---|---|"]
+    if b:
+        t = b["median_first_catch_s"]
+        lines.append(f"| Median ≤ 60 s to the first verified catch (Blitz) | {_v(t)} | "
+                     f"{'met' if t is not None and t <= 60 else 'not met'} |")
+        t = b["run_p50_s"]
+        lines.append(f"| Median ≤ 120 s for the scoped PR check (Blitz run time, without benchmark evaluation) | "
+                     f"{_v(t)} | {'met' if t is not None and t <= 120 else 'not met'} |")
+    if o and b:
+        d = b["verified_catches"] - o["verified_catches"]
+        lines.append(f"| At least 2 more verified catches than one-shot | Blitz {b['verified_catches']} vs one-shot "
+                     f"{o['verified_catches']} ({d:+d}); cases with a catch: Blitz {b['cases_with_catch']}/{b['cases']} "
+                     f"vs one-shot {o['cases_with_catch']}/{o['cases']} | {'met' if d >= 2 else 'not met'} |")
     lines += ["", "## Per case", "",
-              "| Case | Repo | existing | one-shot | Blitz swarm | Blitz verified / tests | Blitz first catch | Blitz e2e |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| Case | Repo | existing | one-shot | Blitz swarm | Blitz verified / tests | Blitz run | Blitz first catch | Blitz e2e | Blitz status |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         m = r["methods"]
         b = m.get("blitz", {})
         mark = lambda x: "✅ catch" if x.get("catch") else ("—" if x.get("error") == "time cap" else "❌ miss")
+        status = b.get("status") or ("error" if b.get("error") else "—")
         lines.append(f"| `{r['id']}` | {r['repo']} | {mark(m.get('existing', {}))} | {mark(m.get('oneshot', {}))} | "
                      f"{mark(b)} | {b.get('catches', 0)} / {b.get('tests', 0)} | "
+                     f"{str(b.get('run_s', '—')) + ' s' if b.get('run_s') is not None else '—'} | "
                      f"{str(b.get('first_catch_s')) + ' s' if b.get('first_catch_s') is not None else '—'} | "
-                     f"{b.get('e2e_s', '—')} s |")
+                     f"{b.get('e2e_s', '—')} s | {status} |")
     (ROOT / "benchmarks" / "regressions.md").write_text("\n".join(lines) + "\n")
     return rows
 
@@ -373,11 +398,12 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=15)
     ap.add_argument("--budget", type=int, default=None)
     ap.add_argument("--summary-only", action="store_true")
+    ap.add_argument("--merge", action="store_true", help="with --only: merge into the saved results")
     args = ap.parse_args()
     spec = json.loads(CASES_FILE.read_text())
     if args.summary_only:
         saved = json.loads(OUT_JSON.read_text())
-        for r in summarize(saved["cases"]):
+        for r in write_outputs(saved["cases"], saved["meta"]):
             print(r)
         return
     budget = args.budget or spec.get("budget_seconds", 120)
@@ -391,6 +417,9 @@ def main():
             "workers": args.workers, "max_minutes": args.max_minutes, "cases": len(cases),
             "model": spec.get("model", "auto"), "frozen": spec.get("frozen")}
     results, lock = [], threading.Lock()
+    if args.merge and args.only and OUT_JSON.exists():
+        old = json.loads(OUT_JSON.read_text())
+        results.extend(r for r in old.get("cases", []) if r["id"] not in {c["id"] for c in cases})
 
     def save():
         with lock:

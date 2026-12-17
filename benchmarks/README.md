@@ -40,3 +40,18 @@ build on Python 3.14; the sandbox uses Python 3.12.
 So two runs give the same AST mutants and the same sampling, but the AI parts, and therefore the
 final score, can differ by a few mutants. Every published number is a single real run. Nothing is
 averaged or picked.
+
+## Historical correctness regressions
+
+```bash
+.venv/bin/python benchmarks/regressions.py                  # all 10 frozen cases, 3 at a time, 15 min cap
+.venv/bin/python benchmarks/regressions.py --only toolz-d2eba0374a --workers 1
+.venv/bin/python benchmarks/regression_demo.py              # replay one completed case (no AI call)
+```
+
+`benchmarks/regressions.json` is the frozen case list: 10 real bug-fix commits across
+more-itertools, toolz and boltons, each with the buggy commit (the parent of the fix), the fixed
+commit, the changed source files (input scope), the test files the fix touched and the upstream
+regression test node ids (kept out of every prompt). Results: [regressions.md](regressions.md),
+raw per-case JSON: [regressions_results.json](regressions_results.json). A catch counts only if
+the generated test fails on the buggy commit and passes on the fixed commit.

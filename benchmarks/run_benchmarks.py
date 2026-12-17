@@ -20,20 +20,27 @@ ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "benchmarks" / ".work"
 RESULTS = ROOT / "benchmarks" / "results"
 
+# "commit": the exact commit each published result was measured on (the same SHA as results.md).
 BENCHMARKS = [
     {"name": "boltons", "url": "https://github.com/mahmoud/boltons",
+     "commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
      "include": ["boltons/strutils.py", "boltons/mathutils.py", "boltons/queueutils.py"]},
     {"name": "toolz", "url": "https://github.com/pytoolz/toolz",
+     "commit": "451af60dec590a6010e2babdbf391ea8f815122f",
      "include": ["toolz/itertoolz.py", "toolz/dicttoolz.py", "toolz/functoolz.py"]},
     {"name": "more-itertools", "url": "https://github.com/more-itertools/more-itertools",
+     "commit": "a54fa18cd4c8be04382216eb026ec686fda69e3d",
      "include": ["more_itertools/recipes.py", "more_itertools/more.py"]},
     # a small FastAPI app from a real user run (requirements pin pytest 8.3.4)
     {"name": "fastapi-book-project", "url": "https://github.com/jeffmaine/fastapi-book-project",
+     "commit": "4edf4c3d3cbb9701a1c8ceb1560d740a4563df6c",
      "include": ["api/routes/*.py"], "args": ["--sandbox", "docker"]},   # its pins need Python ≤ 3.13
     # Rust (cargo test); mutants that don't compile are reported separately and not counted
-    {"name": "semver", "url": "https://github.com/dtolnay/semver", "include": ["src/parse.rs"]},
+    {"name": "semver", "url": "https://github.com/dtolnay/semver",
+     "commit": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4", "include": ["src/parse.rs"]},
     # JavaScript / TypeScript (Vitest, pnpm lockfile)
     {"name": "ufo", "url": "https://github.com/unjs/ufo", "language": "TypeScript · Vitest",
+     "commit": "f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6",
      "include": ["src/utils.ts", "src/query.ts", "src/parse.ts"]},
 ]
 
@@ -42,12 +49,31 @@ def git(*args, cwd=None):
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
+def checkout(dest, commit):
+    """Make sure `dest` is at exactly `commit` (fetching it if the clone doesn't have it yet)."""
+    have = subprocess.run(["git", "-C", str(dest), "cat-file", "-e", f"{commit}^{{commit}}"],
+                          capture_output=True).returncode == 0
+    if not have:
+        subprocess.run(["git", "-C", str(dest), "fetch", "--quiet", "--depth", "1", "origin", commit],
+                       check=True, capture_output=True, text=True)
+    git("checkout", "--quiet", "--force", "--detach", commit, cwd=dest)
+    head = git("rev-parse", "HEAD", cwd=dest)
+    if head != commit:
+        raise RuntimeError(f"checkout failed: wanted {commit}, got {head}")
+    return head
+
+
 def clone(bench):
     dest = WORK / bench["name"]
     if not dest.exists():
         WORK.mkdir(parents=True, exist_ok=True)
-        git("clone", "--depth", "1", "--quiet", bench["url"], str(dest))
-    return dest, git("rev-parse", "HEAD", cwd=dest)
+        if bench.get("commit"):
+            # full clone (blobless) so any pinned commit can be checked out, then pin it
+            git("clone", "--quiet", "--filter=blob:none", "--no-checkout", bench["url"], str(dest))
+        else:
+            git("clone", "--depth", "1", "--quiet", bench["url"], str(dest))
+    commit = bench.get("commit") or git("rev-parse", "HEAD", cwd=dest)
+    return dest, checkout(dest, commit)
 
 
 def run_one(bench, swarm, max_mutants):
@@ -65,7 +91,7 @@ def run_one(bench, swarm, max_mutants):
         print(f"!! {bench['name']} failed (exit {proc.returncode})")
         return None
     data = json.loads(out.read_text())
-    data["_bench"] = {"name": bench["name"], "url": bench["url"], "commit": commit,
+    data["_bench"] = {"name": bench["name"], "url": bench["url"], "commit": commit, "pinned": bench.get("commit"),
                       "language": bench.get("language"), "args": bench.get("args"),
                       "include": bench["include"], "swarm": swarm, "max_mutants": max_mutants,
                       "wall_s": round(wall, 1), "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}

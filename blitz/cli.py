@@ -124,7 +124,8 @@ def _summary(out, show_all=False):
         console.print(table)
 
     after = fix.get("score_after")
-    line = f"[bold]Score {run['score']}%[/]" + (f" → [bold green]{after}%[/]" if after is not None else "")
+    line = (f"[bold]Score {run['score']}%[/]" if run.get("score") is not None else "[bold]No score yet[/]") \
+        + (f" → [bold green]{after}%[/]" if after is not None else "")
     if fix.get("likely_equivalent"):
         line += f"  ·  adjusted {fix['adjusted_score_after']}% ({fix['likely_equivalent']} likely equivalent)"
     if run.get("security_total"):
@@ -137,6 +138,8 @@ def _summary(out, show_all=False):
               + (f" · {run['skipped']} skipped (budget)" if run.get("skipped") else "")
               + (f" · {run['uncompiled']} didn't compile (not counted)" if run.get("uncompiled") else "")
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
+    if fix.get("rescore_skipped"):
+        detail += "\n⏱ re-score skipped (budget)"
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]
         detail += (f"\n🐝 swarm {sw['agents']} × {sw['bugs']} bugs = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s"
@@ -147,7 +150,20 @@ def _summary(out, show_all=False):
             detail += f"\n⚡ {sw['fallback_note']}"
     if fix.get("ai_error"):
         detail += f"\n[red]⚠ {fix['ai_error']}[/]"
-    console.print(Panel(f"{line}\n[dim]{detail}[/]", title="Blitz", border_style="magenta"))
+    status = out.get("status") or "completed"
+    title = "Blitz" if status == "completed" else "Blitz — incomplete (budget expired)"
+    console.print(Panel(f"{line}\n[dim]{detail}[/]", title=title,
+                        border_style="magenta" if status == "completed" else "yellow"))
+    if status == "incomplete":
+        b, d = out.get("budget") or {}, out.get("deferred") or {}
+        secs = f"{b.get('seconds')}s " if b.get("seconds") else ""
+        verified = [r for r in fix.get("results", []) if r.get("verified")]
+        msg = (f"⏱ Incomplete: the {secs}budget ran out during {b.get('stage') or 'the run'}. "
+               f"Tested {run.get('tested', 0)} mutants, deferred {d.get('mutants', run.get('deferred', 0))} · "
+               f"{len(verified)} verified test(s), {d.get('bugs', fix.get('deferred', 0))} bug(s) deferred")
+        console.print(Panel(msg, border_style="yellow"))
+        for r in verified:
+            console.print(f"  [green]✓ verified[/] {r.get('file') or ''}:{r['line']} — {(r.get('reason') or '')[:90]}")
 
     calls = out.get("calls") or []
     if calls:
@@ -193,7 +209,8 @@ def cmd_run(args, write=False):
                               fix=want_fix, swarm=args.swarm, ultrafast=args.ultrafast,
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
                               emit=view, keep=write, only_lines=_parse_lines(args.line),
-                              security=args.security)
+                              security=args.security, end_to_end_budget=getattr(args, "budget_seconds", None) or None,
+                              fast=bool(getattr(args, "fast", False)))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -225,9 +242,14 @@ def cmd_run(args, write=False):
     finally:
         if project:
             project.cleanup()
-    if args.min_score is not None and out["run"]["score"] < args.min_score:
-        console.print(f"[red bold]✗ score {out['run']['score']}% is below --min-score {args.min_score}%[/]")
-        return 1
+    if args.min_score is not None:
+        score = out["run"].get("score")
+        if score is None or out.get("status") == "incomplete":
+            console.print(f"[red bold]✗ incomplete run cannot pass --min-score {args.min_score}%[/]")
+            return 1
+        if score < args.min_score:
+            console.print(f"[red bold]✗ score {score}% is below --min-score {args.min_score}%[/]")
+            return 1
     return 0
 
 
@@ -349,6 +371,11 @@ def build_parser():
         p.add_argument("--line", action="append", metavar="FILE:LINE", default=None,
                        help="fix only the missed mutants on this line (repeatable; editor integrations)")
         p.add_argument("--budget", type=int, default=DEFAULT_BUDGET_SECONDS, help="seconds for judging mutants")
+        p.add_argument("--budget-seconds", type=int, default=None, metavar="N",
+                       help="end-to-end budget in seconds (setup, baseline, mutation, AI fix). When it runs out "
+                            "the result is marked incomplete: tested and deferred counts + verified tests so far")
+        p.add_argument("--fast", action="store_true",
+                       help="PR fast path: the first verified test per bug wins immediately; skip equivalence checks")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")

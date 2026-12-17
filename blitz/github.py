@@ -74,22 +74,94 @@ def _md(text):
     return str(text or "").replace("|", "\\|").replace("\n", " ")
 
 
+NO_CHANGES_MARKERS = ("No source files to mutate in the diff", "No mutants could be generated on the changed")
+
+
+def run_status(data):
+    """completed | incomplete | failed | no_changes, from a Blitz JSON result."""
+    if data is None:
+        return "no_changes"
+    run, fix = data.get("run") or {}, data.get("fix") or {}
+    if data.get("status") == "incomplete" or run.get("status") == "incomplete" or run.get("budget_expired") \
+            or run.get("skipped") or run.get("score") is None or fix.get("status") == "incomplete":
+        return "incomplete"
+    return "completed"
+
+
+def classify(data, exit_code=0, stderr_text="", min_score=None):
+    """The PR check result: completed | incomplete | failed | no_changes, its exit code and message.
+
+    With min-score set, only a *completed* run whose score reaches it passes; a failed or
+    incomplete run never passes as a completed score check."""
+    stderr_text = stderr_text or ""
+    try:
+        min_score = int(min_score) if str(min_score).strip() != "" else None
+    except ValueError:
+        min_score = None
+    if data is None:
+        if any(m in stderr_text for m in NO_CHANGES_MARKERS):
+            return {"status": "no_changes", "exit": 0, "score": None, "score_after": None,
+                    "message": "Blitz: no eligible changes (no changed source lines to mutate)."}
+        detail = (stderr_text.strip().splitlines() or ["Blitz wrote no result"])[-1][:300]
+        return {"status": "failed", "exit": 1, "score": None, "score_after": None,
+                "message": f"Blitz failed (exit {exit_code}): {detail}"}
+    run, fix = data.get("run") or {}, data.get("fix") or {}
+    score, score_after = run.get("score"), fix.get("score_after")
+    status = run_status(data)
+    if exit_code not in (0, 1):
+        status = "failed"
+    d = data.get("deferred") or {}
+    verified = sum(1 for r in fix.get("results", []) if r.get("verified"))
+    tested = run.get("tested", run.get("total", 0))
+    deferred = d.get("mutants", run.get("deferred", run.get("skipped", 0)))
+    if status == "failed":
+        detail = (stderr_text.strip().splitlines() or ["Blitz errored"])[-1][:300]
+        return {"status": "failed", "exit": 1, "score": score, "score_after": score_after,
+                "message": f"Blitz failed (exit {exit_code}): {detail}"}
+    if status == "incomplete":
+        what = (f"Blitz run was incomplete (budget expired): tested {tested} mutants, deferred {deferred}; "
+                f"{verified} verified test(s), {d.get('bugs', fix.get('deferred', 0))} bug(s) deferred.")
+        if min_score is not None:
+            return {"status": "incomplete", "exit": 1, "score": score, "score_after": score_after,
+                    "message": f"{what} It cannot pass min-score {min_score}% as a completed score check."}
+        return {"status": "incomplete", "exit": 0, "score": score, "score_after": score_after, "message": what}
+    if min_score is not None and score < min_score:
+        return {"status": "completed", "exit": 1, "score": score, "score_after": score_after,
+                "message": f"Blitz mutation score {score}% is below min-score {min_score}%."}
+    gate = f" (min-score {min_score}%)" if min_score is not None else ""
+    return {"status": "completed", "exit": 0, "score": score, "score_after": score_after,
+            "message": f"Blitz: score {score}% on the changed lines — completed{gate}."}
+
+
 def render_comment(data, artifact_url=None, test_pr_url=None, run_url=None, error=None, pr_error=None):
     head = f"{MARKER}\n## ⚡ Blitz — mutation testing on this PR's changed lines\n\n"
     if error:
         return head + f"Blitz couldn't run on this PR:\n\n```\n{error[-1500:]}\n```\n" + (
             f"\n[Workflow run]({run_url})\n" if run_url else "")
     if data is None:
-        return head + "No changed source lines to mutate in this PR. ✅\n"
+        return head + "No changed source lines to mutate in this PR — no eligible changes. ✅\n"
     run, fix = data["run"], data.get("fix") or {}
     results = {r["id"]: r for r in fix.get("results", [])}
     after = fix.get("score_after")
     lines = [head]
-    score = f"**Score {run['score']}%" + (f" → {after}%**" if after is not None else "**")
+    status = run_status(data)
+    if status == "incomplete":
+        b, d = data.get("budget") or {}, data.get("deferred") or {}
+        verified_now = sum(1 for r in fix.get("results", []) if r.get("verified"))
+        secs = f"{b['seconds']}s " if b.get("seconds") else ""
+        lines.append(f"> ⏱ **Incomplete run** — the {secs}budget ran out during {b.get('stage') or 'the run'}. "
+                     f"Tested {run.get('tested', run.get('total', 0))} mutants, deferred "
+                     f"{d.get('mutants', run.get('deferred', run.get('skipped', 0)))} · "
+                     f"{verified_now} verified test(s), {d.get('bugs', fix.get('deferred', 0))} bug(s) deferred. "
+                     "Re-run for the full scan.\n")
+    score_val = run.get("score")
+    score = (f"**Score {score_val}%" if score_val is not None else "**No score yet") \
+        + (f" → {after}%**" if after is not None else "**")
     adj = (f" · adjusted {fix['adjusted_score_after']}% ({fix['likely_equivalent']} likely equivalent)"
            if fix.get("likely_equivalent") else "")
-    lines.append(f"{score} on {run['total']} mutants in the changed lines ({run['caught']} caught, "
-                 f"{run['missed']} missed){adj}\n")
+    if score_val is not None:
+        lines.append(f"{score} on {run['total']} mutants in the changed lines ({run['caught']} caught, "
+                     f"{run['missed']} missed){adj}\n")
     missed = [m for m in data["mutants"] if m["status"] == "missed"]
     if missed:
         lines.append("| | where | before → after | why your tests missed it |")
@@ -97,12 +169,14 @@ def render_comment(data, artifact_url=None, test_pr_url=None, run_url=None, erro
         for m in missed:
             r = results.get(m["id"]) or {}
             eq = (r.get("equivalence") or {}).get("verdict")
-            icon = "✅" if r.get("verified") else ("≡" if eq == "likely_equivalent" else "❌")
+            icon = "✅" if r.get("verified") else ("≡" if eq == "likely_equivalent"
+                                                    else ("⏳" if r.get("deferred") else "❌"))
             why = r.get("reason") or (r.get("equivalence") or {}).get("why") or m.get("why") or ""
             lines.append(f"| {icon} | `{m.get('file')}:{m['line']}` | `{_md(m['before'].strip())}` → "
                          f"`{_md(m['after'].strip())}` | {_md(why)} |")
         lines.append("")
-        lines.append("✅ verified test written · ≡ likely equivalent (can't be caught) · ❌ no verified test yet\n")
+        lines.append("✅ verified test written · ≡ likely equivalent (can't be caught) · "
+                     "❌ no verified test yet · ⏳ deferred (budget)\n")
     verified = [r for r in fix.get("results", []) if r.get("verified")]
     for r in verified:
         br = r.get("breaking")
@@ -199,6 +273,11 @@ def main(argv=None):
         p.add_argument("--test-pr-url")
         p.add_argument("--error-file")
         p.add_argument("--dry-run", action="store_true", help="print the comment instead of posting")
+    g = sub.add_parser("gate", help="report completed / incomplete / failed / no eligible changes and enforce min-score")
+    g.add_argument("--json")
+    g.add_argument("--exit-code", type=int, default=0, help="Blitz's exit code")
+    g.add_argument("--min-score", default="")
+    g.add_argument("--error-file")
     c = sub.add_parser("comment", help="post / update the sticky comment")
     common(c)
     o = sub.add_parser("open-pr", help="open the test PR, then update the sticky comment (never fails the job)")
@@ -206,6 +285,21 @@ def main(argv=None):
     o.add_argument("--head-ref", required=True)
     o.add_argument("--path", default=".")
     args = ap.parse_args(argv)
+    if args.cmd == "gate":
+        data = json.loads(Path(args.json).read_text()) if args.json and Path(args.json).exists() else None
+        stderr_text = Path(args.error_file).read_text() if args.error_file and Path(args.error_file).exists() else ""
+        res = classify(data, args.exit_code, stderr_text, args.min_score)
+        out = os.environ.get("GITHUB_OUTPUT")
+        if out:
+            with open(out, "a") as fh:
+                fh.write(f"status={res['status']}\n")
+                if res["score"] is not None:
+                    fh.write(f"score={res['score']}\n")
+                if res["score_after"] is not None:
+                    fh.write(f"score_after={res['score_after']}\n")
+        level = "error" if res["exit"] else "notice"
+        print(f"::{level} title=Blitz ({res['status']})::{res['message']}")
+        return res["exit"]
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("GITHUB_TOKEN", "")
     run_url = (f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/"

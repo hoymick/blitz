@@ -65,6 +65,10 @@ class ProjectError(Exception):
     """A clear, user-facing problem (install failed, baseline red, ...)."""
 
 
+class BudgetExpired(ProjectError):
+    """The end-to-end budget ran out before the work finished (a fast-path run is incomplete)."""
+
+
 # --- detection -----------------------------------------------------------------
 
 def _is_test_file(rel):
@@ -702,7 +706,19 @@ class Project:
                     lines.append(line)
         return sorted(set(lines))
 
-    def setup(self):
+    def _limit(self, deadline, default, what="the baseline"):
+        """Timeout for the next step: `default`, capped by what is left of the end-to-end deadline."""
+        if deadline is None:
+            return default
+        remaining = deadline - time.perf_counter()
+        if remaining <= 0.05:
+            raise BudgetExpired(f"The end-to-end budget ran out before {what} finished.")
+        return max(1, min(default, remaining))
+
+    def _left(self, deadline):
+        return deadline is None or time.perf_counter() < deadline
+
+    def setup(self, deadline=None):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
         from blitz import sandbox
         self.sandbox_image = None
@@ -733,8 +749,11 @@ class Project:
         # baseline: the whole suite must pass
         self.emit({"type": "status", "message": "Running the baseline test suite…"})
         t0 = time.perf_counter()
-        status, out, passed = self.pytest(self.ws.base, self.info["tests"], self.baseline_timeout)
+        limit = self._limit(deadline, self.baseline_timeout)
+        status, out, passed = self.pytest(self.ws.base, self.info["tests"], limit)
         baseline_ms = int((time.perf_counter() - t0) * 1000)
+        if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
+            raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
         if status != "pass":
             raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
                                f"Fix them first.\n{out[-1500:]}")
@@ -757,7 +776,7 @@ class Project:
             muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
         return muts
 
-    def plan(self, smart=False, emit_calls=None, security=False):
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
         """Generate mutants for every selected source file."""
         next_id = 0
         smart_jobs = []
@@ -794,7 +813,13 @@ class Project:
                 existing = {m["code"] for m in self.mutants if m["file"] == rel}
 
                 def chat_fn(prompt, step):
-                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants")
+                    extra = {}
+                    if deadline is not None:   # smart mutants are optional: bound the call by the budget
+                        remaining = deadline - time.perf_counter()
+                        if remaining <= 2:
+                            raise TimeoutError("budget expired")
+                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
                     return reply, rec
@@ -817,12 +842,17 @@ class Project:
                         next_id += 1
         return self.mutants
 
-    def file_baselines(self):
+    def file_baselines(self, deadline=None):
         """Run each file's relevant tests once (clean) to get a per-mutant timeout."""
         def one(rel):
+            if not self._left(deadline):   # out of time: estimate from the whole-suite baseline
+                self.file_baseline_s[rel] = self.baseline_ms / 1000
+                self.file_timeout[rel] = max(30, min(600, self.baseline_ms / 1000 * 5 + 10))
+                return
             with self.ws.acquire() as w:
                 t0 = time.perf_counter()
-                status, _, _ = self.pytest(w, self.file_tests[rel], self.baseline_timeout)
+                status, _, _ = self.pytest(w, self.file_tests[rel],
+                                           self._limit(deadline, self.baseline_timeout, "a file baseline"))
                 ms = time.perf_counter() - t0
             if status != "pass":  # subset fails in isolation → use the whole suite
                 self.file_tests[rel] = list(self.info["tests"])
@@ -832,25 +862,32 @@ class Project:
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             list(pool.map(one, [r for r in self.info["sources"] if any(m["file"] == r for m in self.mutants)]))
 
-    def judge(self, mutant, extra_tests=None):
+    def judge(self, mutant, extra_tests=None, deadline=None):
         """Run a mutant's relevant tests (+ optional extra test files) in a worker copy."""
         rel = mutant["file"]
         tests = list(self.file_tests[rel]) + list(extra_tests or [])
+        timeout = self.file_timeout.get(rel, 60)
+        if deadline is not None:   # don't let an in-flight judgment run far past the budget
+            timeout = max(1, min(timeout, deadline - time.perf_counter() + 2))
         with self.ws.acquire() as w:
             with swapped(w, rel, mutant["code"]):
-                status, _, _ = self.pytest(w, tests, self.file_timeout.get(rel, 60))
+                status, _, _ = self.pytest(w, tests, timeout)
         return _STATUS_MAP[status]
 
-    def run(self, budget_seconds=DEFAULT_BUDGET_SECONDS):
-        """Judge every mutant in parallel; returns the summary (also emitted)."""
+    def run(self, budget_seconds=DEFAULT_BUDGET_SECONDS, deadline=None):
+        """Judge every mutant in parallel; returns the summary (also emitted).
+
+        `deadline` (perf_counter time) is the end-to-end budget: mutants not started by then are
+        "skipped" (deferred), and the summary says so (`status: incomplete`)."""
         self.emit({"type": "start", "total": len(self.mutants), "mutants": [
             {k: m.get(k) for k in ("id", "line", "before", "after", "file", "smart", "why")} for m in self.mutants]})
         started = time.perf_counter()
+        hard = deadline if deadline is not None else started + budget_seconds
         judged = []
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             futures = {}
             for m in self.mutants:
-                futures[pool.submit(self._judge_budgeted, m, started, budget_seconds)] = m
+                futures[pool.submit(self._judge_budgeted, m, started, budget_seconds, hard)] = m
             for fut in as_completed(futures):
                 m = futures[fut]
                 status = fut.result()
@@ -860,9 +897,11 @@ class Project:
         # Parallel runs compete for CPU, so a slow suite can look like a hang. Re-run every
         # timeout alone with a 10x limit before believing it.
         timeouts = [m for m in judged if m["status"] == "timeout"]
-        if timeouts:
+        if timeouts and time.perf_counter() < hard:
             self.emit({"type": "status", "message": f"Confirming {len(timeouts)} timeout(s) one at a time…"})
             for jm in timeouts:
+                if time.perf_counter() >= hard:
+                    break
                 limit = max(60, min(900, self.file_baseline_s.get(jm["file"], 30) * 10 + 30))
                 with self.ws.acquire() as w, swapped(w, jm["file"], jm["code"]):
                     status, _, _ = self.pytest(w, self.file_tests[jm["file"]], limit)
@@ -885,6 +924,10 @@ class Project:
             "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
             "uncompiled": sum(1 for m in judged if m["status"] == "uncompiled"),
             "skipped": sum(1 for m in judged if m["status"] == "skipped"),
+            "tested": len(counted),
+            "deferred": sum(1 for m in judged if m["status"] == "skipped"),
+            "budget_expired": any(m["status"] == "skipped" for m in judged),
+            "status": "incomplete" if any(m["status"] == "skipped" for m in judged) else "completed",
             "smart": sum(1 for m in counted if m.get("smart")),
             "run_ms": ms, "by_file": by_file,
         }
@@ -893,13 +936,15 @@ class Project:
             sc, st, ss = security_score(judged)
             summary.update(security_caught=sc, security_total=st, security_score=ss)
         self.judged = judged
+        self.last_run_summary = summary
         self.emit({"type": "done", **summary})
         return summary
 
-    def _judge_budgeted(self, m, started, budget):
-        if time.perf_counter() - started > budget:
+    def _judge_budgeted(self, m, started, budget, hard=None):
+        now = time.perf_counter()
+        if now - started > budget or (hard is not None and now >= hard):
             return "skipped"
-        return self.judge(m)
+        return self.judge(m, deadline=hard)
 
     def cleanup(self):
         if self.ws:
@@ -1049,13 +1094,16 @@ class ProjectTarget:
                 # first, then the candidate. Tests that share state (an in-memory DB, a module
                 # global) can otherwise pass alone but stop catching the bug in the full suite.
                 suite = list(self.p.file_tests.get(mutant["file"], [])) + [rel]
-                timeout = self.p.file_timeout.get(mutant["file"], 60)
+                timeout = self._deadline_timeout(self.p.file_timeout.get(mutant["file"], 60))
                 status, out, _ = self.p.pytest(w, suite, timeout)
                 if status != "pass":
                     return False, ("The new test does not pass on the ORIGINAL code when it runs after the "
                                    f"existing tests (pytest status: {status}). Tests may share state (e.g. an "
                                    f"in-memory database) — don't rely on data other tests change. pytest output:\n"
                                    f"{out[-1200:].strip()}")
+                timeout = self._deadline_timeout(timeout)
+                if timeout <= 0:
+                    return False, "Budget expired before the mutant check."
                 with swapped(w, mutant["file"], mutant["code"]):
                     status_mut, _, _ = self.p.pytest(w, suite, timeout)
                 if status_mut != "fail":
@@ -1066,6 +1114,13 @@ class ProjectTarget:
                 return True, ""
             finally:
                 path.unlink(missing_ok=True)
+
+    def _deadline_timeout(self, timeout):
+        """Cap a pytest timeout so an in-flight verification stops at the end-to-end deadline."""
+        dl = getattr(self, "deadline", None)
+        if dl is None:
+            return timeout
+        return max(0, min(timeout, int(dl - time.perf_counter()) + 2))
 
     def combine(self, test_codes):
         return "\n\n\n".join(test_codes) + ("\n" if test_codes else "")
@@ -1127,14 +1182,24 @@ def open_project(path, **kwargs):
     return Project(path, **kwargs)
 
 
+def _empty_run(planned):
+    return {"score": None, "total": 0, "caught": 0, "missed": 0, "timeouts": 0, "uncompiled": 0,
+            "skipped": planned, "tested": 0, "deferred": planned, "budget_expired": True,
+            "status": "incomplete", "smart": 0, "run_ms": 0, "by_file": {}}
+
+
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
                 baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None,
-                security=False):
+                security=False, end_to_end_budget=None, fast=False):
     """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
 
     `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
+    `end_to_end_budget`: seconds for the whole run (setup, baseline, mutation, AI fix). When it runs
+    out the result is marked `status: "incomplete"` with the tested and deferred counts and any
+    verified tests already produced. `fast`: stop at the first verified candidate per bug and skip
+    the equivalence checks (the PR fast path).
     """
     emit = emit or (lambda ev: None)
     calls = []
@@ -1144,30 +1209,56 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         emit({"type": "ai_call", "call": rec})
 
     t0 = time.perf_counter()
+    deadline = (t0 + end_to_end_budget) if end_to_end_budget else None
     project = open_project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
                       baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
+    budget_info = {"seconds": end_to_end_budget, "fast": bool(fast), "expired": False, "stage": None}
+    planned = 0
     try:
-        project.setup()
-        t_plan = time.perf_counter()
-        project.plan(smart=smart, emit_calls=emit_call, security=security)
-        smart_ms = int((time.perf_counter() - t_plan) * 1000)
-        if not project.mutants:
-            raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
-        project.file_baselines()
-        run_summary = project.run(budget_seconds)
-        run_summary["smart_ms"] = smart_ms if smart else None
-        fix_summary = None
-        if fix and run_summary["missed"] and ai.is_enabled():
-            ids = None
-            if only_lines:
-                ids = {m["id"] for m in project.judged if m["status"] == "missed"
-                       and (m["file"], m["line"]) in only_lines}
-            fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids)
-                           if ids is None or ids else None)
-            calls.extend(fix_summary.get("ai_calls", []))
-        out = {"project": {**project.info, "diff": project.diff, "baseline_ms": project.baseline_ms},
+        try:
+            project.setup(deadline=deadline)
+            t_plan = time.perf_counter()
+            project.plan(smart=smart, emit_calls=emit_call, security=security, deadline=deadline)
+            smart_ms = int((time.perf_counter() - t_plan) * 1000)
+            planned = len(project.mutants)
+            if not project.mutants:
+                raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
+            project.file_baselines(deadline=deadline)
+            run_summary = project.run(budget_seconds, deadline=deadline)
+            run_summary["smart_ms"] = smart_ms if smart else None
+            fix_summary = None
+            if fix and run_summary["missed"] and ai.is_enabled() and project._left(deadline):
+                ids = None
+                if only_lines:
+                    ids = {m["id"] for m in project.judged if m["status"] == "missed"
+                           and (m["file"], m["line"]) in only_lines}
+                fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids,
+                                           deadline=deadline, fast=fast)
+                               if ids is None or ids else None)
+                calls.extend(fix_summary.get("ai_calls", []))
+            elif fix and run_summary["missed"] and ai.is_enabled() and deadline is not None:
+                budget_info["expired"] = True
+        except BudgetExpired as exc:
+            budget_info["expired"] = True
+            budget_info["stage"] = "baseline"
+            project.judged = []
+            run_summary = _empty_run(planned)
+            fix_summary = None
+            emit({"type": "status", "message": f"⏱ {exc} Incomplete: 0 mutants tested, {planned} deferred."})
+        expired = (deadline is not None and time.perf_counter() >= deadline) or \
+            run_summary.get("budget_expired", False) or (fix_summary or {}).get("status") == "incomplete"
+        budget_info["expired"] = bool(expired) or budget_info["expired"]
+        status = "incomplete" if budget_info["expired"] else "completed"
+        if status == "incomplete" and budget_info["stage"] is None:
+            budget_info["stage"] = ("fix" if (fix_summary or {}).get("status") == "incomplete" else "mutation")
+        out = {"project": {**project.info, "diff": project.diff, "baseline_ms": getattr(project, "baseline_ms", 0)},
                "run": run_summary, "fix": fix_summary, "calls": calls,
                "mutants": [{k: v for k, v in m.items() if k != "code"} for m in project.judged],
+               "status": status, "budget": budget_info,
+               "deferred": {"mutants": run_summary.get("deferred", 0),
+                            "bugs": (fix_summary or {}).get("deferred", 0),
+                            "verified_tests": sum(1 for r in (fix_summary or {}).get("results", []) if r.get("verified"))},
+               "first_verified_ms": (fix_summary or {}).get("first_verified_ms"),
                "total_ms": int((time.perf_counter() - t0) * 1000)}
         if keep:
             out["_project"] = project
@@ -1177,7 +1268,8 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
             project.cleanup()
 
 
-def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None):
+def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None,
+                deadline=None, fast=False):
     """Swarm-fix the missed mutants of a judged project; re-score over all mutants."""
     emit = emit or (lambda ev: None)
     missed = [m for m in project.judged if m["status"] == "missed"
@@ -1187,8 +1279,11 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
     counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled")]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
+    last = getattr(project, "last_run_summary", None)
+    run_ms = last.get("run_ms") if last else None
     summary = fixer.fix_flow(project.target(), missed, counted, score_before,
-                             swarm=swarm, ultrafast=ultrafast, emit=emit)
+                             swarm=swarm, ultrafast=ultrafast, emit=emit, deadline=deadline, fast=fast,
+                             rescore_estimate_s=(run_ms / 1000) if (deadline is not None and run_ms) else None)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"
                                             for rel, text in summary["new_test_files"].items())

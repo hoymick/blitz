@@ -75,8 +75,8 @@ def _short(model):
     return model.rsplit("/", 1)[-1]
 
 
-def chat(prompt, step, temperature=None, model=None, group=None):
-    """Send one chat completion.
+def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
+    """Send one chat completion. `timeout` (seconds) caps this call (no retry on a timeout).
 
     Returns (reply_text, call_record). The record has the step, group, the
     requested and actual model, duration in ms, token usage, output tok/s,
@@ -99,7 +99,8 @@ def chat(prompt, step, temperature=None, model=None, group=None):
         try:
             with _semaphore:
                 started = time.perf_counter()
-                response = _get_client().chat.completions.create(**kwargs)
+                client = _get_client().with_options(timeout=timeout) if timeout else _get_client()
+                response = client.chat.completions.create(**kwargs)
                 ms = int((time.perf_counter() - started) * 1000)
             break
         except (openai.NotFoundError, openai.PermissionDeniedError, openai.BadRequestError):
@@ -113,6 +114,8 @@ def chat(prompt, step, temperature=None, model=None, group=None):
                 openai.InternalServerError) as exc:
             if isinstance(exc, openai.RateLimitError) and _is_quota_error(exc):
                 raise AIQuotaError(_quota_message(exc)) from exc
+            if timeout is not None and isinstance(exc, openai.APITimeoutError):
+                raise            # a deadline-bounded call is not retried
             attempt += 1
             if attempt > MAX_RETRIES:
                 raise

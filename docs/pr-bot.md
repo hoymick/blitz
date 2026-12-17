@@ -37,8 +37,41 @@ jobs:
           path: .            # project folder
           swarm: "3"         # AI agents per missed mutant
           fix: pr            # pr | comment | off
+          budget-seconds: "120"   # fast path: end-to-end budget; "" or "0" = deeper scan
           min-score: ""      # e.g. "70" to fail the check below 70%
 ```
+
+### Result statuses (the gate)
+
+The last step reports one of four statuses (output `status`) and only passes a completed score:
+
+| status | when | exit code |
+|---|---|---|
+| `completed` | a score was produced (and, with `min-score`, it is at least that) | 0 (1 below `min-score`) |
+| `incomplete` | the budget ran out before the run finished (tested + deferred counts are reported; verified tests so far are kept) | 0 without `min-score`, **1 with `min-score`** |
+| `failed` | Blitz errored (e.g. the baseline tests don't pass) | 1 |
+| `no_changes` | no changed source lines to mutate (no eligible changes) | 0 |
+
+With `min-score` set, a failed or incomplete run never passes as a completed score check. The
+sticky comment says which case happened (an incomplete run shows "Tested X mutants, deferred Y",
+the verified tests so far, and the deferred bugs), and the `blitz-report` artifact is uploaded
+either way.
+
+### Fast path and deeper scan
+
+`budget-seconds` (default **120**) is an end-to-end budget for the fast PR path: project setup,
+baseline tests, mutation and the AI fix all count against it. In the fast path the first verified
+test for each bug wins immediately (it is surfaced as soon as it passes on the original and fails
+on the mutant) and the equivalence checks are skipped. When the budget runs out the run stops
+starting new work and reports `incomplete` with the tested and deferred counts and any verified
+tests already produced.
+
+For the deeper scan set `budget-seconds: ""` (or `"0"`): no end-to-end budget, every missed bug
+gets all swarm lanes, equivalence checks run, and the score is re-measured.
+
+Measured on 10 real historical bug-fix commits (more-itertools, toolz, boltons), same model and
+input scope: [benchmarks/regressions.md](../benchmarks/regressions.md) (raw JSON:
+[benchmarks/regressions_results.json](../benchmarks/regressions_results.json)).
 
 The action only uses `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`. It pushes
 only to its own `blitz/tests-for-pr-<n>` branch, never to your branch or a protected one. For pull

@@ -173,7 +173,7 @@ class RustProject(Project):
             return "compile_error", out, passed
         return "fail", out, passed
 
-    def setup(self):
+    def setup(self, deadline=None):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
         from blitz import sandbox
         self.sandbox_image = None
@@ -184,8 +184,12 @@ class RustProject(Project):
             self.emit({"type": "status", "message": "Running the baseline tests (cargo test, sandbox)…"})
             t0 = time.perf_counter()
             crate = self.crate_for(self.info["sources"][0])
-            status, out, passed = self.pytest(self.ws.base, [crate], self.baseline_timeout)
+            limit = self._limit(deadline, self.baseline_timeout)
+            status, out, passed = self.pytest(self.ws.base, [crate], limit)
             self.baseline_ms = int((time.perf_counter() - t0) * 1000)
+            if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
+                from blitz.project import BudgetExpired
+                raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
             if status != "pass":
                 raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
                                    f"Fix them first.\n{out[-1500:]}")
@@ -202,7 +206,7 @@ class RustProject(Project):
         crate = self.crate_for(self.info["sources"][0])
         try:
             res = subprocess.run(["cargo", "test", "--quiet", "-p", crate], cwd=self.ws.base, capture_output=True,
-                                 text=True, timeout=self.baseline_timeout,
+                                 text=True, timeout=self._limit(deadline, self.baseline_timeout),
                                  env={**_cargo_env(self.ws.base), "CARGO_NET_OFFLINE": "false"})
             status = "pass" if res.returncode == 0 else "fail"
             out = (res.stdout or "") + (res.stderr or "")
@@ -229,7 +233,7 @@ class RustProject(Project):
             muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
         return muts
 
-    def plan(self, smart=False, emit_calls=None, security=False):
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
         next_id = 0
         smart_jobs = []
         for rel in self.info["sources"]:
@@ -263,7 +267,13 @@ class RustProject(Project):
                             pass
 
                 def chat_fn(prompt, step):
-                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants")
+                    extra = {}
+                    if deadline is not None:
+                        remaining = deadline - time.perf_counter()
+                        if remaining <= 2:
+                            raise TimeoutError("budget expired")
+                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
                     return reply, rec
