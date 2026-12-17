@@ -16,6 +16,63 @@ run.
 > AI writes more code than people can review. Passing tests ≠ protective tests. Blitz shows the
 > difference in seconds.
 
+## Real bugs caught: 10 historical correctness regressions
+
+Ten real bug-fix commits from three public repos (more-itertools, toolz, boltons), each pinned to
+the buggy commit (the parent of the fix) and the fixed commit. All three methods get the same
+inputs: the changed source files after the fix, the existing tests, and the commit title. The fix
+diff and the upstream regression test are kept out of every prompt. **A catch means the generated
+test fails with an assertion on the buggy commit and passes on the fixed commit** — a setup,
+import or collection error does not count.
+
+| Method (same model: Nexus Auto) | Cases caught | Distinct verified regression tests | End-to-end p50 |
+|---|---|---|---|
+| Existing tests (no AI) | 0/10 | 0 | 1.8 s |
+| One-shot Nexus Auto (1 call) | 8/10 | 8 | 18.0 s |
+| **Blitz** (hybrid fast path) | **10/10** | **26 tests across 10 cases** | 72.1 s |
+
+- **Both cases one-shot missed were caught by Blitz:** `more-itertools-1f0053e0d9` and
+  `boltons-76e92098de`.
+- **Time tradeoff:** Blitz is slower end to end (p50 72.1 s vs 18.0 s) because it runs the swarm
+  and verifies each test against a mutant as well as the original code; in return it covers 10/10
+  cases and produces 26 distinct verified tests instead of 8. Of those 26, all fail with an
+  assertion on the buggy commit. Blitz also produced 15 further verified tests that pass on both
+  commits (they test behaviour that did not change between them; recorded as `1 passed` on both in
+  the raw results) — they are not counted as catches. No case is unexplained.
+- **The 4.5 s figure is a different timing boundary:** it is the median time from the start of
+  Blitz's PR check until its first verified test is published (the one-shot regression pass,
+  verified on the original code and a mutant). It is **not** the end-to-end historical
+  verification time above, which includes the whole run and checking every generated test on the
+  buggy and fixed commits (p50 72.1 s; Blitz run alone p50 71.0 s, p90 157.1 s).
+- **Verify it yourself, no API key:** `.venv/bin/python benchmarks/replay_case.py` replays the saved
+  `boltons-76e92098de` test on both commits (expected output below). The first run clones boltons
+  from GitHub into `benchmarks/.work/regressions/` (network needed once); pytest comes from the
+  Python you run it with (`.venv`), and boltons has no runtime dependencies.
+  ```
+  $ .venv/bin/python benchmarks/replay_case.py
+  Case: boltons-76e92098de — tableutils: materialize iterator headers, rewiden headerless tables on extend, close table before bottom metadata (#561, #497, #558)
+  Buggy commit: 2873144dc5646331e9466893424fd7b42334d25e
+  Fixed commit: 76e92098de2f87d0c44e6a68a329d71f12fd51f5
+  ...
+  E       assert 1 == 2
+  FAILED tests/test_blitz_replay.py::test_blitz_0_headerless_extend_recomputes_width
+  1 failed in 0.04s
+  ...
+  1 passed in 0.02s
+  buggy: rc=1 assertion failure: True (1 failed in 0.04s)
+  fixed: rc=0 passes: True (1 passed in 0.02s)
+  REPLAY OK: the saved test fails on the buggy commit and passes on the fixed commit
+  ```
+- **Raw data and method:** [benchmarks/regressions_results.json](benchmarks/regressions_results.json)
+  (per-case results, the exact generated tests and their buggy/fixed output) ·
+  [benchmarks/regressions.json](benchmarks/regressions.json) (frozen case list, pinned SHAs) ·
+  [benchmarks/regressions.md](benchmarks/regressions.md) (tables and targets) ·
+  [benchmarks/regressions.py](benchmarks/regressions.py) and
+  [benchmarks/README.md](benchmarks/README.md) (methodology and commands).
+
+These are historical regression catches (generated tests checked against real bug-fix commits),
+separate from the mutation-score benchmarks further down.
+
 ## The hero flow: Check → Fix → proven tests
 
 1. **Check.** Blitz plants small bugs in your code, one change each (mutation testing), runs
