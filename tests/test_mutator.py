@@ -73,3 +73,15 @@ def test_ids_are_sequential_and_no_duplicates():
 
 def test_no_mutants_for_code_without_sites():
     assert generate_mutants("def f(x):\n    return x\n")[0] == []
+
+
+def test_generate_mutants_lines_filter_matches_full_list():
+    from blitz.mutator import generate_mutants
+    src = "def f(a, b):\n    x = a + b\n    if x > 10:\n        return True\n    return x != 0\n"
+    full, _ = generate_mutants(src)
+    assert len(full) >= 4
+    for line in sorted({m["line"] for m in full}):
+        part, _ = generate_mutants(src, lines={line})
+        want = [(m["line"], m["before"], m["after"], m["code"]) for m in full if m["line"] == line]
+        assert [(m["line"], m["before"], m["after"], m["code"]) for m in part] == want
+    assert generate_mutants(src, lines={999})[0] == []

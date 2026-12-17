@@ -6,32 +6,32 @@ A catch counts only if the generated test **fails on the buggy commit** (a real 
 
 | Method | Cases | Cases with a catch | Verified catches | Generated tests | Failed tests | Median time to first verified catch | End-to-end p50 | End-to-end p90 | Errors |
 |---|---|---|---|---|---|---|---|---|---|
-| existing | 10 | 0/10 | 0 | 0 | 0 | — | 1.5 s | 22.3 s | 0 |
-| oneshot | 10 | 8/10 | 8 | 10 | 2 | 9.2 s | 10.1 s | 44.9 s | 0 |
-| blitz | 10 | 6/10 | 19 | 31 | 12 | 4.7 s | 105.1 s | 189.4 s | 0 |
+| existing | 10 | 0/10 | 0 | 0 | 0 | — | 1.8 s | 26.2 s | 0 |
+| oneshot | 10 | 8/10 | 8 | 10 | 2 | 18.0 s | 18.0 s | 46.2 s | 0 |
+| blitz | 10 | 10/10 | 26 | 41 | 15 | 4.5 s | 72.1 s | 161.3 s | 0 |
 
 ## Targets (hybrid fast path)
 
 | Target | Measured | Result |
 |---|---|---|
-| At least 9/10 regression cases covered | 6/10 | not met |
-| At least 12 verified catches | 19 | met |
-| Median < 30 s to the first verified catch | 4.7 s | met |
-| Median < 120 s for the scoped PR check (Blitz run time, without benchmark evaluation) | 101.9 s | met |
+| At least 9/10 regression cases covered | 10/10 | met |
+| At least 12 verified catches | 26 | met |
+| Median < 30 s to the first verified catch | 4.5 s | met |
+| Median < 120 s for the scoped PR check (Blitz run time, without benchmark evaluation) | 71.0 s | met |
 | Zero execution errors | 0 | met |
-| (for reference) verified catches vs one-shot | Blitz 19 vs one-shot 8 (+11); cases with a catch: Blitz 6/10 vs one-shot 8/10 | — |
+| (for reference) verified catches vs one-shot | Blitz 26 vs one-shot 8 (+18); cases with a catch: Blitz 10/10 vs one-shot 8/10 | — |
 
 ## Per case
 
 | Case | Repo | existing | one-shot | Blitz swarm | Blitz verified / tests | Blitz run | Blitz first catch | Blitz e2e | Blitz status |
 |---|---|---|---|---|---|---|---|---|---|
-| `more-itertools-1f0053e0d9` | more-itertools | ❌ miss | ❌ miss | ❌ miss | 0 / 0 | 114.6 s | — | 120.8 s | completed |
-| `more-itertools-7807902599` | more-itertools | ❌ miss | ✅ catch | ✅ catch | 5 / 8 | 158.0 s | 3.7 s | 168.15 s | completed |
-| `more-itertools-9b2f584333` | more-itertools | ❌ miss | ✅ catch | ❌ miss | 0 / 0 | 247.4 s | — | 253.28 s | incomplete |
-| `more-itertools-fbd55137fe` | more-itertools | ❌ miss | ✅ catch | ❌ miss | 0 / 0 | 180.3 s | — | 182.35 s | incomplete |
-| `toolz-d2eba0374a` | toolz | ❌ miss | ✅ catch | ✅ catch | 3 / 5 | 135.2 s | 4.1 s | 147.38 s | completed |
-| `toolz-5a7e078c94` | toolz | ❌ miss | ✅ catch | ✅ catch | 2 / 5 | 86.6 s | 5.0 s | 88.52 s | completed |
-| `boltons-76e92098de` | boltons | ❌ miss | ✅ catch | ✅ catch | 4 / 4 | 57.3 s | 4.3 s | 59.17 s | completed |
-| `boltons-8a49b74eb9` | boltons | ❌ miss | ❌ miss | ❌ miss | 0 / 0 | 89.3 s | — | 89.39 s | completed |
-| `boltons-1c2db4664d` | boltons | ❌ miss | ✅ catch | ✅ catch | 4 / 5 | 44.5 s | 56.6 s | 56.62 s | completed |
-| `boltons-2ecf547be0` | boltons | ❌ miss | ✅ catch | ✅ catch | 1 / 4 | 57.4 s | 59.4 s | 59.38 s | completed |
+| `more-itertools-1f0053e0d9` | more-itertools | ❌ miss | ❌ miss | ✅ catch | 1 / 1 | 78.3 s | 43.6 s | 79.66 s | completed |
+| `more-itertools-7807902599` | more-itertools | ❌ miss | ✅ catch | ✅ catch | 4 / 8 | 154.9 s | 3.5 s | 159.41 s | completed |
+| `more-itertools-9b2f584333` | more-itertools | ❌ miss | ✅ catch | ✅ catch | 1 / 2 | 177.3 s | 8.4 s | 178.57 s | completed |
+| `more-itertools-fbd55137fe` | more-itertools | ❌ miss | ✅ catch | ✅ catch | 2 / 2 | 63.6 s | 3.0 s | 64.56 s | completed |
+| `toolz-d2eba0374a` | toolz | ❌ miss | ✅ catch | ✅ catch | 3 / 4 | 29.1 s | 2.9 s | 31.71 s | completed |
+| `toolz-5a7e078c94` | toolz | ❌ miss | ✅ catch | ✅ catch | 3 / 8 | 55.0 s | 4.3 s | 57.62 s | completed |
+| `boltons-76e92098de` | boltons | ❌ miss | ❌ miss | ✅ catch | 2 / 2 | 82.0 s | 5.7 s | 82.93 s | completed |
+| `boltons-8a49b74eb9` | boltons | ❌ miss | ✅ catch | ✅ catch | 3 / 4 | 86.7 s | 4.7 s | 88.39 s | completed |
+| `boltons-1c2db4664d` | boltons | ❌ miss | ✅ catch | ✅ catch | 3 / 3 | 28.2 s | 3.6 s | 29.16 s | completed |
+| `boltons-2ecf547be0` | boltons | ❌ miss | ✅ catch | ✅ catch | 4 / 7 | 51.3 s | 5.0 s | 53.76 s | completed |

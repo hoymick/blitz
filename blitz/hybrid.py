@@ -105,48 +105,55 @@ def run_regression_pass(project, emit, deadline, emit_call=None, chat=None):
            "module": first.get("module"), "smart": False, "security": False, "kind": "regression", "impact": None,
            "verified": False, "test_code": None, "reason": None, "attempts": 0, "model_used": None, "ms": None,
            "detail": None, "lanes": [], "winner": None, "breaking": None, "equivalence": None}
-    if deadline is not None and time.perf_counter() >= deadline - 2:
-        res["detail"] = "budget expired before the regression pass"
-        res["deferred"] = True
-        return res
-    try:
-        extra = {}
-        if deadline is not None:
-            extra["timeout"] = max(5.0, min(60.0, deadline - time.perf_counter()))
-        if chat is not None:
-            reply, record = chat(prompt, step="regression pass", group="regression")
-        else:
-            reply, record = ai.chat(prompt, step="regression pass", group="regression", **extra)
-        if emit_call:
-            emit_call({"group": "regression", "note": None, **record})
-        emit({"type": "ai_call", "call": {"group": "regression", "note": None, **record}})
-    except Exception as exc:  # noqa: BLE001
-        res["detail"] = f"AI call failed: {exc}"
-        res["ms"] = int((time.perf_counter() - started) * 1000)
-        return res
-    res["attempts"] = 1
-    res["model_used"] = record.get("model")
-    _reason, _ = _fixer.parse_reply(reply)
-    code = extract_code(reply)
-    res["test_code"] = code
-    res["reason"] = _reason or "one-shot regression test for the changed behaviour"
-    emit({"type": "lane", "id": "regression", "lane": "regression", "state": "verifying", "model": record.get("model"),
-          "ms": None, "angle": "regression pass"})
-    if "def test_" not in code:
-        res["detail"] = "no test function in the regression reply"
-    elif deadline is not None and time.perf_counter() >= deadline:
-        res["detail"] = "budget expired before verification"
-        res["deferred"] = True
-    else:
-        target = project.target()
-        target.deadline = deadline
+    code = None
+    for attempt in range(2):
+        if deadline is not None and time.perf_counter() >= deadline - 2:
+            res["detail"] = res["detail"] or "budget expired before the regression pass"
+            res["deferred"] = True
+            break
         try:
-            ok, detail = target.verify_regression(code, targets)
+            extra = {}
+            if deadline is not None:
+                extra["timeout"] = max(5.0, min(60.0, deadline - time.perf_counter()))
+            if chat is not None:
+                reply, record = chat(prompt, step="regression pass", group="regression")
+            else:
+                reply, record = ai.chat(prompt, step="regression pass", group="regression", **extra)
+            if emit_call:
+                emit_call({"group": "regression", "note": None, **record})
+            emit({"type": "ai_call", "call": {"group": "regression", "note": None, **record}})
         except Exception as exc:  # noqa: BLE001
-            ok, detail = False, f"verification failed: {exc}"
-        res["verified"] = bool(ok)
-        res["detail"] = None if ok else (detail or "failed verification")
-        res["winner"] = "regression" if ok else None
+            res["detail"] = f"AI call failed: {exc}"
+            if attempt == 0 and (deadline is None or deadline - time.perf_counter() > 20):
+                continue          # one retry while there is time
+            break
+        res["attempts"] += 1
+        res["model_used"] = record.get("model")
+        _reason, _ = _fixer.parse_reply(reply)
+        code = extract_code(reply)
+        res["test_code"] = code
+        res["reason"] = _reason or "one-shot regression test for the changed behaviour"
+        emit({"type": "lane", "id": "regression", "lane": "regression", "state": "verifying",
+              "model": record.get("model"), "ms": None, "angle": "regression pass"})
+        if "def test_" not in code:
+            res["detail"] = "no test function in the regression reply"
+        elif deadline is not None and time.perf_counter() >= deadline:
+            res["detail"] = "budget expired before verification"
+            res["deferred"] = True
+        else:
+            target = project.target()
+            target.deadline = deadline
+            try:
+                ok, detail = target.verify_regression(code, targets)
+            except Exception as exc:  # noqa: BLE001
+                ok, detail = False, f"verification failed: {exc}"
+            res["verified"] = bool(ok)
+            res["detail"] = None if ok else (detail or "failed verification")
+            res["winner"] = "regression" if ok else None
+        if res["verified"] or attempt == 1 or (deadline is not None and deadline - time.perf_counter() <= 20):
+            break                 # verified, or no time for a second attempt
+        emit({"type": "lane", "id": "regression", "lane": "regression", "state": "failed",
+              "model": record.get("model"), "ms": None, "angle": "regression pass (retrying)"})
     res["ms"] = int((time.perf_counter() - started) * 1000)
     res["lanes"] = [{"lane": "regression", "angle": "regression pass", "temperature": None, "model": res["model_used"],
                      "note": None, "ms": res["ms"], "verified": res["verified"], "detail": res["detail"],

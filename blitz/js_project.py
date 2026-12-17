@@ -317,7 +317,7 @@ class JsProject(Project):
                 importers.add(src)
         return sorted(t for t, imps in self.test_imports.items() if imps & importers)
 
-    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None, fast=False):
         next_id = 0
         smart_jobs = []
         for rel in self.info["sources"]:

@@ -776,7 +776,7 @@ class Project:
             muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
         return muts
 
-    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None, fast=False):
         """Generate mutants for every selected source file.
 
         Diff mode: only the changed lines. When the changed lines produce no mutants at all (e.g. a
@@ -785,6 +785,19 @@ class Project:
         next_id = 0
         smart_jobs = []
         candidates = []
+
+        def mutants_for(rel, mod, text, lines):
+            try:
+                muts, _ = generate_mutants(text, lines=lines)
+            except SyntaxError:
+                return None
+            sec = []
+            if security:
+                sec, muts = self._with_security(text, muts, rel)
+                if lines is not None:
+                    sec = [m for m in sec if m["line"] in lines]
+            return sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
+
         for rel in self.info["sources"]:
             text = (self.root / rel).read_text(encoding="utf-8", errors="replace")
             self.sources_text[rel] = text
@@ -794,29 +807,11 @@ class Project:
                 lambda name: module_exists(self.root, self.info["src_roots"], name),
             ) or list(self.info["tests"])
             self.file_tests[rel] = rel_tests
-            try:
-                muts, _ = generate_mutants(text)
-            except SyntaxError:
+            lines = set(self.diff["lines"].get(rel, [])) if self.diff else None
+            candidates.append((rel, mod, text, lines))
+            muts = mutants_for(rel, mod, text, lines)
+            if muts is None:
                 continue
-            sec = []
-            if security:
-                sec, muts = self._with_security(text, muts, rel)
-            candidates.append((rel, mod, sec, muts))
-
-        def filtered(use_lines):
-            out = []
-            for rel, mod, sec, muts in candidates:
-                if use_lines and self.diff:
-                    lines = set(self.diff["lines"].get(rel, []))
-                    m2 = [m for m in muts if m["line"] in lines]
-                    s2 = [m for m in sec if m["line"] in lines]
-                else:
-                    m2, s2 = muts, sec
-                out.append((rel, mod, sorted(s2 + self._sample(m2), key=lambda m: (m["line"], m["id"]))))
-            return out
-
-        self.diff_fallback = False
-        for rel, mod, muts in filtered(True):
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                 next_id += 1
@@ -834,7 +829,8 @@ class Project:
                         remaining = deadline - time.perf_counter()
                         if remaining <= 2:
                             raise TimeoutError("budget expired")
-                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                        # fast path: a huge file's smart-mutant call must not eat the budget
+                        extra["timeout"] = max(5.0, min(20.0 if fast else 60.0, remaining))
                     reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
@@ -861,8 +857,13 @@ class Project:
             self.diff_fallback = True
             self.emit({"type": "status", "message": "No mutants on the changed lines — falling back to the whole "
                                                     "changed files."})
-            for rel, mod, muts in filtered(False):
-                for m in muts:
+            for rel, mod, text, _lines in candidates:
+                try:   # sampled before generating (nearest the change first): big files stay fast
+                    whole, _ = generate_mutants(text, limit=min(self.max_mutants_per_file, 10),
+                                                near=self.diff["lines"].get(rel))
+                except SyntaxError:
+                    whole = []
+                for m in whole:
                     self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                     next_id += 1
         return self.mutants
@@ -1183,7 +1184,7 @@ class ProjectTarget:
                 if status != "pass":
                     return False, ("The regression test does not pass on the ORIGINAL code (pytest status: "
                                    f"{status}). Output:\n{out[-900:].strip()}")
-                for m in targets[:8]:
+                for m in targets[:12]:
                     t = self._deadline_timeout(timeout)
                     if t <= 0:
                         return False, "Budget expired before the mutant check."
@@ -1300,7 +1301,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         try:
             project.setup(deadline=deadline)
             t_plan = time.perf_counter()
-            project.plan(smart=smart, emit_calls=emit_call, security=security, deadline=deadline)
+            project.plan(smart=smart, emit_calls=emit_call, security=security, deadline=deadline, fast=fast)
             smart_ms = int((time.perf_counter() - t_plan) * 1000)
             planned = len(project.mutants)
             if not project.mutants:
