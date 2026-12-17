@@ -12,7 +12,13 @@ Usage:
     .venv/bin/python benchmarks/replay_case.py                      # boltons-76e92098de, test 0
     .venv/bin/python benchmarks/replay_case.py --case more-itertools-1f0053e0d9 --test-id regression
     .venv/bin/python benchmarks/replay_case.py --batch              # the two cases Blitz caught, one-shot missed
+    .venv/bin/python benchmarks/replay_case.py --smoke3 [--case ID] [--arm oneshot|blitz|all]
     .venv/bin/python benchmarks/replay_case.py --list               # cases / saved tests
+
+`--smoke3` replays the three-case smoke benchmark (benchmarks/smoke3_cases.json +
+smoke3_results.json): Python with pytest, TypeScript with the project's Vitest, Rust with cargo
+test. It prints one verdict per saved test and arm: PASS (assertion failure on buggy, pass on
+fixed), MISS (not a catch), or ERROR (build/import/collection error or timeout). No model calls.
 
 `--batch` replays every case where Blitz caught the bug and one-shot missed it, using the exact
 saved Blitz test with the fewest lines (ties: mutant tests before the regression pass). It prints
@@ -177,11 +183,61 @@ def batch_cases():
     return out
 
 
+def smoke3_replay(case_id=None, arm="all"):
+    """Replay the saved tests of the three-case smoke benchmark (no model calls)."""
+    import smoke3 as S3
+    spec = json.loads((ROOT / "benchmarks" / "smoke3_cases.json").read_text())
+    results = json.loads((ROOT / "benchmarks" / "smoke3_results.json").read_text())
+    by_id = {c["id"]: c for c in results["cases"]}
+    verdicts = []
+    for case in spec["cases"]:
+        if case_id and case["id"] != case_id:
+            continue
+        saved = by_id.get(case["id"])
+        if saved is None:
+            verdicts.append((case["id"], "-", "-", "MISSING", "no saved result for this case"))
+            continue
+        print("#" * 78)
+        print(f"# smoke3 case {case['id']} ({case['language']}, {case['runner']})")
+        print(f"# buggy {case['buggy']}  fixed {case['fixed']}")
+        print("#" * 78)
+        repo, buggy, fixed = S3.prepare_trees(case)
+        ctx = S3._ts_runner(fixed) if case["language"] == "typescript" else None
+        arms = ["oneshot", "blitz"] if arm == "all" else [arm]
+        for a in arms:
+            tests = saved["arms"].get(a, {}).get("tests") or []
+            if not tests:
+                msg = saved["arms"].get(a, {}).get("error") or "no saved tests"
+                print(f"  MISSING  {case['id']} {a}: {msg}")
+                verdicts.append((case["id"], a, "-", "MISSING", str(msg)[:80]))
+                continue
+            for t in tests:
+                ev = S3.eval_test(case, buggy, fixed, t["file"], t["test_code"], ctx)
+                if ev["catch"]:
+                    outcome, detail = "PASS", f"fails with an assertion on buggy ({ev['buggy']['status']}), passes on fixed ({ev['fixed']['status']})"
+                elif ev.get("error"):
+                    outcome, detail = "ERROR", f"{ev['error']} (buggy {ev['buggy']['status']}, fixed {ev['fixed']['status']})"
+                else:
+                    outcome, detail = "MISS", f"not a catch (buggy {ev['buggy']['status']}, fixed {ev['fixed']['status']})"
+                print(f"  {outcome:5s} {case['id']} {a} test-id {t['id']} — {detail}")
+                verdicts.append((case["id"], a, t["id"], outcome, detail))
+    print("=" * 78)
+    print("SMOKE3 SUMMARY")
+    print("=" * 78)
+    for cid, a, tid, outcome, detail in verdicts:
+        print(f"  {outcome:7s} {cid} {a} test-id {tid} — {detail}")
+    passed = sum(1 for v in verdicts if v[3] == "PASS")
+    print(f"{passed}/{len(verdicts)} replayed tests pass (a PASS is a verified catch; MISS and ERROR are reported as such)")
+    return 0 if verdicts and passed == len(verdicts) else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", default="boltons-76e92098de")
     ap.add_argument("--test-id", default="0", help="saved test id: a mutant id or 'regression'")
     ap.add_argument("--batch", action="store_true", help="replay the cases Blitz caught and one-shot missed")
+    ap.add_argument("--smoke3", action="store_true", help="replay the three-case smoke benchmark (all languages)")
+    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "blitz"])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--python", default=sys.executable)
     args = ap.parse_args()
@@ -189,6 +245,8 @@ def main():
         for cid, tid, catch, code in saved_tests(None):
             print(f"{cid:28s} test-id {str(tid):10s} catch={catch} lines={len(code.splitlines())}")
         return 0
+    if args.smoke3:
+        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm)
     if args.batch:
         cases = batch_cases()
         results = []

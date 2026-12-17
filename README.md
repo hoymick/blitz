@@ -88,6 +88,42 @@ import or collection error does not count.
 These are historical regression catches (generated tests checked against real bug-fix commits),
 separate from the mutation-score benchmarks further down.
 
+## Three-case smoke benchmark (Python · TypeScript · Rust)
+
+One real historical correctness fix per language, frozen in
+[benchmarks/smoke3_cases.json](benchmarks/smoke3_cases.json) before either arm ran. Both arms get
+the same requested model (`auto`), the same source scope (the files the fix changed) and the same
+existing-test context (the fixed tests minus the upstream regression test); the fix diff, the
+commit message and the upstream regression test are kept out of both prompts, and the buggy
+checkout is used only for scoring. **One-shot** is one model call that writes a test; **Blitz**
+plants mutants on the changed lines and its swarm writes verified tests. A catch = the exact
+generated test fails with an assertion on the buggy commit and passes on the fixed commit;
+build, import and collection errors are errors. Raw data (exact tests, calls, tokens, timings):
+[benchmarks/smoke3_results.json](benchmarks/smoke3_results.json).
+
+| Language | Pinned case (buggy → fixed) | One-shot | Blitz | Elapsed (one-shot / Blitz) | Replay command |
+|---|---|---|---|---|---|
+| Python | more-itertools `a6df84dc` → `4348a0ec` (slice a `SequenceView`) | miss (test fails on both commits) | miss (1 verified test, passes on both) | 299.6 s / 107.0 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case py-more-itertools-4348a0ec` |
+| TypeScript | ufo `5fb179d5` → `eb29945` (`withBase` / `withoutBase` prefix match) | **catch** | **catch** (1 of 2 verified tests) | 7.1 s / 45.0 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case ts-ufo-eb29945` |
+| Rust | semver `8d8bdb2a` → `ce1fef1` (`'\0'` in parse error messages) | error (test uses a private helper that does not exist on the buggy commit) | error (1 verified test, same; 1 verified test passes on both) | 18.6 s / 108.3 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case rs-semver-ce1fef1` |
+
+- **Result: 1 catch per arm out of 3 cases.** TypeScript was caught by both arms. Python was missed
+  by both (the one-shot test failed on both commits; Blitz's verified test passed on both). Rust
+  produced errors, not catches: both generated tests call `QuotedChar`, a private helper the fix
+  introduces, so they compile on the fixed commit and fail to compile on the buggy one. No run
+  was incomplete or timed out; no setup blocker.
+- **Extra work Blitz does:** 20 model calls and 105,317 tokens across the three cases versus 3
+  calls and 77,824 tokens for one-shot (per-case numbers are in the raw JSON).
+- **Replay all of it (no API key, no model calls):** `.venv/bin/python benchmarks/replay_case.py --smoke3`
+  — it replays every saved test from both arms against both pinned revisions with pytest, the
+  project's Vitest and cargo test, and prints `PASS`, `MISS`, `ERROR` or `MISSING` per test
+  (`2/8` replayed tests pass: the two TypeScript catches). It exits 1 unless every replayed test
+  passes. One-time setup: the first run clones the three repos (network) and installs ufo's
+  Vitest dependencies; `cargo` and Node.js must be on PATH.
+- The first Rust pick (semver `af79743`) was dropped before scoring: its own suite fails on a
+  clean fixed checkout with rustc 1.92 (`'\0'` vs `'\u{0}'` in an error-message test), which is
+  exactly what `ce1fef1` fixes.
+
 ## The hero flow: Check → Fix → proven tests
 
 1. **Check.** Blitz plants small bugs in your code, one change each (mutation testing), runs

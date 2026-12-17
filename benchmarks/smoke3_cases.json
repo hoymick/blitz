@@ -1,0 +1,63 @@
+{
+ "frozen": "2026-12-17",
+ "name": "three-case smoke benchmark",
+ "model": "auto",
+ "budget_seconds": 180,
+ "note": "Frozen before either arm ran. Three real historical correctness fixes (one per language). buggy = parent of fixed. scope = source files the fix changed (the only source inputs). existing_tests = the fixed tests minus the upstream regression test (python: the listed test nodes removed; typescript: the buggy commit's test file, which lacks the rows the fix added; rust: the listed test functions removed). The fix diff, the commit message and the upstream regression test are kept out of both prompts; the buggy checkout is used only for scoring.",
+ "cases": [
+  {
+   "id": "py-more-itertools-4348a0ec",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "a6df84dc0cc1ba03a7e54f8e6c5a5450b1bfffe5",
+   "fixed": "4348a0ec0bae76c537765599e2229d6272daabb0",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::SequenceViewTests::test_slicing_exceptional"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "ts-ufo-eb29945",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "5fb179d51384301ffb66b48e213863a27cadd1ff",
+   "fixed": "eb29945470c8629309764f026a36e7f477a9a1ff",
+   "scope": [
+    "src/utils.ts"
+   ],
+   "test_files": [
+    "test/base.test.ts"
+   ],
+   "regression_tests": [
+    "test/base.test.ts: the rows the fix added (existing tests = the buggy commit's test/base.test.ts)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "rs-semver-ce1fef1",
+   "language": "rust",
+   "repo": "semver",
+   "url": "https://github.com/dtolnay/semver",
+   "buggy": "8d8bdb2adaf4572b3c4e8502e7498838b2cf7ccb",
+   "fixed": "ce1fef1845b8d236cf43cd03593427c2a76d1b95",
+   "scope": [
+    "src/error.rs"
+   ],
+   "test_files": [
+    "tests/test_version_req.rs"
+   ],
+   "regression_tests": [
+    "tests/test_version_req.rs::test_parse_errors"
+   ],
+   "runner": "cargo test"
+  }
+ ]
+}

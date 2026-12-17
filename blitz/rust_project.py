@@ -363,7 +363,7 @@ class RustProjectTarget(ProjectTarget):
             try:
                 path.write_text(self._candidate_source(original, test_code))
                 status, out, _ = self.p.pytest(w, [crate], timeout,
-                                               extra_args=[f"blitz_candidate::{name}", "--", "--exact"])
+                                               extra_args=[f"blitz_candidate::{name}"])
                 if status == "compile_error":
                     return False, ("The new test does not compile on the ORIGINAL code. Compiler output:\n"
                                    + out[-1200:].strip())
@@ -372,7 +372,7 @@ class RustProjectTarget(ProjectTarget):
                                    f"{status}). Output:\n{out[-1200:].strip()}")
                 path.write_text(self._candidate_source(mutant["code"], test_code))
                 status_mut, out_mut, _ = self.p.pytest(w, [crate], timeout,
-                                                       extra_args=[f"blitz_candidate::{name}", "--", "--exact"])
+                                                       extra_args=[f"blitz_candidate::{name}"])
                 if status_mut == "compile_error":
                     return False, "The new test compiles on the original but not on the mutant."
                 if status_mut != "fail":
@@ -404,7 +404,7 @@ class RustProjectTarget(ProjectTarget):
         try:
             path.write_text(source.rstrip("\n") + "\n\n" + module)
             status, out, _ = self.p.pytest(w, [crate], timeout,
-                                           extra_args=["blitz_eval::blitz_eval_run", "--", "--exact", "--nocapture"])
+                                           extra_args=["blitz_eval::blitz_eval_run", "--", "--nocapture"])
         finally:
             path.write_text(original)
         if status == "timeout":
