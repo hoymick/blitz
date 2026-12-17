@@ -1,0 +1,14 @@
+# Cloudflare Pages config for blitz-tests.pages.dev (deployed with: npx wrangler pages deploy site).
+# The demo-AI function (functions/api/demo-ai.js) needs a secret that is NOT in this repo:
+#   npx wrangler pages secret put FIREWORKS_DEMO_KEY --project-name blitz-tests
+# Without it the demo key stays off. Kill switch: set DEMO_AI_ENABLED = "false" and redeploy.
+name = "blitz-tests"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[vars]
+DEMO_AI_ENABLED = "true"
+
+[[kv_namespaces]]
+binding = "DEMO_KV"
+id = "45cef14fd73149a99c40f998819e4cdd"

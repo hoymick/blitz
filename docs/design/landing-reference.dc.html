@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blitz, recommended landing page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#4338CA;text-decoration:none}a:hover{color:#3730A3}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; background: #FFFFFF; color: #0F172A; font-family: Inter, sans-serif; display: flex; flex-direction: column; padding-bottom: 72px">
+  <nav style="display: flex; align-items: center; justify-content: space-between; padding: 22px 72px; border-bottom: 1px solid #F1F5F9">
+    <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px">
+      <div style="width: 30px; height: 30px; border-radius: 8px; background: {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      Blitz
+    </div>
+    <div style="display: flex; align-items: center; gap: 32px; font-size: 15px">
+      <a href="#how" style="color: #475569">How it works</a>
+      <a href="#proof" style="color: #475569">Results</a>
+      <a href="#docs" style="color: #475569">Docs</a>
+      <a href="#gh" style="color: #475569">GitHub</a>
+      <a href="#try" style="background: #0F172A; color: #FFFFFF; padding: 10px 18px; border-radius: 999px; font-weight: 600">Try it free</a>
+    </div>
+  </nav>
+
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 64px 72px 40px">
+    <span style="font-size: 13px; font-weight: 600; color: {{accent}}; letter-spacing: .06em">FOR TEAMS SHIPPING AI-WRITTEN CODE</span>
+    <h1 style="margin: 0; font-size: 52px; line-height: 1.08; font-weight: 700; letter-spacing: -0.035em; max-width: 1136px">Your agent says the tests pass.<br>Blitz checks whether they'd catch a bug.</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 1.6; color: #475569; max-width: 700px">Blitz plants small bugs in your code, shows which ones your tests miss, then writes the missing tests and proves each one works.</p>
+    <div style="display: flex; gap: 12px; margin-top: 6px">
+      <a href="#try" style="background: {{accent}}; color: #FFFFFF; padding: 15px 26px; border-radius: 999px; font-weight: 600; font-size: 16px">Check my tests</a>
+      <a href="#demo" style="background: #FFFFFF; color: #0F172A; border: 1px solid #E2E8F0; padding: 15px 26px; border-radius: 999px; font-weight: 600; font-size: 16px">Watch the 60s demo</a>
+    </div>
+    <span style="font-size: 13px; color: #64748B">Python · TypeScript · runs in your browser, nothing to install</span>
+  </div>
+
+  <div style="display: flex; margin: 8px 72px 0; border: 1px solid #E2E8F0; border-radius: 20px; overflow: hidden">
+    <div style="flex: 1 1 0; padding: 32px; background: #F8FAFC; display: flex; flex-direction: column; gap: 16px">
+      <span style="font-size: 13px; font-weight: 600; color: #64748B; letter-spacing: .05em">WHAT YOUR AGENT REPORTS</span>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.8; color: #334155; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px">
+        <div>$ pytest</div>
+        <div style="color: #15803D">6 passed in 0.42s</div>
+        <div style="color: #64748B">✓ ready to merge</div>
+      </div>
+      <span style="font-size: 16px; color: #475569; line-height: 1.6">Everything looks green. Nobody has time to check what the tests actually cover.</span>
+    </div>
+    <div style="flex: 1 1 0; padding: 32px; background: #FFFFFF; border-left: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 13px; font-weight: 600; color: {{accent}}; letter-spacing: .05em">WHAT BLITZ FINDS</span>
+      <span style="font-size: 56px; font-weight: 700; color: #B91C1C; letter-spacing: -0.03em; line-height: 1">26 of 43</span>
+      <span style="font-size: 16px; color: #475569; line-height: 1.6">planted bugs slipped past those passing tests. Blitz wrote 26 tests, proved each one catches its bug, and the score went from <strong style="color: #0F172A">40% to 100%</strong>.</span>
+      <span style="font-size: 13px; color: #64748B">Real run on github.com/jeffmaine/fastapi-book-project</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 72px 72px 28px; text-align: center">
+    <span style="font-size: 13px; font-weight: 600; color: #64748B; letter-spacing: .05em">SEE EVERY GAP, AND THE FIX</span>
+    <h2 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.03em">One run. A score, every missed bug, and a proven test for each.</h2>
+  </div>
+  <div style="margin: 0 72px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 20px 48px rgba(15,23,42,.08); overflow: hidden; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid #EEF2F7; background: #FBFCFE">
+      <span style="width: 10px; height: 10px; border-radius: 50%; background: #E2E8F0"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #E2E8F0"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #E2E8F0"></span>
+      <span style="margin-left: 12px; font-size: 13px; color: #64748B">Blitz · fastapi-book-project</span>
+    </div>
+    <div style="display: flex">
+      <div style="flex: 0 0 300px; padding: 24px; border-right: 1px solid #EEF2F7; display: flex; flex-direction: column; gap: 18px">
+        <span style="font-size: 12px; font-weight: 600; color: #64748B; letter-spacing: .05em">MUTATION SCORE</span>
+        <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 40px; font-weight: 700; color: #64748B; letter-spacing: -0.03em">40%</span><span style="color: #64748B">→</span><span style="font-size: 40px; font-weight: 700; color: #15803D; letter-spacing: -0.03em">100%</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div style="background: #F8FAFC; border-radius: 12px; padding: 12px"><div style="font-size: 22px; font-weight: 700">43</div><div style="font-size: 12px; color: #64748B">bugs planted</div></div>
+          <div style="background: #F8FAFC; border-radius: 12px; padding: 12px"><div style="font-size: 22px; font-weight: 700">26</div><div style="font-size: 12px; color: #64748B">tests written</div></div>
+          <div style="background: #F8FAFC; border-radius: 12px; padding: 12px"><div style="font-size: 22px; font-weight: 700">17</div><div style="font-size: 12px; color: #64748B">caught before</div></div>
+          <div style="background: #F8FAFC; border-radius: 12px; padding: 12px"><div style="font-size: 22px; font-weight: 700">0</div><div style="font-size: 12px; color: #64748B">missed now</div></div>
+        </div>
+        <span style="font-size: 12px; color: #64748B">Powered by Fireworks Nexus Auto</span>
+      </div>
+      <div style="flex: 1 1 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; gap: 8px; font-size: 13px">
+          <span style="background: #EEF2FF; color: #4338CA; padding: 6px 12px; border-radius: 999px; font-weight: 600">All 43</span>
+          <span style="padding: 6px 12px; border-radius: 999px; color: #475569; border: 1px solid #E2E8F0">Fixed 26</span>
+          <span style="padding: 6px 12px; border-radius: 999px; color: #475569; border: 1px solid #E2E8F0">Caught 17</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; border: 1px solid #EEF2F7; border-radius: 12px; padding: 14px 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">books.py:24 · <span style="color: #B91C1C">&gt;=</span> → <span style="color: #15803D">&gt;</span></span><span style="font-size: 13px; color: #64748B">Your tests never check the exact page limit.</span></div>
+          <span style="background: #F0FDF4; color: #15803D; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Fixed · verified</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; border: 1px solid #EEF2F7; border-radius: 12px; padding: 14px 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">books.py:41 · removed 404 check</span><span style="font-size: 13px; color: #64748B">No test asks for a book that doesn't exist.</span></div>
+          <span style="background: #F0FDF4; color: #15803D; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Fixed · verified</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; border: 1px solid #EEF2F7; border-radius: 12px; padding: 14px 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">config.py:9 · True → False</span><span style="font-size: 13px; color: #64748B">Your existing tests already catch this one.</span></div>
+          <span style="background: #F1F5F9; color: #475569; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Caught</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 72px 72px 0">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2FF; color: #4338CA; display: flex; align-items: center; justify-content: center; font-weight: 700">1</span>
+      <span style="font-size: 18px; font-weight: 600">Check</span>
+      <span style="font-size: 15px; color: #475569; line-height: 1.6">Blitz plants small, realistic bugs, plus ones the AI invents, and runs your tests against each.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2FF; color: #4338CA; display: flex; align-items: center; justify-content: center; font-weight: 700">2</span>
+      <span style="font-size: 18px; font-weight: 600">Fix</span>
+      <span style="font-size: 15px; color: #475569; line-height: 1.6">A swarm of agents on Fireworks Nexus writes tests in parallel for every bug that slipped through.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2FF; color: #4338CA; display: flex; align-items: center; justify-content: center; font-weight: 700">3</span>
+      <span style="font-size: 18px; font-weight: 600">Prove</span>
+      <span style="font-size: 15px; color: #475569; line-height: 1.6">You only get tests that pass on your code and fail on the bug. Everything else is thrown away.</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; padding: 64px 72px 18px">
+    <span style="font-size: 13px; font-weight: 600; color: #64748B; letter-spacing: .05em">WORKS WHERE YOU WORK</span>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 0 72px">
+    <div style="border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">In the browser</span><span style="font-size: 14px; color: #64748B; line-height: 1.5">Paste code, run live. Nothing to install.</span></div>
+    <div style="border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">On every PR</span><span style="font-size: 14px; color: #64748B; line-height: 1.5">A GitHub bot posts the missing tests.</span></div>
+    <div style="border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">In VS Code</span><span style="font-size: 14px; color: #64748B; line-height: 1.5">Weak lines underlined as you save.</span></div>
+    <div style="border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">Inside your agent</span><span style="font-size: 14px; color: #64748B; line-height: 1.5">Claude Code and Codex call Blitz themselves.</span></div>
+  </div>
+
+  <div style="margin: 72px 72px 0; background: #0F172A; border-radius: 24px; padding: 48px; display: flex; align-items: center; justify-content: space-between; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 32px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.03em">Your tests say they're fine. Prove it.</span>
+      <span style="font-size: 16px; color: #CBD5E1">Try it free, right in your browser.</span>
+    </div>
+    <a href="#try" style="background: #FFFFFF; color: #0F172A; padding: 15px 26px; border-radius: 999px; font-weight: 600; font-size: 16px; flex-shrink: 0">Check my tests</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4F46E5","options":["#4F46E5","#0EA5E9","#7C3AED"]},"$preview":{"width":1280,"height":2080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#4F46E5' };
+  }
+}
+</script>
+</body>
+</html>

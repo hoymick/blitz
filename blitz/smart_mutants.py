@@ -45,11 +45,38 @@ _RULES = {
 }
 
 
-def build_prompt(code, lang=None):
+_SECURITY_ANGLE = """
+
+SECURITY MODE: propose SECURITY bugs only, the kind that lose money or leak data. For example: an
+authorization / ownership check that is skipped or weakened, input validation that lets negative,
+zero or huge amounts through, a refund or withdrawal limit that is off, a payment that can be
+applied twice (idempotency), a login attempt counter that never locks, a secret written into a
+log or error message, rounding that leaks cents. Add to each entry:
+"kind": one of "auth", "validation", "money", "idempotency", "lockout", "secret_leak", and
+"impact": "<what an attacker or customer could do, in plain English, e.g. anyone could refund an order twice>"."""
+
+
+def _ranges(lines):
+    lines = sorted(set(lines))
+    out, start = [], None
+    for i, n in enumerate(lines):
+        if start is None:
+            start = n
+        if i + 1 == len(lines) or lines[i + 1] != n + 1:
+            out.append(f"{start}" if start == n else f"{start}-{n}")
+            start = None
+    return ", ".join(out)
+
+
+def build_prompt(code, lang=None, security=False, focus_lines=None):
     label = getattr(lang, "label", "Python")
-    return _PROMPT_TEMPLATE.format(code=code.strip(), max_smart=MAX_SMART, label=label,
-                                   fence=getattr(lang, "fence", "python"),
-                                   rules=_RULES["python" if label == "Python" else "js"])
+    prompt = _PROMPT_TEMPLATE.format(code=code.strip(), max_smart=MAX_SMART, label=label,
+                                     fence=getattr(lang, "fence", "python"),
+                                     rules=_RULES["python" if label == "Python" else "js"])
+    if focus_lines:  # diff mode: only the changed lines are mutated, so only ask about those
+        prompt += (f"\n\nONLY propose bugs on these lines (the ones that just changed): {_ranges(focus_lines)}. "
+                   "Entries on other lines are discarded.")
+    return prompt + (_SECURITY_ANGLE if security else "")
 
 
 def _extract_json(text):
@@ -68,14 +95,15 @@ def _extract_json(text):
     return data if isinstance(data, list) else None
 
 
-def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=None):
+def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=None, security=False,
+                           focus_lines=None):
     """Ask the AI for smart mutants.
 
     Returns (mutants, ai_call_record, error_or_None). A failed call or bad
     JSON yields no mutants plus an error string; the caller keeps going.
     """
     normalize = lang.normalize if lang is not None else (lambda c: ast.unparse(ast.parse(c)))
-    reply, call = chat_fn(build_prompt(code, lang), step="smart mutants")
+    reply, call = chat_fn(build_prompt(code, lang, security, focus_lines), step="smart mutants")
     entries = _extract_json(reply)
     if entries is None:
         return [], call, "Nexus did not return valid JSON for smart mutants."
@@ -129,5 +157,7 @@ def generate_smart_mutants(code, chat_fn, start_id=0, existing_codes=(), lang=No
             "why": why.strip(),
             "smart": True,
             "code": candidate,
+            **({"security": True, "kind": str(entry.get("kind") or "validation"),
+                "impact": str(entry.get("impact") or why).strip()} if security else {}),
         })
     return mutants, call, None

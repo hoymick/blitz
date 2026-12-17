@@ -1,0 +1,1393 @@
+{
+ "project": {
+  "root": "benchmarks/.work/fastapi-book-project",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "api/routes/books.py"
+  ],
+  "tests": [
+   "tests/test_books.py"
+  ],
+  "conftests": [],
+  "configs": [],
+  "requirements": [
+   "requirements.txt"
+  ],
+  "testpaths": null,
+  "include_matches": {
+   "api/routes/*.py": [
+    "api/routes/books.py"
+   ]
+  },
+  "diff": null,
+  "baseline_ms": 2771
+ },
+ "run": {
+  "score": 42,
+  "total": 12,
+  "caught": 5,
+  "missed": 7,
+  "timeouts": 0,
+  "skipped": 0,
+  "smart": 3,
+  "run_ms": 9276,
+  "by_file": {
+   "api/routes/books.py": {
+    "total": 12,
+    "caught": 5
+   }
+  },
+  "smart_ms": 21498
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 1,
+    "line": 14,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=2, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "from tests import client\n\n\ndef test_blitz_1_book_one_id_matches_route_key():\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 1",
+    "reason": "The existing tests never check the id of the book stored at key 1, so they miss that the mutant changes it from 1 to 2.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214",
+    "ms": 43581,
+    "detail": "The new test still passes on the MUTANT code when it runs after the existing tests, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently, and doesn't depend on state other tests change (set up its own data).",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 41398,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code when it runs after the existing tests, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently, and doesn't depend on state other tests change (set up its own data).",
+      "metrics": null,
+      "test_code": "from api.routes.books import db\n\ndef test_blitz_1_book_one_id():\n    assert db.books[1].id == 1"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 40318,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code when it runs after the existing tests, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently, and doesn't depend on state other tests change (set up its own data).",
+      "metrics": null,
+      "test_code": "def test_blitz_1_get_book_1_exact_id():\n    from tests import client\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 1"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214",
+      "note": null,
+      "ms": 43574,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code when it runs after the existing tests, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently, and doesn't depend on state other tests change (set up its own data).",
+      "metrics": null,
+      "test_code": "from tests import client\n\n\ndef test_blitz_1_book_one_id_matches_route_key():\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 1"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "uncovered",
+     "why": "The mutant changes the id of the book stored under key 1 from 1 to 2, so fetching book 1 returns a different id.",
+     "call": "asyncio.run(get_book_by_id(1)).body",
+     "original": "b'{\"id\":1,\"title\":\"The Hobbit\",\"author\":\"J.R.R. Tolkien\",\"publication_year\":1937,\"genre\":\"Science Fiction\"}'",
+     "mutant": "b'{\"id\":2,\"title\":\"The Hobbit\",\"author\":\"J.R.R. Tolkien\",\"publication_year\":1937,\"genre\":\"Science Fiction\"}'"
+    }
+   },
+   {
+    "id": 2,
+    "line": 17,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1938, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_2_initial_publication_year():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937",
+    "reason": "The existing tests never assert the exact publication year of the initial book with id 1, so they cannot detect the 1937\u21921938 mutation.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 36876,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 23638,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_2_initial_publication_year():\n    import importlib\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n    import api.routes.books as books_module\n\n    importlib.reload(books_module)\n    app = FastAPI()\n    app.include_router(books_module.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 22398,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_2_initial_publication_year():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 36862,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_2_initial_book_publication_year():\n    import importlib\n    import api.routes.books as books_module\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n\n    importlib.reload(books_module)\n    app = FastAPI()\n    app.include_router(books_module.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937"
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 4,
+    "line": 21,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=3, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_4_book_id_boundary():\n    from api.routes.books import db\n\n    book = db.get_book(2)\n    assert book is not None\n    assert book.id == 2",
+    "reason": "The existing tests check the title and author of `/books/2` but never assert that its `id` is 2, so they miss that the book stored under key 2 has id 3.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 36783,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 19778,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_4_book_id_boundary():\n    from api.routes.books import db\n\n    book = db.get_book(2)\n    assert book is not None\n    assert book.id == 2"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 36773,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 11,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from tests import client\n\ndef test_blitz_4_book_two_exact_id():\n    response = client.get(\"/books/2\")\n    assert response.status_code == 200\n    assert response.json() == {\n        \"id\": 2,\n        \"title\": \"The Lord of the Rings\",\n        \"author\": \"J.R.R. Tolkien\",\n        \"publication_year\": 1954,\n        \"genre\": \"Fantasy\",\n    }"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 25628,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from api.routes.books import db\n\n\ndef test_blitz_4_book_2_has_matching_id():\n    book = db.get_book(2)\n    assert book is not None\n    assert book.id == 2"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 5,
+    "line": 24,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_5_book_2_publication_year_boundary():\n    from api.routes.books import db\n    assert db.books[2].publication_year == 1954",
+    "reason": "The existing tests only check that GET /books/2 returns 200, but never assert its publication_year, so they miss the changed 1954 to 1955.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 39386,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 26543,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_5_book_2_publication_year_boundary():\n    from api.routes.books import db\n    assert db.books[2].publication_year == 1954"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 39382,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 3,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_5_book2_publication_year():\n    from api.routes.books import db\n\n    assert db.books[2].publication_year == 1954"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 16246,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 7,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_5_book_2_publication_year():\n    from tests import client\n    from api.routes.books import db\n\n    response = client.get(\"/books/2\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1954\n    assert db.books[2].publication_year == 1954"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 6,
+    "line": 27,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 4: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_6_initial_book_three_exists():\n    import importlib\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n    import api.routes.books as books\n\n    importlib.reload(books)\n    app = FastAPI()\n    app.include_router(books.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"id\"] == 3\n    assert data[\"title\"] == \"The Return of the King\"",
+    "reason": "The existing tests never fetch `/books/3` before deleting it, so they don't notice that the initial book with id 3 is stored under the wrong key in the mutant.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 35896,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 26879,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code when it runs after the existing tests (pytest status: fail). Tests may share state (e.g. an in-memory database) \u2014 don't rely on data other tests change. pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_6_book_three_boundary():\n    from api.routes.books import db\n    book = db.get_book(3)\n    assert book is not None\n    assert book.id == 3\n    assert book.title == \"The Return of the King\""
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 12055,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code when it runs after the existing tests (pytest status: fail). Tests may share state (e.g. an in-memory database) \u2014 don't rely on data other tests change. pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_6_get_book_3_exact():\n    from tests import client\n\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json() == {\n        \"id\": 3,\n        \"title\": \"The Return of the King\",\n        \"author\": \"J.R.R. Tolkien\",\n        \"publication_year\": 1955,\n        \"genre\": \"Fantasy\",\n    }"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 35879,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 14,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_6_initial_book_three_exists():\n    import importlib\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n    import api.routes.books as books\n\n    importlib.reload(books)\n    app = FastAPI()\n    app.include_router(books.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"id\"] == 3\n    assert data[\"title\"] == \"The Return of the King\""
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 7,
+    "line": 28,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=4, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_7_initial_book_3_id():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 3",
+    "reason": "The existing tests never check the id of the book stored under key 3; they only check the total count and other books, so changing book 3's id to 4 goes unnoticed.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 38898,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 38894,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 8,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_7_initial_book_3_id():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 3"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 21168,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 9,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_7_exact_book_id():\n    import asyncio\n    import importlib\n    import json\n    import api.routes.books as books\n\n    importlib.reload(books)\n    response = asyncio.run(books.get_book_by_id(3))\n    assert response.status_code == 200\n    assert json.loads(response.body)[\"id\"] == 3"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 34520,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code when it runs after the existing tests (pytest status: fail). Tests may share state (e.g. an in-memory database) \u2014 don't rely on data other tests change. pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_7_book_3_id():\n    from api.routes.books import db\n    book = db.get_book(3)\n    assert book is not None\n    assert book.id == 3"
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 8,
+    "line": 31,
+    "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+    "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1956, genre=Genre.FANTASY)}",
+    "file": "api/routes/books.py",
+    "module": "api.routes.books",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_8_book3_publication_year_exact():\n    import importlib\n    import api.routes.books as books_module\n\n    importlib.reload(books_module)\n    assert books_module.db.books[3].publication_year == 1955",
+    "reason": "The existing tests never check the publication year of book 3, and they delete it without verifying its original data.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 43526,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 43519,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 13,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "from api.routes.books import db, Book, Genre\nfrom tests import client\n\n\ndef test_blitz_8_book3_publication_year(initial_year=db.books[3].publication_year):\n    db.books[3] = Book(\n        id=3,\n        title=\"The Return of the King\",\n        author=\"J.R.R. Tolkien\",\n        publication_year=initial_year,\n        genre=Genre.FANTASY,\n    )\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1955"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 27835,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_8_book3_publication_year_exact():\n    import importlib\n    import api.routes.books as books_module\n\n    importlib.reload(books_module)\n    assert books_module.db.books[3].publication_year == 1955"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1017-ultrafast",
+      "note": null,
+      "ms": 31718,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 10,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_8_book3_publication_year():\n    import asyncio\n    import importlib\n    import json\n    import api.routes.books as books\n    importlib.reload(books)\n    from api.routes.books import get_book_by_id\n    response = asyncio.run(get_book_by_id(3))\n    assert response.status_code == 200\n    assert json.loads(response.body)[\"publication_year\"] == 1955"
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   }
+  ],
+  "new_tests_text": "# ---- tests/test_blitz_api_routes_books.py ----\n\"\"\"Tests written by Blitz for `api.routes.books`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_2_initial_publication_year():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937\n\n\ndef test_blitz_4_book_id_boundary():\n    from api.routes.books import db\n\n    book = db.get_book(2)\n    assert book is not None\n    assert book.id == 2\n\n\ndef test_blitz_5_book_2_publication_year_boundary():\n    from api.routes.books import db\n    assert db.books[2].publication_year == 1954\n\n\ndef test_blitz_6_initial_book_three_exists():\n    import importlib\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n    import api.routes.books as books\n\n    importlib.reload(books)\n    app = FastAPI()\n    app.include_router(books.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"id\"] == 3\n    assert data[\"title\"] == \"The Return of the King\"\n\n\ndef test_blitz_7_initial_book_3_id():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 3\n\n\ndef test_blitz_8_book3_publication_year_exact():\n    import importlib\n    import api.routes.books as books_module\n\n    importlib.reload(books_module)\n    assert books_module.db.books[3].publication_year == 1955\n",
+  "score_before": 42,
+  "score_after": 92,
+  "adjusted_score_before": 42,
+  "adjusted_score_after": 92,
+  "likely_equivalent": 0,
+  "total_mutants": 12,
+  "total_ms": 59776,
+  "swarm": {
+   "agents": 3,
+   "bugs": 7,
+   "attempts": 21,
+   "verified_candidates": 15,
+   "wall_ms": 43583,
+   "sum_call_ms": 246646,
+   "speedup": 5.7,
+   "p50_ms": 11569,
+   "p95_ms": 16912,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 43583,
+   "explain_ms": 6010,
+   "rescore_ms": 10179
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 6324,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 2144,
+     "total": 4052
+    },
+    "tokens_per_second": 339.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7031,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 1881,
+     "total": 3780
+    },
+    "tokens_per_second": 267.5,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 7252,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 4425,
+     "total": 6325
+    },
+    "tokens_per_second": 610.2,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8105,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 6308,
+     "total": 8208
+    },
+    "tokens_per_second": 778.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 8809,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 5456,
+     "total": 7356
+    },
+    "tokens_per_second": 619.4,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9093,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 6418,
+     "total": 8317
+    },
+    "tokens_per_second": 705.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 9669,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 3326,
+     "total": 5234
+    },
+    "tokens_per_second": 344.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10690,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 3804,
+     "total": 5704
+    },
+    "tokens_per_second": 355.8,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 10719,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 4335,
+     "total": 6234
+    },
+    "tokens_per_second": 404.4,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11335,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 7198,
+     "total": 9106
+    },
+    "tokens_per_second": 635.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11578,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 9594,
+     "total": 11493
+    },
+    "tokens_per_second": 828.6,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11569,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 6166,
+     "total": 8074
+    },
+    "tokens_per_second": 533.0,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11796,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 10017,
+     "total": 11925
+    },
+    "tokens_per_second": 849.2,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 11792,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 4599,
+     "total": 6499
+    },
+    "tokens_per_second": 390.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12023,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 9655,
+     "total": 11554
+    },
+    "tokens_per_second": 803.0,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 12416,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 7165,
+     "total": 9065
+    },
+    "tokens_per_second": 577.1,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 13196,
+    "tokens": {
+     "prompt": 1900,
+     "completion": 7469,
+     "total": 9369
+    },
+    "tokens_per_second": 566.0,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 15532,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 10849,
+     "total": 12757
+    },
+    "tokens_per_second": 698.5,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 15979,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 10882,
+     "total": 12781
+    },
+    "tokens_per_second": 681.0,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #8 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 16912,
+    "tokens": {
+     "prompt": 1899,
+     "completion": 11059,
+     "total": 12958
+    },
+    "tokens_per_second": 653.9,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214",
+    "ms": 24826,
+    "tokens": {
+     "prompt": 1908,
+     "completion": 4365,
+     "total": 6273
+    },
+    "tokens_per_second": 175.8,
+    "temperature": 0.9
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1017-ultrafast",
+    "ms": 2736,
+    "tokens": {
+     "prompt": 993,
+     "completion": 1078,
+     "total": 2071
+    },
+    "tokens_per_second": 394.0,
+    "temperature": 0.2
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {
+   "tests/test_blitz_api_routes_books.py": "\"\"\"Tests written by Blitz for `api.routes.books`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\n\n\ndef test_blitz_2_initial_publication_year():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/1\")\n    assert response.status_code == 200\n    assert response.json()[\"publication_year\"] == 1937\n\n\ndef test_blitz_4_book_id_boundary():\n    from api.routes.books import db\n\n    book = db.get_book(2)\n    assert book is not None\n    assert book.id == 2\n\n\ndef test_blitz_5_book_2_publication_year_boundary():\n    from api.routes.books import db\n    assert db.books[2].publication_year == 1954\n\n\ndef test_blitz_6_initial_book_three_exists():\n    import importlib\n    from fastapi import FastAPI\n    from fastapi.testclient import TestClient\n    import api.routes.books as books\n\n    importlib.reload(books)\n    app = FastAPI()\n    app.include_router(books.router, prefix=\"/books\")\n    client = TestClient(app)\n\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"id\"] == 3\n    assert data[\"title\"] == \"The Return of the King\"\n\n\ndef test_blitz_7_initial_book_3_id():\n    import importlib\n    import api.routes.books as books_module\n    from tests import client\n\n    importlib.reload(books_module)\n    response = client.get(\"/books/3\")\n    assert response.status_code == 200\n    assert response.json()[\"id\"] == 3\n\n\ndef test_blitz_8_book3_publication_year_exact():\n    import importlib\n    import api.routes.books as books_module\n\n    importlib.reload(books_module)\n    assert books_module.db.books[3].publication_year == 1955\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 api/routes/books.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214",
+   "ms": 20374,
+   "tokens": {
+    "prompt": 852,
+    "completion": 4664,
+    "total": 5516
+   },
+   "tokens_per_second": 228.9,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 6324,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 2144,
+    "total": 4052
+   },
+   "tokens_per_second": 339.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7031,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 1881,
+    "total": 3780
+   },
+   "tokens_per_second": 267.5,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 7252,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 4425,
+    "total": 6325
+   },
+   "tokens_per_second": 610.2,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8105,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 6308,
+    "total": 8208
+   },
+   "tokens_per_second": 778.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 8809,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 5456,
+    "total": 7356
+   },
+   "tokens_per_second": 619.4,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9093,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 6418,
+    "total": 8317
+   },
+   "tokens_per_second": 705.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 9669,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 3326,
+    "total": 5234
+   },
+   "tokens_per_second": 344.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10690,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 3804,
+    "total": 5704
+   },
+   "tokens_per_second": 355.8,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 10719,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 4335,
+    "total": 6234
+   },
+   "tokens_per_second": 404.4,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11335,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 7198,
+    "total": 9106
+   },
+   "tokens_per_second": 635.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11578,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 9594,
+    "total": 11493
+   },
+   "tokens_per_second": 828.6,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11569,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 6166,
+    "total": 8074
+   },
+   "tokens_per_second": 533.0,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11796,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 10017,
+    "total": 11925
+   },
+   "tokens_per_second": 849.2,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 11792,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 4599,
+    "total": 6499
+   },
+   "tokens_per_second": 390.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 12023,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 9655,
+    "total": 11554
+   },
+   "tokens_per_second": 803.0,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 12416,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 7165,
+    "total": 9065
+   },
+   "tokens_per_second": 577.1,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 13196,
+   "tokens": {
+    "prompt": 1900,
+    "completion": 7469,
+    "total": 9369
+   },
+   "tokens_per_second": 566.0,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 15532,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 10849,
+    "total": 12757
+   },
+   "tokens_per_second": 698.5,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 15979,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 10882,
+    "total": 12781
+   },
+   "tokens_per_second": 681.0,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #8 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 16912,
+   "tokens": {
+    "prompt": 1899,
+    "completion": 11059,
+    "total": 12958
+   },
+   "tokens_per_second": 653.9,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214",
+   "ms": 24826,
+   "tokens": {
+    "prompt": 1908,
+    "completion": 4365,
+    "total": 6273
+   },
+   "tokens_per_second": 175.8,
+   "temperature": 0.9
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1017-ultrafast",
+   "ms": 2736,
+   "tokens": {
+    "prompt": 993,
+    "completion": 1078,
+    "total": 2071
+   },
+   "tokens_per_second": 394.0,
+   "temperature": 0.2
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 13,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {2: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 14,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=2, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 17,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1938, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 3,
+   "line": 20,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 3: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 21,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=3, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 5,
+   "line": 24,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 27,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 4: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 28,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=4, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 8,
+   "line": 31,
+   "before": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1955, genre=Genre.FANTASY)}",
+   "after": "db.books = {1: Book(id=1, title='The Hobbit', author='J.R.R. Tolkien', publication_year=1937, genre=Genre.SCI_FI), 2: Book(id=2, title='The Lord of the Rings', author='J.R.R. Tolkien', publication_year=1954, genre=Genre.FANTASY), 3: Book(id=3, title='The Return of the King', author='J.R.R. Tolkien', publication_year=1956, genre=Genre.FANTASY)}",
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "missed"
+  },
+  {
+   "id": 9,
+   "line": 39,
+   "before": "    db.add_book(book)",
+   "after": "    db.add_book(book.model_dump())",
+   "why": "Passes a serialized dict instead of the Book object to add_book.",
+   "smart": true,
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 49,
+   "before": "    return db.get_books()",
+   "after": "    return db.get_books",
+   "why": "Forgets to call get_books and returns the bound method instead.",
+   "smart": true,
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 56,
+   "before": "        content=db.update_book(book_id, book).model_dump(),",
+   "after": "        content=db.update_book(book, book_id).model_dump(),",
+   "why": "Swaps the book_id and Book arguments to update_book.",
+   "smart": true,
+   "file": "api/routes/books.py",
+   "module": "api.routes.books",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 95846,
+ "_bench": {
+  "name": "fastapi-book-project",
+  "url": "https://github.com/jeffmaine/fastapi-book-project",
+  "commit": "4edf4c3d3cbb9701a1c8ceb1560d740a4563df6c",
+  "language": null,
+  "args": [
+   "--sandbox",
+   "docker"
+  ],
+  "include": [
+   "api/routes/*.py"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 98.9,
+  "measured_at": "2026-12-15T16:40:51+00:00"
+ }
+}

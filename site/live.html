@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en" data-page="live">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blitz — live in your browser</title>
+  <script>window.BLITZ_MODE = "live";</script>
+  <script src="live.js"></script>
+  <link rel="stylesheet" href="blitz.css" />
+  <style>
+    .workspace {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr) 340px;
+      min-height: calc(100vh - 55px);
+    }
+    .workspace > * + * { border-left: 1px solid var(--line); }
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 230px minmax(0, 1fr); }
+      .rail { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 760px) {
+      .workspace { grid-template-columns: 1fr; }
+      .workspace > * + * { border-left: 0; border-top: 1px solid var(--line); }
+      .topbar .inner { padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+    }
+
+    /* ---------- sidebar ---------- */
+    .side-block { border-bottom: 1px solid var(--line); }
+    .label-strip {
+      padding: 12px 14px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .side-body { padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .ex-card {
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ex-card:hover { border-color: var(--line-2); background: var(--bg-2); }
+    .ex-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .ex-card .t { font-weight: 600; font-size: 13.5px; }
+    .ex-card .d { color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+    }
+    .switch input { display: none; }
+    .switch .track {
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--line-2);
+      position: relative;
+      transition: background 0.15s;
+      flex: none;
+    }
+    .switch .track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s;
+    }
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(14px); }
+    .switch.disabled { opacity: 0.45; cursor: not-allowed; }
+    .new-dot { font-size: 9.5px; color: var(--accent); border: 1px solid #C7D2FE; background: var(--accent-soft); border-radius: 999px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; font-weight: 600; }
+    .project-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 330px; }
+    .pf-row { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted-2); }
+    .pf-row input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 8px 10px; font: 13px var(--mono); }
+    .pf-row input:focus { outline: none; border-color: var(--accent); }
+    .pf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 1000px) { .pf-grid { grid-template-columns: 1fr 1fr; } }
+    .pf-or { font-size: 12.5px; color: var(--muted-2); }
+    .detected { font-family: var(--mono); font-size: 12px; color: var(--text-2); display: none; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg-2); white-space: pre-wrap; }
+    .detected.visible { display: block; }
+    .file-head { grid-column: 1 / -1; font-family: var(--mono); font-size: 12px; color: var(--text-2); padding: 8px 2px 2px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+    .file-head .fs { color: var(--muted); }
+    .slider-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13.5px; }
+    .slider-line { display: flex; align-items: center; gap: 10px; }
+    .slider-line input[type=range] { flex: 1; accent-color: var(--accent); }
+    .slider-line .mono { font-family: var(--mono); color: var(--text); min-width: 14px; text-align: right; }
+
+    /* swarm lanes */
+    .race { margin-top: 9px; display: flex; flex-direction: column; gap: 4px; }
+    .lane { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+    .lane .track2 { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
+    .lane .fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width 0.35s ease, background 0.2s; }
+    .lane.writing .fill { width: 40%; }
+    .lane.verifying .fill { width: 75%; background: #A5B4FC; }
+    .lane.verified .fill { width: 100%; background: var(--caught); }
+    .lane.failed .fill { width: 100%; background: #FCA5A5; }
+    .lane .meta2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+    .lane.win { color: var(--text); font-weight: 600; }
+    .eq-tag { font: 600 10px var(--font); color: var(--timeout); border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 999px; padding: 1px 7px; }
+    .unc-tag { font: 600 10px var(--font); color: var(--missed); border: 1px solid #FECACA; background: #FEF2F2; border-radius: 999px; padding: 1px 7px; }
+    .breaking { margin-top: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--text-2); background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; word-break: break-word; }
+    .breaking b { color: var(--fixed); font-weight: 600; }
+    .breaking .o { color: var(--caught); font-weight: 600; }
+    .breaking .x { color: var(--missed); font-weight: 600; }
+    .adj { font-size: 12px; color: var(--muted); margin-top: 4px; cursor: help; border-bottom: 1px dotted var(--line-2); display: inline-block; }
+    .swarm-line, .swarm-line { padding: 10px 20px; font-family: var(--mono); font-size: 12px; color: var(--accent-hover); border-bottom: 1px solid var(--line); display: none; background: var(--bg-2); }
+    .swarm-line.visible { display: block; }
+    .groups { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+    .groups th, .groups td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); }
+    .groups th { color: var(--muted); font: 600 10px var(--font); letter-spacing: 0.08em; text-transform: uppercase; }
+    .groups td:first-child, .groups th:first-child { text-align: left; font-family: var(--font); }
+    .call-note { font-size: 11px; color: var(--timeout); margin-top: 3px; }
+    .rail .calls-list summary { cursor: pointer; font-size: 12px; color: var(--accent); padding: 4px 0 8px; list-style: none; text-align: left; letter-spacing: 0; text-transform: none; border: 0; font-weight: 500; }
+
+    .status-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .hint code { color: var(--text-2); }
+
+    /* ---------- main ---------- */
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .ed-tabs {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .ed-tab {
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--line);
+      color: var(--muted-2);
+      padding: 12px 20px;
+      font: 600 13.5px var(--font);
+      cursor: pointer;
+      position: relative;
+    }
+    .ed-tab:hover { color: var(--text); }
+    .ed-tab.active { color: var(--accent-hover); }
+    .ed-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+    }
+    .saved { display: none; border-top: 1px solid var(--line); padding: 14px 22px; gap: 8px; flex-direction: column; }
+    .saved.visible { display: flex; }
+    .saved-m { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; }
+    .saved-m b { font-family: var(--mono); font-size: 22px; color: var(--text); margin-right: 6px; }
+    .saved-m span { color: var(--muted-2); font-size: 13px; }
+    .saved .tag { margin-left: auto; font: 600 10.5px var(--mono); color: var(--caught); border: 1px solid #BBF7D0; background: #F0FDF4; border-radius: 999px; padding: 1px 8px; }
+    .saved-e { font-size: 13px; color: var(--muted-2); }
+    .saved-e b { color: var(--timeout); }
+    .saved-e .est { font-style: italic; }
+    .saved-e input { width: 46px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; padding: 0 4px; }
+    .race-panel { display: none; grid-template-columns: 1fr auto 1fr; border-top: 1px solid var(--line); }
+    .race-panel.visible { display: grid; }
+    @media (max-width: 700px) { .race-panel.visible { grid-template-columns: 1fr; } .race-vs { padding: 10px 22px; } .race-lane + .race-vs, .race-vs + .race-lane { border-left: 0; border-top: 1px solid var(--line); } }
+    .race-lane { padding: 16px 22px; }
+    .race-lane + .race-vs, .race-vs + .race-lane { border-left: 1px solid var(--line); }
+    .race-name { font-weight: 700; font-size: 14px; }
+    .race-name span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+    .race-time { font-family: var(--mono); font-size: 40px; font-weight: 700; letter-spacing: -1px; margin: 4px 0; color: var(--text); }
+    #race-blitz-lane .race-time { color: var(--accent); }
+    .race-lane.finished .race-time { color: var(--caught); }
+    #race-baseline-lane.finished .race-time { color: var(--timeout); }
+    .race-stats { font-family: var(--mono); font-size: 12px; color: var(--muted-2); }
+    .race-vs { align-self: center; padding: 0 22px; font-weight: 700; font-size: 17px; color: var(--muted); text-align: center; max-width: 230px; }
+    .race-vs.won { color: var(--caught); font-size: 20px; }
+    .ed-tabs .file { margin-left: auto; align-self: center; padding: 0 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .ed-tabs .lang-badge { align-self: center; margin-left: 12px; padding: 2px 9px; border: 1px solid #C7D2FE;
+      border-radius: 999px; font-family: var(--mono); font-size: 11px; color: var(--accent-hover); background: var(--accent-soft); }
+    .editor-pane { display: none; background: var(--bg); }
+    .editor-pane.active { display: block; }
+    .editor-pane textarea {
+      width: 100%;
+      height: 330px;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--text);
+      border: 0;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      tab-size: 4;
+      display: block;
+    }
+    .editor-pane textarea:focus { outline: none; }
+    .cm-host { height: 330px; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .cm-host .cm-editor { height: 100%; font-size: 13px; background: var(--bg); }
+    .cm-host .cm-editor .cm-scroller { font-family: var(--mono); }
+    .cm-host .cm-editor .cm-gutters { background: var(--bg-2); border-right: 1px solid var(--line); color: var(--muted); }
+    .cm-host .cm-editor.cm-focused { outline: none; }
+    .cm-blitz-line { background: #EEF2FF !important; }
+
+    .actionbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .elapsed { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--muted-2); }
+    .elapsed .live { color: var(--accent); }
+
+    .error {
+      display: none;
+      margin: 14px 16px 0;
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: var(--missed);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+    }
+
+    .results { display: none; }
+    .results.visible { display: block; }
+    .score-head {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(5, 1fr);
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      border-bottom: 1px solid var(--line);
+    }
+    .score-head > * + * { border-left: 1px solid var(--line); }
+    .score-cell { padding: 16px 18px; }
+    .score-big {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-big .arrow { color: var(--muted); font-weight: 400; font-size: 26px; margin: 0 6px; }
+    .score-big .to { color: var(--caught); }
+    .stat { padding: 16px 14px; }
+    .stat .v { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat .k { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .v.caught { color: var(--caught); }
+    .v.missed { color: var(--missed); }
+    .v.fixed { color: var(--fixed); }
+    .v.ai { color: var(--ai); }
+    .v.time { font-family: var(--mono); font-size: 15px; padding-top: 7px; white-space: nowrap; }
+    .scorebar { height: 3px; background: var(--line); }
+    .scorebar > div { height: 100%; width: 0; transition: width 0.6s ease, background 0.3s; }
+    .timing { padding: 10px 18px; font-family: var(--mono); font-size: 12px; color: var(--muted-2); border-bottom: 1px solid var(--line); min-height: 38px; }
+    @media (max-width: 1000px) { .score-head { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; }
+      .score-head > * { min-width: 0; } }
+    @media (max-width: 560px) { .score-head { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-big { font-size: 34px; } .stat .v.time { white-space: normal; } }
+
+    .chips { display: flex; gap: 8px; padding: 14px 16px 0; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--muted-2);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 12.5px var(--font);
+      cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--line-2); }
+    .chip-btn.active { color: var(--accent-hover); border-color: #C7D2FE; background: var(--accent-soft); }
+    .chip-btn .n { opacity: 0.65; margin-left: 4px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      padding: 14px 16px 28px;
+    }
+    .card {
+      border: 1px solid #EEF2F7;
+      border-left: 3px solid var(--line-2);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      min-width: 0;
+    }
+    .card:hover { background: var(--bg-2); border-color: var(--line); }
+    .card.anim { animation: cardIn 0.22s ease both; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .card.caught { border-left-color: var(--caught); }
+    .card.missed { border-left-color: var(--missed); }
+    .card.timeout { border-left-color: var(--timeout); }
+    .card.fixed { border-left-color: var(--fixed); }
+    .card.pending { opacity: 0.6; }
+    .card.writing, .card.verifying { border-left-color: var(--accent); }
+    .card-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); margin-bottom: 8px; font-family: var(--mono); flex-wrap: wrap; }
+    .card-head .sp { flex: 1; }
+    .badge { font: 600 10.5px var(--font); letter-spacing: 0.02em; white-space: nowrap; border-radius: 999px; padding: 2px 8px; }
+    .badge.caught { color: var(--caught); background: #F0FDF4; }
+    .badge.missed { color: var(--missed); background: #FEF2F2; }
+    .badge.timeout { color: var(--timeout); background: #FFFBEB; }
+    .badge.fixed { color: var(--fixed); background: #F5F3FF; }
+    .badge.pending { color: var(--muted-2); background: var(--bg-2); }
+    .badge.writing, .badge.verifying { color: var(--accent-hover); background: var(--accent-soft); }
+    .badge.writing::after, .badge.verifying::after { content: "…"; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+    .sec-tag { font: 600 10px var(--font); color: var(--timeout); border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+    .why.sec { color: var(--timeout); font-weight: 500; }
+    .card.security { box-shadow: inset 3px 0 0 #F59E0B; }
+    .v.sec { color: var(--timeout); }
+    .ai-tag { font: 600 10px var(--font); color: var(--ai); border: 1px solid #BAE6FD; background: #F0F9FF; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+    .diff { font-family: var(--mono); font-size: 11.5px; border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; word-break: break-word; }
+    .diff.minus { background: #FEF2F2; color: var(--missed); }
+    .diff.plus { background: #F0FDF4; color: var(--caught); margin-top: 3px; }
+    .diff .sign { opacity: 0.6; margin-right: 6px; }
+    .why { color: var(--muted-2); font-size: 12.5px; margin-top: 8px; line-height: 1.45; }
+    .why.ai { color: var(--ai); }
+    .test-box { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); }
+    .test-box pre { margin: 0; padding: 8px 9px; font-family: var(--mono); font-size: 11px; color: var(--text-2); max-height: 150px; overflow: auto; white-space: pre-wrap; }
+    .test-box .bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 9px; border-bottom: 1px solid var(--line); font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+
+    .empty {
+      margin: 20px 16px;
+      border: 1px dashed var(--line-2);
+      border-radius: 16px;
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted-2);
+      line-height: 1.6;
+      background: var(--bg-2);
+    }
+    .empty .glyph { font-family: var(--mono); font-size: 26px; color: var(--accent); margin-bottom: 8px; }
+
+    /* ---------- right rail ---------- */
+    .rail { display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+    .rail details { border-bottom: 1px solid var(--line); }
+    .rail summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rail summary::before { content: "▾"; font-size: 11px; color: var(--muted); transition: transform 0.15s; }
+    .rail details:not([open]) summary::before { transform: rotate(-90deg); }
+    .rail summary::-webkit-details-marker { display: none; }
+    .activity { max-height: 360px; overflow: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .act {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      border: 1px solid #EEF2F7;
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 7px 9px;
+      font-size: 12px;
+      animation: cardIn 0.18s ease both;
+    }
+    .act .dot { margin-top: 5px; }
+    .act .ts { font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding-top: 1px; flex: none; }
+    .act .msg { color: var(--text-2); word-break: break-word; }
+    .act-empty { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px 8px; }
+    .nexus { padding: 0 12px 14px; }
+    .call {
+      border: 1px solid #EEF2F7;
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .call .step { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-pill {
+      display: inline-block;
+      max-width: 100%;
+      margin: 5px 0 4px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+      border: 1px solid #C7D2FE;
+      border-radius: 999px;
+      padding: 1px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+    }
+    .call .meta { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); display: flex; gap: 10px; flex-wrap: wrap; }
+    .call .tbar { height: 3px; background: var(--line); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+    .call .tbar > div { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s; }
+    .nexus-total { font-size: 12px; color: var(--muted-2); margin-top: 8px; }
+    .nexus-total strong { color: var(--text); font-family: var(--mono); }
+    .powered { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+    .powered strong { font-weight: 600; color: var(--text-2); }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="inner">
+      <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Blitz</a>
+      <a class="navlink" href="index.html">← Home</a>
+      <div class="spacer"></div>
+      <span class="pill" id="sandbox-pill" style="display:none" title=""><span id="sandbox-pill-text"></span></span>
+      <span class="pill" id="ai-pill"><i class="dot" id="ai-pill-dot" style="background:var(--muted)"></i><span id="ai-pill-text">checking Nexus…</span></span>
+    </div>
+  </nav>
+
+  <div class="replay-banner live-banner" style="border-bottom:1px solid var(--line);background:#F0FDF4;">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
+      <span><strong style="color:var(--text)">Live in your browser.</strong> Mutation testing runs here (Python + pytest in
+        WebAssembly, via Pyodide); your code never leaves this page. Python only.
+        <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a></span>
+      <span style="flex:1"></span>
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%">
+        <input id="live-key" type="password" autocomplete="off" placeholder="Fireworks API key (optional)"
+               style="flex:1 1 150px;min-width:0;max-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:12px var(--mono)" />
+        <input id="live-model" value="auto" title="model sent to Fireworks"
+               style="flex:0 0 72px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:12px var(--mono)" />
+        <button class="btn sm primary" id="live-use-key">Use key</button>
+      </span>
+      <span id="live-progress" style="width:100%;font-size:12px;color:var(--caught);font-family:var(--mono)">Loading Python…</span>
+      <span id="live-demo-note" style="width:100%;font-size:12px;color:var(--muted)"></span>
+      <span id="live-key-note" style="width:100%;font-size:12px;color:var(--muted)">Your key stays in this tab's memory and is
+        sent only to api.fireworks.ai (it's never stored or sent to us). Without a key, everything except the AI steps works.</span>
+    </div>
+  </div>
+
+  <div class="column wide">
+    <div class="workspace">
+      <!-- ---------- sidebar ---------- -->
+      <aside class="sidebar">
+        <div class="side-block">
+          <div class="label-strip">Examples</div>
+          <div class="side-body" id="examples"></div>
+        </div>
+        <div class="side-block">
+          <div class="label-strip">Options</div>
+          <div class="side-body">
+            <label class="switch" id="smart-switch">
+              <input type="checkbox" id="smart" checked />
+              <span class="track"></span> Smart mutants (AI)
+            </label>
+            <div class="hint">Asks Nexus for up to 6 realistic bugs that the rules don't cover.</div>
+            <div class="slider-row">
+              <label for="swarm">Swarm agents per bug</label>
+              <div class="slider-line">
+                <input type="range" id="swarm" min="1" max="8" step="1" value="5" />
+                <span id="swarm-val" class="mono">5</span>
+              </div>
+            </div>
+            <div class="hint">Parallel attempts per missed mutant; every candidate is verified and the simplest one wins.</div>
+            <input type="checkbox" id="ultrafast" hidden />  <!-- explicit Ultra-fast router id: 403 on this Nexus plan; Nexus Auto already routes swarm calls to it -->
+            <label class="switch" id="security-switch">
+              <input type="checkbox" id="security" />
+              <span class="track"></span> Security mode
+            </label>
+            <div class="hint">Also plants security bugs: a removed permission check, missing input validation, a refund limit, a double-charge (idempotency) check, a login lockout, a secret in an error message. Shows a separate Security score.</div>
+            <label class="switch" id="race-switch">
+              <input type="checkbox" id="race" />
+              <span class="track"></span> Race mode
+            </label>
+            <div class="hint">Runs the same fix job twice at once: the Blitz swarm (parallel calls through Nexus Auto) against one agent making one call at a time. Shows the measured speed-up.</div>
+          </div>
+        </div>
+        <div class="side-block">
+          <div class="label-strip">Status</div>
+          <div class="side-body">
+            <div class="status-line"><i class="dot" id="ai-dot" style="background:var(--muted)"></i><span id="ai-text">checking…</span></div>
+            <div class="hint" id="ai-hint"></div>
+          </div>
+        </div>
+        <div class="side-body">
+          <div class="hint">Runs your code locally — only use code you trust.</div>
+        </div>
+      </aside>
+
+      <!-- ---------- main ---------- -->
+      <main class="main">
+        <div class="ed-tabs">
+          <button class="ed-tab active" data-tab="code">Code</button>
+          <button class="ed-tab" data-tab="tests">Tests</button>
+          <button class="ed-tab" data-tab="project" id="project-tab">Project <span class="new-dot">repo</span></button>
+          <span class="lang-badge" id="lang-badge" title="Detected from the code; Blitz supports Python (pytest) and TypeScript/JavaScript (Vitest)">Python · pytest</span>
+          <span class="file" id="ed-file">code_under_test.py</span>
+        </div>
+        <div class="editor-pane active" id="pane-code">
+          <textarea id="code" spellcheck="false" placeholder="A Python module…"></textarea>
+        </div>
+        <div class="editor-pane" id="pane-project">
+          <div class="project-form">
+            <div class="pf-row">
+              <label for="repo-url">Public GitHub repo</label>
+              <input id="repo-url" type="url" placeholder="https://github.com/owner/repo" spellcheck="false" />
+            </div>
+            <div class="pf-grid">
+              <div class="pf-row"><label for="repo-branch">Branch <span class="muted">(optional)</span></label>
+                <input id="repo-branch" placeholder="main" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-sub">Subfolder <span class="muted">(optional)</span></label>
+                <input id="repo-sub" placeholder="e.g. packages/core" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-include">Only files <span class="muted">(globs, optional)</span></label>
+                <input id="repo-include" placeholder="e.g. strutils.py" spellcheck="false" /></div>
+              <div class="pf-row"><label for="repo-max">Max files</label>
+                <input id="repo-max" type="number" min="1" max="20" value="5" /></div>
+            </div>
+            <div class="pf-or">or upload a <code>.zip</code> of your project:
+              <input id="repo-zip" type="file" accept=".zip" /> <span id="zip-status" class="muted"></span></div>
+            <div class="hint">Blitz shallow-clones the repo (github.com only, ≤ 50 MB), installs its dependencies into a cached venv,
+              runs the test suite once as a baseline, then mutates each file and runs only the tests that import it.
+              The project's code runs on this machine — only use code you trust.</div>
+            <div class="detected" id="detected"></div>
+          </div>
+        </div>
+        <div class="editor-pane" id="pane-tests">
+          <textarea id="tests" spellcheck="false" placeholder="pytest tests importing from code_under_test…"></textarea>
+        </div>
+
+        <div class="actionbar">
+          <button class="btn primary" id="run"><span class="glyph">&gt;_</span> Run Blitz</button>
+          <button class="btn" id="fix" style="display:none">Write missing tests</button>
+          <button class="btn" id="copy-all" style="display:none">Copy all new tests</button>
+          <button class="btn" id="download" style="display:none">Download report</button>
+          <span class="elapsed" id="elapsed"></span>
+        </div>
+        <div class="error" id="error"></div>
+
+        <section class="results" id="results">
+          <div class="score-head">
+            <div class="score-cell">
+              <div class="score-big" id="score">—</div>
+              <div class="stat" style="padding:4px 0 0"><div class="k">mutation score</div></div>
+              <div class="adj" id="adj" style="display:none"
+                   title="Adjusted score leaves out mutants that are likely equivalent: the AI judged them identical to the original for every input, and Blitz couldn't find an input that tells them apart. No test can catch those, so they shouldn't count against you."></div>
+            </div>
+            <div class="stat"><div class="v caught" id="s-caught">0</div><div class="k">caught</div></div>
+            <div class="stat"><div class="v missed" id="s-missed">0</div><div class="k">missed</div></div>
+            <div class="stat"><div class="v fixed" id="s-fixed">0</div><div class="k">fixed</div></div>
+            <div class="stat"><div class="v ai" id="s-ai">0</div><div class="k">AI mutants</div></div>
+            <div class="stat" id="s-sec-cell" style="display:none" title="Security score: the share of planted security bugs (authorization, validation, money rules, idempotency, lockout, secret leaks) your tests catch — counted separately from the mutation score."><div class="v sec" id="s-sec">—</div><div class="k">security</div></div>
+            <div class="stat"><div class="v time" id="s-time">—</div><div class="k">wall-clock</div></div>
+          </div>
+          <div class="scorebar"><div id="scorebar"></div></div>
+          <div class="timing" id="timing"></div>
+          <div class="swarm-line" id="swarm-line"></div>
+          <div class="saved" id="saved">
+            <div class="saved-m">
+              <div><b id="sv-tests">0</b><span>tests written &amp; verified</span></div>
+              <div><b id="sv-mutants">0</b><span>planted bugs checked</span></div>
+              <div><b id="sv-time">0s</b><span>Blitz wall-clock</span></div>
+              <div class="tag">measured</div>
+            </div>
+            <div class="saved-e">≈ <b id="sv-est">0 min</b> of hand-written tests.
+              <span class="est">Estimate, not a measurement: assumes ~<input id="sv-min" type="number" min="1" max="120" value="5" title="edit the assumption"> min
+              to write and check one test by hand.</span></div>
+          </div>
+          <div class="race-panel" id="race-panel">
+            <div class="race-lane" id="race-blitz-lane">
+              <div class="race-name">Swarm + parallel <span>N agents per bug · Nexus Auto</span></div>
+              <div class="race-time" id="race-blitz-time">0.0s</div>
+              <div class="race-stats"><b id="race-blitz-verified">0</b>/<span id="race-blitz-total">0</span> verified · <span id="race-blitz-calls">0</span> AI calls</div>
+            </div>
+            <div class="race-vs" id="race-verdict">Racing…</div>
+            <div class="race-lane" id="race-baseline-lane">
+              <div class="race-name">One at a time <span>1 agent · 1 call · Nexus Auto</span></div>
+              <div class="race-time" id="race-baseline-time">0.0s</div>
+              <div class="race-stats"><b id="race-baseline-verified">0</b>/<span id="race-baseline-total">0</span> verified · <span id="race-baseline-calls">0</span> AI calls</div>
+            </div>
+          </div>
+          <div class="chips" id="chips">
+            <button class="chip-btn active" data-filter="all">All<span class="n" id="n-all"></span></button>
+            <button class="chip-btn" data-filter="missed">Missed<span class="n" id="n-missed"></span></button>
+            <button class="chip-btn" data-filter="fixed">Fixed<span class="n" id="n-fixed"></span></button>
+            <button class="chip-btn" data-filter="ai">AI<span class="n" id="n-ai"></span></button>
+            <button class="chip-btn" data-filter="security">Security<span class="n" id="n-sec"></span></button>
+          </div>
+        </section>
+
+        <div class="empty" id="empty">
+          <div class="glyph">&gt;_</div>
+          Pick an example on the left (or paste your own code and tests), then hit <strong>Run Blitz</strong>.<br />
+          Blitz plants bugs in your code and shows exactly which ones your tests miss.
+        </div>
+        <section class="grid" id="grid"></section>
+      </main>
+
+      <!-- ---------- right rail ---------- -->
+      <aside class="rail">
+        <details open>
+          <summary>Live activity</summary>
+          <div class="activity" id="activity"><div class="act-empty">Events from your runs show up here as they happen.</div></div>
+        </details>
+        <details open>
+          <summary>Nexus</summary>
+          <div class="nexus">
+            <div id="calls"><div class="act-empty">No AI calls yet.</div></div>
+            <div class="nexus-total" id="nexus-total"></div>
+            <div class="powered">Powered by <strong>Fireworks Nexus Auto</strong></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ---------- handles & state ----------
+    const $ = (id) => document.getElementById(id);
+    const codeEl = $("code"), testsEl = $("tests");
+    const runBtn = $("run"), fixBtn = $("fix"), copyAllBtn = $("copy-all"), downloadBtn = $("download");
+    const errorEl = $("error"), resultsEl = $("results"), gridEl = $("grid"), emptyEl = $("empty");
+    const scoreEl = $("score"), scorebar = $("scorebar"), timingEl = $("timing");
+    const activityEl = $("activity"), callsEl = $("calls"), nexusTotal = $("nexus-total");
+    const elapsedEl = $("elapsed");
+
+    const state = {
+      aiEnabled: false,
+      language: "python",
+      run: null,           // { code, tests, mutants, summary }
+      fix: {},             // id -> { status, result }
+      newTestsText: null,
+      calls: [],
+      filter: "all",
+      runMs: null,
+      fixMs: null,
+      scoreBefore: null,
+      scoreAfter: null,
+      lanes: {},           // id -> lane -> {state, model, ms, angle}
+      equiv: {},           // id -> equivalence verdict
+      breaking: {},        // id -> breaking input
+      seen: new Set(),     // card ids already animated in
+      fixSummary: null,
+    };
+
+    // ---------- editors (CodeMirror upgrade or textarea) ----------
+    window.BlitzEditors = window.BlitzEditors || null;
+    function getEditorValue(which) {
+      if (window.BlitzEditors) return window.BlitzEditors[which].get();
+      return (which === "code" ? codeEl : testsEl).value;
+    }
+    // ---------- language (Python / TypeScript / JavaScript) ----------
+    const LANG_META = {
+      python: { label: "Python · pytest", code: "code_under_test.py", tests: "test_code.py", fw: "pytest",
+                ph: ["A Python module…", "pytest tests importing from code_under_test…"] },
+      typescript: { label: "TypeScript · Vitest", code: "code_under_test.ts", tests: "blitz.test.ts", fw: "vitest",
+                    ph: ["A TypeScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
+      javascript: { label: "JavaScript · Vitest", code: "code_under_test.js", tests: "blitz.test.js", fw: "vitest",
+                    ph: ["A JavaScript module (export what you test)…", 'Vitest tests importing from "./code_under_test"…'] },
+      rust: { label: "Rust · cargo test", code: "code_under_test.rs", tests: "tests.rs", fw: "cargo test",
+              ph: ["A Rust module…", "#[test] fn ... — the test module body (`use super::*;` is added for you)…"] },
+    };
+    function detectLanguage(code, tests) {
+      const text = code + "\n" + tests;
+      if (/\bfn\s+\w+\s*[\(<]|\blet\s+mut\b|\bimpl\s+\w|\bpub\s+fn\b|\buse\s+\w+::|#\[test\]|\b(?:i32|u32|usize|f64)\b/.test(text)
+          && !/^\s*def \w+\(/m.test(text)) return "rust";
+      const py = (text.match(/^\s*(def |class \w+.*:\s*$|from \w[\w.]* import |import \w+\s*$|elif |@pytest)/gm) || []).length;
+      const js = (text.match(/\b(function\b|const |let |=>|export |import .* from ['"]|expect\(|describe\(|test\(['"`]|it\(['"`])/g) || []).length;
+      if (js <= py) return "python";
+      return /:\s*(number|string|boolean|void|unknown|any|Record<|Array<|\w+\[\])\b|\binterface \w+|\btype \w+\s*=|\bas const\b/.test(text)
+        ? "typescript" : "javascript";
+    }
+    function setLanguage(lang) {
+      if (!LANG_META[lang]) lang = "python";
+      state.language = lang;
+      window.BLITZ_LANG = lang;
+      const meta = LANG_META[lang];
+      $("lang-badge").textContent = meta.label;
+      codeEl.placeholder = meta.ph[0];
+      testsEl.placeholder = meta.ph[1];
+      if (window.BlitzEditors && window.BlitzEditors.setLanguage) window.BlitzEditors.setLanguage(lang);
+      const secSwitch = $("security-switch");
+      if (secSwitch) secSwitch.style.display = lang === "rust" ? "none" : "";
+      if (typeof currentTab !== "undefined") showTab(currentTab);
+    }
+    let detectTimer = null;
+    window.BlitzOnEdit = () => {
+      clearTimeout(detectTimer);
+      detectTimer = setTimeout(() => {
+        const lang = detectLanguage(getEditorValue("code"), getEditorValue("tests"));
+        if (lang !== state.language) setLanguage(lang);
+      }, 400);
+    };
+    codeEl.addEventListener("input", () => window.BlitzOnEdit());
+    testsEl.addEventListener("input", () => window.BlitzOnEdit());
+
+    function setEditorValue(which, text) {
+      if (window.BlitzEditors) window.BlitzEditors[which].set(text);
+      else (which === "code" ? codeEl : testsEl).value = text;
+    }
+    let currentTab = "code";
+    function showTab(which) {
+      currentTab = which;
+      document.querySelectorAll(".ed-tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === which));
+      $("pane-code").classList.toggle("active", which === "code");
+      $("pane-tests").classList.toggle("active", which === "tests");
+      $("pane-project").classList.toggle("active", which === "project");
+      const meta = LANG_META[state.language] || LANG_META.python;
+      $("ed-file").textContent = which === "code" ? meta.code : which === "tests" ? meta.tests : "real repo · project mode";
+      $("lang-badge").style.display = which === "project" ? "none" : "";
+      if (window.BlitzEditors && window.BlitzEditors[which]) window.BlitzEditors[which].refresh();
+    }
+    document.querySelectorAll(".ed-tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+    function highlightCodeLine(line) {
+      if (!line || (state.run && state.run.mode === "project")) return;
+      showTab("code");
+      if (window.BlitzEditors) { window.BlitzEditors.code.highlightLine(line); return; }
+      const lines = codeEl.value.split("\n");
+      if (line < 1 || line > lines.length) return;
+      let start = 0;
+      for (let i = 0; i < line - 1; i++) start += lines[i].length + 1;
+      codeEl.focus();
+      codeEl.setSelectionRange(start, start + lines[line - 1].length);
+    }
+
+    // ---------- helpers ----------
+    function esc(s) {
+      return String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+    function showError(msg) { errorEl.textContent = msg; errorEl.style.display = "block"; }
+    function clearError() { errorEl.style.display = "none"; errorEl.textContent = ""; }
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+    }
+    function scoreColor(s) { return s >= 80 ? "var(--caught)" : s >= 50 ? "var(--timeout)" : "var(--missed)"; }
+    function flash(btn, label) {
+      const old = btn.innerHTML;
+      btn.innerHTML = label;
+      setTimeout(() => (btn.innerHTML = old), 1200);
+    }
+
+    // ---------- live activity log ----------
+    function ts() {
+      const d = new Date();
+      return `[${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}]`;
+    }
+    function log(kind, msg) {
+      const empty = activityEl.querySelector(".act-empty");
+      if (empty) empty.remove();
+      const row = document.createElement("div");
+      row.className = "act";
+      row.innerHTML = `<i class="dot ${kind}"></i><span class="ts">${ts()}</span><span class="msg">${esc(msg)}</span>`;
+      activityEl.appendChild(row);
+      while (activityEl.children.length > 250) activityEl.firstChild.remove();
+      activityEl.scrollTop = activityEl.scrollHeight;
+    }
+
+    // ---------- SSE ----------
+    async function streamSSE(url, payload, onEvent) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const chunk = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of chunk.split("\n")) if (line.startsWith("data: ")) onEvent(JSON.parse(line.slice(6)));
+        }
+      }
+    }
+
+    // ---------- elapsed timer ----------
+    let timer = null;
+    function startElapsed() {
+      const t0 = performance.now();
+      clearInterval(timer);
+      elapsedEl.innerHTML = `<span class="live">●</span> 0.0s`;
+      timer = setInterval(() => {
+        elapsedEl.innerHTML = `<span class="live">●</span> ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+    }
+    function stopElapsed() { clearInterval(timer); elapsedEl.textContent = ""; }
+
+    // ---------- AI status ----------
+    async function initSandboxStatus() {
+      let st = null;
+      try { st = await (await fetch("/api/sandbox")).json(); } catch { st = null; }
+      if (!st || st.sandboxed == null) return;
+      const pill = $("sandbox-pill"), replay = window.BLITZ_MODE === "replay";
+      pill.style.display = "";
+      if (st.sandboxed) {
+        $("sandbox-pill-text").textContent = replay ? "🔒 Recorded in a sandbox" : "🔒 Sandboxed · Docker";
+        pill.style.color = "var(--caught)";
+        pill.title = "Every test run executes in a throwaway Docker container: no network, read-only image, " +
+          "tmpfs workspace, non-root user, CPU/memory/pid limits, wall-clock timeout.";
+      } else {
+        $("sandbox-pill-text").textContent = replay ? "Recorded without the sandbox" : "⚠ Not sandboxed";
+        pill.style.color = "var(--timeout)";
+        pill.title = replay ? "These demo runs were recorded with plain processes (no Docker sandbox) so they play back at full speed. With Docker, the local app sandboxes every test run."
+          : (st.message || "Tests run as plain processes on this machine (start Docker to sandbox them).");
+      }
+    }
+
+    async function initAiStatus() {
+      let status = null;
+      try { status = await (await fetch("/api/ai-status")).json(); } catch { status = null; }
+      state.aiEnabled = !!(status && status.enabled);
+      const color = state.aiEnabled ? "var(--caught)" : "var(--timeout)";
+      $("ai-dot").style.background = color;
+      $("ai-pill-dot").style.background = color;
+      if (state.aiEnabled) {
+        const replay = window.BLITZ_MODE === "replay", liveMode = window.BLITZ_MODE === "live";
+        const demoKey = liveMode && status.demo;
+        $("ai-text").textContent = replay ? "Replay · recorded with Nexus" : demoKey ? "Demo key (capped)" : liveMode ? "Your Fireworks key" : "Nexus connected";
+        $("ai-pill-text").textContent = replay ? "Replay mode" : demoKey ? "Live · demo key, capped" : liveMode ? "Live · your key" : "Nexus connected";
+        $("ai-hint").textContent = replay
+          ? "Every event plays back at the timing it was recorded with Fireworks Nexus Auto."
+          : demoKey ? "Bundled examples only: a capped demo key (5 calls / 10 min, one agent per bug). Paste your own key for custom code."
+          : liveMode ? "AI calls go straight from this page to api.fireworks.ai with your key (kept in memory only)."
+          : "AI steps use Fireworks Nexus Auto (model \"auto\").";
+        if (!replay) { $("smart").disabled = false; $("smart-switch").classList.remove("disabled"); }
+        if (replay) {
+          // recordings were made with smart mutants on; editors are read-only
+          $("smart").checked = true;
+          $("smart").disabled = true;
+          $("swarm").value = window.BLITZ_REPLAY_SWARM || 5;
+          $("swarm-val").textContent = $("swarm").value;
+          $("swarm").disabled = true;
+          $("ultrafast").disabled = true;
+          codeEl.readOnly = testsEl.readOnly = true;
+        }
+      } else {
+        $("ai-text").textContent = "AI off";
+        $("ai-pill-text").textContent = "AI off";
+        if (window.BLITZ_MODE === "live" && status && status.message) {
+          $("ai-pill-text").textContent = "Live · AI off";
+          $("ai-hint").textContent = status.message;
+        } else {
+          $("ai-hint").innerHTML = "Add <code>FIREWORKS_API_KEY</code> to <code>.env</code> to enable AI test writing.";
+        }
+        $("smart").checked = false;
+        $("smart").disabled = true;
+        $("smart-switch").classList.add("disabled");
+      }
+    }
+
+    // ---------- examples ----------
+    async function initExamples() {
+      let examples = [];
+      try { examples = (await (await fetch("/api/examples")).json()).examples || []; } catch { examples = []; }
+      const box = $("examples");
+      const wanted = new URLSearchParams(location.search).get("example");
+      const pick = (ex) => {
+        box.querySelectorAll(".ex-card").forEach((c) => c.classList.toggle("active", c.dataset.id === ex.id));
+        setEditorValue("code", ex.code);
+        setEditorValue("tests", ex.tests);
+        setLanguage(ex.language || detectLanguage(ex.code, ex.tests));
+        $("security").checked = !!ex.security;
+        const url = new URL(location.href);
+        url.searchParams.set("example", ex.id);
+        history.replaceState(null, "", url);
+      };
+      for (const ex of examples) {
+        const card = document.createElement("button");
+        card.className = "ex-card";
+        card.dataset.id = ex.id;
+        card.innerHTML = `<div class="t">${esc(ex.name)}</div><div class="d">${esc(ex.blurb || "")}</div>`;
+        card.addEventListener("click", () => pick(ex));
+        box.appendChild(card);
+      }
+      const initial = examples.find((e) => e.id === wanted) || examples.find((e) => e.default) || examples[0];
+      if (initial) pick(initial);
+    }
+
+    // ---------- stats header ----------
+    function isFixed(id) { const f = state.fix[id]; return !!(f && f.status === "verified"); }
+    function renderStats() {
+      if (!state.run || !state.run.summary) return;
+      const s = state.run.summary;
+      const fixed = Object.values(state.fix).filter((f) => f.status === "verified").length;
+      $("s-caught").textContent = s.caught;
+      $("s-missed").textContent = Math.max(0, s.missed - fixed);
+      $("s-fixed").textContent = fixed;
+      $("s-ai").textContent = s.smart || 0;
+      const sec = state.run.mutants.filter((m) => m.security && m.status !== "pending");
+      $("s-sec-cell").style.display = sec.length ? "" : "none";
+      if (sec.length) {
+        const ok = sec.filter((m) => m.status === "caught" || isFixed(m.id)).length;
+        $("s-sec").textContent = Math.round(ok / sec.length * 100) + "%";
+        $("s-sec-cell").title = `Security score: ${ok}/${sec.length} planted security bugs caught` +
+          " (authorization, validation, money rules, idempotency, lockout, secret leaks).";
+      }
+      const parts = [];
+      if (state.runMs != null) parts.push((state.runMs / 1000).toFixed(1) + "s");
+      if (state.fixMs != null) parts.push((state.fixMs / 1000).toFixed(1) + "s");
+      $("s-time").textContent = parts.length ? parts.join(" + ") : "—";
+    }
+    function setScore(v) {
+      scoreEl.innerHTML = `<span style="color:${scoreColor(v)}">${v}%</span>`;
+      scorebar.style.width = v + "%";
+      scorebar.style.background = scoreColor(v);
+    }
+    function animateScore(from, to) {
+      const t0 = performance.now(), dur = 900;
+      function tick(now) {
+        const p = Math.min((now - t0) / dur, 1);
+        const v = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+        scoreEl.innerHTML = `<span style="color:${scoreColor(from)}">${from}%</span><span class="arrow">→</span><span class="to" style="color:${scoreColor(v)}">${v}%</span>`;
+        scorebar.style.width = v + "%";
+        scorebar.style.background = scoreColor(v);
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ---------- grid ----------
+    function visible() {
+      const ms = (state.run && state.run.mutants) || [];
+      if (state.filter === "missed") return ms.filter((m) => m.status === "missed" && !isFixed(m.id));
+      if (state.filter === "fixed") return ms.filter((m) => isFixed(m.id));
+      if (state.filter === "ai") return ms.filter((m) => m.smart);
+      if (state.filter === "security") return ms.filter((m) => m.security);
+      return ms;
+    }
+    function updateCounts() {
+      const ms = (state.run && state.run.mutants) || [];
+      $("n-all").textContent = ms.length || "";
+      $("n-missed").textContent = ms.filter((m) => m.status === "missed" && !isFixed(m.id)).length || "";
+      $("n-fixed").textContent = ms.filter((m) => isFixed(m.id)).length || "";
+      $("n-ai").textContent = ms.filter((m) => m.smart).length || "";
+      $("n-sec").textContent = ms.filter((m) => m.security).length || "";
+      document.querySelector('[data-filter="security"]').style.display = ms.some((m) => m.security) ? "" : "none";
+    }
+    function raceHtml(id, result) {
+      const live = state.lanes[id] || {};
+      const lanesFromResult = result && result.lanes ? Object.fromEntries(result.lanes.map((l) => [l.lane, {
+        state: l.verified ? "verified" : "failed", model: l.model, ms: l.ms, angle: l.angle }])) : {};
+      const lanes = { ...live, ...lanesFromResult };
+      const keys = Object.keys(lanes).map(Number).sort((a, b) => a - b);
+      if (keys.length < 2) return "";  // single attempt: no race to show
+      const winner = result ? result.winner : null;
+      return `<div class="race">${keys.map((k) => {
+        const l = lanes[k];
+        const icon = l.state === "verified" ? (k === winner ? "🏆" : "✅") : l.state === "failed" ? "❌" : "·";
+        const meta = l.model ? `${shortModel(l.model)}${l.ms != null ? " · " + l.ms + "ms" : ""}` : (l.angle || "");
+        return `<div class="lane ${l.state}${k === winner ? " win" : ""}" title="${esc(l.angle || "")}">
+            <span>${icon}</span><div class="track2"><div class="fill"></div></div><span class="meta2">${esc(meta)}</span>
+          </div>`;
+      }).join("")}</div>`;
+    }
+    function shortModel(m) {
+      return String(m || "").replace(/^accounts\/[^/]+\/(models|routers)\//, "").replace(/-\d{4}-/, "-");
+    }
+    function cardHtml(m, i) {
+      const f = state.fix[m.id];
+      const eq = state.equiv[m.id];
+      let cls = m.status, badge = `<span class="badge ${m.status}">${m.status}</span>`;
+      let tags = "";
+      let extra = "";
+      if (m.security && m.impact) extra += `<div class="why sec">If this shipped: ${esc(m.impact)}</div>`;
+      else if (m.smart && m.why) extra += `<div class="why ai">AI: ${esc(m.why)}</div>`;
+      if (f) {
+        const r = f.result;
+        if (f.status === "writing" || f.status === "verifying") {
+          cls = f.status;
+          badge = `<span class="badge ${f.status}">${f.status} test</span>`;
+        } else if (f.status === "verified") {
+          cls = "fixed";
+          badge = `<span class="badge fixed">fixed ✅</span>`;
+        } else if (f.status === "failed") {
+          badge = `<span class="badge missed">couldn't verify</span>`;
+        }
+        extra += raceHtml(m.id, r);
+        if (f.status === "verified" && r) {
+          const br = r.breaking || state.breaking[m.id];
+          extra += `<div class="why">${esc(r.reason || "")}</div>`;
+          if (br) {
+            extra += `<div class="breaking"><b>Breaking input:</b> ${esc(br.call)} → original <span class="o">${esc(br.original)}</span>, bug <span class="x">${esc(br.mutant)}</span></div>`;
+          }
+          const name = ((r.test_code || "").match(/def (test_blitz_\w+)/) || [])[1]
+            || ((r.test_code || "").match(/\b(?:test|it)\(\s*["'`](blitz_[^"'`]*)/) || [])[1] || `test_blitz_${m.id}`;
+          extra += `<div class="test-box">
+              <div class="bar"><span>${esc(name)}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
+              <pre>${esc(r.test_code || "")}</pre>
+            </div>`;
+        } else if (f.status === "failed" && r && r.detail && !eq) {
+          extra += `<div class="why">${esc(r.detail)}</div>`;
+        }
+      }
+      if (eq) {
+        if (eq.verdict === "likely_equivalent") {
+          tags += `<span class="eq-tag" title="${esc(eq.why || "")}">≡ likely equivalent</span>`;
+          extra += `<div class="why">≡ ${esc(eq.why || "Behaves the same as the original for every input.")}</div>`;
+        } else if (eq.verdict === "uncovered") {
+          tags += `<span class="unc-tag">uncovered — needs a test</span>`;
+          extra += `<div class="breaking"><b>Distinguishing input:</b> ${esc(eq.call)} → original <span class="o">${esc(eq.original)}</span>, bug <span class="x">${esc(eq.mutant)}</span></div>`;
+        }
+      }
+      const anim = state.seen.has(m.id) ? "" : ` anim" style="animation-delay:${Math.min(i * 15, 360)}ms`;
+      return `<div class="card ${cls}${m.security ? " security" : ""}${anim}" data-line="${m.line}">
+          <div class="card-head">
+            <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}</span>
+            ${m.security ? `<span class="sec-tag">Security · ${esc(({auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak"})[m.kind] || "security")}</span>` : ""}
+            ${m.smart ? `<span class="ai-tag">AI</span>` : ""}${tags}
+            <span class="sp"></span>${badge}
+          </div>
+          <div class="diff minus"><span class="sign">−</span>${esc(m.before.trim())}</div>
+          <div class="diff plus"><span class="sign">+</span>${esc(m.after.trim())}</div>
+          ${extra}
+        </div>`;
+    }
+    let renderQueued = false;
+    function scheduleRender() {
+      if (renderQueued) return;
+      renderQueued = true;
+      requestAnimationFrame(() => { renderQueued = false; renderGrid(); });
+    }
+    function renderGrid() {
+      const has = !!(state.run && state.run.mutants.length);
+      emptyEl.style.display = has ? "none" : "block";
+      updateCounts();
+      const vis = visible();
+      if (vis.some((m) => m.file)) {
+        const sorted = [...vis].sort((a, b) => (a.file || "").localeCompare(b.file || "") || a.line - b.line);
+        let html = "", cur = null, idx = 0;
+        for (const m of sorted) {
+          if (m.file !== cur) {
+            cur = m.file;
+            const all = state.run.mutants.filter((x) => x.file === cur);
+            const caught = all.filter((x) => x.status === "caught").length;
+            const fixed = all.filter((x) => isFixed(x.id)).length;
+            html += `<div class="file-head">📄 ${esc(cur)} <span class="fs">${caught}/${all.length} caught${fixed ? ` · ${fixed} fixed` : ""}</span></div>`;
+          }
+          html += cardHtml(m, idx++);
+        }
+        gridEl.innerHTML = html;
+      } else {
+        gridEl.innerHTML = vis.map(cardHtml).join("");
+      }
+      for (const m of visible()) state.seen.add(m.id);
+      gridEl.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const f = state.fix[Number(b.dataset.copy)];
+        if (f && f.result && await copyText(f.result.test_code || "")) flash(b, "Copied");
+      }));
+      gridEl.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => highlightCodeLine(Number(c.dataset.line))));
+      document.querySelectorAll(".chip-btn").forEach((c) => c.classList.toggle("active", c.dataset.filter === state.filter));
+    }
+    document.querySelectorAll(".chip-btn").forEach((c) => c.addEventListener("click", () => {
+      state.filter = c.dataset.filter;
+      renderGrid();
+    }));
+
+    // ---------- nexus panel ----------
+    function pct(values, p) {
+      if (!values.length) return null;
+      const v = [...values].sort((a, b) => a - b);
+      const k = (v.length - 1) * p / 100, lo = Math.floor(k), hi = Math.min(lo + 1, v.length - 1);
+      return Math.round(v[lo] + (v[hi] - v[lo]) * (k - lo));
+    }
+    function groupOf(c) {
+      if (c.group && c.group !== c.step) return c.group;
+      if (/^smart mutants/.test(c.step)) return "smart mutants";
+      if (/^equivalence/.test(c.step)) return "equivalence";
+      return "swarm";
+    }
+    function renderCalls(totalMs) {
+      if (!state.calls.length) {
+        callsEl.innerHTML = `<div class="act-empty">No AI calls yet.</div>`;
+        nexusTotal.textContent = "";
+        return;
+      }
+      const groups = {};
+      for (const c of state.calls) (groups[groupOf(c)] ||= []).push(c);
+      const rows = Object.entries(groups).map(([g, cs]) => {
+        const ms = cs.map((c) => c.ms || 0);
+        const toks = cs.reduce((a, c) => a + ((c.tokens || {}).completion || 0), 0);
+        const secs = ms.reduce((a, b) => a + b, 0) / 1000;
+        return `<tr><td>${esc(g)}</td><td>${cs.length}</td><td>${pct(ms, 50)}</td><td>${pct(ms, 95)}</td>
+          <td>${secs ? (toks / secs).toFixed(0) : "—"}</td></tr>`;
+      }).join("");
+      const max = Math.max(...state.calls.map((c) => c.ms || 0), 1);
+      const list = state.calls.map((c) => {
+        const t = c.tokens || {};
+        const tps = c.tokens_per_second != null ? `${c.tokens_per_second.toFixed(1)} tok/s` : "— tok/s";
+        return `<div class="call">
+            <div class="step">${esc(c.step)}</div>
+            <span class="model-pill" title="${esc(c.model || "")}">${esc(c.model || "—")}</span>
+            <div class="meta"><span>${c.ms} ms</span><span>${t.total != null ? t.total + " tok" : "— tok"}</span><span>${tps}</span>${c.temperature != null ? `<span>t=${c.temperature}</span>` : ""}</div>
+            ${c.note ? `<div class="call-note">↺ ${esc(c.note)}</div>` : ""}
+            <div class="tbar"><div style="width:${Math.max(3, Math.round(((c.ms || 0) / max) * 100))}%"></div></div>
+          </div>`;
+      }).join("");
+      const open = state.calls.length <= 12 ? " open" : "";
+      callsEl.innerHTML = `<table class="groups"><thead><tr><th>step</th><th>calls</th><th>p50 ms</th><th>p95 ms</th><th>tok/s</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <details class="calls-list"${open}><summary>▸ ${state.calls.length} individual calls</summary>${list}</details>`;
+      nexusTotal.innerHTML = `${state.calls.length} call${state.calls.length === 1 ? "" : "s"}` +
+        (totalMs != null ? ` · total wall-clock <strong>${(totalMs / 1000).toFixed(1)}s</strong>` : "");
+    }
+
+    // ---------- run ----------
+    runBtn.addEventListener("click", async () => {
+      runBtn.disabled = true;
+      clearError();
+      Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
+      $("swarm-line").classList.remove("visible");
+      $("adj").style.display = "none";
+      fixBtn.style.display = copyAllBtn.style.display = downloadBtn.style.display = "none";
+      resultsEl.classList.remove("visible");
+      $("saved").classList.remove("visible");
+      timingEl.textContent = "";
+      gridEl.innerHTML = "";
+      emptyEl.style.display = "none";
+      renderCalls(null);
+      const smart = state.aiEnabled && $("smart").checked;
+      log("accent", `Run started${smart ? " with 🧠 smart mutants" : ""}`);
+      startElapsed();
+      try {
+        const projectMode = currentTab === "project";
+        let url = "/api/run/stream";
+        let payload = { code: getEditorValue("code"), tests: getEditorValue("tests"), smart, language: state.language,
+                        security: $("security").checked };
+        if (projectMode) {
+          const include = $("repo-include").value.trim();
+          url = "/api/project/stream";
+          payload = {
+            url: $("repo-url").value.trim() || null,
+            branch: $("repo-branch").value.trim() || null,
+            subfolder: $("repo-sub").value.trim() || null,
+            upload_id: state.uploadId || null,
+            include: include ? include.split(/[\s,]+/) : null,
+            max_files: Number($("repo-max").value) || 5,
+            security: $("security").checked,
+            smart,
+          };
+          state.uploadId = null;
+          $("detected").classList.remove("visible");
+        }
+        await streamSSE(url, payload, (ev) => {
+          if (ev.type === "error") {
+            showError(ev.error);
+            emptyEl.style.display = "block";
+            log("missed", ev.error);
+          } else if (ev.type === "status") {
+            timingEl.textContent = ev.message;
+            log("ai", ev.message);
+          } else if (ev.type === "ai_call") {
+            state.calls.push(ev.call);
+            renderCalls(null);
+            log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
+          } else if (ev.type === "project") {
+            const i = ev.info;
+            const inc = i.include_matches ? Object.entries(i.include_matches).map(([pat, files]) =>
+              `  "${pat}" → ${files.length ? files.length + " file(s)" : "no match ⚠"}`).join("\n") + "\n" : "";
+            $("detected").textContent = `Detected ${i.sources.length} source file(s) to mutate, ${i.tests.length} test file(s)` +
+              (i.configs.length ? ` · ${i.configs.join(", ")}` : "") + `\n` + (inc ? "Only files:\n" + inc : "") +
+              i.sources.map((f) => "  · " + f).join("\n");
+            $("detected").classList.add("visible");
+            log("accent", `Project: ${i.sources.length} source file(s), ${i.tests.length} test file(s)`);
+          } else if (ev.type === "baseline") {
+            $("detected").textContent += `\nBaseline ✓ ${ev.tests_passed ?? "?"} tests passed in ${(ev.ms / 1000).toFixed(1)}s` +
+              ` · venv ${ev.venv}${ev.venv_cached ? " (cached)" : ""}`;
+            log("caught", `Baseline green: ${ev.tests_passed ?? "?"} tests in ${(ev.ms / 1000).toFixed(1)}s`);
+          } else if (ev.type === "start") {
+            state.run = {
+              mode: projectMode ? "project" : "snippet",
+              language: projectMode ? null : state.language,
+              security: !projectMode && $("security").checked,
+              code: projectMode ? null : getEditorValue("code"),
+              tests: projectMode ? null : getEditorValue("tests"),
+              mutants: ev.mutants.map((m) => ({ ...m, status: "pending" })),
+              summary: null,
+              sessionId: null,
+            };
+            resultsEl.classList.add("visible");
+            scoreEl.textContent = "…";
+            log("accent", `Planted ${ev.total} mutants, running ${(LANG_META[state.run.language || state.language] || LANG_META.python).fw} on each`);
+            renderGrid();
+          } else if (ev.type === "add") {
+            // smart mutants arrive while the rule-based ones are already being judged
+            if (state.run) {
+              for (const m of ev.mutants) state.run.mutants.push({ ...m, status: "pending" });
+              log("ai", `🧠 Nexus added ${ev.mutants.length} smart mutant${ev.mutants.length === 1 ? "" : "s"}, judging them now`);
+              scheduleRender();
+            }
+          } else if (ev.type === "mutant") {
+            if (!state.run) return;
+            const i = state.run.mutants.findIndex((m) => m.id === ev.mutant.id);
+            if (i !== -1) state.run.mutants[i] = ev.mutant;
+            const kind = ev.mutant.status === "caught" ? "caught" : ev.mutant.status === "missed" ? "missed" : "timeout";
+            log(kind, `Mutant #${ev.mutant.id} ${ev.mutant.status}${ev.mutant.smart ? " (🧠 AI)" : ""}`);
+            scheduleRender();
+          } else if (ev.type === "done") {
+            if (!state.run) return;
+            state.run.summary = ev;
+            state.run.sessionId = ev.session_id || null;
+            state.runMs = ev.run_ms;
+            state.scoreBefore = ev.score;
+            setScore(ev.score);
+            renderStats();
+            timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
+              (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
+              (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "");
+            renderGrid();
+            log("accent", `Run done: ${ev.score}% (${ev.caught}/${ev.total} caught) in ${(ev.run_ms / 1000).toFixed(1)}s`);
+            if (ev.missed > 0 && state.aiEnabled) fixBtn.style.display = "inline-flex";
+            downloadBtn.style.display = "inline-flex";
+          }
+        });
+      } catch (err) {
+        showError("Something went wrong talking to the server: " + err);
+      } finally {
+        stopElapsed();
+        runBtn.disabled = false;
+      }
+    });
+
+    // ---------- fix ----------
+    // ---------- time saved: measured numbers + a clearly labelled estimate ----------
+    const svMin = $("sv-min");
+    svMin.value = localStorage.getItem("blitz-min-per-test") || "5";
+    function renderSaved() {
+      const ev = state.fixSummary;
+      if (!ev || !state.run) return;
+      const verified = (ev.results || []).filter((r) => r.verified).length;
+      const mutants = (state.run.summary && state.run.summary.total) || state.run.mutants.length;
+      const ms = (state.runMs || 0) + (ev.total_ms || 0);
+      const per = Math.max(1, Number(svMin.value) || 5);
+      $("sv-tests").textContent = verified;
+      $("sv-mutants").textContent = mutants;
+      $("sv-time").textContent = (ms / 1000).toFixed(1) + "s";
+      const est = verified * per;
+      $("sv-est").textContent = est >= 90 ? `${(est / 60).toFixed(1)} h` : `${est} min`;
+      $("saved").classList.add("visible");
+    }
+    svMin.addEventListener("input", () => { localStorage.setItem("blitz-min-per-test", svMin.value); renderSaved(); });
+
+    function onFixEvent(ev) {
+          if (ev.type === "error") {
+            showError(ev.error);
+            log("missed", ev.error);
+          } else if (ev.type === "state") {
+            const prev = state.fix[ev.id] || {};
+            state.fix[ev.id] = { status: ev.state, result: prev.result || null };
+            log("accent", ev.state === "writing" ? `Writing test for #${ev.id}` : `Verifying test for #${ev.id}…`);
+            scheduleRender();
+          } else if (ev.type === "lane") {
+            (state.lanes[ev.id] ||= {})[ev.lane] = { state: ev.state, model: ev.model, ms: ev.ms, angle: ev.angle };
+            if (ev.state === "verified" || ev.state === "failed") {
+              log(ev.state === "verified" ? "caught" : "missed",
+                `#${ev.id} lane ${ev.lane + 1} ${ev.state === "verified" ? "verified ✅" : "failed ❌"} · ${shortModel(ev.model) || "—"} · ${ev.ms} ms`);
+            }
+            scheduleRender();
+          } else if (ev.type === "breaking") {
+            state.breaking[ev.id] = ev.breaking;
+            scheduleRender();
+          } else if (ev.type === "equiv") {
+            state.equiv[ev.id] = ev;
+            log(ev.verdict === "likely_equivalent" ? "timeout" : "missed",
+              `#${ev.id}: ${ev.verdict === "likely_equivalent" ? "≡ likely equivalent" : ev.verdict === "uncovered" ? "uncovered — needs a test" : "unresolved"}`);
+            scheduleRender();
+          } else if (ev.type === "ai_call") {
+            state.calls.push(ev.call);
+            renderCalls(null);
+            log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
+          } else if (ev.type === "result") {
+            const r = ev.result;
+            state.fix[r.id] = { status: r.verified ? "verified" : "failed", result: r };
+            log(r.verified ? "fixed" : "missed", r.verified
+              ? `Test for #${r.id} verified ✅${r.lanes && r.lanes.length > 1 ? ` · 🏆 lane ${r.winner + 1} of ${r.lanes.length}` : ""}`
+              : `Couldn't verify a test for #${r.id}`);
+            scheduleRender();
+            renderStats();
+          } else if (ev.type === "done") {
+            state.fixMs = ev.total_ms;
+            state.scoreAfter = ev.score_after;
+            state.newTestsText = ev.new_tests_text;
+            if (ev.score_before != null && ev.score_after != null) animateScore(ev.score_before, ev.score_after);
+            const ok = (ev.results || []).filter((r) => r.verified).length;
+            if (ok) copyAllBtn.style.display = "inline-flex";
+            renderStats();
+            renderCalls(ev.total_ms);
+            state.fixSummary = ev;
+            renderSaved();
+            const sw = ev.swarm || {}, ph = ev.phases || {};
+            timingEl.textContent = `AI fix: ${(ev.total_ms / 1000).toFixed(1)}s total · swarm ${(ph.swarm_ms / 1000).toFixed(1)}s · ` +
+              `explain ${(ph.explain_ms / 1000).toFixed(1)}s · re-score ${(ph.rescore_ms / 1000).toFixed(1)}s`;
+            const swarmCalls = (ev.ai_calls || []).filter((c) => (c.group || "swarm") === "swarm");
+            const fast = swarmCalls.filter((c) => /ultrafast/i.test(c.model || "")).length;
+            $("swarm-line").innerHTML = `🐝 Swarm: ${sw.agents} agent${sw.agents === 1 ? "" : "s"} × ${sw.bugs} bug${sw.bugs === 1 ? "" : "s"} = ${sw.attempts} attempts` +
+              ` · ${sw.verified_candidates} verified candidates` +
+              (sw.sum_call_ms ? ` · parallel fan-out: ${sw.attempts} calls in ${(sw.wall_ms / 1000).toFixed(1)}s wall-clock vs ${(sw.sum_call_ms / 1000).toFixed(1)}s summed call time` : "") +
+              (swarmCalls.length ? ` · ${fast}/${swarmCalls.length} answered by an Ultra-fast model (Nexus Auto's choice, from each response's model field)` : "") +
+              (sw.fallback_note ? ` · ⚡ ${esc(sw.fallback_note)}` : "");
+            $("swarm-line").classList.add("visible");
+            if (ev.ai_error) { showError(ev.ai_error); log("missed", ev.ai_error); }
+            if (ev.likely_equivalent > 0 && ev.adjusted_score_after != null) {
+              $("adj").textContent = `adjusted ${ev.adjusted_score_after}% · ${ev.likely_equivalent} likely equivalent excluded ⓘ`;
+              $("adj").style.display = "inline-block";
+            }
+            renderGrid();
+            log("fixed", `Score ${ev.score_before}% → ${ev.score_after}% · ${ok}/${ev.results.length} tests verified`);
+          }
+    }
+
+    // ---------- ⚔️ race: Blitz swarm vs one agent, one call at a time ----------
+    const race = { t0: 0, timer: null, lanes: {} };
+    function fmt(ms) { return (ms / 1000).toFixed(1) + "s"; }
+    function startRace(n) {
+      race.t0 = performance.now();
+      race.lanes = { blitz: { done: false, ms: 0, verified: 0, calls: 0 }, baseline: { done: false, ms: 0, verified: 0, calls: 0 } };
+      $("race-panel").classList.add("visible");
+      $("race-verdict").textContent = "Racing…";
+      $("race-verdict").classList.remove("won");
+      for (const k of ["blitz", "baseline"]) {
+        $(`race-${k}-total`).textContent = n;
+        $(`race-${k}-lane`).classList.remove("finished");
+      }
+      clearInterval(race.timer);
+      race.timer = setInterval(renderRace, 100);
+      renderRace();
+    }
+    function renderRace() {
+      const now = performance.now() - race.t0;
+      for (const k of ["blitz", "baseline"]) {
+        const l = race.lanes[k];
+        if (!l) continue;
+        $(`race-${k}-time`).textContent = fmt(l.done ? l.ms : now);
+        $(`race-${k}-verified`).textContent = l.verified;
+        $(`race-${k}-calls`).textContent = l.calls;
+      }
+    }
+    function raceLaneEvent(k, ev) {
+      const l = race.lanes[k];
+      if (!l) return;
+      if (ev.type === "ai_call") l.calls++;
+      if (ev.type === "result" && ev.result && ev.result.verified) l.verified++;
+      if (ev.type === "done") {
+        l.done = true;
+        l.ms = performance.now() - race.t0;
+        $(`race-${k}-lane`).classList.add("finished");
+        log(k === "blitz" ? "fixed" : "accent", `⚔️ ${k === "blitz" ? "Blitz swarm" : "Baseline"} finished in ${fmt(l.ms)}`);
+      }
+      renderRace();
+    }
+    function finishRace(ev) {
+      clearInterval(race.timer);
+      // the server's own measurement is the source of truth
+      for (const k of ["blitz", "baseline"]) {
+        const l = race.lanes[k], m = ev[k] || {};
+        l.done = true;
+        if (m.ms != null) l.ms = m.ms;
+        if (m.verified != null) l.verified = m.verified;
+        if (m.ai_calls != null) l.calls = m.ai_calls;
+        $(`race-${k}-lane`).classList.add("finished");
+      }
+      renderRace();
+      const v = $("race-verdict");
+      v.textContent = ev.speedup ? `Swarm + parallel finished ${ev.speedup.toFixed(1)}× sooner than one-at-a-time` : "Race finished";
+      v.classList.add("won");
+      log("fixed", `⚔️ Race: swarm + parallel ${fmt(ev.blitz.ms)} vs one-at-a-time ${fmt(ev.baseline.ms)} (wall-clock ratio ${ev.speedup}×)`);
+    }
+
+    fixBtn.addEventListener("click", async () => {
+      if (!state.run) return;
+      fixBtn.disabled = true;
+      clearError();
+      copyAllBtn.style.display = "none";
+      state.calls = state.calls.filter((c) => c.step === "smart mutants");
+      state.fixMs = null;
+      const missed = state.run.mutants.filter((m) => m.status === "missed");
+      state.fix = {};
+      state.lanes = {};
+      state.equiv = {};
+      state.breaking = {};
+      for (const m of missed) state.fix[m.id] = { status: "writing", result: null };
+      renderGrid();
+      renderCalls(null);
+      log("fixed", `Writing tests for ${missed.length} missed mutant${missed.length === 1 ? "" : "s"} (in parallel)`);
+      startElapsed();
+      try {
+        const isProject = state.run.mode === "project";
+        const raceOn = !!($("race") && $("race").checked);
+        const body = isProject ? {
+          session_id: state.run.sessionId,
+          mutants: missed.map((m) => m.id),
+          swarm: Number($("swarm").value),
+          ultrafast: $("ultrafast").checked,
+        } : {
+          code: state.run.code,
+          tests: state.run.tests,
+          mutants: missed,
+          score_before: state.scoreBefore,
+          all_mutants: state.run.mutants,
+          swarm: Number($("swarm").value),
+          ultrafast: $("ultrafast").checked,
+          language: state.run.language || state.language,
+          security: !!state.run.security,
+        };
+        if (raceOn && !isProject) {
+          startRace(missed.length);
+          await streamSSE("/api/race/stream", body, (ev) => {
+            if (ev.type === "race_done") return finishRace(ev);
+            if (ev.type === "race_start") return;
+            if (ev.race_lane === "baseline") return raceLaneEvent("baseline", ev);
+            if (ev.race_lane === "blitz") raceLaneEvent("blitz", ev);
+            onFixEvent(ev);
+          });
+        } else {
+          await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", body, onFixEvent);
+        }
+      } catch (err) {
+        showError("Something went wrong talking to the server: " + err);
+      } finally {
+        stopElapsed();
+        fixBtn.disabled = false;
+      }
+    });
+
+    copyAllBtn.addEventListener("click", async () => {
+      if (state.newTestsText && await copyText(state.newTestsText)) flash(copyAllBtn, "Copied ✓");
+    });
+
+    // ---------- report ----------
+    function buildReport() {
+      const run = state.run, s = run.summary || {};
+      const fixed = Object.values(state.fix).filter((f) => f.status === "verified").length;
+      const before = state.scoreBefore, after = state.scoreAfter;
+      const mutants = run.mutants.map((m) => {
+        const f = state.fix[m.id];
+        const status = f && f.status === "verified" ? "fixed" : m.status;
+        const br = f && f.result && (f.result.breaking || state.breaking[m.id]);
+        const eq = state.equiv[m.id];
+        const lanes = f && f.result && f.result.lanes && f.result.lanes.length > 1
+          ? `<div class="why">Swarm: ${f.result.lanes.filter((l) => l.verified).length}/${f.result.lanes.length} lanes verified${f.result.winner != null ? `, winner lane ${f.result.winner + 1} (${esc(f.result.model_used || "")})` : ""}</div>` : "";
+        const fixBlock = (f && f.status === "verified" && f.result
+          ? `<div class="why">Why missed: ${esc(f.result.reason || "")}</div>` +
+            (br ? `<div class="why">Breaking input: ${esc(br.call)} → original ${esc(br.original)}, bug ${esc(br.mutant)}</div>` : "") +
+            `<pre>${esc(f.result.test_code || "")}</pre>` : "") + lanes +
+          (eq ? `<div class="why">${eq.verdict === "likely_equivalent" ? "≡ likely equivalent" : eq.verdict === "uncovered" ? "uncovered — needs a test" : "unresolved"}${eq.why ? ": " + esc(eq.why) : ""}</div>` : "");
+        return `<div class="m ${status}">
+            <div class="mh"><strong>line ${m.line} · mutant #${m.id}</strong><span>${status}${m.smart ? " · 🧠 AI" : ""}</span></div>
+            <pre class="b">− ${esc(m.before.trim())}</pre><pre class="a">+ ${esc(m.after.trim())}</pre>
+            ${m.smart && m.why ? `<div class="why">🧠 ${esc(m.why)}</div>` : ""}${fixBlock}
+          </div>`;
+      }).join("");
+      const calls = state.calls.map((c) => `<tr><td>${esc(c.step)}</td><td>${esc(c.model || "")}</td><td>${c.ms}</td>
+          <td>${c.tokens && c.tokens.total != null ? c.tokens.total : "—"}</td><td>${c.tokens_per_second ?? "—"}</td></tr>`).join("");
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Blitz report</title><style>
+  body{font-family:Inter,-apple-system,system-ui,sans-serif;background:#FFFFFF;color:#0F172A;padding:40px;max-width:920px;margin:0 auto}
+  h1{margin:0}.sub{color:#64748B;margin:4px 0 24px}.score{font-size:42px;font-weight:700}
+  .m{border:1px solid #E2E8F0;border-left:3px solid #CBD5E1;border-radius:10px;padding:10px 14px;margin:10px 0;background:#FFFFFF}
+  .m.caught{border-left-color:#15803D}.m.missed{border-left-color:#B91C1C}.m.timeout{border-left-color:#B45309}.m.fixed{border-left-color:#6D28D9}
+  .mh{display:flex;justify-content:space-between;color:#475569;font-size:13px}
+  pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:12px;padding:6px 9px;border-radius:8px;white-space:pre-wrap;background:#F8FAFC}
+  pre.b{background:#FEF2F2;color:#B91C1C}pre.a{background:#F0FDF4;color:#15803D}
+  .why{color:#475569;font-size:13px;margin:6px 0}
+  table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #E2E8F0}
+  th{color:#64748B;font-size:11px;text-transform:uppercase;letter-spacing:.08em}h2{margin-top:34px}
+</style></head><body>
+  <h1>Blitz report</h1>
+  <div class="sub">${new Date().toLocaleString()}</div>
+  <div class="score">Score ${before ?? "—"}%${after != null ? ` → ${after}%` : ""}</div>
+  ${state.fixSummary && state.fixSummary.likely_equivalent ? `<div class="sub">Adjusted score (excluding ${state.fixSummary.likely_equivalent} likely-equivalent mutants): ${state.fixSummary.adjusted_score_after}%</div>` : ""}
+  ${state.fixSummary ? `<div class="sub">Swarm: ${state.fixSummary.swarm.agents} agents × ${state.fixSummary.swarm.bugs} bugs = ${state.fixSummary.swarm.attempts} attempts in ${(state.fixSummary.swarm.wall_ms / 1000).toFixed(1)}s</div>` : ""}
+  <div class="sub">${s.caught ?? "—"} caught · ${s.missed ?? "—"} missed · ${s.total ?? "—"} mutants${s.smart ? ` (${s.smart} 🧠 AI)` : ""} · ${fixed} fixed by AI · ${state.calls.length} AI calls</div>
+  <h2>Mutants</h2>${mutants}
+  <h2>New tests</h2><pre>${esc(state.newTestsText || "(none yet — run ⚡ Write missing tests)")}</pre>
+  <h2>Nexus calls · Fireworks Nexus Auto</h2>
+  <table><thead><tr><th>Step</th><th>Model</th><th>ms</th><th>Tokens</th><th>tok/s</th></tr></thead>
+  <tbody>${calls || "<tr><td colspan=5>(none)</td></tr>"}</tbody></table>
+</body></html>`;
+    }
+    downloadBtn.addEventListener("click", () => {
+      if (!state.run) return;
+      const blob = new Blob([buildReport()], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "blitz-report.html";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      log("accent", "Report downloaded");
+    });
+
+    $("swarm").addEventListener("input", () => { $("swarm-val").textContent = $("swarm").value; });
+    $("repo-zip").addEventListener("change", async () => {
+      const f = $("repo-zip").files[0];
+      if (!f) return;
+      $("zip-status").textContent = "uploading…";
+      const fd = new FormData();
+      fd.append("file", f);
+      try {
+        const res = await (await fetch("/api/project/upload", { method: "POST", body: fd })).json();
+        if (res.error) { $("zip-status").textContent = "✗ " + res.error; return; }
+        state.uploadId = res.upload_id;
+        $("repo-url").value = "";
+        $("zip-status").textContent = `✓ ${f.name} ready — hit Run Blitz`;
+      } catch (err) { $("zip-status").textContent = "✗ upload failed"; }
+    });
+    if (window.BLITZ_MODE === "replay" || window.BLITZ_MODE === "live") $("project-tab").style.display = "none";
+    if (window.BLITZ_MODE === "live") {   // needs the local server: repo mode, race, Ultra-fast router
+      for (const id of ["race-switch", "ultra-switch"]) {
+        const el = $(id);
+        if (el) { el.style.display = "none"; if (el.nextElementSibling) el.nextElementSibling.style.display = "none"; }
+      }
+      $("swarm").max = 5;
+    }
+
+    // ---------- boot ----------
+    initExamples();
+    initAiStatus();
+    initSandboxStatus();
+    if (new URLSearchParams(location.search).get("race") === "1" && $("race")) $("race").checked = true;
+    renderGrid();
+  </script>
+
+  <script type="module">
+    // CodeMirror 6 upgrade; textareas stay if this fails.
+    try {
+      const [{ EditorView, basicSetup }, { python }, { StateField, StateEffect, EditorState, Compartment }, { Decoration }, { javascript }, { rust }] =
+        await Promise.all([
+          import("https://esm.sh/codemirror@6.0.1"),
+          import("https://esm.sh/@codemirror/lang-python@6"),
+          import("https://esm.sh/@codemirror/state@6"),
+          import("https://esm.sh/@codemirror/view@6"),
+          import("https://esm.sh/@codemirror/lang-javascript@6"),
+          import("https://esm.sh/@codemirror/lang-rust@6"),
+        ]);
+      const langMode = (l) => (l === "rust" ? rust() : l === "typescript" ? javascript({ typescript: true })
+        : l === "javascript" ? javascript() : python());
+      const compartments = [];
+      const setHL = StateEffect.define();
+      const hlField = StateField.define({
+        create: () => Decoration.none,
+        update(deco, tr) {
+          deco = deco.map(tr.changes);
+          for (const e of tr.effects) {
+            if (e.is(setHL)) {
+              if (e.value == null) return Decoration.none;
+              const line = tr.state.doc.line(Math.min(Math.max(e.value, 1), tr.state.doc.lines));
+              return Decoration.set([Decoration.line({ class: "cm-blitz-line" }).range(line.from)]);
+            }
+          }
+          return deco;
+        },
+      });
+      function make(textarea) {
+        const host = document.createElement("div");
+        host.className = "cm-host";
+        textarea.style.display = "none";
+        textarea.parentNode.insertBefore(host, textarea.nextSibling);
+        const langC = new Compartment();
+        const view = new EditorView({
+          doc: textarea.value,
+          extensions: [
+            basicSetup, langC.of(langMode(window.BLITZ_LANG || "python")),
+            EditorView.updateListener.of((u) => { if (u.docChanged && u.transactions.some((t) => t.isUserEvent("input") || t.isUserEvent("delete") || t.isUserEvent("paste")) && window.BlitzOnEdit) window.BlitzOnEdit(); }), hlField, EditorView.decorations.from(hlField), EditorView.lineWrapping,
+            ...(window.BLITZ_MODE === "replay" ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
+          ],
+          parent: host,
+        });
+        compartments.push([view, langC]);
+        return {
+          get: () => view.state.doc.toString(),
+          set(text) {
+            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, effects: setHL.of(null) });
+          },
+          refresh() { view.requestMeasure(); },
+          highlightLine(line) {
+            view.dispatch({ effects: setHL.of(line) });
+            const target = view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines));
+            view.dispatch({ effects: EditorView.scrollIntoView(target.from, { y: "center" }) });
+          },
+        };
+      }
+      window.BlitzEditors = { code: make(document.getElementById("code")), tests: make(document.getElementById("tests")),
+        setLanguage(l) { for (const [v, c] of compartments) v.dispatch({ effects: c.reconfigure(langMode(l)) }); } };
+    } catch (err) {
+      console.warn("CodeMirror failed to load; using plain textareas.", err);
+    }
+  </script>
+</body>
+</html>

@@ -58,11 +58,15 @@ EXCLUDE_DIRS = {
     ".eggs", "htmlcov", "scripts", "bench",
 }
 CONFIG_NAMES = ("pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "pytest.ini")
-_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled"}
 
 
 class ProjectError(Exception):
     """A clear, user-facing problem (install failed, baseline red, ...)."""
+
+
+class BudgetExpired(ProjectError):
+    """The end-to-end budget ran out before the work finished (a fast-path run is incomplete)."""
 
 
 # --- detection -----------------------------------------------------------------
@@ -130,10 +134,15 @@ def detect(root, include=None):
         if src_roots == [Path("src")] and p.parts[0] != "src":
             continue
         sources.append(p)
+    sources = [p for p in sources if not _trivial_init(root / p)]
+    include_matches = None
     if include:
-        import fnmatch
-        sources = [p for p in sources if any(fnmatch.fnmatch(str(p), pat) or fnmatch.fnmatch(p.name, pat)
-                                             for pat in include)]
+        include_matches = match_include([str(p) for p in sources], include)
+        wanted = {f for files in include_matches.values() for f in files}
+        if not wanted:
+            raise ProjectError(f"No source file matches {', '.join(include)}. Files Blitz can mutate here: "
+                               + ", ".join(str(p) for p in sources[:15]) + (" …" if len(sources) > 15 else ""))
+        sources = [p for p in sources if str(p) in wanted]
     configs = [n for n in CONFIG_NAMES if (root / n).exists()]
     reqs = sorted(str(p.relative_to(root)) for p in [*root.glob("*requirements*.txt"), *root.glob("requirements/*.txt")])
     return {
@@ -145,7 +154,72 @@ def detect(root, include=None):
         "configs": configs,
         "requirements": reqs,
         "testpaths": testpaths,
+        "include_matches": include_matches,
     }
+
+
+def _trivial_init(path):
+    """An __init__.py with nothing to mutate (only imports, docstrings, __all__): skip it."""
+    if path.name != "__init__.py":
+        return False
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:
+        return False
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            continue
+        if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            continue
+        return False
+    return True
+
+
+def _glob_match(path, pattern):
+    import fnmatch
+    candidates = {pattern}
+    if "**/" in pattern:                       # `**/` may also match zero folders
+        candidates.add(pattern.replace("**/", ""))
+    for pat in candidates:
+        if fnmatch.fnmatch(path, pat):
+            return True
+        if "/" not in pat and fnmatch.fnmatch(path.rsplit("/", 1)[-1], pat):
+            return True
+    return False
+
+
+def match_include(paths, patterns):
+    """{pattern: [matching paths]}. Patterns are globs relative to the project folder (`*`, `**`,
+    `?`), a folder (`api/routes`, `api/routes/`), or a file name. A pattern written relative to
+    the repo root still works when a subfolder was chosen (leading folders are tried off)."""
+    out = {}
+    paths = [p.replace("\\", "/") for p in paths]
+    for raw in patterns:
+        pat = raw.strip().replace("\\", "/")
+        while pat.startswith("./"):
+            pat = pat[2:]
+        pat = pat.lstrip("/")
+        hits = []
+        if pat:
+            variants = [pat]
+            parts = pat.rstrip("/").split("/")
+            # repo-root-relative patterns when a subfolder was chosen: drop leading folders, but
+            # never down to a bare wildcard (`nothing/*.py` must not become `*.py`)
+            variants += ["/".join(parts[i:]) + ("/" if pat.endswith("/") else "")
+                         for i in range(1, len(parts) - 1)]
+            for v in variants:
+                folder = v.rstrip("/")
+                has_glob = any(c in v for c in "*?[")
+                is_dir = v.endswith("/") or (not has_glob and "." not in folder.rsplit("/", 1)[-1])
+                for p in paths:
+                    if _glob_match(p, v) or (is_dir and p.startswith(folder + "/")):
+                        hits.append(p)
+                if hits:
+                    break
+        out[raw] = sorted(set(hits))
+    return out
 
 
 def module_name(rel_source, src_roots):
@@ -343,6 +417,79 @@ def _clean_requirements_file(path, dest_dir):
     return out
 
 
+def _pinned(reqs, files, name):
+    """The version the project pins for `name` (e.g. 'pytest' -> '8.3.4'), if any."""
+    lines = list(reqs)
+    for f in files:
+        try:
+            lines += f.read_text(errors="replace").splitlines()
+        except OSError:
+            pass
+    for line in lines:
+        m = re.match(rf"\s*{re.escape(name)}\s*==\s*([\w.]+)", line, re.I)
+        if m:
+            return m.group(1)
+    return None
+
+
+def project_python_version(root):
+    """A concrete 'X.Y' from runtime.txt / .python-version / requires-python, or None."""
+    root = Path(root)
+    for name in ("runtime.txt", ".python-version"):
+        f = root / name
+        if f.exists():
+            m = re.search(r"(3\.\d+)", f.read_text(errors="replace"))
+            if m:
+                return m.group(1)
+    py = root / "pyproject.toml"
+    if py.exists() and tomllib:
+        try:
+            spec = tomllib.loads(py.read_text()).get("project", {}).get("requires-python") or ""
+        except Exception:  # noqa: BLE001
+            spec = ""
+        upper = re.search(r"<\s*3\.(\d+)", spec)
+        if upper:
+            return f"3.{int(upper.group(1)) - 1}"
+        lower = re.search(r">=?\s*(3\.\d+)", spec)
+        if lower:
+            return lower.group(1)
+    return None
+
+
+def explain_install_failure(output, reqs=(), files=(), root=None, python_hint=None):
+    """Plain-English hint + pip's real output (its summary lines first, then the last lines)."""
+    text = output or ""
+    lines = [l for l in text.splitlines() if l.strip()]
+    key = [l for l in lines if re.match(r"\s*(ERROR|error:|×|╰─>|note: This error)", l)]
+    tail = "\n".join((key[-8:] + ["…"] if key else []) + lines[-12:])
+    hints = []
+    pinned = _pinned(reqs, files, "pytest")
+    if "ResolutionImpossible" in text or "conflicting dependencies" in text:
+        if pinned and "pytest" in text:
+            hints.append(f"Your requirements pin pytest {pinned}; Blitz uses your version (it only adds pytest "
+                         "when the project doesn't have one).")
+        else:
+            hints.append("pip couldn't find versions of your requirements that work together (a version conflict).")
+    failed = re.findall(r"Failed building wheel for ([\w.\-]+)", text)
+    summary = re.search(r"Failed to build installable wheels[^\n]*\n\s*╰─>\s*([^\n]+)", text)
+    if summary:
+        failed += [x.strip() for x in summary.group(1).split(",")]
+    for pat in (r"No matching distribution found for ([\w.\-<>=!~]+)",
+                r"Could not find a version that satisfies the requirement ([\w.\-<>=!~]+)"):
+        failed += re.findall(pat, text)
+    failed = list(dict.fromkeys(f for f in failed if len(f) > 1))
+    py = python_hint or f"{sys.version_info.major}.{sys.version_info.minor}"
+    if failed:
+        hints.append(f"These packages failed to build or install on Python {py}: {', '.join(failed)}. "
+                     "Pinned old versions often have no wheels for a newer Python: pin the Python version in "
+                     "runtime.txt / .python-version, or run with --sandbox docker (Python "
+                     f"{getattr(__import__('blitz.sandbox', fromlist=['x']), 'DEFAULT_PYTHON', '3.12')}).")
+    if root is not None and (ver := project_python_version(root)):
+        hints.append(f"The project declares Python {ver}.")
+    head = "Installing the project's dependencies failed. " + (" ".join(hints) if hints else "")
+    return f"{head.strip()}\n\npip's output (summary, then the last lines):\n{tail}"
+
+
 def ensure_venv(root, emit=None):
     """Create (or reuse) a cached venv with pytest + the project's deps. Returns its python."""
     emit = emit or (lambda ev: None)
@@ -368,15 +515,27 @@ def ensure_venv(root, emit=None):
     try:
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True, capture_output=True,
                        timeout=120, env=safe_env())
+        # The project's own requirements first, exactly as pinned. Blitz's helpers (pytest) come
+        # second and only if missing, unpinned, so they never fight the project's pins.
         with tempfile.TemporaryDirectory(prefix="blitz-req-") as tmp:
-            args = [str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "pytest"] + reqs
+            args = [str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check"] + reqs
             for f in files:
                 args += ["-r", str(_clean_requirements_file(f, Path(tmp)))]
+            if len(args) > 6:
+                remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
+                res = subprocess.run(args, capture_output=True, text=True, timeout=max(30, remaining),
+                                     env=safe_env(for_pip=True), cwd=tmp)
+                if res.returncode != 0:
+                    raise ProjectError(explain_install_failure((res.stdout or "") + (res.stderr or ""),
+                                                              reqs, files, root))
+        has_pytest = subprocess.run([str(python), "-c", "import pytest"], capture_output=True,
+                                    env=safe_env()).returncode == 0
+        if not has_pytest:
             remaining = INSTALL_TIMEOUT - (time.perf_counter() - started)
-            res = subprocess.run(args, capture_output=True, text=True, timeout=max(30, remaining),
-                                 env=safe_env(for_pip=True), cwd=tmp)
-        if res.returncode != 0:
-            raise ProjectError("Installing the project's dependencies failed:\n" + (res.stderr or res.stdout)[-1500:])
+            res = subprocess.run([str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "pytest"],
+                                 capture_output=True, text=True, timeout=max(30, remaining), env=safe_env(for_pip=True))
+            if res.returncode != 0:
+                raise ProjectError(explain_install_failure((res.stdout or "") + (res.stderr or ""), reqs, files, root))
         # Also install the project itself (no deps) so tests that read its package metadata work.
         # Its code is still imported from the workspace copy on PYTHONPATH, which shadows this install.
         if any((Path(root) / n).exists() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
@@ -412,7 +571,7 @@ def ensure_venv(root, emit=None):
 
 # --- workspaces ------------------------------------------------------------------
 
-_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules",
+_SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".nox", "node_modules", "target",
               ".mypy_cache", ".ruff_cache"}
 _SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
 
@@ -547,13 +706,39 @@ class Project:
                     lines.append(line)
         return sorted(set(lines))
 
-    def setup(self):
+    def _limit(self, deadline, default, what="the baseline"):
+        """Timeout for the next step: `default`, capped by what is left of the end-to-end deadline."""
+        if deadline is None:
+            return default
+        remaining = deadline - time.perf_counter()
+        if remaining <= 0.05:
+            raise BudgetExpired(f"The end-to-end budget ran out before {what} finished.")
+        return max(1, min(default, remaining))
+
+    def _left(self, deadline):
+        return deadline is None or time.perf_counter() < deadline
+
+    def setup(self, deadline=None):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
         from blitz import sandbox
         self.sandbox_image = None
         if sandbox.active():
             # dependencies are installed in a Docker build, never on this machine
-            self.sandbox_image = sandbox.python_project_image(self._sandbox_requirements(), self.emit)
+            reqs = self._sandbox_requirements()
+            try:
+                self.sandbox_image = sandbox.python_project_image(reqs, self.emit)
+            except sandbox.SandboxError as exc:
+                ver = project_python_version(self.root)
+                if ver and ver != sandbox.DEFAULT_PYTHON:
+                    self.emit({"type": "status", "message": f"Dependency install failed on Python "
+                               f"{sandbox.DEFAULT_PYTHON}; retrying with the project's Python {ver}…"})
+                    try:
+                        self.sandbox_image = sandbox.python_project_image(reqs, self.emit, python_version=ver)
+                    except sandbox.SandboxError as exc2:
+                        raise ProjectError(explain_install_failure(exc2.output, reqs, (), self.root, ver)) from exc2
+                else:
+                    raise ProjectError(explain_install_failure(exc.output, reqs, (), self.root,
+                                                               sandbox.DEFAULT_PYTHON)) from exc
             self.python, key, cached = None, self.sandbox_image, True
             self.emit({"type": "status", "message": f"🔒 Sandboxed: every test run in a throwaway container ({key})"})
         else:
@@ -564,8 +749,11 @@ class Project:
         # baseline: the whole suite must pass
         self.emit({"type": "status", "message": "Running the baseline test suite…"})
         t0 = time.perf_counter()
-        status, out, passed = self.pytest(self.ws.base, self.info["tests"], self.baseline_timeout)
+        limit = self._limit(deadline, self.baseline_timeout)
+        status, out, passed = self.pytest(self.ws.base, self.info["tests"], limit)
         baseline_ms = int((time.perf_counter() - t0) * 1000)
+        if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
+            raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
         if status != "pass":
             raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
                                f"Fix them first.\n{out[-1500:]}")
@@ -574,7 +762,21 @@ class Project:
         self.baseline_ms = baseline_ms
         self.test_imports = {t: test_imports(self.ws.base / t) for t in self.info["tests"]}
 
-    def plan(self, smart=False, emit_calls=None):
+    def _with_security(self, text, muts, rel, language="python"):
+        """Add 🛡 security mutants; sampling never drops them."""
+        from blitz.security import add_security_mutants
+        allm = add_security_mutants(text, muts, language, rel)
+        sec = [m for m in allm if m.get("security")]
+        rest = [m for m in allm if not m.get("security")]
+        return sec, rest
+
+    def _sample(self, muts):
+        if len(muts) > self.max_mutants_per_file:  # spread the sample across the file
+            step = len(muts) / self.max_mutants_per_file
+            muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+        return muts
+
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
         """Generate mutants for every selected source file."""
         next_id = 0
         smart_jobs = []
@@ -591,12 +793,14 @@ class Project:
                 muts, _ = generate_mutants(text)
             except SyntaxError:
                 continue
+            sec = []
+            if security:
+                sec, muts = self._with_security(text, muts, rel)
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
-            if len(muts) > self.max_mutants_per_file:  # spread the sample across the file
-                step = len(muts) / self.max_mutants_per_file
-                muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+                sec = [m for m in sec if m["line"] in lines]
+            muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                 next_id += 1
@@ -609,12 +813,20 @@ class Project:
                 existing = {m["code"] for m in self.mutants if m["file"] == rel}
 
                 def chat_fn(prompt, step):
-                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants")
+                    extra = {}
+                    if deadline is not None:   # smart mutants are optional: bound the call by the budget
+                        remaining = deadline - time.perf_counter()
+                        if remaining <= 2:
+                            raise TimeoutError("budget expired")
+                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
                     return reply, rec
                 try:
-                    extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing)
+                    focus = self.diff["lines"].get(rel) if self.diff else None
+                    extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
+                                                            security=security, focus_lines=focus)
                 except Exception:  # noqa: BLE001 - AI failure: no smart mutants for this file
                     extra = []
                 if self.diff:
@@ -630,12 +842,17 @@ class Project:
                         next_id += 1
         return self.mutants
 
-    def file_baselines(self):
+    def file_baselines(self, deadline=None):
         """Run each file's relevant tests once (clean) to get a per-mutant timeout."""
         def one(rel):
+            if not self._left(deadline):   # out of time: estimate from the whole-suite baseline
+                self.file_baseline_s[rel] = self.baseline_ms / 1000
+                self.file_timeout[rel] = max(30, min(600, self.baseline_ms / 1000 * 5 + 10))
+                return
             with self.ws.acquire() as w:
                 t0 = time.perf_counter()
-                status, _, _ = self.pytest(w, self.file_tests[rel], self.baseline_timeout)
+                status, _, _ = self.pytest(w, self.file_tests[rel],
+                                           self._limit(deadline, self.baseline_timeout, "a file baseline"))
                 ms = time.perf_counter() - t0
             if status != "pass":  # subset fails in isolation → use the whole suite
                 self.file_tests[rel] = list(self.info["tests"])
@@ -645,25 +862,32 @@ class Project:
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             list(pool.map(one, [r for r in self.info["sources"] if any(m["file"] == r for m in self.mutants)]))
 
-    def judge(self, mutant, extra_tests=None):
+    def judge(self, mutant, extra_tests=None, deadline=None):
         """Run a mutant's relevant tests (+ optional extra test files) in a worker copy."""
         rel = mutant["file"]
         tests = list(self.file_tests[rel]) + list(extra_tests or [])
+        timeout = self.file_timeout.get(rel, 60)
+        if deadline is not None:   # don't let an in-flight judgment run far past the budget
+            timeout = max(1, min(timeout, deadline - time.perf_counter() + 2))
         with self.ws.acquire() as w:
             with swapped(w, rel, mutant["code"]):
-                status, _, _ = self.pytest(w, tests, self.file_timeout.get(rel, 60))
+                status, _, _ = self.pytest(w, tests, timeout)
         return _STATUS_MAP[status]
 
-    def run(self, budget_seconds=DEFAULT_BUDGET_SECONDS):
-        """Judge every mutant in parallel; returns the summary (also emitted)."""
+    def run(self, budget_seconds=DEFAULT_BUDGET_SECONDS, deadline=None):
+        """Judge every mutant in parallel; returns the summary (also emitted).
+
+        `deadline` (perf_counter time) is the end-to-end budget: mutants not started by then are
+        "skipped" (deferred), and the summary says so (`status: incomplete`)."""
         self.emit({"type": "start", "total": len(self.mutants), "mutants": [
             {k: m.get(k) for k in ("id", "line", "before", "after", "file", "smart", "why")} for m in self.mutants]})
         started = time.perf_counter()
+        hard = deadline if deadline is not None else started + budget_seconds
         judged = []
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             futures = {}
             for m in self.mutants:
-                futures[pool.submit(self._judge_budgeted, m, started, budget_seconds)] = m
+                futures[pool.submit(self._judge_budgeted, m, started, budget_seconds, hard)] = m
             for fut in as_completed(futures):
                 m = futures[fut]
                 status = fut.result()
@@ -673,9 +897,11 @@ class Project:
         # Parallel runs compete for CPU, so a slow suite can look like a hang. Re-run every
         # timeout alone with a 10x limit before believing it.
         timeouts = [m for m in judged if m["status"] == "timeout"]
-        if timeouts:
+        if timeouts and time.perf_counter() < hard:
             self.emit({"type": "status", "message": f"Confirming {len(timeouts)} timeout(s) one at a time…"})
             for jm in timeouts:
+                if time.perf_counter() >= hard:
+                    break
                 limit = max(60, min(900, self.file_baseline_s.get(jm["file"], 30) * 10 + 30))
                 with self.ws.acquire() as w, swapped(w, jm["file"], jm["code"]):
                     status, _, _ = self.pytest(w, self.file_tests[jm["file"]], limit)
@@ -684,7 +910,7 @@ class Project:
                     self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
         ms = int((time.perf_counter() - started) * 1000)
         judged.sort(key=lambda m: m["id"])
-        counted = [m for m in judged if m["status"] != "skipped"]
+        counted = [m for m in judged if m["status"] not in ("skipped", "uncompiled")]   # uncompiled: not counted
         caught = sum(1 for m in counted if m["status"] == "caught")
         by_file = {}
         for m in counted:
@@ -696,18 +922,29 @@ class Project:
             "total": len(counted), "caught": caught,
             "missed": sum(1 for m in counted if m["status"] == "missed"),
             "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
+            "uncompiled": sum(1 for m in judged if m["status"] == "uncompiled"),
             "skipped": sum(1 for m in judged if m["status"] == "skipped"),
+            "tested": len(counted),
+            "deferred": sum(1 for m in judged if m["status"] == "skipped"),
+            "budget_expired": any(m["status"] == "skipped" for m in judged),
+            "status": "incomplete" if any(m["status"] == "skipped" for m in judged) else "completed",
             "smart": sum(1 for m in counted if m.get("smart")),
             "run_ms": ms, "by_file": by_file,
         }
+        if any(m.get("security") for m in judged):
+            from blitz.security import security_score
+            sc, st, ss = security_score(judged)
+            summary.update(security_caught=sc, security_total=st, security_score=ss)
         self.judged = judged
+        self.last_run_summary = summary
         self.emit({"type": "done", **summary})
         return summary
 
-    def _judge_budgeted(self, m, started, budget):
-        if time.perf_counter() - started > budget:
+    def _judge_budgeted(self, m, started, budget, hard=None):
+        now = time.perf_counter()
+        if now - started > budget or (hard is not None and now >= hard):
             return "skipped"
-        return self.judge(m)
+        return self.judge(m, deadline=hard)
 
     def cleanup(self):
         if self.ws:
@@ -808,7 +1045,8 @@ def merge_test_sources(codes, title):
     header = (f'"""{title}\n\nEach test was verified: it passes on the current code and fails on the '
               'planted bug it targets.\n"""\n\n')
     imports.sort(key=lambda l: (not l.startswith("import "), l))
-    return header + "\n".join(imports) + "\n\n\n" + "\n\n\n".join(bodies) + "\n"
+    top = ("\n".join(imports) + "\n\n\n") if imports else "\n"
+    return header + top + "\n\n\n".join(bodies) + "\n"
 
 
 class ProjectTarget:
@@ -852,19 +1090,37 @@ class ProjectTarget:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(test_code + "\n")
             try:
-                timeout = self.p.file_timeout.get(mutant["file"], 60)
-                status, out, _ = self.p.pytest(w, [rel], timeout)
+                # Verify in the context the test will really run in: the relevant existing tests
+                # first, then the candidate. Tests that share state (an in-memory DB, a module
+                # global) can otherwise pass alone but stop catching the bug in the full suite.
+                suite = list(self.p.file_tests.get(mutant["file"], [])) + [rel]
+                timeout = self._deadline_timeout(self.p.file_timeout.get(mutant["file"], 60))
+                status, out, _ = self.p.pytest(w, suite, timeout)
                 if status != "pass":
-                    return False, ("The new test does not pass on the ORIGINAL code "
-                                   f"(pytest status: {status}). pytest output:\n{out[-1200:].strip()}")
+                    return False, ("The new test does not pass on the ORIGINAL code when it runs after the "
+                                   f"existing tests (pytest status: {status}). Tests may share state (e.g. an "
+                                   f"in-memory database) — don't rely on data other tests change. pytest output:\n"
+                                   f"{out[-1200:].strip()}")
+                timeout = self._deadline_timeout(timeout)
+                if timeout <= 0:
+                    return False, "Budget expired before the mutant check."
                 with swapped(w, mutant["file"], mutant["code"]):
-                    status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                    status_mut, _, _ = self.p.pytest(w, suite, timeout)
                 if status_mut != "fail":
-                    return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
-                                   "Make sure it checks a value where the original and the mutated line behave differently.")
+                    return False, ("The new test still passes on the MUTANT code when it runs after the existing "
+                                   "tests, so it does not catch the bug. Make sure it checks a value where the "
+                                   "original and the mutated line behave differently, and doesn't depend on state "
+                                   "other tests change (set up its own data).")
                 return True, ""
             finally:
                 path.unlink(missing_ok=True)
+
+    def _deadline_timeout(self, timeout):
+        """Cap a pytest timeout so an in-flight verification stops at the end-to-end deadline."""
+        dl = getattr(self, "deadline", None)
+        if dl is None:
+            return timeout
+        return max(0, min(timeout, int(dl - time.perf_counter()) + 2))
 
     def combine(self, test_codes):
         return "\n\n\n".join(test_codes) + ("\n" if test_codes else "")
@@ -916,20 +1172,34 @@ class ProjectTarget:
 def open_project(path, **kwargs):
     """Project or JsProject, by what the folder contains (package.json + vitest/jest → JS)."""
     from blitz.js_project import JsProject, is_js_project
+    from blitz.rust_project import RustProject, is_rust_project
     root = Path(path)
+    if root.is_dir() and is_rust_project(root) and not any(_is_test_file(p) for p in _walk_py(root.resolve())):
+        return RustProject(path, **kwargs)
     has_py_tests = any(_is_test_file(p) for p in _walk_py(root.resolve())) if root.is_dir() else False
     if is_js_project(root) and not has_py_tests:
         return JsProject(path, **kwargs)
     return Project(path, **kwargs)
 
 
+def _empty_run(planned):
+    return {"score": None, "total": 0, "caught": 0, "missed": 0, "timeouts": 0, "uncompiled": 0,
+            "skipped": planned, "tested": 0, "deferred": planned, "budget_expired": True,
+            "status": "incomplete", "smart": 0, "run_ms": 0, "by_file": {}}
+
+
 def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
-                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None):
+                baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None,
+                security=False, end_to_end_budget=None, fast=False):
     """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
 
     `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
+    `end_to_end_budget`: seconds for the whole run (setup, baseline, mutation, AI fix). When it runs
+    out the result is marked `status: "incomplete"` with the tested and deferred counts and any
+    verified tests already produced. `fast`: stop at the first verified candidate per bug and skip
+    the equivalence checks (the PR fast path).
     """
     emit = emit or (lambda ev: None)
     calls = []
@@ -939,30 +1209,56 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         emit({"type": "ai_call", "call": rec})
 
     t0 = time.perf_counter()
+    deadline = (t0 + end_to_end_budget) if end_to_end_budget else None
     project = open_project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
                       baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
+    budget_info = {"seconds": end_to_end_budget, "fast": bool(fast), "expired": False, "stage": None}
+    planned = 0
     try:
-        project.setup()
-        t_plan = time.perf_counter()
-        project.plan(smart=smart, emit_calls=emit_call)
-        smart_ms = int((time.perf_counter() - t_plan) * 1000)
-        if not project.mutants:
-            raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
-        project.file_baselines()
-        run_summary = project.run(budget_seconds)
-        run_summary["smart_ms"] = smart_ms if smart else None
-        fix_summary = None
-        if fix and run_summary["missed"] and ai.is_enabled():
-            ids = None
-            if only_lines:
-                ids = {m["id"] for m in project.judged if m["status"] == "missed"
-                       and (m["file"], m["line"]) in only_lines}
-            fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids)
-                           if ids is None or ids else None)
-            calls.extend(fix_summary.get("ai_calls", []))
-        out = {"project": {**project.info, "diff": project.diff, "baseline_ms": project.baseline_ms},
+        try:
+            project.setup(deadline=deadline)
+            t_plan = time.perf_counter()
+            project.plan(smart=smart, emit_calls=emit_call, security=security, deadline=deadline)
+            smart_ms = int((time.perf_counter() - t_plan) * 1000)
+            planned = len(project.mutants)
+            if not project.mutants:
+                raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
+            project.file_baselines(deadline=deadline)
+            run_summary = project.run(budget_seconds, deadline=deadline)
+            run_summary["smart_ms"] = smart_ms if smart else None
+            fix_summary = None
+            if fix and run_summary["missed"] and ai.is_enabled() and project._left(deadline):
+                ids = None
+                if only_lines:
+                    ids = {m["id"] for m in project.judged if m["status"] == "missed"
+                           and (m["file"], m["line"]) in only_lines}
+                fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids,
+                                           deadline=deadline, fast=fast)
+                               if ids is None or ids else None)
+                calls.extend(fix_summary.get("ai_calls", []))
+            elif fix and run_summary["missed"] and ai.is_enabled() and deadline is not None:
+                budget_info["expired"] = True
+        except BudgetExpired as exc:
+            budget_info["expired"] = True
+            budget_info["stage"] = "baseline"
+            project.judged = []
+            run_summary = _empty_run(planned)
+            fix_summary = None
+            emit({"type": "status", "message": f"⏱ {exc} Incomplete: 0 mutants tested, {planned} deferred."})
+        expired = (deadline is not None and time.perf_counter() >= deadline) or \
+            run_summary.get("budget_expired", False) or (fix_summary or {}).get("status") == "incomplete"
+        budget_info["expired"] = bool(expired) or budget_info["expired"]
+        status = "incomplete" if budget_info["expired"] else "completed"
+        if status == "incomplete" and budget_info["stage"] is None:
+            budget_info["stage"] = ("fix" if (fix_summary or {}).get("status") == "incomplete" else "mutation")
+        out = {"project": {**project.info, "diff": project.diff, "baseline_ms": getattr(project, "baseline_ms", 0)},
                "run": run_summary, "fix": fix_summary, "calls": calls,
                "mutants": [{k: v for k, v in m.items() if k != "code"} for m in project.judged],
+               "status": status, "budget": budget_info,
+               "deferred": {"mutants": run_summary.get("deferred", 0),
+                            "bugs": (fix_summary or {}).get("deferred", 0),
+                            "verified_tests": sum(1 for r in (fix_summary or {}).get("results", []) if r.get("verified"))},
+               "first_verified_ms": (fix_summary or {}).get("first_verified_ms"),
                "total_ms": int((time.perf_counter() - t0) * 1000)}
         if keep:
             out["_project"] = project
@@ -972,18 +1268,22 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
             project.cleanup()
 
 
-def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None):
+def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None,
+                deadline=None, fast=False):
     """Swarm-fix the missed mutants of a judged project; re-score over all mutants."""
     emit = emit or (lambda ev: None)
     missed = [m for m in project.judged if m["status"] == "missed"
               and (mutant_ids is None or m["id"] in mutant_ids)]
     if not missed:
         return None
-    counted = [m for m in project.judged if m["status"] != "skipped"]
+    counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled")]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
+    last = getattr(project, "last_run_summary", None)
+    run_ms = last.get("run_ms") if last else None
     summary = fixer.fix_flow(project.target(), missed, counted, score_before,
-                             swarm=swarm, ultrafast=ultrafast, emit=emit)
+                             swarm=swarm, ultrafast=ultrafast, emit=emit, deadline=deadline, fast=fast,
+                             rescore_estimate_s=(run_ms / 1000) if (deadline is not None and run_ms) else None)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"
                                             for rel, text in summary["new_test_files"].items())

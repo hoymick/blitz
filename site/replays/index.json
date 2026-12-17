@@ -8,12 +8,13 @@
    "missed_line": 10,
    "missed_note": "subtotal > 100 \u2192 subtotal >= 100 survives",
    "language": "python",
+   "security": false,
    "code": "def cart_total(items, coupon=False):\n    \"\"\"Total price for a cart of (name, price, qty) tuples.\n\n    10% off orders over $100, $10 off with a coupon, free shipping\n    over $50 (otherwise $5), plus 8% tax rounded to cents.\n    \"\"\"\n    subtotal = 0\n    for name, price, qty in items:\n        subtotal = subtotal + price * qty\n    if subtotal > 100:\n        subtotal = subtotal * 0.9\n    if coupon:\n        subtotal = subtotal - 10\n    if subtotal > 50:\n        shipping = 0\n    else:\n        shipping = 5\n    tax = round(subtotal * 0.08, 2)\n    return subtotal + shipping + tax\n",
    "tests": "from code_under_test import cart_total\n\n\ndef test_happy_path_cart():\n    items = [(\"mug\", 12, 2), (\"pen\", 3, 1)]\n    assert cart_total(items) == 34.16\n",
-   "recorded_at": "2026-12-15T14:19:32+00:00",
+   "recorded_at": "2026-12-15T20:22:56+00:00",
    "summary": {
     "mutants": 20,
-    "run_ms": 14437,
+    "run_ms": 11561,
     "score_before": 50,
     "score_after": 100,
     "tests_verified": 10,
@@ -21,8 +22,7 @@
     "swarm_attempts": 50,
     "race": null,
     "models": [
-     "deepseek-v4p1-flash-1017-ultrafast",
-     "kimi-k3p1-pro-ultrafast"
+     "deepseek-v4p1-flash-1214-ultrafast"
     ]
    }
   },
@@ -34,12 +34,13 @@
    "missed_line": 2,
    "missed_note": "age >= 18 \u2192 age > 18 survives",
    "language": "python",
+   "security": false,
    "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total\n",
    "tests": "from code_under_test import can_vote, discount\n\n\ndef test_can_vote():\n    assert can_vote(30) is True\n    assert can_vote(10) is False\n\n\ndef test_discount():\n    assert discount(10, False) == 8\n",
-   "recorded_at": "2026-12-15T14:02:39+00:00",
+   "recorded_at": "2026-12-15T20:23:22+00:00",
    "summary": {
     "mutants": 14,
-    "run_ms": 8362,
+    "run_ms": 10191,
     "score_before": 57,
     "score_after": 100,
     "tests_verified": 6,
@@ -47,7 +48,7 @@
     "swarm_attempts": 30,
     "race": null,
     "models": [
-     "deepseek-v4p1-flash-1017-ultrafast",
+     "deepseek-v4p1-flash-1214-ultrafast",
      "kimi-k3p1-pro-ultrafast"
     ]
    }
@@ -60,40 +61,41 @@
    "missed_line": 7,
    "missed_note": "len < 8 \u2192 len <= 8 survives",
    "language": "python",
+   "security": false,
    "code": "COMMON_PASSWORDS = (\"password1\", \"qwerty123\", \"letmein99\")\n\n\ndef password_ok(password):\n    \"\"\"A good password: 8-64 chars, a digit, an uppercase letter,\n    and not one of the common passwords.\"\"\"\n    if len(password) < 8:\n        return False\n    if len(password) > 64:\n        return False\n    if not any(ch.isdigit() for ch in password):\n        return False\n    if not any(ch.isupper() for ch in password):\n        return False\n    if password.lower() in COMMON_PASSWORDS:\n        return False\n    return True\n",
    "tests": "from code_under_test import password_ok\n\n\ndef test_strong_password():\n    assert password_ok(\"Str0ngPass!\") is True\n\n\ndef test_obviously_weak_password():\n    assert password_ok(\"abcdefgh\") is False\n",
-   "recorded_at": "2026-12-15T14:23:32+00:00",
+   "recorded_at": "2026-12-15T20:25:16+00:00",
    "summary": {
-    "mutants": 12,
-    "run_ms": 6011,
+    "mutants": 18,
+    "run_ms": 10323,
     "score_before": 33,
     "score_after": 100,
-    "tests_verified": 8,
+    "tests_verified": 12,
     "likely_equivalent": 0,
-    "swarm_attempts": 40,
+    "swarm_attempts": 60,
     "race": {
      "type": "race_done",
      "blitz": {
-      "ms": 78590,
-      "verified": 8,
-      "total": 8,
+      "ms": 29255,
+      "verified": 12,
+      "total": 12,
       "score_after": 100,
-      "attempts": 40,
-      "ai_calls": 40
+      "attempts": 60,
+      "ai_calls": 60
      },
      "baseline": {
-      "ms": 136474,
-      "verified": 8,
-      "total": 8,
+      "ms": 76991,
+      "verified": 12,
+      "total": 12,
       "score_after": 100,
-      "attempts": 8,
-      "ai_calls": 8
+      "attempts": 12,
+      "ai_calls": 12
      },
-     "speedup": 1.7
+     "speedup": 2.6
     },
     "models": [
-     "deepseek-v4p1-flash-1017-ultrafast",
-     "glm-5p3-flash"
+     "deepseek-v4p1-flash-1214-ultrafast",
+     "kimi-k3p1-pro-ultrafast"
     ]
    }
   },
@@ -105,12 +107,13 @@
    "missed_line": 11,
    "missed_note": "amount > balance \u2192 amount >= balance survives",
    "language": "python",
+   "security": false,
    "code": "class BankAccount:\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"insufficient funds\")\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError(\"daily limit exceeded\")\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)\n",
    "tests": "from code_under_test import BankAccount\n\n\ndef test_deposit_and_withdraw():\n    acct = BankAccount(100)\n    acct.deposit(50)\n    assert acct.balance == 150\n    acct.withdraw(30)\n    assert acct.balance == 120\n\n\ndef test_insufficient_funds():\n    acct = BankAccount(10)\n    try:\n        acct.withdraw(100)\n        assert False, \"should have raised\"\n    except ValueError:\n        pass\n\n\ndef test_transfer():\n    a = BankAccount(100)\n    b = BankAccount()\n    a.transfer(b, 20)\n    assert a.balance == 80\n    assert b.balance == 20\n",
-   "recorded_at": "2026-12-15T14:10:00+00:00",
+   "recorded_at": "2026-12-15T20:25:44+00:00",
    "summary": {
     "mutants": 15,
-    "run_ms": 5881,
+    "run_ms": 7056,
     "score_before": 47,
     "score_after": 100,
     "tests_verified": 8,
@@ -118,7 +121,7 @@
     "swarm_attempts": 40,
     "race": null,
     "models": [
-     "deepseek-v4p1-flash-1017-ultrafast"
+     "deepseek-v4p1-flash-1214-ultrafast"
     ]
    }
   },
@@ -130,35 +133,84 @@
    "missed_line": 14,
    "missed_note": "subtotal >= 100 \u2192 subtotal > 100 survives",
    "language": "typescript",
+   "security": false,
    "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
    "tests": "import { test, expect } from \"vitest\";\nimport { checkout } from \"./code_under_test\";\n\ntest(\"a small order pays shipping\", () => {\n  expect(checkout([{ price: 10, qty: 2 }])).toBe(24.99);\n});\n\ntest(\"a big order gets a discount\", () => {\n  expect(checkout([{ price: 200, qty: 1 }])).toBe(180);\n});\n",
-   "recorded_at": "2026-12-15T14:27:50+00:00",
+   "recorded_at": "2026-12-15T20:27:51+00:00",
    "summary": {
     "mutants": 29,
-    "run_ms": 29998,
-    "score_before": 52,
+    "run_ms": 9569,
+    "score_before": 48,
     "score_after": 100,
-    "tests_verified": 14,
+    "tests_verified": 15,
     "likely_equivalent": 0,
-    "swarm_attempts": 70,
+    "swarm_attempts": 75,
     "race": null,
     "models": [
-     "deepseek-v4p1-flash-1017-ultrafast",
-     "glm-5p3"
+     "deepseek-v4p1-flash-1214-ultrafast"
+    ]
+   }
+  },
+  {
+   "id": "wallet",
+   "name": "Wallet & refunds (fintech)",
+   "default": false,
+   "blurb": "Fintech: payments, refunds, an idempotency key, admin-only reversal and a login lockout; only happy paths are tested.",
+   "missed_line": 46,
+   "missed_note": "removing the \"refund \u2264 paid\" check survives",
+   "language": "python",
+   "security": true,
+   "code": "MAX_DEPOSIT = 10_000\nMAX_LOGIN_ATTEMPTS = 5\n\n\nclass WalletError(Exception):\n    pass\n\n\nclass Wallet:\n    def __init__(self, owner, pin):\n        self.owner = owner\n        self.pin = pin\n        self.balance = 0\n        self.paid = {}            # order_id -> amount paid\n        self.refunded = {}        # order_id -> amount refunded\n        self.processed = set()    # idempotency keys already applied\n        self.failed_logins = 0\n\n    def login(self, pin):\n        if self.failed_logins >= MAX_LOGIN_ATTEMPTS:\n            raise WalletError(\"account locked\")\n        if pin != self.pin:\n            self.failed_logins += 1\n            raise WalletError(\"wrong pin\")\n        self.failed_logins = 0\n        return True\n\n    def deposit(self, amount):\n        if amount <= 0 or amount > MAX_DEPOSIT:\n            raise WalletError(\"invalid amount\")\n        self.balance += amount\n        return self.balance\n\n    def pay(self, order_id, amount, idempotency_key):\n        if idempotency_key in self.processed:\n            return self.balance\n        if amount > self.balance:\n            raise WalletError(\"insufficient funds\")\n        self.balance -= amount\n        self.paid[order_id] = self.paid.get(order_id, 0) + amount\n        self.processed.add(idempotency_key)\n        return self.balance\n\n    def refund(self, order_id, amount):\n        already = self.refunded.get(order_id, 0)\n        if already + amount > self.paid.get(order_id, 0):\n            raise WalletError(\"refund exceeds payment\")\n        self.refunded[order_id] = already + amount\n        self.balance += amount\n        return self.balance\n\n    def reverse(self, user, order_id):\n        if not user.get(\"is_admin\"):\n            raise PermissionError(\"admins only\")\n        amount = self.paid.pop(order_id, 0)\n        self.balance += amount\n        return amount\n\n    def withdraw_fee(self, amount):\n        fee = round(amount * 0.015, 2)\n        return round(amount - fee, 2)\n",
+   "tests": "import pytest\n\nfrom code_under_test import Wallet, WalletError\n\n\ndef test_deposit_and_pay():\n    w = Wallet(\"ana\", pin=\"4821\")\n    w.deposit(100)\n    assert w.pay(\"order-1\", 40, idempotency_key=\"k1\") == 60\n\n\ndef test_refund():\n    w = Wallet(\"ana\", pin=\"4821\")\n    w.deposit(100)\n    w.pay(\"order-1\", 40, idempotency_key=\"k1\")\n    assert w.refund(\"order-1\", 40) == 100\n\n\ndef test_login():\n    w = Wallet(\"ana\", pin=\"4821\")\n    assert w.login(\"4821\") is True\n    with pytest.raises(WalletError):\n        w.login(\"0000\")\n\n\ndef test_admin_can_reverse():\n    w = Wallet(\"ana\", pin=\"4821\")\n    w.deposit(50)\n    w.pay(\"order-9\", 20, idempotency_key=\"k9\")\n    assert w.reverse({\"is_admin\": True}, \"order-9\") == 20\n",
+   "recorded_at": "2026-12-15T20:29:51+00:00",
+   "summary": {
+    "mutants": 47,
+    "run_ms": 11008,
+    "score_before": 26,
+    "score_after": 100,
+    "tests_verified": 35,
+    "likely_equivalent": 0,
+    "swarm_attempts": 175,
+    "race": null,
+    "models": [
+     "deepseek-v4p1-flash-1214-ultrafast"
+    ]
+   }
+  },
+  {
+   "id": "ratelimit",
+   "name": "Rate limiter (Rust)",
+   "default": false,
+   "blurb": "Rust (cargo test): a token bucket rate limiter; burst, refill and the reject path are barely tested.",
+   "missed_line": 21,
+   "missed_note": "tokens.min(capacity) \u2192 tokens.max(capacity) survives (burst cap)",
+   "language": "rust",
+   "security": false,
+   "code": "pub struct TokenBucket {\n    capacity: u32,\n    tokens: u32,\n    refill_per_sec: u32,\n    last_refill: u64,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }\n    }\n\n    pub fn refill(&mut self, now: u64) {\n        let elapsed = now.saturating_sub(self.last_refill);\n        let added = elapsed * self.refill_per_sec as u64;\n        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;\n        self.last_refill = now;\n    }\n\n    pub fn allow(&mut self, now: u64) -> bool {\n        self.refill(now);\n        if self.tokens == 0 {\n            return false;\n        }\n        self.tokens -= 1;\n        true\n    }\n}\n",
+   "tests": "#[test]\nfn allows_up_to_capacity() {\n    let mut b = TokenBucket::new(3, 1);\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n    assert!(b.allow(0));\n}\n\n#[test]\nfn refills_over_time() {\n    let mut b = TokenBucket::new(1, 2);\n    assert!(b.allow(0));\n    assert!(b.allow(1));\n}\n",
+   "recorded_at": "2026-12-15T23:37:23+00:00",
+   "summary": {
+    "mutants": 14,
+    "run_ms": 13349,
+    "score_before": 50,
+    "score_after": 100,
+    "tests_verified": 7,
+    "likely_equivalent": 0,
+    "swarm_attempts": 35,
+    "race": null,
+    "models": [
+     "deepseek-v4p1-flash-1214",
+     "deepseek-v4p1-flash-1214-ultrafast",
+     "kimi-k3p1-pro-ultrafast"
     ]
    }
   }
  ],
  "sandbox": {
-  "sandboxed": true,
-  "mode": "auto",
-  "docker": true,
-  "limits": {
-   "cpus": "1",
-   "memory": "768m",
-   "pids": "256",
-   "tmpfs_mb": 256
-  },
-  "message": null
+  "sandboxed": false,
+  "mode": "off",
+  "docker": null,
+  "limits": null,
+  "message": "Not sandboxed: tests run as plain processes on this machine."
  }
 }

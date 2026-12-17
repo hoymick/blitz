@@ -81,3 +81,10 @@ def test_blitz_rejects_a_no_op_but_keeps_a_real_change():
                {"line": 2, "before": "    return a + b", "after": "    return a - b", "why": "operator"}]
     [m], _, _ = generate_smart_mutants(code, replying(entries))
     assert m["after"] == "    return a - b"
+
+
+def test_diff_mode_prompt_names_the_changed_lines():
+    from blitz.smart_mutants import build_prompt
+    prompt = build_prompt("x = 1\n", focus_lines=[3, 4, 5, 9])
+    assert "ONLY propose bugs on these lines (the ones that just changed): 3-5, 9." in prompt
+    assert "ONLY propose" not in build_prompt("x = 1\n")

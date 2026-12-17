@@ -1,0 +1,125 @@
+{
+ "measured": "2026-12-15",
+ "jobs": [
+  {
+   "job": "Password checker (example written for Blitz)",
+   "mutants": 13,
+   "missed": 9,
+   "modes": {
+    "a": {
+     "label": "Nexus Auto \u00b7 swarm 3 \u00b7 parallel",
+     "first_verified_s": 7.1,
+     "total_s": 12.8,
+     "verified": 8,
+     "bugs": 8,
+     "attempts": 24,
+     "p50_ms": 4776,
+     "p95_ms": 7348,
+     "summed_call_s": 114.8,
+     "score_before": 31,
+     "score_after": 92,
+     "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 24
+     },
+     "ai_error": null
+    },
+    "b": {
+     "label": "Nexus Auto \u00b7 1 agent \u00b7 one at a time",
+     "first_verified_s": 3.2,
+     "total_s": 38.7,
+     "verified": 8,
+     "bugs": 8,
+     "attempts": 8,
+     "p50_ms": 2078,
+     "p95_ms": 2409,
+     "summed_call_s": 15.6,
+     "score_before": 31,
+     "score_after": 92,
+     "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 8
+     },
+     "ai_error": null
+    },
+    "c": {
+     "label": "firerouter \u00b7 swarm 3 \u00b7 parallel",
+     "first_verified_s": 10.7,
+     "total_s": 17.6,
+     "verified": 8,
+     "bugs": 8,
+     "attempts": 24,
+     "p50_ms": 8586,
+     "p95_ms": 12896,
+     "summed_call_s": 198.0,
+     "score_before": 31,
+     "score_after": 92,
+     "models": {
+      "deepseek-v4p1-flash-1214": 23,
+      "glm-5p3": 1
+     },
+     "ai_error": null
+    }
+   }
+  },
+  {
+   "job": "Hero run: fastapi-book-project + Claude Code's change (--security, sandbox)",
+   "mutants": 18,
+   "missed": 2,
+   "modes": {
+    "a": {
+     "label": "Nexus Auto \u00b7 swarm 3 \u00b7 parallel",
+     "first_verified_s": 11.2,
+     "total_s": 48.4,
+     "verified": 2,
+     "bugs": 2,
+     "attempts": 6,
+     "p50_ms": 5145,
+     "p95_ms": 24290,
+     "summed_call_s": 63.4,
+     "score_before": 89,
+     "score_after": 100,
+     "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 3,
+      "glm-5p3": 3
+     },
+     "ai_error": null
+    },
+    "b": {
+     "label": "Nexus Auto \u00b7 1 agent \u00b7 one at a time",
+     "first_verified_s": 10.3,
+     "total_s": 41.7,
+     "verified": 2,
+     "bugs": 2,
+     "attempts": 2,
+     "p50_ms": 5699,
+     "p95_ms": 6294,
+     "summed_call_s": 11.4,
+     "score_before": 89,
+     "score_after": 100,
+     "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 1,
+      "glm-5p3": 1
+     },
+     "ai_error": null
+    },
+    "c": {
+     "label": "firerouter \u00b7 swarm 3 \u00b7 parallel",
+     "first_verified_s": 15.7,
+     "total_s": 53.0,
+     "verified": 2,
+     "bugs": 2,
+     "attempts": 6,
+     "p50_ms": 9839,
+     "p95_ms": 25882,
+     "summed_call_s": 80.4,
+     "score_before": 89,
+     "score_after": 100,
+     "models": {
+      "glm-5p3": 3,
+      "deepseek-v4p1-flash-1214": 3
+     },
+     "ai_error": null
+    }
+   }
+  }
+ ]
+}

@@ -16,8 +16,11 @@ inputs:
     description: "Project folder to test, relative to the repo root."
     default: "."
   min-score:
-    description: "Fail the check if the mutation score on changed lines is below this (0-100). Empty = never fail."
+    description: "Fail the check if the mutation score on changed lines is below this (0-100). Only a completed run can pass; a failed or incomplete run fails when min-score is set. Empty = report only."
     default: ""
+  budget-seconds:
+    description: "End-to-end budget in seconds for the fast PR path (setup, baseline, mutation, AI fix). On timeout the result is incomplete: tested and deferred counts plus any verified tests. Empty or 0 = the deeper scan (no end-to-end budget)."
+    default: "120"
   swarm:
     description: "AI agents per missed mutant (1-8)."
     default: "3"
@@ -38,8 +41,11 @@ inputs:
     default: ${{ github.token }}
 
 outputs:
+  status:
+    description: "completed | incomplete | failed | no_changes."
+    value: ${{ steps.gate.outputs.status }}
   score:
-    description: "Mutation score on the changed lines before Blitz's tests."
+    description: "Mutation score on the changed lines before Blitz's tests (empty when no score was produced)."
     value: ${{ steps.blitz.outputs.score }}
   score-after:
     description: "Score after adding the verified tests."
@@ -70,11 +76,15 @@ runs:
         SMART: ${{ inputs.smart }}
         SWARM: ${{ inputs.swarm }}
         MAX_FILES: ${{ inputs.max-files }}
+        BUDGET_SECONDS: ${{ inputs.budget-seconds }}
       run: |
         set +e
         cmd=run
         args=(--diff "${BASE_SHA:-HEAD~1}" --swarm "$SWARM" --max-files "$MAX_FILES"
               --json "$RUNNER_TEMP/blitz.json" --html "$RUNNER_TEMP/blitz-report.html")
+        if [ -n "$BUDGET_SECONDS" ] && [ "$BUDGET_SECONDS" != "0" ]; then
+          args+=(--budget-seconds "$BUDGET_SECONDS" --fast)   # fast PR path: first verified test per bug wins
+        fi
         if [ "$SMART" = "true" ]; then args+=(--smart); else args+=(--no-smart); fi
         case "$FIX_MODE" in
           pr) cmd=fix; args+=(--yes) ;;
@@ -86,8 +96,12 @@ runs:
           python - <<'PY' >> "$GITHUB_OUTPUT"
         import json, os
         d = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "blitz.json")))
-        print(f"score={d['run']['score']}")
-        print(f"score_after={(d.get('fix') or {}).get('score_after', d['run']['score'])}")
+        run = d.get("run") or {}
+        after = (d.get("fix") or {}).get("score_after")
+        if run.get("score") is not None:
+            print(f"score={run['score']}")
+        if after is not None:
+            print(f"score_after={after}")
         PY
         fi
         exit 0
@@ -131,12 +145,15 @@ runs:
           --error-file "$RUNNER_TEMP/blitz-stderr.txt" \
           --artifact-url "${{ steps.artifact.outputs.artifact-url }}"
 
-    # 3) only min-score decides whether the check passes
-    - name: Enforce min-score
-      if: ${{ inputs.min-score != '' && steps.blitz.outputs.score != '' }}
+    # 3) the result gate: report completed / incomplete / failed / no eligible changes distinctly.
+    #    With min-score set, only a completed run whose score reaches it passes: a failed or
+    #    incomplete run (budget expired, no score) never passes as a completed score check.
+    - name: "Gate: report the result and enforce min-score"
+      if: always()
       shell: bash
       run: |
-        if [ "${{ steps.blitz.outputs.score }}" -lt "${{ inputs.min-score }}" ]; then
-          echo "::error::Blitz mutation score ${{ steps.blitz.outputs.score }}% is below min-score ${{ inputs.min-score }}%"
-          exit 1
-        fi
+        python -m blitz.github gate \
+          --json "$RUNNER_TEMP/blitz.json" \
+          --exit-code "${{ steps.blitz.outputs.exit }}" \
+          --min-score "${{ inputs.min-score }}" \
+          --error-file "$RUNNER_TEMP/blitz-stderr.txt"

@@ -92,16 +92,22 @@ def detect_js(root, include=None):
         sources = [p for p in sources if p.parts[0] == "src"] or sources
     elif (root / "lib").is_dir():
         sources = [p for p in sources if p.parts[0] == "lib"] or sources
+    include_matches = None
     if include:
-        sources = [p for p in sources if any(fnmatch.fnmatch(str(p), pat) or fnmatch.fnmatch(p.name, pat)
-                                             for pat in include)]
+        from blitz.project import match_include
+        include_matches = match_include([str(p) for p in sources], include)
+        wanted = {f for files in include_matches.values() for f in files}
+        if not wanted:
+            raise ProjectError(f"No source file matches {', '.join(include)}. Files Blitz can mutate here: "
+                               + ", ".join(str(p) for p in sources[:15]) + (" …" if len(sources) > 15 else ""))
+        sources = [p for p in sources if str(p) in wanted]
     return {
         "root": str(root), "language": "javascript", "framework": framework,
         "src_roots": ["."], "sources": [str(p) for p in sorted(sources)], "tests": [str(p) for p in sorted(tests)],
         "conftests": [], "configs": [n for n in ("package.json", "tsconfig.json", "vitest.config.ts",
                                                    "vitest.config.js", "vite.config.ts", "jest.config.js",
                                                    "jest.config.ts", "babel.config.js") if (root / n).exists()],
-        "requirements": [], "testpaths": None,
+        "requirements": [], "testpaths": None, "include_matches": include_matches,
     }
 
 
@@ -245,7 +251,7 @@ class JsProject(Project):
 
     run_tests = pytest
 
-    def setup(self):
+    def setup(self, deadline=None):
         self.emit({"type": "project", "info": {**self.info, "diff": self.diff}})
         from blitz import sandbox
         self.sandbox_image = None
@@ -264,8 +270,12 @@ class JsProject(Project):
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
         self.emit({"type": "status", "message": f"Running the baseline test suite ({self.framework})…"})
         t0 = time.perf_counter()
-        status, out, passed = self.pytest(self.ws.base, [], self.baseline_timeout)
+        limit = self._limit(deadline, self.baseline_timeout)
+        status, out, passed = self.pytest(self.ws.base, [], limit)
         self.baseline_ms = int((time.perf_counter() - t0) * 1000)
+        if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
+            from blitz.project import BudgetExpired
+            raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
         if status != "pass":
             raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
                                f"Fix them first.\n{out[-1500:]}")
@@ -307,7 +317,7 @@ class JsProject(Project):
                 importers.add(src)
         return sorted(t for t, imps in self.test_imports.items() if imps & importers)
 
-    def plan(self, smart=False, emit_calls=None):
+    def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
         next_id = 0
         smart_jobs = []
         for rel in self.info["sources"]:
@@ -322,12 +332,14 @@ class JsProject(Project):
                 muts = js_runtime.generate_mutants(text, rel)
             except SyntaxError:
                 continue
+            sec = []
+            if security:
+                sec, muts = self._with_security(text, muts, rel, self.lang_name(rel))
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
-            if len(muts) > self.max_mutants_per_file:
-                step = len(muts) / self.max_mutants_per_file
-                muts = [muts[int(i * step)] for i in range(self.max_mutants_per_file)]
+                sec = [m for m in sec if m["line"] in lines]
+            muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
                 next_id += 1
@@ -341,13 +353,21 @@ class JsProject(Project):
                     [m["code"] for m in self.mutants if m["file"] == rel], rel))
 
                 def chat_fn(prompt, step):
-                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants")
+                    extra = {}
+                    if deadline is not None:
+                        remaining = deadline - time.perf_counter()
+                        if remaining <= 2:
+                            raise TimeoutError("budget expired")
+                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                    reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
                     return reply, rec
                 try:
+                    focus = self.diff["lines"].get(rel) if self.diff else None
                     extra, _, _err = generate_smart_mutants(self.sources_text[rel], chat_fn, 0, existing,
-                                                            lang=self.lang_for(rel))
+                                                            lang=self.lang_for(rel), security=security,
+                                                            focus_lines=focus)
                 except Exception:  # noqa: BLE001
                     extra = []
                 if self.diff:

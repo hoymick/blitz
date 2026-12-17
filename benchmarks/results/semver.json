@@ -1,0 +1,795 @@
+{
+ "project": {
+  "root": "benchmarks/.work/semver",
+  "language": "rust",
+  "framework": "cargo test",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "src/parse.rs"
+  ],
+  "tests": [
+   "src/display.rs",
+   "src/error.rs",
+   "src/eval.rs",
+   "src/identifier.rs",
+   "src/impls.rs",
+   "src/lib.rs",
+   "src/parse.rs",
+   "src/serde.rs",
+   "tests/node/mod.rs",
+   "tests/test_autotrait.rs",
+   "tests/test_identifier.rs",
+   "tests/test_version.rs",
+   "tests/test_version_req.rs",
+   "tests/util/mod.rs"
+  ],
+  "conftests": [],
+  "configs": [
+   "Cargo.toml"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": {
+   "src/parse.rs": [
+    "src/parse.rs"
+   ]
+  },
+  "crates": {
+   "semver": "."
+  },
+  "diff": null,
+  "baseline_ms": 42160
+ },
+ "run": {
+  "score": 92,
+  "total": 25,
+  "caught": 23,
+  "missed": 2,
+  "timeouts": 0,
+  "uncompiled": 6,
+  "skipped": 0,
+  "smart": 6,
+  "run_ms": 85572,
+  "by_file": {
+   "src/parse.rs": {
+    "total": 25,
+    "caught": 23
+   }
+  },
+  "smart_ms": 19012
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 7,
+    "line": 168,
+    "before": "            .checked_mul(10)",
+    "after": "            .checked_mul(11)",
+    "file": "src/parse.rs",
+    "module": "semver",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "#[test]\nfn blitz_7_u64_max_overflow_boundary() {\n    let (value, rest) = numeric_identifier(\"18446744073709551615\", Position::Major).unwrap();\n    assert_eq!(value, u64::MAX);\n    assert_eq!(rest, \"\");\n}",
+    "reason": "The existing tests never exercised `numeric_identifier` at the `u64::MAX` boundary, so changing the multiplier from 10 to 11 did not affect any tested input.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 37655,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 37080,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_7_u64_max_boundary() {\n    match numeric_identifier(\"18446744073709551615\", Position::Pre) {\n        Ok((value, rest)) => {\n            assert_eq!(value, u64::MAX);\n            assert_eq!(rest, \"\");\n        }\n        Err(_) => panic!(\"expected u64::MAX to parse\"),\n    }\n}"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 29246,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_7_numeric_identifier_uses_base_ten() {\n    match numeric_identifier(\"12\", Position::Pre) {\n        Ok((value, rest)) => {\n            assert_eq!(value, 12);\n            assert_eq!(rest, \"\");\n        }\n        Err(_) => panic!(\"expected numeric_identifier to succeed\"),\n    }\n}"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 37635,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_7_u64_max_overflow_boundary() {\n    let (value, rest) = numeric_identifier(\"18446744073709551615\", Position::Major).unwrap();\n    assert_eq!(value, u64::MAX);\n    assert_eq!(rest, \"\");\n}"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "Multiplying by 11 instead of 10 changes the parsed numeric value for multi-digit inputs such as \"12\".",
+     "call": "numeric_identifier(\"12\", Position::Pre)",
+     "original": "panics",
+     "mutant": "panics"
+    }
+   },
+   {
+    "id": 24,
+    "line": 394,
+    "before": "    if depth + 1 == MAX_COMPARATORS {",
+    "after": "    if depth + 2 == MAX_COMPARATORS {",
+    "file": "src/parse.rs",
+    "module": "semver",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "#[test]\nfn blitz_24_accepts_exactly_32_comparators() {\n    let input = [\"1.0.0\"; 32].join(\",\");\n    let mut out = Vec::new();\n    let result = version_req(&input, &mut out, 0);\n    assert_eq!(result.ok(), Some(32));\n}",
+    "reason": "The existing tests never exercised the exact 32-comparator boundary, so they could not detect the off-by-one change in the limit check.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 50162,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 48874,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_24_exact_comparator_limit() {\n    let input = vec![\"1.2.3\"; 32].join(\",\");\n    let mut out = Vec::new();\n    let len = version_req(&input, &mut out, 0).unwrap();\n    assert_eq!(len, 32);\n}"
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 50158,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_24_exact_limit() {\n    let input = \"1.0.0, \".repeat(31) + \"1.0.0\";\n    let mut out = Vec::new();\n    let result = version_req(&input, &mut out, 0);\n    assert_eq!(result.map_err(|_| ()), Ok(32));\n}"
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 32039,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "#[test]\nfn blitz_24_accepts_exactly_32_comparators() {\n    let input = [\"1.0.0\"; 32].join(\",\");\n    let mut out = Vec::new();\n    let result = version_req(&input, &mut out, 0);\n    assert_eq!(result.ok(), Some(32));\n}"
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": {
+     "verdict": "unresolved",
+     "why": "The mutant rejects 32 comparators at depth 30, while the original accepts 32 and only rejects a 33rd.",
+     "call": "version_req(&[\"1\"; 32].join(\",\"), &mut Vec::new(), 0).is_ok()",
+     "original": "panics",
+     "mutant": "panics"
+    }
+   }
+  ],
+  "new_tests_text": "",
+  "score_before": 92,
+  "score_after": 92,
+  "adjusted_score_before": 92,
+  "adjusted_score_after": 92,
+  "likely_equivalent": 0,
+  "total_mutants": 25,
+  "total_ms": 69827,
+  "swarm": {
+   "agents": 3,
+   "bugs": 2,
+   "attempts": 6,
+   "verified_candidates": 0,
+   "wall_ms": 50182,
+   "sum_call_ms": 43504,
+   "speedup": 0.9,
+   "p50_ms": 6896,
+   "p95_ms": 10328,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 50182,
+   "explain_ms": 19644,
+   "rescore_ms": 0
+  },
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4322,
+    "tokens": {
+     "prompt": 1809,
+     "completion": 1005,
+     "total": 2814
+    },
+    "tokens_per_second": 232.5,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5576,
+    "tokens": {
+     "prompt": 1223,
+     "completion": 2218,
+     "total": 3441
+    },
+    "tokens_per_second": 397.8,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6731,
+    "tokens": {
+     "prompt": 1808,
+     "completion": 2446,
+     "total": 4254
+    },
+    "tokens_per_second": 363.4,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7062,
+    "tokens": {
+     "prompt": 1817,
+     "completion": 1212,
+     "total": 3029
+    },
+    "tokens_per_second": 171.6,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 9062,
+    "tokens": {
+     "prompt": 1214,
+     "completion": 2200,
+     "total": 3414
+    },
+    "tokens_per_second": 242.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #24 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 10751,
+    "tokens": {
+     "prompt": 1215,
+     "completion": 2680,
+     "total": 3895
+    },
+    "tokens_per_second": 249.3,
+    "temperature": 0.55
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #24",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4336,
+    "tokens": {
+     "prompt": 907,
+     "completion": 1391,
+     "total": 2298
+    },
+    "tokens_per_second": 320.8,
+    "temperature": 0.2
+   },
+   {
+    "group": "equivalence",
+    "note": null,
+    "step": "equivalence #7",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6047,
+    "tokens": {
+     "prompt": 1511,
+     "completion": 501,
+     "total": 2012
+    },
+    "tokens_per_second": 82.9,
+    "temperature": 0.2
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {}
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 src/parse.rs",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 17970,
+   "tokens": {
+    "prompt": 3447,
+    "completion": 10174,
+    "total": 13621
+   },
+   "tokens_per_second": 566.2,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4322,
+   "tokens": {
+    "prompt": 1809,
+    "completion": 1005,
+    "total": 2814
+   },
+   "tokens_per_second": 232.5,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5576,
+   "tokens": {
+    "prompt": 1223,
+    "completion": 2218,
+    "total": 3441
+   },
+   "tokens_per_second": 397.8,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6731,
+   "tokens": {
+    "prompt": 1808,
+    "completion": 2446,
+    "total": 4254
+   },
+   "tokens_per_second": 363.4,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 7062,
+   "tokens": {
+    "prompt": 1817,
+    "completion": 1212,
+    "total": 3029
+   },
+   "tokens_per_second": 171.6,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 9062,
+   "tokens": {
+    "prompt": 1214,
+    "completion": 2200,
+    "total": 3414
+   },
+   "tokens_per_second": 242.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #24 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 10751,
+   "tokens": {
+    "prompt": 1215,
+    "completion": 2680,
+    "total": 3895
+   },
+   "tokens_per_second": 249.3,
+   "temperature": 0.55
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #24",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4336,
+   "tokens": {
+    "prompt": 907,
+    "completion": 1391,
+    "total": 2298
+   },
+   "tokens_per_second": 320.8,
+   "temperature": 0.2
+  },
+  {
+   "group": "equivalence",
+   "note": null,
+   "step": "equivalence #7",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6047,
+   "tokens": {
+    "prompt": 1511,
+    "completion": 501,
+    "total": 2012
+   },
+   "tokens_per_second": 82.9,
+   "temperature": 0.2
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 29,
+   "before": "        if text.is_empty() {",
+   "after": "                // check removed: if text.is_empty() {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 62,
+   "before": "            if build.is_empty() {",
+   "after": "                        // check removed: if build.is_empty() {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 92,
+   "before": "                return Ok(VersionReq::STAR);",
+   "after": "                return Err(VersionReq::STAR);",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 3,
+   "line": 114,
+   "before": "        if !rest.is_empty() {",
+   "after": "                // check removed: if !rest.is_empty() {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 130,
+   "before": "        Ok(pre)",
+   "after": "        Err(pre)",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 5,
+   "line": 161,
+   "before": "        if digit < b'0' || digit > b'9' {",
+   "after": "        if digit < b'0' && digit > b'9' {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 164,
+   "before": "        if value == 0 && len > 0 {",
+   "after": "        if value == 0 || len > 0 {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 168,
+   "before": "            .checked_mul(10)",
+   "after": "            .checked_mul(11)",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "missed"
+  },
+  {
+   "id": 8,
+   "line": 174,
+   "before": "        len += 1;",
+   "after": "        len += 2;",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 182,
+   "before": "        Err(Error::new(ErrorKind::UnexpectedEnd(pos)))",
+   "after": "        Ok(Error::new(ErrorKind::UnexpectedEnd(pos)))",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 10,
+   "line": 221,
+   "before": "    let mut accumulated_len = 0;",
+   "after": "    let mut accumulated_len = 1;",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 228,
+   "before": "                segment_len += 1;",
+   "after": "                segment_len += 2;",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 235,
+   "before": "                if segment_len == 0 {",
+   "after": "                if segment_len == 1 {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 237,
+   "before": "                        return Ok((\"\", input));",
+   "after": "                        return Err((\"\", input));",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 14,
+   "line": 243,
+   "before": "                    && segment_len > 1",
+   "after": "                    && segment_len >= 1",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 250,
+   "before": "                if boundary == Some(&b'.') {",
+   "after": "                if boundary != Some(&b'.') {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 16,
+   "line": 255,
+   "before": "                    return Ok(input.split_at(accumulated_len));",
+   "after": "                    return Err(input.split_at(accumulated_len));",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 17,
+   "line": 267,
+   "before": "        if bytes.get(1) == Some(&b'=') {",
+   "after": "        if bytes.get(1) != Some(&b'=') {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 18,
+   "line": 273,
+   "before": "        if bytes.get(1) == Some(&b'=') {",
+   "after": "        if bytes.get(1) != Some(&b'=') {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 19,
+   "line": 280,
+   "before": "    } else if bytes.first() == Some(&b'^') {",
+   "after": "    } else if bytes.first() != Some(&b'^') {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 20,
+   "line": 329,
+   "before": "    let (pre, text) = if patch.is_some() && text.starts_with('-') {",
+   "after": "    let (pre, text) = if patch.is_some() || text.starts_with('-') {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 343,
+   "before": "        let text = &text[1..];",
+   "after": "        let text = &text[2..];",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 22,
+   "line": 376,
+   "before": "            return Err(error);",
+   "after": "            return Ok(error);",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "uncompiled"
+  },
+  {
+   "id": 23,
+   "line": 383,
+   "before": "        return Ok(depth + 1);",
+   "after": "        return Ok(depth + 2);",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 24,
+   "line": 394,
+   "before": "    if depth + 1 == MAX_COMPARATORS {",
+   "after": "    if depth + 2 == MAX_COMPARATORS {",
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "missed"
+  },
+  {
+   "id": 25,
+   "line": 37,
+   "before": "        pos = Position::Minor;",
+   "after": "        pos = Position::Major;",
+   "why": "Minor-version parse errors are reported at the wrong position.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 26,
+   "line": 153,
+   "before": "    const DEFAULT: Self = Op::Caret;",
+   "after": "    const DEFAULT: Self = Op::Tilde;",
+   "why": "Bare version requirements use the wrong default operator.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 27,
+   "line": 242,
+   "before": "                if pos == Position::Pre",
+   "after": "                if pos == Position::Build",
+   "why": "Leading-zero validation is applied to the wrong identifier kind.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 28,
+   "line": 255,
+   "before": "                    return Ok(input.split_at(accumulated_len));",
+   "after": "                    return Ok(input.split_at(segment_len));",
+   "why": "The identifier split uses the current segment length instead of the accumulated length.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 29,
+   "line": 290,
+   "before": "    let text = text.trim_start_matches(' ');",
+   "after": "    let text = text.trim_end_matches(' ');",
+   "why": "Whitespace after the operator is trimmed from the wrong side.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  },
+  {
+   "id": 30,
+   "line": 329,
+   "before": "    let (pre, text) = if patch.is_some() && text.starts_with('-') {",
+   "after": "    let (pre, text) = if patch.is_some() && text.starts_with('+') {",
+   "why": "The prerelease delimiter is swapped with the build metadata delimiter.",
+   "smart": true,
+   "file": "src/parse.rs",
+   "module": "semver",
+   "status": "caught"
+  }
+ ],
+ "total_ms": 227012,
+ "_bench": {
+  "name": "semver",
+  "url": "https://github.com/dtolnay/semver",
+  "commit": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4",
+  "language": null,
+  "args": null,
+  "include": [
+   "src/parse.rs"
+  ],
+  "swarm": 3,
+  "max_mutants": 25,
+  "wall_s": 230.4,
+  "measured_at": "2026-12-15T23:06:32+00:00"
+ }
+}

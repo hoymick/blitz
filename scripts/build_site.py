@@ -2,6 +2,8 @@
 
   site/index.html  <- static/landing.html (buttons go to demo.html?example=<id>)
   site/demo.html   <- static/app.html in replay mode (+ banner, "Replay again")
+  site/live.html   <- static/app.html in live mode: Pyodide in a Web Worker runs the engine,
+                      AI with the visitor's own Fireworks key (site_src/live*.js, site/py/)
   site/blitz.css   <- static/blitz.css
   site/replay.js   <- site_src/replay.js  (answers /api/* from replays/, no backend)
   site/_headers    <- site_src/_headers   (Cloudflare Pages security headers)
@@ -29,13 +31,13 @@ HEAD_INJECT = (
 )
 
 BANNER = f"""
-  <div class="replay-banner" style="border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(139,92,246,.16),rgba(236,72,153,.08));">
+  <div class="replay-banner" style="border-bottom:1px solid var(--line);background:#F5F3FF;">
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
-      <span>▶ Replay of a real Blitz run recorded on <strong id="replay-date" style="color:var(--text)">…</strong>
+      <span><strong style="color:var(--text)">Replay of a recorded run.</strong> Recorded on <strong id="replay-date" style="color:var(--text)">…</strong>
         with Fireworks Nexus Auto. Blitz runs your code locally —
-        <a href="{GITHUB}" target="_blank" rel="noopener" style="color:#c4b5fd;font-weight:600">get it on GitHub →</a></span>
+        <a href="{GITHUB}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">get it on GitHub →</a></span>
       <span style="flex:1"></span>
-      <button class="btn sm primary" id="replay-again"><span class="glyph">↻</span> Replay again</button>
+      <button class="btn sm primary" id="replay-again">Replay again</button>
     </div>
   </div>
 """
@@ -52,16 +54,12 @@ def build_landing():
     html = (STATIC / "landing.html").read_text()
     html = replace(html, '<html lang="en">', '<html lang="en" data-page="landing">', label="landing")
     html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />',
-                   '<script src="replay.js"></script>\n  <link rel="stylesheet" href="blitz.css" />',
+                   '<link rel="stylesheet" href="blitz.css" />', label="landing")
+    # "Try it free" / "Check my tests" open the live mode; the demo button opens the race replay
+    html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
                    label="landing")
-    html = replace(html, 'href="/app"', 'href="demo.html?example=cart"', label="landing")
-    html = replace(html, '"/app?example=" + ', '"demo.html?example=" + ', label="landing")
-    html = html.replace('href="/app?', 'href="demo.html?')   # deep links (race, TS example)
+    html = replace(html, 'href="/app"', 'href="live.html"', count_min=3, label="landing")
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
-    html = replace(html, "Real totals from runs on this machine.",
-                   "Real totals from the recorded demo runs.", label="landing")
-    html = replace(html, "run${s.runs === 1 ? \"\" : \"s\"} on this machine.`",
-                   "recorded run${s.runs === 1 ? \"\" : \"s\"} (smart mutants on).`", label="landing")
     assert "/app" not in html.replace("/approve", ""), "landing still links to /app"
     return html
 
@@ -76,15 +74,93 @@ def build_demo():
     return html
 
 
+LIVE_HEAD = (
+    '<script>window.BLITZ_MODE = "live";</script>\n'
+    '  <script src="live.js"></script>\n'
+    '  <link rel="stylesheet" href="blitz.css" />'
+)
+
+LIVE_BANNER = f"""
+  <div class="replay-banner live-banner" style="border-bottom:1px solid var(--line);background:#F0FDF4;">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
+      <span><strong style="color:var(--text)">Live in your browser.</strong> Mutation testing runs here (Python + pytest in
+        WebAssembly, via Pyodide); your code never leaves this page. Python only.
+        <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a></span>
+      <span style="flex:1"></span>
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%">
+        <input id="live-key" type="password" autocomplete="off" placeholder="Fireworks API key (optional)"
+               style="flex:1 1 150px;min-width:0;max-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:12px var(--mono)" />
+        <input id="live-model" value="auto" title="model sent to Fireworks"
+               style="flex:0 0 72px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:12px var(--mono)" />
+        <button class="btn sm primary" id="live-use-key">Use key</button>
+      </span>
+      <span id="live-progress" style="width:100%;font-size:12px;color:var(--caught);font-family:var(--mono)">Loading Python…</span>
+      <span id="live-demo-note" style="width:100%;font-size:12px;color:var(--muted)"></span>
+      <span id="live-key-note" style="width:100%;font-size:12px;color:var(--muted)">Your key stays in this tab's memory and is
+        sent only to api.fireworks.ai (it's never stored or sent to us). Without a key, everything except the AI steps works.</span>
+    </div>
+  </div>
+"""
+
+
+def build_live():
+    html = (STATIC / "app.html").read_text()
+    html = replace(html, '<html lang="en">', '<html lang="en" data-page="live">', label="live")
+    html = replace(html, "<title>Blitz — workspace</title>", "<title>Blitz — live in your browser</title>", label="live")
+    html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />', LIVE_HEAD, label="live")
+    html = replace(html, 'href="/"', 'href="index.html"', count_min=2, label="live")
+    html = replace(html, "  </nav>\n", "  </nav>\n" + LIVE_BANNER, label="live")
+    return html
+
+
+def build_demo_data():
+    """The demo-AI allow-list (functions/api/_demo_data.json): every prompt the Pages Function may
+    send, built here from Blitz's own templates. The function only looks prompts up by example id +
+    mutant id: it never forwards text from the browser."""
+    import json
+    sys.path.insert(0, str(ROOT / "site_src" / "py"))
+    sys.path.insert(0, str(ROOT))
+    import blitz_live  # noqa: E402
+    from blitz.examples import get_examples  # noqa: E402
+    data = {"examples": {}}
+    for ex in get_examples():
+        if ex.get("language") not in (None, "python"):
+            continue
+        muts = blitz_live.mutants(ex["code"], True)   # AST + security: a superset of both toggles
+        data["examples"][ex["id"]] = {
+            "code_sha": __import__("hashlib").sha256((ex["code"] + "\0" + ex["tests"]).encode()).hexdigest(),
+            "mutants": {str(m["id"]): blitz_live.lane_prompt(ex["code"], ex["tests"], m, 0, 1)["prompt"] for m in muts},
+        }
+    out = ROOT / "functions" / "api" / "_demo_data.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, separators=(",", ":")))
+    return out
+
+
 def main():
     if not (SITE / "replays" / "index.json").exists():
         sys.exit("build_site: no replays yet — run scripts/record_replays.py first.")
+    # the landing page's product window shows one real recorded run (embedded, animated on scroll)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import embed_window  # noqa: E402
+    embed_window.write("wallet")
     (SITE / "index.html").write_text(build_landing())
     (SITE / "demo.html").write_text(build_demo())
     shutil.copy(STATIC / "blitz.css", SITE / "blitz.css")
+    shutil.copy(STATIC / "hero-run.png", SITE / "hero-run.png")
     shutil.copy(SRC / "replay.js", SITE / "replay.js")
+    (SITE / "live.html").write_text(build_live())
+    shutil.copy(SRC / "live.js", SITE / "live.js")
+    shutil.copy(SRC / "live-worker.js", SITE / "live-worker.js")
+    pydir = SITE / "py" / "blitz"
+    pydir.mkdir(parents=True, exist_ok=True)
+    for m in ("__init__", "mutator", "security", "smart_mutants", "fixer", "lang", "js_runtime", "runner",
+              "stats", "ai"):
+        shutil.copy(ROOT / "blitz" / f"{m}.py", pydir / f"{m}.py")
+    shutil.copy(SRC / "py" / "blitz_live.py", SITE / "py" / "blitz_live.py")
     shutil.copy(SRC / "_headers", SITE / "_headers")
-    print("built:", ", ".join(sorted(p.name for p in SITE.iterdir())))
+    demo = build_demo_data()
+    print("built:", ", ".join(sorted(p.name for p in SITE.iterdir())), "+", demo.relative_to(ROOT))
 
 
 if __name__ == "__main__":

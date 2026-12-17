@@ -62,12 +62,13 @@ def slim(event):
 def record(base, ex):
     print(f"\n== {ex['name']} ==")
     run_events = stream(base, "/api/run/stream",
-                        {"code": ex["code"], "tests": ex["tests"], "smart": True})
+                        {"code": ex["code"], "tests": ex["tests"], "smart": True,
+                         "security": bool(ex.get("security")), "language": ex.get("language")})
     done = run_events[-1]["event"] if run_events else {}
     if done.get("type") != "done":
         raise SystemExit(f"run for {ex['id']} did not finish: {done}")
     # The fix request needs the full mutants (with code, for smart ones).
-    mutants = [e["event"]["mutant"] for e in run_events if e["event"]["type"] == "mutant"]
+    mutants = [e["event"]["mutant"] for e in run_events if e["event"]["type"] == "mutant"]   # incl. smart ones
     missed = [m for m in mutants if m["status"] == "missed"]
     print(f"run: {done['score']}% · {done['total']} mutants ({done.get('smart', 0)} AI) · "
           f"{done['missed']} missed · {done['run_ms']} ms")
@@ -78,6 +79,7 @@ def record(base, ex):
             "code": ex["code"], "tests": ex["tests"], "mutants": missed,
             "score_before": done["score"], "all_mutants": mutants,
             "swarm": SWARM, "ultrafast": False,
+            "security": bool(ex.get("security")), "language": ex.get("language"),
         })
         fdone = fix_events[-1]["event"] if fix_events else {}
         if fdone.get("type") != "done":
@@ -169,6 +171,7 @@ def main():
         index["examples"].append({
             **{k: ex[k] for k in ("id", "name", "default", "blurb", "missed_line", "missed_note")},
             "language": ex.get("language", "python"),
+            "security": bool(ex.get("security")),
             "code": replay["code"],
             "tests": replay["tests"],
             "recorded_at": replay["recorded_at"],

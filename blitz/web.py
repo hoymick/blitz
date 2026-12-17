@@ -40,7 +40,7 @@ MAX_MUTANTS = 60             # per run, AST + smart combined
 ROOT = Path(__file__).resolve().parent
 
 # run_pytest status -> mutant status
-_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout"}
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled"}
 
 
 class RunRequest(BaseModel):
@@ -48,6 +48,7 @@ class RunRequest(BaseModel):
     tests: str
     smart: bool = False
     language: str | None = None   # python | typescript | javascript (auto-detected if missing)
+    security: bool = False        # 🛡 add security mutants + a separate Security score
 
 
 class FixRequest(BaseModel):
@@ -60,9 +61,10 @@ class FixRequest(BaseModel):
     ultrafast: bool = False   # request the Ultra-fast router for test writing
     equivalence: bool = True  # run equivalent-mutant detection
     language: str | None = None
+    security: bool = False
 
 
-LANGUAGES = ("python", "typescript", "javascript")
+LANGUAGES = ("python", "typescript", "javascript", "rust")
 
 
 def resolve_language(code, tests, language=None):
@@ -79,6 +81,15 @@ def _syntax_error(code, tests, language="python"):
             "error": f"Code + tests are {size // 1024} KB; Blitz accepts up "
             f"to {MAX_INPUT_BYTES // 1024} KB per run."
         }
+    if language == "rust":
+        from blitz import rust_lang
+        if not rust_lang.available():
+            return {"error": "Rust needs cargo and rustc on the server (install with rustup: https://rustup.rs)."}
+        for label, text in (("code", code), ("tests", tests)):
+            tree = rust_lang.parse(text)
+            if tree.root_node.has_error:
+                return {"error": f"Your {label} {'is' if label == 'code' else 'are'} not valid Rust."}
+        return None
     if language != "python":
         if not js_runtime.node_available():
             return {"error": "TypeScript/JavaScript needs Node.js 18+ and npm on the server."}
@@ -137,7 +148,12 @@ def examples():
 
 # --- mutation run core ------------------------------------------------------
 
-def run_mutation(code, tests, on_event=None, smart=False, language="python"):
+def _has_err(code):
+    from blitz import rust_lang
+    return rust_lang.parse(code).root_node.has_error
+
+
+def run_mutation(code, tests, on_event=None, smart=False, language="python", security=False):
     """Full mutation run. Returns the summary dict (or {"error": ...}).
 
     `on_event` receives SSE-style event dicts; it is called from the
@@ -149,6 +165,13 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
     if is_py:
         mutants, _ = generate_mutants(code)
         run_tests, parallel, limit_s = run_pytest, MAX_PARALLEL_MUTANTS, 10
+    elif language == "rust":
+        from blitz import rust_lang
+        mutants = rust_lang.generate_mutants(code)
+
+        def run_tests(c, t):
+            return rust_lang.run_snippet_tests(c, t)
+        parallel, limit_s = 4, rust_lang.RUST_TEST_TIMEOUT_SECONDS
     else:
         mutants = js_runtime.generate_mutants(code, js_runtime.snippet_filename(language))
 
@@ -159,8 +182,14 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
     if not mutants:
         emit({"type": "error", "error": "No mutants could be generated from your code."})
         return {"error": "No mutants could be generated from your code."}
+    if security:
+        from blitz.security import add_security_mutants
+        mutants = add_security_mutants(code, mutants, language)
     capped = len(mutants) > MAX_MUTANTS
-    mutants = mutants[:MAX_MUTANTS]
+    if capped:  # never drop the security mutants
+        keep = [m for m in mutants if m.get("security")]
+        rest = [m for m in mutants if not m.get("security")][: max(0, MAX_MUTANTS - len(keep))]
+        mutants = sorted(keep + rest, key=lambda m: m["id"])
 
     original_status, original_out = run_tests(code, tests)
     if original_status == "timeout":
@@ -180,75 +209,98 @@ def run_mutation(code, tests, on_event=None, smart=False, language="python"):
         emit({"type": "status",
               "message": f"Capped at {MAX_MUTANTS} mutants for this run."})
 
+    # Judge the rule-based mutants right away and stream them, while Nexus proposes smart
+    # mutants in parallel; those are added to the run (an "add" event) and judged as they arrive.
+    smart_box = {"extra": [], "ms": None}
+    smart_thread = None
     if smart and ai.is_enabled() and len(mutants) < MAX_MUTANTS:
-        emit({"type": "status", "message": "Asking Nexus for smart mutants…"})
+        emit({"type": "status", "message": "Asking Nexus for smart mutants (judging the others meanwhile)…"})
 
         def chat_fn(prompt, step):
             reply, record = ai.chat(prompt, step, group="smart mutants")
             emit({"type": "ai_call", "call": record})
             return reply, record
 
-        smart_started = time.perf_counter()
-        try:
-            existing = ({m["code"] for m in mutants} if is_py else
-                        set(js_runtime.normalize_many([m["code"] for m in mutants],
-                                                      js_runtime.snippet_filename(language))))
-            extra, _, smart_error = generate_smart_mutants(
-                code, chat_fn,
-                start_id=len(mutants),
-                existing_codes=existing,
-                lang=lang,
-            )
-            mutants.extend(extra[: MAX_MUTANTS - len(mutants)])
-            if smart_error:
-                emit({"type": "status", "message": smart_error})
-            elif extra:
-                emit({"type": "status",
-                      "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
-        except Exception as exc:  # AI failure must not break the run
-            emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
-        smart_ms = int((time.perf_counter() - smart_started) * 1000)
-    else:
-        smart_ms = None
+        if is_py:
+            existing = {m["code"] for m in mutants}
+        elif language == "rust":
+            from blitz import rust_lang
+            existing = {n for n in (rust_lang.normalize(m["code"]) if not _has_err(m["code"]) else None for m in mutants) if n}
+        else:
+            existing = set(js_runtime.normalize_many([m["code"] for m in mutants],
+                                                     js_runtime.snippet_filename(language)))
+        start_id = max(m["id"] for m in mutants) + 1
+        room = MAX_MUTANTS - len(mutants)
 
-    emit({
-        "type": "start",
-        "total": len(mutants),
-        "mutants": [
-            {
-                "id": m["id"], "line": m["line"], "before": m["before"],
-                "after": m["after"], "smart": m.get("smart", False),
-                "why": m.get("why"),
-            }
-            for m in mutants
-        ],
-    })
+        def smart_job():
+            t0 = time.perf_counter()
+            try:
+                extra, _, smart_error = generate_smart_mutants(
+                    code, chat_fn, start_id=start_id, existing_codes=existing, lang=lang, security=security)
+                smart_box["extra"] = extra[:room]
+                if smart_error:
+                    emit({"type": "status", "message": smart_error})
+                elif extra:
+                    emit({"type": "status", "message": f"Nexus proposed {len(extra)} smart mutant(s)."})
+            except Exception as exc:  # AI failure must not break the run
+                emit({"type": "status", "message": f"Smart mutants unavailable: {exc}"})
+            smart_box["ms"] = int((time.perf_counter() - t0) * 1000)
+
+        smart_thread = threading.Thread(target=smart_job, daemon=True)
+        smart_thread.start()
+
+    def public(m):
+        return {"id": m["id"], "line": m["line"], "before": m["before"], "after": m["after"],
+                "smart": m.get("smart", False), "why": m.get("why"), "security": m.get("security", False),
+                "kind": m.get("kind"), "impact": m.get("impact")}
+
+    emit({"type": "start", "total": len(mutants), "mutants": [public(m) for m in mutants]})
 
     started = time.perf_counter()
     judged = []
-    with ThreadPoolExecutor(max_workers=parallel) as pool:
-        futures = {pool.submit(run_tests, m["code"], tests): m for m in mutants}
-        for future in as_completed(futures):
-            mutant = futures[future]
-            pytest_status, _ = future.result()
-            judged_mutant = {**mutant, "status": _STATUS_MAP[pytest_status]}
-            judged.append(judged_mutant)
-            emit({"type": "mutant", "mutant": judged_mutant})
-    ms = int((time.perf_counter() - started) * 1000)
+    judged_lock = threading.Lock()
 
-    caught = sum(1 for m in judged if m["status"] == "caught")
+    def judge(m):
+        pytest_status, _ = run_tests(m["code"], tests)
+        jm = {**m, "status": _STATUS_MAP[pytest_status]}
+        with judged_lock:
+            judged.append(jm)
+        emit({"type": "mutant", "mutant": jm})
+
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        futures = [pool.submit(judge, m) for m in mutants]
+        if smart_thread is not None:
+            smart_thread.join()
+            extra = smart_box["extra"]
+            if extra:
+                mutants.extend(extra)
+                emit({"type": "add", "total": len(mutants), "mutants": [public(m) for m in extra]})
+                futures += [pool.submit(judge, m) for m in extra]
+        for f in futures:
+            f.result()
+    ms = int((time.perf_counter() - started) * 1000)
+    smart_ms = smart_box["ms"]
+    judged.sort(key=lambda m: m["id"])
+
+    counted = [m for m in judged if m["status"] != "uncompiled"]   # didn't compile: not counted
+    caught = sum(1 for m in counted if m["status"] == "caught")
     summary = {
-        "score": round(caught / len(judged) * 100),
-        "total": len(judged),
+        "score": round(caught / len(counted) * 100) if counted else 0,
+        "total": len(counted),
         "caught": caught,
-        "missed": sum(1 for m in judged if m["status"] == "missed"),
-        "timeouts": sum(1 for m in judged if m["status"] == "timeout"),
+        "missed": sum(1 for m in counted if m["status"] == "missed"),
+        "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
+        "uncompiled": len(judged) - len(counted),
         "smart": sum(1 for m in judged if m.get("smart")),
         "mutants": judged,
         "run_ms": ms,
         "smart_ms": smart_ms,
         "language": language,
     }
+    if security:
+        from blitz.security import security_score
+        sc, st, ss = security_score(judged)
+        summary.update(security_caught=sc, security_total=st, security_score=ss)
     try:
         stats.record_run(len(judged), ms)
     except OSError:
@@ -265,7 +317,8 @@ def run(request: RunRequest):
     error = _syntax_error(request.code, request.tests, language)
     if error:
         return error
-    return run_mutation(request.code, request.tests, smart=request.smart, language=language)
+    return run_mutation(request.code, request.tests, smart=request.smart, language=language,
+                        security=request.security)
 
 
 @app.post("/api/fix")
@@ -337,7 +390,7 @@ def run_stream(request: RunRequest):
         return _sse_stream(lambda emit: emit(error))
     return _sse_stream(
         lambda emit: run_mutation(request.code, request.tests, on_event=emit, smart=request.smart,
-                                  language=language)
+                                  language=language, security=request.security)
     )
 
 
@@ -362,7 +415,7 @@ def fix_stream(request: FixRequest):
             request.code, request.tests, mutant_dicts,
             request.score_before, all_mutants=request.all_mutants, emit=emit,
             swarm=request.swarm, ultrafast=request.ultrafast, equivalence=request.equivalence,
-            language=language,
+            language=language, security=request.security,
         )
 
     return _sse_stream(worker)
@@ -385,7 +438,8 @@ def race_stream(request: FixRequest):
     def worker(emit):
         fixer.stream_race(request.code, request.tests, mutant_dicts, request.score_before,
                           all_mutants=request.all_mutants, emit=emit,
-                          swarm=max(2, request.swarm or fixer.DEFAULT_SWARM), language=language)
+                          swarm=max(2, request.swarm or fixer.DEFAULT_SWARM), language=language,
+                          security=request.security)
 
     return _sse_stream(worker)
 
@@ -393,6 +447,7 @@ def race_stream(request: FixRequest):
 # --- project (repo) mode ---------------------------------------------------------
 
 class ProjectRunRequest(BaseModel):
+    security: bool = False
     url: str | None = None
     branch: str | None = None
     subfolder: str | None = None
@@ -446,7 +501,8 @@ def project_stream(request: ProjectRunRequest):
                                           emit=emit)
             project_obj.setup()
             t_plan = time.perf_counter()
-            project_obj.plan(smart=request.smart and ai.is_enabled(), emit_calls=emit_call)
+            project_obj.plan(smart=request.smart and ai.is_enabled(), emit_calls=emit_call,
+                             security=request.security)
             smart_ms = int((time.perf_counter() - t_plan) * 1000) if request.smart else None
             if not project_obj.mutants:
                 raise project.ProjectError("No mutants could be generated from the selected files.")

@@ -5,7 +5,8 @@ Each run gets:
   --read-only               read-only root filesystem (the image)
   --tmpfs /work, /tmp       the workspace lives in memory (size-limited); sources are mounted
                             read-only at /src and copied in, so nothing writes back to the host
-  --user 10001:10001        non-root
+  --user <non-root uid>     the host user on Linux (it can read the mounted temp folders),
+                            10001 elsewhere; never root
   --cap-drop ALL, no-new-privileges
   --cpus / --memory / --pids-limit
   a wall-clock timeout      the container is killed when it expires
@@ -22,6 +23,7 @@ Modes: "off" (plain subprocesses), "docker" (required), "auto" (docker when avai
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +36,26 @@ NODE_IMAGE = "blitz-sandbox-node:1"
 LIMITS = {"cpus": "1", "memory": "768m", "pids": "256", "tmpfs_mb": 256}
 UID = "10001:10001"
 
+
+def _user():
+    """Linux Docker enforces host permissions on bind mounts: Blitz's temp folders are 0700 and
+    owned by the host user, so the container runs as that (non-root) uid. Elsewhere (Docker
+    Desktop) or when the host user is root, use the image's uid 10001."""
+    import sys
+    if sys.platform.startswith("linux") and hasattr(os, "getuid") and os.getuid() != 0:
+        return os.getuid(), os.getgid()
+    return 10001, 10001
+
+
+def _readable(path):
+    """When the container can't be the owner (root host), make a mounted folder world-readable."""
+    for dirpath, dirnames, filenames in os.walk(path):
+        os.chmod(dirpath, 0o755)
+        for f in filenames:
+            fp = os.path.join(dirpath, f)
+            if not os.path.islink(fp):
+                os.chmod(fp, os.stat(fp).st_mode | 0o444)
+
 _state = {"mode": os.environ.get("BLITZ_SANDBOX", "off"), "available": None}
 _lock = threading.Lock()
 # Docker Desktop runs containers in one VM: dozens of simultaneous `docker run`s (a 5-agent swarm
@@ -45,7 +67,12 @@ _built = set()
 
 
 class SandboxError(RuntimeError):
-    pass
+    def __init__(self, message, output=""):
+        super().__init__(message)
+        self.output = output or message
+
+
+DEFAULT_PYTHON = "3.12"
 
 
 # --- mode ---------------------------------------------------------------------------------
@@ -121,10 +148,13 @@ def build_image(tag, dockerfile, context_files=None, emit=None, timeout=1200):
                 dst = Path(ctx) / name
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
-            res = subprocess.run(["docker", "build", "-q", "-t", tag, ctx], capture_output=True, text=True,
-                                 timeout=timeout)
+            res = subprocess.run(["docker", "build", "--progress=plain", "-t", tag, ctx], capture_output=True,
+                                 text=True, timeout=timeout)
         if res.returncode != 0:
-            raise SandboxError(f"docker build {tag} failed:\n{(res.stderr or res.stdout)[-1500:]}")
+            out = (res.stdout or "") + (res.stderr or "")
+            # keep pip's own lines (BuildKit prefixes them with "#N 1.23 ")
+            lines = [re.sub(r"^#\d+ [\d.]+ ", "", l) for l in out.splitlines()]
+            raise SandboxError(f"docker build {tag} failed:\n" + "\n".join(lines[-40:]), "\n".join(lines))
         _built.add(tag)
         return tag
 
@@ -137,15 +167,19 @@ def node_image(emit=None):
     return build_image(NODE_IMAGE, _NODE_DOCKERFILE, emit=emit)
 
 
-def python_project_image(requirements, emit=None):
-    """python + pytest + the project's dependencies (list of pip requirement strings)."""
-    key = hashlib.sha256(json.dumps(sorted(requirements)).encode()).hexdigest()[:12]
+def python_project_image(requirements, emit=None, python_version=None):
+    """The project's dependencies, installed FIRST exactly as pinned; pytest is added only if the
+    project doesn't bring one (unpinned), so Blitz never fights the project's pins."""
+    ver = python_version or DEFAULT_PYTHON
+    key = hashlib.sha256((ver + json.dumps(sorted(requirements))).encode()).hexdigest()[:12]
     tag = f"blitz-sandbox-pyproj:{key}"
     with tempfile.TemporaryDirectory() as tmp:
         req = Path(tmp) / "requirements.txt"
         req.write_text("\n".join(requirements) + "\n")
-        df = ("FROM python:3.12-slim\nCOPY requirements.txt /tmp/requirements.txt\n"
-              "RUN pip install --no-cache-dir pytest==8.4.2 -r /tmp/requirements.txt && useradd -u 10001 -m blitz\n"
+        df = (f"FROM python:{ver}-slim\nCOPY requirements.txt /tmp/requirements.txt\n"
+              "RUN pip install --no-cache-dir --disable-pip-version-check -r /tmp/requirements.txt\n"
+              "RUN (python -c 'import pytest' 2>/dev/null || pip install --no-cache-dir pytest) "
+              "&& useradd -u 10001 -m blitz\n"
               "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp\nUSER 10001\nWORKDIR /work\n")
         return build_image(tag, df, {"requirements.txt": req}, emit=emit)
 
@@ -171,19 +205,95 @@ def node_project_image(root, install_cmd, lockfile, emit=None):
     return build_image(tag, df, files, emit=emit, timeout=1800)
 
 
+RUST_IMAGE = "rust:1.92-slim"
+RUST_TMPFS_MB = 1536     # /work holds the crate plus a copy of the warmed target dir
+
+
+def rust_project_image(root, emit=None):
+    """Official rust image + the crate's dependencies fetched and the baseline built at image
+    build time (/deps/target). Test runs then build offline with a copy of that target dir."""
+    root = Path(root)
+    files = {}
+    for rel in ("Cargo.toml", "Cargo.lock"):
+        if (root / rel).is_file():
+            files[rel] = root / rel
+    for sub in ("src", "tests"):
+        if (root / sub).is_dir():
+            for p in sorted((root / sub).rglob("*.rs")):
+                files[p.relative_to(root).as_posix()] = p
+    for extra in ("crates",):   # workspace members (if any)
+        if (root / extra).is_dir():
+            for p in sorted((root / extra).rglob("*")):
+                if p.is_file() and p.name in ("Cargo.toml", "Cargo.lock") or p.suffix == ".rs":
+                    files[p.relative_to(root).as_posix()] = p
+    h = hashlib.sha256(b"rust-v2\0")   # bump when the Dockerfile changes
+    for rel, path in sorted(files.items()):
+        h.update(rel.encode() + b"\0" + path.read_bytes())
+    tag = f"blitz-sandbox-rustproj:{h.hexdigest()[:12]}"
+    copies = "".join(f"COPY {rel} /deps/{rel}\n" for rel in files)
+    df = (f"FROM {RUST_IMAGE}\nWORKDIR /deps\n" + copies +
+          "RUN cargo fetch && cargo build --tests --quiet && cargo test --quiet --no-run || true\n"
+          "RUN useradd -u 10001 -m blitz || true; chown -R 10001:10001 /deps\n"
+          "ENV CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUST_BACKTRACE=0 HOME=/tmp\n"
+          "USER 10001\nWORKDIR /work\n")
+    return build_image(tag, df, files, emit=emit, timeout=1800)
+
+
+RUST_SNIPPET_IMAGE = "blitz-sandbox-rust-snippet:1"
+
+
+def rust_snippet_image(emit=None):
+    """rust + a warmed target dir for a dependency-free snippet crate (no network needed)."""
+    df = (f"FROM {RUST_IMAGE}\nWORKDIR /deps\n"
+          'RUN mkdir -p src && printf \'[package]\\nname = "blitz_snippet"\\nversion = "0.0.0"\\nedition = "2021"\\n\\n'
+          '[lib]\\npath = "src/lib.rs"\\n\\n[workspace]\\n\' > Cargo.toml '
+          '&& printf \'pub fn blitz_warm() -> i32 { 1 }\\n\' > src/lib.rs '
+          '&& cargo build --quiet --offline\n'
+          "RUN useradd -u 10001 -m blitz || true; chown -R 10001:10001 /deps\n"
+          "ENV CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUST_BACKTRACE=0 HOME=/tmp\n"
+          "USER 10001\nWORKDIR /work\n")
+    return build_image(RUST_SNIPPET_IMAGE, df, emit=emit, timeout=900)
+
+
+def rust_snippet_run(src_dir, timeout, test_filter=None, nocapture=False, emit=None):
+    """Run cargo test on a snippet crate in the rust sandbox image. Returns (status, output)."""
+    image = rust_snippet_image(emit)
+    cmd = "cargo test --quiet --offline"
+    if test_filter:
+        cmd += f" {test_filter} -- --exact" + (" --nocapture" if nocapture else "")
+    script = "cp -r /src/. /work/ && cp -r /deps/target /work/target && cd /work && CARGO_TARGET_DIR=/work/target " + cmd
+    rc, out = run(image, src_dir, script, timeout + 15, tmpfs_mb=RUST_TMPFS_MB)
+    if rc is None:
+        return "timeout", ""
+    if rc == 0:
+        return "pass", out
+    if re.search(r"error\[E\d+\]|could not compile|error: expected|error: mismatched|error: cannot", out):
+        return "compile_error", out
+    return "fail", out
+
+
+def rust_script(args="", test_filter=""):
+    cmd = ["cargo", "test", "--quiet", "--offline"] + ([test_filter, "--", "--exact"] if test_filter else []) + ([args] if args else [])
+    return "cp -r /src/. /work/ && cp -r /deps/target /work/target && cd /work && CARGO_TARGET_DIR=/work/target " + " ".join(cmd)
+
+
 # --- running ------------------------------------------------------------------------------------
 
-def run(image, src_dir, script, timeout, env=None, extra_mounts=()):
+def run(image, src_dir, script, timeout, env=None, extra_mounts=(), tmpfs_mb=None):
     """Run `script` (sh) in a fresh container. /src = src_dir (read-only), /work = tmpfs.
 
     Returns (returncode | None on timeout, combined output).
     """
     name = f"blitz-{uuid.uuid4().hex[:12]}"
+    uid, gid = _user()
+    if (uid, gid) == (10001, 10001) and hasattr(os, "getuid") and os.getuid() == 0:
+        for d in [src_dir, *[h for h, _ in extra_mounts]]:
+            _readable(d)
     cmd = ["docker", "run", "--rm", "--name", name,
            "--network", "none", "--read-only",
-           "--tmpfs", f"/work:rw,exec,size={LIMITS['tmpfs_mb']}m,uid=10001,gid=10001",
-           "--tmpfs", "/tmp:rw,exec,size=128m,uid=10001,gid=10001",
-           "--user", UID, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+           "--tmpfs", f"/work:rw,exec,size={tmpfs_mb or LIMITS['tmpfs_mb']}m,uid={uid},gid={gid}",
+           "--tmpfs", f"/tmp:rw,exec,size=128m,uid={uid},gid={gid}",
+           "--user", f"{uid}:{gid}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
            "--cpus", LIMITS["cpus"], "--memory", LIMITS["memory"], "--pids-limit", LIMITS["pids"],
            "-v", f"{Path(src_dir).resolve()}:/src:ro"]
     for host, guest in extra_mounts:

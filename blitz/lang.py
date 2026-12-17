@@ -176,6 +176,9 @@ class JsLang:
 def get_lang(name, framework="vitest"):
     if not name or name == "python":
         return PYTHON
+    if name == "rust":
+        from blitz.rust_lang import RUST
+        return RUST
     return JsLang(name, framework)
 
 

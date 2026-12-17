@@ -1,537 +1,136 @@
 # ⚡ Blitz
 
-[![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](#badge-blitz-on-itself)
+[![CI](https://github.com/hoymick/blitz/actions/workflows/ci.yml/badge.svg)](https://github.com/hoymick/blitz/actions/workflows/ci.yml)
+[![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](docs/badge.md)
 
-**Hundreds of bug checks in seconds.**
+**Blitz finds the bugs your tests would miss, then writes tests that are proven to catch them.**
 
-Blitz shows how strong a Python project's tests really are, and then writes
-the tests that are missing. It plants small bugs in your code on purpose
-(mutation testing), runs your tests against each one, and shows you exactly
-which bugs got past them. Fireworks Nexus Auto then writes a new test for each
-bug that got through, and Blitz verifies every one of those tests before it
-reaches you.
+`Indie track · Nexus Auto (Open + closed)`
 
-## Features
+**Python · TypeScript · Rust.** Live mode runs Python in your browser; the CLI runs all three.
 
-- **Mutation testing, streamed live.** AST mutants plus 🧠 *smart mutants* (realistic bugs proposed
-  by Nexus Auto), each judged by pytest in parallel, results streamed to the grid as they land.
-- **🐝 Test-writing swarm.** For each missed bug, N agents (default 5) write competing tests in
-  parallel. Every candidate is verified both ways (it passes on your code and fails on the bug),
-  and the simplest deterministic one wins. The UI shows each lane racing.
-- **⚡ Speed routing.** An "Ultra-fast first" switch asks for the Ultra-fast router and falls back to
-  Nexus Auto by itself when the plan doesn't include it. The Nexus panel shows p50/p95 latency and
-  tok/s per step.
-- **Honest score.** Survivors without a verified test get an equivalence check. If the AI proposes
-  an input that tells original and mutant apart, Blitz *runs* it. The adjusted score leaves out only
-  likely-equivalent mutants. Tests that inspect bytecode or stack frames, or monkeypatch built-ins
-  or the code under test, are rejected.
-- **Breaking inputs.** Every fixed bug shows the concrete call that exposes it, e.g.
-  `password_ok('Abcdefg1') → original True, bug False`.
-- **VS Code extension.** Missed bugs show as squiggles on save, a CodeLens writes the verified
-  test, and the status bar shows the score.
-- **⚔️ Race mode.** The same fix job as Blitz swarm vs one sequential agent, with live timers and
-  a measured "Blitz was X× faster".
-- **🔒 Sandbox.** `--sandbox docker` runs every test in a throwaway container: no network,
-  read-only, non-root, CPU/memory/pid limits. The overhead is measured and published.
-- **JavaScript / TypeScript.** Vitest and Jest projects, and TS snippets in the web app, use the
-  same mutants, swarm, two-way verification and breaking inputs as Python.
-- **Real repos.** The CLI (`blitz run|fix|serve|badge`) and the web **Project** tab work on whole
-  projects (local folder, public GitHub URL or `.zip`). Each project gets a cached isolated venv,
-  and only the relevant tests run per mutant. Diff mode (`--diff REF`) tests only changed lines.
-- **🤖 Inside your coding agent.** `blitz mcp` is an MCP server (`blitz_check`, `blitz_fix`,
-  `blitz_explain`); `blitz agents install claude|codex|opencode|cursor` registers it. Claude
-  Code also gets a `/blitz` skill and a Stop hook. In a real run, the hook stopped Claude at
-  40% on its changed lines and `blitz_fix` took it to 90% (100% adjusted). See
-  [docs/agents.md](docs/agents.md).
-- **PR bot.** A GitHub Action posts a sticky score comment on each pull request and opens a PR
-  with the verified tests.
-- **[Benchmarks](benchmarks/results.md)** on boltons, toolz and more-itertools, plus a
-  [badge](#badge-blitz-on-itself) with Blitz's own score.
+**Who it's for:** teams shipping code written by AI coding agents. Your agent says the tests
+pass. Blitz shows whether they would actually catch a bug, and fixes the gap with tests it has
+run.
 
-## Live demo
+> AI writes more code than people can review. Passing tests ≠ protective tests. Blitz shows the
+> difference in seconds.
 
-**https://blitz-tests.pages.dev** — no install needed. The demo replays five
-real Blitz runs (four Python, one TypeScript) recorded with Fireworks Nexus Auto in the Docker
-sandbox, at their original timing. You see the mutants, the 5-agent swarm racing per bug,
-breaking inputs, equivalence verdicts, Nexus calls and the score going up. A recorded
-**⚔️ race** is at [`demo.html?example=password&race=1`](https://blitz-tests.pages.dev/demo.html?example=password&race=1).
-It is a static site with no backend, so the demo doesn't run any code.
+## The hero flow: Check → Fix → proven tests
 
-### Run it yourself
+1. **Check.** Blitz plants small bugs in your code, one change each (mutation testing), runs
+   your tests against every one, and shows which bugs get past them. AST rules plant bugs like
+   `>=` → `>`, and Fireworks Nexus Auto proposes realistic ones.
+2. **Fix.** For each missed bug, several AI agents write a candidate test in parallel.
+3. **Proven tests.** Blitz keeps a test only if it **passes on your code and fails on the bug**.
+   Each kept test comes with the concrete input that proves it (`can_vote(18) → original True,
+   bug False`). The score is re-measured with the new tests.
+
+![Blitz after a fix run: score, swarm, verified tests](docs/app-after-swarm.png)
+
+## Headline: Blitz on a real AI-written change
+
+Claude Code added two endpoints and 12 tests to
+[fastapi-book-project](https://github.com/jeffmaine/fastapi-book-project) (`4edf4c3`); all 18 tests
+passed. Blitz ran on exactly that diff, in its Docker sandbox:
+
+| | Bugs planted on the changed lines | Caught by the agent's tests | Blitz added | After | Wall-clock |
+|---|---|---|---|---|---|
+| default | 16 (6 from Nexus Auto) | **16/16 (100%)** | nothing to fix | 100% | 62.5 s |
+| `--security` | 19 (9 🛡) | 18/19 (95%), 🛡 89% | **1 verified test** (rounding vs truncation of `average_year`) | **100%**, 🛡 100% | 181 s |
+
+The agent's tests were protective, and Blitz proved that in a minute. Security mode found the
+one edge they missed (the agent's test data averaged to 1990.333…, where rounding and truncation
+agree) and closed it with a test that has been run. Prompts, diff, JSON and the human-baseline
+script (*human baseline: not yet measured*) are in [docs/hero-run.md](docs/hero-run.md).
+
+## How Blitz uses Nexus
+
+- **Build (open + closed):** Blitz was built with Claude Code routed through Nexus (`nexus claude`).
+  In this build session, `nexus claude usage` shows **778 of 1,026 calls (76%) on closed Claude Opus**
+  for planning and coding, and **248 (24%) on open-weight DeepSeek / GLM models** via Nexus.
+- **Runtime (open Ultra-fast):** the product only calls Nexus Auto (`model="auto"`). Every response's
+  `model` field in the benchmarks and replays is an open-weight model, mostly Ultra-fast DeepSeek
+  (`deepseek-v4p1-flash-1017-ultrafast`, `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `kimi-k3p1-pro-ultrafast`).
+- **Parallel fan-out:** on the Password checker (an example written for Blitz) 60 swarm calls
+  finished in 20.8 s of wall-clock while the call times add up to 188.6 s; 60/60 were answered by
+  the Ultra-fast DeepSeek model.
+- **Measured, the same fix job three ways:** Nexus Auto + swarm **12.8 s**, Auto one-at-a-time
+  38.7 s, the `firerouter` route 17.6 s (Password checker, 8/8 verified each).
+- Details, raw usage output and the comparison: [docs/nexus.md](docs/nexus.md),
+  [docs/nexus-usage.txt](docs/nexus-usage.txt), [docs/nexus-compare.json](docs/nexus-compare.json).
+
+## Measured on real open-source projects
+
+`blitz run --fix --swarm 3 --max-mutants 25` on pinned commits. Sampling is deterministic: up to 25
+AST mutants per file, evenly spaced (no random seed), plus up to 6 AI "smart" mutants per file. The
+AI outputs vary between runs.
+
+| Project @ commit | Mutants | Score before → after | Verified tests | Wall-clock |
+|---|---|---|---|---|
+| [boltons](https://github.com/mahmoud/boltons/tree/d31d821d56c8f7756af9c30a864077f2e5855321) `d31d821` | 68 | 66% → **94%** | 19 | 368 s |
+| [toolz](https://github.com/pytoolz/toolz/tree/451af60dec590a6010e2babdbf391ea8f815122f) `451af60` | 81 | 89% → **96%** | 6 | 678 s |
+| [more-itertools](https://github.com/more-itertools/more-itertools/tree/a54fa18cd4c8be04382216eb026ec686fda69e3d) `a54fa18` | 62 | 73% → **79%** | 7 | 2517 s |
+| [fastapi-book-project](https://github.com/jeffmaine/fastapi-book-project/tree/4edf4c3d3cbb9701a1c8ceb1560d740a4563df6c) `4edf4c3` | 12 | 42% → **92%** | 6 | 99 s |
+| [ufo](https://github.com/unjs/ufo/tree/f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6) `f06c800` (TypeScript) | 76 | 88% → **97%** | 7 | 237 s |
+| [semver](https://github.com/dtolnay/semver/tree/9e60e4c214ce1d6df47e0db031eb5bf9453789d4) `9e60e4c` (Rust) | 25 (+6 that didn't compile, not counted) | 92% → **92%** | 0 | 230 s |
+
+"Score" is the mutation score on the sampled mutants. Every verified test passes on the
+project's code and fails on its bug. Full table and JSON: [benchmarks/results.md](benchmarks/results.md). Exact commands and what is
+deterministic: [benchmarks/README.md](benchmarks/README.md).
+
+## Quickstart
+
+**In your browser, no install:** [blitz-tests.pages.dev/live.html](https://blitz-tests.pages.dev/live.html)
+runs Blitz's engine and pytest in the page (Pyodide). The AI steps use your own Fireworks key,
+which stays in the page. You can also
+[watch a recorded run](https://blitz-tests.pages.dev/demo.html).
+
+**The local app:**
 
 ```bash
 git clone https://github.com/hoymick/blitz && cd blitz
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env          # add FIREWORKS_API_KEY=... to enable the AI steps
-.venv/bin/uvicorn app:app --reload
+python3 -m venv .venv && .venv/bin/pip install -e .
+echo "FIREWORKS_API_KEY=fw_..." > .env      # optional: enables the AI steps
+.venv/bin/uvicorn app:app                    # → http://127.0.0.1:8000/app
 ```
 
-Then open http://127.0.0.1:8000/app and click **Run Blitz**. Without a key,
-everything except the AI steps still works.
-
-## The problem
-
-AI now writes code faster than anyone can write tests for it. Test suites go
-green while hiding real gaps: the boundary age of 18 that's never checked, the
-coupon branch that never runs, the exact-balance withdrawal nobody tried.
-Coverage numbers miss this, because a line can run without any test checking
-what it does. Mutation testing finds these gaps by asking: *if this line were
-wrong, would any test notice?*
-
-## How it works
-
-```
- Your code + your tests
-          │
-          ▼
- ┌─────────────────────┐      ┌──────────────────────────────┐
- │ AST mutator         │      │ 🧠 Smart mutants (Nexus Auto)│
- │ >= ↔ >, + ↔ -, ...  │      │ realistic bugs: off-by-one,  │
- │ one change/mutant   │      │ wrong variable, swapped args │
- └─────────┬───────────┘      └──────────────┬───────────────┘
-           └───────────────┬─────────────────┘
-                           ▼
-          pytest per mutant, in a fresh temp dir,
-          10 s timeout, 8 in parallel, streamed live (SSE)
-                           │
-              caught ✅ / missed ❌ / timeout ⏱
-                           │
-                           ▼  "⚡ Write missing tests"
-   🐝 swarm: N agents per missed mutant, all in parallel
-   (temperature 0.2→0.9, different angles: boundary, exact
-   equality, error case, minimal input, property-style)
-                           │
-                           ▼
-   Verify every candidate: passes on original AND fails on mutant;
-   reject tests that inspect/patch the implementation
-   → winner = simplest deterministic verified test 🏆
-                           │
-                           ▼
-   Explain: breaking input (run on original vs mutant) +
-   equivalence check for survivors (proposed input is executed)
-                           │
-                           ▼
-   Re-score every mutant with the winners → raw + adjusted score
-   e.g. Password checker 39% → 100%
-```
-
-## How Nexus Auto is used at runtime
-
-Every AI call goes through Fireworks (`base_url=https://api.fireworks.ai/inference/v1`, the
-`openai` package) with `model="auto"`. Nexus Auto picks the model for each call, and Blitz records
-the model that actually answered (from the response), plus ms, tokens and tok/s.
-
-| Step (Nexus panel group) | What's asked | Calls |
-|---|---|---|
-| `smart mutants` | up to 6 realistic bugs as strict JSON `[{line, before, after, why}]` | 1 per file |
-| `swarm` | one `test_blitz_N…` function + a reason, from one of 5 angles at its own temperature | N per missed mutant, all in parallel |
-| `equivalence` | "can any input tell these apart?" → JSON verdict + a distinguishing call, which Blitz executes | 1 per unfixed survivor |
-
-- **Parallel by design.** Up to 24 calls are in flight at once (a global semaphore), and 429/5xx
-  errors back off and retry. Measured on the Password checker: **55 swarm calls in 18.8s**, i.e.
-  226.7s of model time in 18.8s of wall-clock (**12.1×**), p50 2.4s, p95 10.9s.
-- **Routing.** Nexus Auto sent swarm calls mostly to `deepseek-v4p1-flash-1017-ultrafast`, and others
-  to `glm-5p3` / `glm-5p3-flash` / `kimi-k3p1-pro-ultrafast`, sometimes all within one fix job.
-- **"⚡ Ultra-fast first"** requests `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`
-  directly. Our key's plan answers 403 for that id, so Blitz falls back to `auto` by itself and says
-  so in the swarm line.
-- **Usage caps.** If the plan's usage cap is hit, Blitz stops retrying and shows "Fireworks usage cap
-  reached (resets …)". Mutation testing keeps working without AI.
-
-## Run it
-
-You need Python 3.11+.
+**The CLI, on your own project:**
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env            # then add your key (see below)
-.venv/bin/uvicorn app:app --reload
+blitz run path/to/project                    # score + the bugs your tests miss
+blitz fix path/to/project --yes              # write verified tests into tests/
+blitz run . --diff origin/main               # only the lines you changed
 ```
 
-Open **http://127.0.0.1:8000** for the landing page, or go straight to the
-workspace at **http://127.0.0.1:8000/app**. Pick an example and click
-**Run Blitz**. `/app?example=bank` (or `cart`, `password`, `vote`) opens with
-that example already loaded.
-
-The landing page's "By the numbers" figures come from a local `stats.json`
-(gitignored). It is updated after every run and fix, and shows "—" until the
-first run. Delete it to reset the totals.
-
-### Setting `FIREWORKS_API_KEY`
-
-Put your Fireworks key in `.env`:
-
-```
-FIREWORKS_API_KEY=fw_...
-```
-
-Restart the server after changing it. `.env` is gitignored. Without a key,
-Blitz still runs plain mutation testing. The page shows "Add
-FIREWORKS_API_KEY to .env to enable AI test writing", and the smart mutants
-and test writing are hidden.
-
-### Run Blitz's own tests
-
-```bash
-.venv/bin/pytest tests
-```
-
-These cover the mutator (each operator), the runner (pass/fail/timeout,
-isolation), the fixer's verification logic (with a stubbed AI client, so no
-network is used), and the API limits.
-
-## Use it on a real project (CLI)
-
-```bash
-.venv/bin/pip install -e .                    # installs the `blitz` command (into the venv)
-
-blitz run path/to/project                     # judge the tests: score + missed mutants
-blitz run . --diff origin/main                # only lines changed vs a git ref (what the PR bot uses)
-blitz run . --fix --swarm 5 --html report.html --json blitz.json
-blitz fix . --yes                             # run + write the verified tests into tests/test_blitz_<module>.py
-blitz run . --min-score 70                    # exit 1 below 70% (CI gate)
-blitz serve                                   # the web UI on http://127.0.0.1:8000/app
-blitz check . --diff HEAD                     # compact: score + one line per missed bug (agents, hooks)
-blitz mcp                                     # MCP server for coding agents (pip install -e ".[mcp]")
-blitz agents install claude --hook            # register it with Claude Code / codex / opencode / cursor
-```
-
-How project mode works:
-1. **Detect.** Blitz finds source files (`src/` or flat layout), test files (pytest `testpaths` if
-   set), configs and `conftest.py`.
-2. **Set up an isolated venv.** It creates one per project, cached in `~/.blitz/venvs` by a hash of
-   the dependency spec, and installs the dependencies and pytest. Your project itself is put on
-   `PYTHONPATH` from a temp workspace copy, so mutated copies always shadow it.
-3. **Run a baseline.** The suite must pass before mutation; otherwise Blitz stops with the pytest
-   output.
-4. **Mutate per file.** Each mutant runs only the tests that import its module (static import scan),
-   in parallel worker copies, one per CPU (up to 8).
-5. **Same AI pipeline as the web app.** Smart mutants, the swarm, two-way verification, equivalence
-   checks and breaking inputs all work as they do in the web UI. Verified tests are written in your
-   project's style to `tests/test_blitz_<module>.py`.
-
-Limits: `--max-files` (default 20), `--max-mutants` per file (default 40, sampled evenly), `--budget`
-seconds. The CLI reads `FIREWORKS_API_KEY` from the environment or from a `.env` in the current
-folder. In the web app, the **Project** tab does the same for a public GitHub URL or an uploaded `.zip`.
-
-## Benchmarks
-
-Real open-source projects at pinned commits (`blitz run --fix --swarm 3 --max-mutants 25`, smart
-mutants on), Python and TypeScript. Every number was measured. Details and per-project JSON are
-in [`benchmarks/results.md`](benchmarks/results.md). Reproduce with
-`.venv/bin/python benchmarks/run_benchmarks.py`.
-
-| Project @ commit | Files | Mutants | Caught | Missed | ≡ Likely equiv. | Verified tests | Score before → after | Swarm attempts | Total wall-clock | Models (Nexus Auto) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| [boltons](https://github.com/mahmoud/boltons/tree/d31d821d56c8f7756af9c30a864077f2e5855321) `d31d821` | `strutils.py`, `mathutils.py`, `queueutils.py` | 68 (12 AI) | 45 | 23 | 0 | 19 | 66% → **94%** | 69 in 133s | 368s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
-| [toolz](https://github.com/pytoolz/toolz/tree/451af60dec590a6010e2babdbf391ea8f815122f) `451af60` | `itertoolz.py`, `dicttoolz.py`, `functoolz.py` | 81 (18 AI) | 72 | 7 | 0 | 6 | 89% → **96%** | 21 in 373s | 678s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
-| [more-itertools](https://github.com/more-itertools/more-itertools/tree/a54fa18cd4c8be04382216eb026ec686fda69e3d) `a54fa18` | `recipes.py`, `more.py` | 62 (12 AI) | 45 | 11 | 0 | 7 | 73% → **79%** | 32 in 376s | 2517s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
-| [ufo](https://github.com/unjs/ufo/tree/f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6) `f06c800` (TypeScript · Vitest) | `utils.ts`, `query.ts`, `parse.ts` | 76 (8 AI) | 67 | 9 | 1 | 7 | 88% → **97%** (adj. 99%) | 27 in 36s | 237s | `deepseek-v4p1-flash-1017-ultrafast`, `glm-5p3`, `glm-5p3-flash` |
-
-**Totals:** 287 mutants, 50 missed by the existing suites, 39 new tests written and verified (each passes on the project's code and fails on the bug), 1 likely-equivalent mutants.
-
-Scores are on the sampled mutants. more-itertools has an 18-second, 21k-subtest suite, which is why
-its wall-clock is long. We also tried radash (TypeScript, Jest), but its own suite fails on Node 24
-with its pinned Jest 28 ("Can't install fake timers twice"), and Blitz won't mutate a project whose
-baseline is red.
-
-## Examples
-
-The picker has five demos. Each has tests that pass but are weak in a
-realistic way:
-
-- **Shopping cart** (default): only one happy-path cart is tested. The
-  discount threshold, coupon, free-shipping boundary and tax rounding are
-  never checked.
-- **Voting age**: the boundary age 18 and the student discount are never
-  checked.
-- **Password checker**: tests use one strong and one obviously weak
-  password, so the length limits, digit, uppercase and common-password
-  rules are never checked one at a time.
-- **Bank account**: the exact-balance and exact-daily-limit cases are never
-  tested.
-- **Checkout (TypeScript, Vitest)**: two orders are tested, so the 100.00 discount tier, the
-  member discount, the promo threshold and the free-shipping boundary are never pinned down.
-
-## Screenshots
-
-The landing page:
-
-![Blitz landing page](docs/landing-hero.png)
-
-The swarm racing: 5 agents per missed bug, each lane writing and verifying its own test
-(Password checker, replayed from a real run):
-
-![Blitz swarm lanes racing](docs/swarm-racing.png)
-
-After the fix: 28% → 100%, 65 attempts in 22.0s (10.8× parallel speedup). The Nexus panel
-groups calls by step with p50/p95 and tok/s:
-
-![Blitz workspace after a swarm fix](docs/app-after-swarm.png)
-
-One fixed bug: the lanes (🏆 = the winner), the reason, the breaking input run on original vs
-bug, and the verified test:
-
-![A fixed mutant card](docs/fixed-card.png)
-
-TypeScript + Vitest: the Checkout example, 48% → 100% with smart mutants, the swarm and breaking
-inputs (real web run):
-
-![Blitz on a TypeScript example](docs/typescript.png)
-
-⚔️ Race: the recorded live-demo race on Password checker. Blitz swarm 78.6s vs one sequential
-agent 136.5s, 8/8 verified each:
-
-![Race mode](docs/race.png)
-
-Inside a coding agent: the real recorded Claude Code run, with the Stop hook and `blitz_fix`:
-
-![Works inside your coding agent](docs/agents-section.png)
-
-## Static demo site
-
-`site/` is the deployable static build (used by the live demo):
-
-```bash
-.venv/bin/uvicorn app:app --port 8000        # the demo records from the real app
-.venv/bin/python scripts/record_replays.py   # real runs -> site/replays/*.json
-.venv/bin/python scripts/build_site.py       # -> site/index.html, demo.html, ...
-npx wrangler pages deploy site --project-name blitz-tests
-```
-
-`demo.html` replays the recordings through the same UI code as `/app`; it
-never calls a backend. Re-record after changing examples or the UI.
-
-## Works inside your coding agent
-
-```bash
-.venv/bin/pip install -e ".[mcp]"
-blitz agents install claude --hook     # or codex | opencode | cursor; shows the diff, asks first
-```
-
-Your agent can then call `blitz_check` (score + missed bugs), `blitz_explain` (a breaking input)
-and `blitz_fix` (verified tests, optionally written into the project). The Claude Code Stop
-hook runs `blitz hook claude-stop`. It checks only the changed lines, with AST mutants and no
-AI, and blocks the agent once if the score is under the threshold. Full setup for every agent:
-[docs/agents.md](docs/agents.md).
-
-A real recorded run is in [examples/agent-demo/RUN.md](examples/agent-demo/RUN.md). Claude is
-asked for a loyalty discount with "just one quick happy-path test". The hook stops it at
-**40%** (4/10) on the changed lines. Claude calls `blitz_fix`, and finishes at **90%** (100%
-adjusted: the survivor is an equivalent default value), with 13 tests passing.
-
-## VS Code extension
-
-`editors/vscode/` contains a TypeScript extension. It's packaged as
-[`editors/vscode/dist/blitz-mutation-testing-0.1.0.vsix`](editors/vscode/dist/blitz-mutation-testing-0.1.0.vsix):
-
-```bash
-code --install-extension editors/vscode/dist/blitz-mutation-testing-0.1.0.vsix
-# then set "blitz.command" to your blitz path, e.g. /path/to/blitz/.venv/bin/blitz
-```
-
-- **On save** (debounced), it runs `blitz check --diff HEAD --json`. Every bug your tests miss on
-  the changed lines becomes a warning squiggle on the exact token, with the message
-  *"Your tests still pass if this line reads `if (weightKg >= 20)`…"*.
-- **Blitz: Check this file** checks the whole file.
-- **⚡ Write the missing test** is a CodeLens on each flagged line. It runs `blitz fix --line FILE:LINE`,
-  inserts the verified test into the right test file, opens it beside the code, and the squiggles
-  go away.
-- The **status bar** shows the mutation score.
-
-Tested in a real VS Code 1.151 (`@vscode/test-electron`) on `examples/ts-demo-project`:
-- the check produced 7 warnings in 10.3s and 3 CodeLenses;
-- "⚡ Write the missing test (4 bugs on this line)" wrote 3 verified tests in 60.6s, and the
-  warnings dropped from 7 to 3.
-
-Details are in [docs/vscode-run.md](docs/vscode-run.md). Build it yourself:
-`cd editors/vscode && npm install && npx tsc -p . && node out/test/core.test.js && npx @vscode/vsce package --no-dependencies`.
-
-## ⚔️ Race mode
-
-Switch on **⚔️ Race** in `/app` and Blitz runs the same fix job twice at the same time:
-
-- **⚡ Blitz swarm:** N agents per missed bug, all calls in parallel through Nexus Auto, and
-  parallel verification and re-scoring.
-- **🐢 Baseline:** one agent, one AI call at a time, then sequential verification and re-scoring.
-
-Both lanes get two big live timers and verified-test counters. When both finish, the verdict
-*"Blitz was X.X× faster"* is computed from the server's own timings.
-
-Measured (sandboxed web server, swarm 5):
-
-| Example | Blitz swarm | Baseline | Verified (both) | Speed-up |
-|---|---|---|---|---|
-| Voting age (5 missed) | 56.4s | 105.6s | 5/5 | **1.9×** |
-| Password checker (8 missed, backend run) | 49.9s | 94.7s | 8/8 | **1.9×** |
-| Password checker (8 missed, the recorded live-demo race) | 78.6s | 136.5s | 8/8 | **1.7×** |
-
-To be honest about the comparison: both lanes use Nexus Auto, because this key's plan can't call a
-"non-Ultra-fast" model directly. The race measures what parallel agents plus parallel
-verification buy over one sequential agent. The swarm also makes 5× the AI calls (25 vs 5) to
-pick the simplest verified test. With both lanes sharing one machine, the speed-up is lower than
-the swarm's own call parallelism (4.6–12×).
-
-## Sandboxed execution
-
-Blitz runs your tests hundreds of times, so it can run every one of them in a **throwaway Docker
-container**:
-
-```bash
-blitz run . --sandbox docker        # or --sandbox auto (Docker when available); default for the CLI: off
-BLITZ_SANDBOX=off blitz serve       # the web server uses auto by default
-```
-
-Each test run gets no network (`--network none`), a read-only image, a size-limited tmpfs
-workspace (sources are mounted read-only and copied in), a non-root user, all capabilities
-dropped with `no-new-privileges`, 1 CPU / 768 MB / 256 pids, and a wall-clock timeout that
-kills the container.
-
-Project dependencies are installed while the image is built, inside Docker. In sandbox mode Blitz
-never runs `pip install` or `npm install` on your machine. Images are cached by dependency hash.
-Without Docker, the web UI shows a **⚠ Not sandboxed** badge. With Docker, it shows **🔒 Sandboxed ·
-Docker**.
-
-Measured cost (`benchmarks/sandbox_overhead.py`; same mutants and same scores in both modes):
-
-| Case | Mutants | Plain: wall-clock | Plain: per mutant | Sandbox: wall-clock | Sandbox: per mutant | Overhead |
-|---|---|---|---|---|---|---|
-| Snippet · Python (Password checker) | 12 | 1.7s | 139 ms | 4.2s | 354 ms | +214 ms (2.5×) |
-| Snippet · TypeScript (Checkout, Vitest) | 23 | 6.0s | 259 ms | 15.4s | 669 ms | +410 ms (2.6×) |
-| Project · Python (examples/demo-project) | 18 | 2.8s | 154 ms | 9.6s | 536 ms | +382 ms (3.5×) |
-| Project · TypeScript (examples/ts-demo-project) | 13 | 3.6s | 277 ms | 7.7s | 589 ms | +311 ms (2.1×) |
-
-Each sandboxed test run pays about 0.2–0.4 s for starting and stopping its container, so judging
-is 2–3.5× slower. Turn it on for code you don't trust.
-
-## Try the PR bot
-
-Blitz ships as a GitHub Action. On every pull request it mutation-tests **only the lines the PR
-changes**, posts one sticky comment (updated on each push), and opens a second PR with tests that
-are verified to catch the bugs the existing tests miss.
-
-This repo uses it on `examples/demo-project/` (a small shipping-fee calculator with weak tests):
-
-1. **Add the secret:** *Settings → Secrets and variables → Actions → New repository secret*,
-   name **`FIREWORKS_API_KEY`**, value = your Fireworks key.
-2. **Allow the bot to open PRs:** *Settings → Actions → General → Workflow permissions →*
-   tick **"Allow GitHub Actions to create and approve pull requests"**.
-3. **Open a PR that changes a line in `examples/demo-project/src/shipfast/fees.py`**, e.g. from the
-   prepared branch `demo/blitz-pr-bot`:
-   *Pull requests → New pull request → base: `main`, compare: `demo/blitz-pr-bot` → Create*.
-4. Watch the **Blitz** check run. You get a comment like *"Score 0% → 80% · adjusted 100%"* with
-   the missed mutants, each verified test and its breaking input, and a PR
-   `Blitz: N verified tests for #<n>` into your branch.
-
-Use it in your own repo (`.github/workflows/blitz.yml`):
-
-```yaml
-on: pull_request
-permissions:
-  contents: write        # push the blitz/tests-for-pr-<n> branch
-  pull-requests: write   # sticky comment + test PR
-jobs:
-  blitz:
-    if: ${{ !startsWith(github.head_ref, 'blitz/') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
-      - uses: hoymick/blitz@main
-        with:
-          fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
-          path: .            # project folder
-          swarm: "3"         # AI agents per missed mutant
-          fix: pr            # pr | comment | off
-          min-score: ""      # e.g. "70" to fail the check below 70%
-```
-
-The action only uses `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`. It pushes
-only to its own `blitz/tests-for-pr-<n>` branch, never to your branch or a protected one. For pull
-requests from forks it comments only. The Fireworks key is passed to Blitz alone; the project's
-code runs with a stripped environment and never sees the key or the GitHub token.
-
-## Badge: Blitz on itself (dogfood)
-
-**Blitz raised its own mutation score from 47% to 86% by writing 40 verified tests for itself.**
-
-The badge at the top is Blitz's mutation score on its own core: `blitz/mutator.py`,
-`smart_mutants.py`, `stats.py`, `badge.py` and `runner.py`, 74 plain AST mutants, no AI in the
-measurement. Measured 2026-12-15:
-
-| | Score | Caught | |
-|---|---|---|---|
-| Before (Blitz's own tests) | 47% | 35 / 74 | the first badge said 28% on 4 of these files |
-| `blitz run . --fix --swarm 3` | — | 40 of 43 missed mutants got a verified test | `smart_mutants` tested with a stubbed AI client (it takes the chat function as an argument) |
-| After review, tests kept in `tests/test_blitz_*.py` | **86%** | 64 / 74 | |
-
-Every generated test was reviewed by hand before it was kept:
-- **Consolidated.** Duplicates were merged into parametrised tables (the 10 badge tests were 5
-  identical pairs), so 40 tests became 23.
-- **Dropped (3).** A timeout test that relied on a `SIGALRM` trick (slow, Unix-only); a test
-  that subclassed `str` to fake `find`/`rfind`; and a test pinning the JSON file's exact
-  indentation. Their 3 mutants stay uncaught.
-- **Still missed (7).** These are uncaught on purpose: 3 mutator counters Blitz couldn't verify
-  a test for (1 likely equivalent), and 4 `_extract_json` edge cases Blitz didn't target.
-
-Two engine fixes came out of this run: project workspaces no longer copy `.env` files (user code
-could otherwise read the key from disk), and `from pkg import sibling` no longer makes a test
-"relevant" to every module of `pkg` (each mutant now runs about 40s faster).
-
-Make one for your own project:
-
-```bash
-blitz run . --json blitz.json && blitz badge blitz.json --out blitz-badge.json   # commit it, then:
-# ![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/main/blitz-badge.json)
-```
-
-## API
-
-- `POST /api/run/stream` (SSE): `{code, tests, smart, language?}` → `language`, `start`, `mutant`,
-  `ai_call`, `status`, `done` events (`language`: `python` | `typescript` | `javascript`, auto-detected)
-- `POST /api/fix/stream` (SSE): `{code, tests, mutants, score_before,
-  all_mutants, swarm, ultrafast}` → `state`, `lane` (per swarm agent), `ai_call`, `result`,
-  `breaking`, `equiv`, `done` (scores, adjusted score, swarm stats, phase timings)
-- `POST /api/race/stream` (SSE): same body as fix → every event tagged `race_lane`
-  (`blitz` | `baseline`), then `race_done` with both lanes' ms, verified tests and `speedup`
-- `GET /api/sandbox`: `{sandboxed, mode, docker, limits, message}`
-- `POST /api/project/upload` (zip), `POST /api/project/stream` (`{url | upload_id, branch,
-  subfolder, include, max_files, max_mutants}`), `POST /api/project/fix/stream` (`{session_id,
-  mutants, swarm}`): project mode
-- `POST /api/run`, `POST /api/fix` + `GET /api/fix/{job_id}`: the original
-  JSON endpoints, still supported
-- `GET /api/examples`, `GET /api/ai-status`
-- `GET /api/stats`: real local totals (`mutants_tested`, `tests_verified`,
-  `avg_run_seconds`; `null` before the first run)
-- Pages: `/` is the landing page, `/app` is the workspace. Shared styles are in
-  `static/blitz.css`.
-
-## Limitations
-
-- **It runs your code.** Without `--sandbox docker` (CLI default) every mutant runs as a plain
-  subprocess in a temp dir, with a timeout and a stripped environment (no API keys or tokens), but
-  **not sandboxed**. Use the Docker sandbox (the web server's default when Docker is running) for
-  code you don't trust; it costs 2–3.5× in judging time.
-- Snippet mode: code and tests are limited to 50 KB together and 60 mutants per run, and tests
-  import from `code_under_test`. Project mode: pytest only; the project's suite must pass first;
-  large repos are sampled (`--max-files`, `--max-mutants`, `--budget`).
-- Swarm speed depends on prompt size. Very large files are sent as a ±80-line excerpt, but their
-  swarms are still slower (boltons `strutils.py`: 116s).
-- The Ultra-fast router id needs a plan that includes it. Otherwise Blitz uses Nexus Auto.
-- **No self-trained test-writer model (yet).** Fireworks trains a GLM 5.3 Flash LoRA for free,
-  but evaluating and serving it is billed per token, and our Nexus plan key can't call
-  non-router models, so this was stopped before spending anything. What's needed is in
-  [docs/finetune-notes.md](docs/finetune-notes.md).
-- The AST mutation operators are deliberately simple. Some mutants are
-  "equivalent" (they behave the same as the original), and no test can
-  catch those.
-- AI output varies from run to run. Smart mutants and generated tests can
-  differ each time, but Blitz only keeps tests that pass verification.
-- Fix jobs for the JSON API are kept in memory and are lost on restart.
-
----
-
-Built during the Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) with
-Claude Code routed through Fireworks Nexus.
+More: [docs/cli.md](docs/cli.md).
+
+## Also works in…
+
+- **Your pull requests:** a GitHub Action posts the score for changed lines and opens a PR with
+  verified tests. See [docs/pr-bot.md](docs/pr-bot.md). A fast path (120 s end-to-end budget, first
+  verified test per bug wins) reports completed / incomplete / failed / no eligible changes.
+  Historical regressions: [benchmarks/regressions.md](benchmarks/regressions.md).
+- **Your coding agent:** an MCP server for Claude Code, Codex, OpenCode and Cursor, plus a Claude
+  Code stop hook. See [docs/agents.md](docs/agents.md).
+- **VS Code:** squiggles on missed bugs, and "Write the missing test". See
+  [docs/vscode.md](docs/vscode.md).
+- **JavaScript / TypeScript:** Vitest and Jest. See [docs/typescript.md](docs/typescript.md).
+- **Rust:** Cargo crates, `cargo test`, tree-sitter mutants (uncompiled mutants aren't counted). See
+  [docs/rust.md](docs/rust.md).
+- **🛡 Security mode:** plants bugs like a removed permission check or refund limit, and reports a
+  separate Security score. See [docs/security.md](docs/security.md).
+- **Docker sandbox:** every test runs in a throwaway container. See
+  [docs/sandbox.md](docs/sandbox.md).
+- **⚔️ Race:** the swarm (parallel) vs one agent making one call at a time. See
+  [docs/race.md](docs/race.md).
+
+## Docs
+
+[How it works](docs/how-it-works.md) · [Live demo site](docs/live-demo.md) ·
+[Web API](docs/api.md) · [All features](docs/features.md) · [Badge / dogfood](docs/badge.md) ·
+[Limitations](docs/limitations.md) · [Fine-tuning notes](docs/finetune-notes.md) ·
+[**How it was built**](docs/HOW_IT_WAS_BUILT.md) (with AI assistance, in one day) ·
+[Build log](BUILD_LOG.md)
+
+Built for the Fireworks Ultra-fast Buildathon (Dec 14–20, 2026). MIT license.

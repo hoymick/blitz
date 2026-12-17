@@ -1,0 +1,41 @@
+# nexus claude usage / status — raw output, 2026-12-16 (paths and session ids removed)
+
+$ nexus claude usage --plain --days 3
+Cost estimate:
+  Fireworks-served model estimate per request: (input * input rate + cache writes * cache-write rates + cache reads * cache-read rate + output * output rate) / 1,000,000.
+  Anthropic and OpenAI model usage is fetched from session logs; estimated cost is calculated from local rates and may be affected by tool usage, inference service tier and location, and other factors. Reference: https://platform.claude.com/docs/en/about-claude/pricing, https://openai.com/api/pricing
+  ***All pricing shown below are estimates based on token usage, please refer to service-specific billing pages for actual cost information***
+
+Session log: <session-log>
+Session name: <removed>
+
+Usage summary:
++----------------------+--------------------------------------------+---------+------------+------------+------------+
+| Parent/Sub-agent ID  | Model                                      |   Calls |      Input |     Output | Cost (USD) |
++----------------------+--------------------------------------------+---------+------------+------------+------------+
+| Parent               | claude-opus-5-5                            |     778 |      1,589 |    844,933 |   105.5373 |
+| Parent               | deepseek-v4p1-flash-1017-ultrafast         |      59 |    428,517 |     51,496 |     0.2460 |
+| Parent               | deepseek-v4p1-flash-1214-ultrafast         |     127 |    225,616 |    122,252 |        n/a |
+| Parent               | glm-5p3                                    |      62 |    155,232 |     74,197 |     2.0012 |
++----------------------+--------------------------------------------+---------+------------+------------+------------+
+| TOTAL                |                                            |   1,026 |    810,954 |  1,092,878 |        n/a |
++----------------------+--------------------------------------------+---------+------------+------------+------------+
+Grand requests: 1026
+Note: 127 request(s) have no rate available, so their cost is not shown and totals that include them read n/a: deepseek-v4p1-flash-1214-ultrafast. Refresh the model catalog (nexus model list --refresh) or see https://docs.fireworks.ai/serverless/pricing.
+
+$ nexus claude status
+Claude Code
+Connection: on
+Provider: Fireworks
+Auth: X-Fireworks-Api-Key header in settings.json
+Model: auto
+
+Registered models:
+  auto
+
+$ nexus claude usage --json --days 3  (per-model aggregate, same data)
+model                                     calls      input   cache_read cache_write_1h     output
+claude-opus-5-5                             778       1589    368433805        1868186     844933
+deepseek-v4p1-flash-1214-ultrafast          127     225616     87053342              0     122252
+glm-5p3                                      62     155232      5605498              0      74197
+deepseek-v4p1-flash-1017-ultrafast           59     428517      9279250              0      51496

@@ -114,6 +114,8 @@ def _summary(out, show_all=False):
             why = r["equivalence"].get("why") or ""
         elif m.get("why"):
             why = "🧠 " + m["why"]
+        if m.get("security"):
+            why = f"[bold yellow]🛡 {m.get('impact') or m.get('kind')}[/]" + (f"\n{why}" if why else "")
         table.add_row(f"{m.get('file') or ''}:{m['line']}",
                       f"[red]{m['before'].strip()}[/]\n[green]{m['after'].strip()}[/]",
                       f"[{STATUS_STYLE.get(status, 'white')}]{status}[/]", why)
@@ -122,23 +124,46 @@ def _summary(out, show_all=False):
         console.print(table)
 
     after = fix.get("score_after")
-    line = f"[bold]Score {run['score']}%[/]" + (f" → [bold green]{after}%[/]" if after is not None else "")
+    line = (f"[bold]Score {run['score']}%[/]" if run.get("score") is not None else "[bold]No score yet[/]") \
+        + (f" → [bold green]{after}%[/]" if after is not None else "")
     if fix.get("likely_equivalent"):
         line += f"  ·  adjusted {fix['adjusted_score_after']}% ({fix['likely_equivalent']} likely equivalent)"
+    if run.get("security_total"):
+        sec = fix.get("security") or {}
+        line += (f"\n[bold yellow]🛡 Security score {run['security_score']}%[/]"
+                 + (f" → [bold green]{sec['score_after']}%[/]" if sec.get("score_after") is not None else "")
+                 + f" ({run['security_caught']}/{run['security_total']} security bugs caught)")
     detail = (f"{run['caught']} caught · {run['missed']} missed · {run['timeouts']} timeout · {run['total']} mutants"
               + (f" ({run['smart']} 🧠 AI)" if run.get("smart") else "")
               + (f" · {run['skipped']} skipped (budget)" if run.get("skipped") else "")
+              + (f" · {run['uncompiled']} didn't compile (not counted)" if run.get("uncompiled") else "")
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
+    if fix.get("rescore_skipped"):
+        detail += "\n⏱ re-score skipped (budget)"
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]
         detail += (f"\n🐝 swarm {sw['agents']} × {sw['bugs']} bugs = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s"
-                   f" (speedup {sw['speedup']}×) · {sum(1 for r in fix['results'] if r['verified'])} verified tests"
+                   f" (parallel fan-out: {sw['sum_call_ms'] / 1000:.1f}s of summed call time in {sw['wall_ms'] / 1000:.1f}s)"
+                   f" · {sum(1 for r in fix['results'] if r['verified'])} verified tests"
                    f" · explain {ph['explain_ms'] / 1000:.1f}s · re-score {ph['rescore_ms'] / 1000:.1f}s")
         if sw.get("fallback_note"):
             detail += f"\n⚡ {sw['fallback_note']}"
     if fix.get("ai_error"):
         detail += f"\n[red]⚠ {fix['ai_error']}[/]"
-    console.print(Panel(f"{line}\n[dim]{detail}[/]", title="Blitz", border_style="magenta"))
+    status = out.get("status") or "completed"
+    title = "Blitz" if status == "completed" else "Blitz — incomplete (budget expired)"
+    console.print(Panel(f"{line}\n[dim]{detail}[/]", title=title,
+                        border_style="magenta" if status == "completed" else "yellow"))
+    if status == "incomplete":
+        b, d = out.get("budget") or {}, out.get("deferred") or {}
+        secs = f"{b.get('seconds')}s " if b.get("seconds") else ""
+        verified = [r for r in fix.get("results", []) if r.get("verified")]
+        msg = (f"⏱ Incomplete: the {secs}budget ran out during {b.get('stage') or 'the run'}. "
+               f"Tested {run.get('tested', 0)} mutants, deferred {d.get('mutants', run.get('deferred', 0))} · "
+               f"{len(verified)} verified test(s), {d.get('bugs', fix.get('deferred', 0))} bug(s) deferred")
+        console.print(Panel(msg, border_style="yellow"))
+        for r in verified:
+            console.print(f"  [green]✓ verified[/] {r.get('file') or ''}:{r['line']} — {(r.get('reason') or '')[:90]}")
 
     calls = out.get("calls") or []
     if calls:
@@ -183,7 +208,9 @@ def cmd_run(args, write=False):
                               max_mutants_per_file=args.max_mutants, diff_ref=args.diff, smart=smart,
                               fix=want_fix, swarm=args.swarm, ultrafast=args.ultrafast,
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
-                              emit=view, keep=write, only_lines=_parse_lines(args.line))
+                              emit=view, keep=write, only_lines=_parse_lines(args.line),
+                              security=args.security, end_to_end_budget=getattr(args, "budget_seconds", None) or None,
+                              fast=bool(getattr(args, "fast", False)))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -203,7 +230,8 @@ def cmd_run(args, write=False):
                 console.print("[yellow]No verified tests to write.[/]")
             else:
                 for rel, text in files.items():
-                    n = text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                    n = (text.count("def test_") + len(re.findall(r"\b(?:test|it)\(\s*['\"`]", text))
+                         + len(re.findall(r"#\[test\]", text)))
                     console.print(f"[bold]{rel}[/] ({n} tests)")
                 ok = args.yes or (sys.stdin.isatty() and console.input("Write these files into the project? [y/N] ").strip().lower() in ("y", "yes"))
                 if ok:
@@ -214,9 +242,14 @@ def cmd_run(args, write=False):
     finally:
         if project:
             project.cleanup()
-    if args.min_score is not None and out["run"]["score"] < args.min_score:
-        console.print(f"[red bold]✗ score {out['run']['score']}% is below --min-score {args.min_score}%[/]")
-        return 1
+    if args.min_score is not None:
+        score = out["run"].get("score")
+        if score is None or out.get("status") == "incomplete":
+            console.print(f"[red bold]✗ incomplete run cannot pass --min-score {args.min_score}%[/]")
+            return 1
+        if score < args.min_score:
+            console.print(f"[red bold]✗ score {score}% is below --min-score {args.min_score}%[/]")
+            return 1
     return 0
 
 
@@ -241,7 +274,7 @@ def cmd_check(args):
     try:
         out = run_project(Path(args.path), diff_ref=args.diff, smart=bool(args.smart and ai.is_enabled()),
                           max_files=args.max_files, max_mutants_per_file=args.max_mutants,
-                          budget_seconds=args.budget, include=args.include)
+                          budget_seconds=args.budget, include=args.include, security=args.security)
     except ProjectError as exc:
         console.print(f"[red]✗[/] {exc}")
         return 2
@@ -249,13 +282,19 @@ def cmd_check(args):
     missed = [m for m in out["mutants"] if m["status"] == "missed"]
     if args.json_out:
         print(json.dumps({"score": run["score"], "caught": run["caught"], "missed": run["missed"],
+                          "security_score": run.get("security_score"),
                           "total": run["total"], "missed_mutants": [
-                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart")}
+                              {k: m.get(k) for k in ("id", "file", "line", "before", "after", "why", "smart",
+                                                     "security", "kind", "impact")}
                               for m in missed]}))
     else:
         print(f"Blitz mutation score {run['score']}% ({run['caught']}/{run['total']} planted bugs caught)")
+        if run.get("security_total"):
+            print(f"Security score {run['security_score']}% ({run['security_caught']}/{run['security_total']} "
+                  "security bugs caught)")
         for m in missed:
-            print(f"  missed #{m['id']} {m['file']}:{m['line']}  {m['before'].strip()}  ->  {m['after'].strip()}")
+            tag = f"  🛡 {m.get('impact')}" if m.get("security") else ""
+            print(f"  missed #{m['id']} {m['file']}:{m['line']}  {m['before'].strip()}  ->  {m['after'].strip()}{tag}")
     return 1 if args.min_score is not None and run["score"] < args.min_score else 0
 
 
@@ -323,7 +362,7 @@ def build_parser():
         p.add_argument("--smart", action=argparse.BooleanOptionalAction, default=None,
                        help="AI smart mutants (default: on when FIREWORKS_API_KEY is set)")
         p.add_argument("--swarm", type=int, default=fixer.DEFAULT_SWARM, help="AI agents per missed mutant (1-8)")
-        p.add_argument("--ultrafast", action="store_true", help="ask for the Ultra-fast router for test writing")
+        p.add_argument("--ultrafast", action="store_true", help="request the explicit Ultra-fast router id (403 on Nexus-only plans -> falls back to auto)")
         p.add_argument("--json", metavar="FILE", help="write the full result as JSON")
         p.add_argument("--html", metavar="FILE", help="write a standalone HTML report")
         p.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES)
@@ -332,12 +371,20 @@ def build_parser():
         p.add_argument("--line", action="append", metavar="FILE:LINE", default=None,
                        help="fix only the missed mutants on this line (repeatable; editor integrations)")
         p.add_argument("--budget", type=int, default=DEFAULT_BUDGET_SECONDS, help="seconds for judging mutants")
+        p.add_argument("--budget-seconds", type=int, default=None, metavar="N",
+                       help="end-to-end budget in seconds (setup, baseline, mutation, AI fix). When it runs out "
+                            "the result is marked incomplete: tested and deferred counts + verified tests so far")
+        p.add_argument("--fast", action="store_true",
+                       help="PR fast path: the first verified test per bug wins immediately; skip equivalence checks")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")
         p.add_argument("-q", "--quiet", action="store_true")
         p.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None,
                        help="run every test in a throwaway Docker container (no network, read-only, limits)")
+        p.add_argument("--security", action="store_true",
+                       help="🛡 also plant security bugs (auth, validation, money, idempotency, lockout, "
+                            "secret leaks) and report a separate Security score")
 
     p_run = sub.add_parser("run", help="judge a project's tests (optionally --fix)")
     run_args(p_run)
@@ -359,6 +406,7 @@ def build_parser():
     p_check.add_argument("--json", dest="json_out", action="store_true")
     p_check.add_argument("--include", nargs="*", metavar="GLOB", help="only these source files (globs)")
     p_check.add_argument("--sandbox", choices=["off", "docker", "auto"], default=None)
+    p_check.add_argument("--security", action="store_true", help="🛡 also plant security bugs")
     sub.add_parser("mcp", help="MCP server for coding agents (stdio)")
     p_hook = sub.add_parser("hook", help="agent hooks (reads the hook JSON on stdin)")
     p_hook.add_argument("event", choices=["claude-stop"])
