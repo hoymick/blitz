@@ -34,7 +34,20 @@ import or collection error does not count.
 | **Blitz** (hybrid fast path) | **10/10** | **26 tests across 10 cases** | 72.1 s |
 
 - **Both cases one-shot missed were caught by Blitz:** `more-itertools-1f0053e0d9` and
-  `boltons-76e92098de`.
+  `boltons-76e92098de`. Replay both with their exact saved tests (no API key):
+  `.venv/bin/python benchmarks/replay_case.py --batch` — 2/2 passed:
+  ```
+  PASS    more-itertools-1f0053e0d9 test-id regression — fails with an assertion on buggy, passes on fixed
+  PASS    boltons-76e92098de test-id 0 — fails with an assertion on buggy, passes on fixed
+  2/2 passed
+  ```
+  On the buggy commits that is `assert [1e+16, …, 0.0] == [1e+16, …, 0.5]` (2 failed, 1 passed) and
+  `assert 1 == 2` (1 failed); on the fixed commits 3 passed and 1 passed. A case with no saved
+  test is reported `MISSING`; a setup, import or collection error is reported `ERROR` and fails the
+  batch.
+- **Per-case evidence:** [benchmarks/regressions_evidence.md](benchmarks/regressions_evidence.md)
+  (pinned commits, each arm's outcome and timing, and the saved test ids that can be replayed with
+  `--case <id> --test-id <t>`).
 - **Time tradeoff:** Blitz is slower end to end (p50 72.1 s vs 18.0 s) because it runs the swarm
   and verifies each test against a mutant as well as the original code; in return it covers 10/10
   cases and produces 26 distinct verified tests instead of 8. Of those 26, all fail with an

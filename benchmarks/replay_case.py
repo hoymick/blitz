@@ -11,7 +11,14 @@ A setup, import or collection error (pytest "error") fails the replay.
 Usage:
     .venv/bin/python benchmarks/replay_case.py                      # boltons-76e92098de, test 0
     .venv/bin/python benchmarks/replay_case.py --case more-itertools-1f0053e0d9 --test-id regression
+    .venv/bin/python benchmarks/replay_case.py --batch              # the two cases Blitz caught, one-shot missed
     .venv/bin/python benchmarks/replay_case.py --list               # cases / saved tests
+
+`--batch` replays every case where Blitz caught the bug and one-shot missed it, using the exact
+saved Blitz test with the fewest lines (ties: mutant tests before the regression pass). It prints
+one outcome per case: PASS (assertion failure on buggy, pass on fixed), MISSING (no saved
+catching test), or ERROR (setup / import / collection error or unexpected result). Exit code 0
+only when every case passes.
 
 Needs: git and network access the first time (a small clone of the repo is cached in
 benchmarks/.work/regressions/), and pytest in the Python you run it with (it is in .venv).
@@ -88,68 +95,133 @@ def saved_tests(case_id=None):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--case", default="boltons-76e92098de")
-    ap.add_argument("--test-id", default="0", help="saved test id: a mutant id or 'regression'")
-    ap.add_argument("--list", action="store_true")
-    ap.add_argument("--python", default=sys.executable)
-    args = ap.parse_args()
-    tests = saved_tests(None if args.list else args.case)
-    if args.list:
-        for cid, tid, catch, code in tests:
-            print(f"{cid:28s} test-id {str(tid):10s} catch={catch} lines={len(code.splitlines())}")
-        return 0
-    want = str(args.test_id)
-    match = [t for t in tests if str(t[1]) == want]
-    if not match:
-        print(f"no saved test {want!r} for case {args.case}; try --list")
-        return 2
-    cid, tid, catch, code = match[0]
+def replay_one(case_id, test_id, python, quiet=False):
+    """Replay one saved test; returns {case, test_id, outcome: PASS|MISSING|ERROR, detail}."""
     spec = json.loads(CASES.read_text())
-    case = next(c for c in spec["cases"] if c["id"] == cid)
-    print(f"Case: {cid} — {case['title']}")
+    case = next((c for c in spec["cases"] if c["id"] == case_id), None)
+    if case is None:
+        return {"case": case_id, "test_id": str(test_id), "outcome": "MISSING", "detail": "case not in regressions.json"}
+    saved = [t for t in saved_tests(case_id) if str(t[1]) == str(test_id)]
+    if not saved:
+        return {"case": case_id, "test_id": str(test_id), "outcome": "MISSING", "detail": "no saved test artifact for this id"}
+    _cid, _tid, recorded_catch, code = saved[0]
+    if not recorded_catch:
+        return {"case": case_id, "test_id": str(test_id), "outcome": "ERROR",
+                "detail": "saved test was not recorded as a catch"}
+    print(f"Case: {case_id} — {case['title']}")
     print(f"Repo: {case['url']}")
     print(f"Buggy commit: {case['buggy']}")
     print(f"Fixed commit: {case['fixed']}")
-    print(f"Saved test: {cid} test-id {tid} (recorded catch={catch}), {len(code.splitlines())} lines\n")
+    print(f"Saved test: {case_id} test-id {test_id}, {len(code.splitlines())} lines\n")
     repo = ensure_repo(case["url"], WORK / case["repo"], case["fixed"])
     tmp = Path(tempfile.mkdtemp(prefix="blitz-replay-"))
     buggy, fixed = tmp / "buggy", tmp / "fixed"
     try:
-        checkout(repo, case["buggy"], buggy)
-        checkout(repo, case["fixed"], fixed)
-        for tree in (buggy, fixed):
-            p = tree / TEST_REL
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(code)
+        try:
+            checkout(repo, case["buggy"], buggy)
+            checkout(repo, case["fixed"], fixed)
+            for tree in (buggy, fixed):
+                p = tree / TEST_REL
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(code)
+        except Exception as exc:  # noqa: BLE001 - a setup failure is an ERROR outcome, not a pass
+            print(f"SETUP ERROR: {exc}")
+            return {"case": case_id, "test_id": str(test_id), "outcome": "ERROR", "detail": f"setup: {exc}"}
         print("=" * 78)
         print("1) the saved test on the BUGGY commit")
         print("=" * 78)
-        rc_b, out_b = run_test(buggy, args.python)
+        rc_b, out_b = run_test(buggy, python)
         print(out_b)
         print()
         print("=" * 78)
         print("2) the same test on the FIXED commit")
         print("=" * 78)
-        rc_f, out_f = run_test(fixed, args.python)
+        rc_f, out_f = run_test(fixed, python)
         print(out_f)
         print()
-        buggy_assertion_failure = rc_b != 0 and re.search(r"\b\d+ failed\b", out_b) is not None \
-            and re.search(r"\b\d+ error", out_b) is None
+        collection_error = re.search(r"\b\d+ error", out_b) is not None or re.search(r"\b\d+ error", out_f) is not None
+        buggy_assertion_failure = rc_b != 0 and re.search(r"\b\d+ failed\b", out_b) is not None and not collection_error
         fixed_passes = rc_f == 0 and re.search(r"\b\d+ passed\b", out_f) is not None
-        ok = buggy_assertion_failure and fixed_passes
+        if collection_error:
+            outcome, detail = "ERROR", "import/collection error (pytest 'error')"
+        elif buggy_assertion_failure and fixed_passes:
+            outcome, detail = "PASS", "fails with an assertion on buggy, passes on fixed"
+        else:
+            outcome = "ERROR"
+            detail = f"unexpected result: buggy rc={rc_b} ({summary_line(out_b)}), fixed rc={rc_f} ({summary_line(out_f)})"
         print(f"buggy: rc={rc_b} assertion failure: {buggy_assertion_failure} ({summary_line(out_b)})")
         print(f"fixed: rc={rc_f} passes: {fixed_passes} ({summary_line(out_f)})")
-        print(f"REPLAY {'OK' if ok else 'FAILED'}: "
-              + ("the saved test fails on the buggy commit and passes on the fixed commit"
-                 if ok else "the saved test did not behave as recorded"))
-        return 0 if ok else 1
+        print(f"OUTCOME {outcome}: {detail}")
+        return {"case": case_id, "test_id": str(test_id), "outcome": outcome, "detail": detail}
     finally:
         for tree in (buggy, fixed):
             if tree.exists():
                 git(repo, "worktree", "remove", "--force", str(tree), check=False)
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def batch_cases():
+    """Cases Blitz caught and one-shot missed, with the simplest saved catching Blitz test."""
+    data = json.loads(RESULTS.read_text())
+    out = []
+    for c in data["cases"]:
+        m = c["methods"]
+        if not m.get("blitz", {}).get("catch") or m.get("oneshot", {}).get("catch"):
+            continue
+        catching = [t for t in m["blitz"].get("verified_tests", []) if t.get("catch") and t.get("test_code")]
+        if not catching:
+            out.append((c["id"], None, "no saved catching test"))
+            continue
+        catching.sort(key=lambda t: (len(t["test_code"].splitlines()), 1 if t["id"] == "regression" else 0, str(t["id"])))
+        out.append((c["id"], catching[0]["id"], None))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--case", default="boltons-76e92098de")
+    ap.add_argument("--test-id", default="0", help="saved test id: a mutant id or 'regression'")
+    ap.add_argument("--batch", action="store_true", help="replay the cases Blitz caught and one-shot missed")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--python", default=sys.executable)
+    args = ap.parse_args()
+    if args.list:
+        for cid, tid, catch, code in saved_tests(None):
+            print(f"{cid:28s} test-id {str(tid):10s} catch={catch} lines={len(code.splitlines())}")
+        return 0
+    if args.batch:
+        cases = batch_cases()
+        results = []
+        for cid, tid, problem in cases:
+            print("#" * 78)
+            print(f"# batch case {cid}" + (f" (test-id {tid})" if tid is not None else ""))
+            print("#" * 78)
+            if tid is None:
+                print(f"OUTCOME MISSING: {problem}")
+                results.append({"case": cid, "test_id": None, "outcome": "MISSING", "detail": problem})
+            else:
+                results.append(replay_one(cid, tid, args.python))
+            print()
+        print("=" * 78)
+        print("BATCH SUMMARY")
+        print("=" * 78)
+        for r in results:
+            print(f"  {r['outcome']:7s} {r['case']} test-id {r['test_id']} — {r['detail']}")
+        passed = sum(1 for r in results if r["outcome"] == "PASS")
+        print(f"{passed}/{len(results)} passed"
+              + (f" · missing: {', '.join(r['case'] for r in results if r['outcome'] == 'MISSING')}"
+                 if any(r["outcome"] == "MISSING" for r in results) else "")
+              + (f" · errors: {', '.join(r['case'] for r in results if r['outcome'] == 'ERROR')}"
+                 if any(r["outcome"] == "ERROR" for r in results) else ""))
+        return 0 if results and passed == len(results) else 1
+    tests = saved_tests(args.case)
+    want = str(args.test_id)
+    match = [t for t in tests if str(t[1]) == want]
+    if not match:
+        print(f"MISSING: no saved test {want!r} for case {args.case}; try --list")
+        return 2
+    r = replay_one(args.case, args.test_id, args.python)
+    return 0 if r["outcome"] == "PASS" else 1
 
 
 if __name__ == "__main__":

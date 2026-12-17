@@ -49,6 +49,12 @@ averaged or picked.
 .venv/bin/python benchmarks/regression_demo.py              # replay one completed case (no AI call)
 ```
 
+`benchmarks/evidence.py` writes [regressions_evidence.md](regressions_evidence.md): the per-case
+evidence table (pinned commits, each arm's outcome and timing, the saved test ids that can be
+replayed). `.venv/bin/python benchmarks/replay_case.py --batch` replays the two cases Blitz caught
+and one-shot missed; [regressions-plan.md](regressions-plan.md) is a plan (not run) for unseen
+bugs across Python, TypeScript and Rust.
+
 `benchmarks/regressions.json` is the frozen case list: 10 real bug-fix commits across
 more-itertools, toolz and boltons, each with the buggy commit (the parent of the fix), the fixed
 commit, the changed source files (input scope), the test files the fix touched and the upstream
