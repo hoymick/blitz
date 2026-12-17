@@ -16,6 +16,8 @@ run.
 > AI writes more code than people can review. Passing tests ≠ protective tests. Blitz shows the
 > difference in seconds.
 
+**Verify it without an API key:** `.venv/bin/python benchmarks/replay_case.py` — replays one saved Blitz test on the pinned buggy and fixed commits (needs `git`, network once to clone boltons, and pytest in `.venv`). It passes only when the buggy commit fails with an assertion and the fixed commit passes; the expected output is in [Real bugs caught](#real-bugs-caught-10-historical-correctness-regressions) below.
+
 ## Real bugs caught: 10 historical correctness regressions
 
 Ten real bug-fix commits from three public repos (more-itertools, toolz, boltons), each pinned to
