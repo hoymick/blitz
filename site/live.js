@@ -18,7 +18,9 @@
   const INIT_TIMEOUT_MS = 180000;   // first load of Pyodide + pytest
   const AI_CONCURRENCY = 8;
 
-  const live = (window.BlitzLive = { key: null, model: "auto", lastRun: null, demo: { enabled: false } });
+  const live = (window.BlitzLive = { key: null, model: "auto", language: "python", exampleId: null, lastRun: null,
+                                     demo: { enabled: false } });
+  const LIVE_EXAMPLE = { python: "vote", typescript: "checkout", rust: "ratelimit" };   // bundled example per language
   const DEMO_URL = "/api/demo-ai";
 
   // ---- worker with per-call timeouts ------------------------------------------------
@@ -221,6 +223,9 @@
     const sec = judged.filter((m) => m.security);
     const secCaught = sec.filter((m) => m.status === "caught").length;
     live.lastRun = { code, tests, mutants: judged, security: !!req.security, example: await exampleIdFor(code, tests) };
+    const progEl = document.getElementById("live-progress");
+    if (progEl) progEl.textContent = `Done: ${pct(caught, judged.length)}% (${caught}/${judged.length} caught) in ` +
+      `${((performance.now() - t0) / 1000).toFixed(1)} s · Python in your browser (Pyodide)`;
     emit({ type: "done", score: pct(caught, judged.length), total: judged.length, caught,
       missed: judged.filter((m) => m.status === "missed").length,
       timeouts: judged.filter((m) => m.status === "timeout").length,
@@ -229,9 +234,42 @@
       ...(sec.length ? { security_caught: secCaught, security_total: sec.length, security_score: pct(secCaught, sec.length) } : {}) });
   }
 
+  // ---- TypeScript / Rust: the bundled example runs on the Blitz server (POST /api/live-run) -----
+  // Only the allowlisted example id is sent; no code, tests, paths or commands.
+  async function remoteRun(req, emit) {
+    const lang = req.language === "rust" ? "rust" : "typescript";
+    const exId = live.exampleId && live.language === lang ? live.exampleId : LIVE_EXAMPLE[lang];
+    const prog = document.getElementById("live-progress");
+    if (prog) prog.textContent = lang === "rust"
+      ? "Running the Rust example with cargo test on the Blitz server…"
+      : "Running the TypeScript example with Vitest on the Blitz server…";
+    emit({ type: "language", language: lang });
+    const res = await realFetch("/api/live-run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ example: exId }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (prog) prog.textContent = `Not available on this host: ${lang === "rust" ? "Rust needs Cargo" : "TypeScript needs Node.js"}.`;
+      throw new Error(data.error || `live-run: HTTP ${res.status}`);
+    }
+    const run = data.run || {}, mutants = data.mutants || [];
+    const pub = (m) => ({ id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart, why: m.why || null,
+      security: !!m.security, kind: m.kind || null, impact: m.impact || null });
+    emit({ type: "start", total: run.total != null ? run.total : mutants.length, mutants: mutants.map(pub) });
+    for (const m of mutants) emit({ type: "mutant", mutant: { ...pub(m), status: m.status } });
+    const idx = await loadIndex();
+    const ex = idx.examples.find((e) => e.id === exId);
+    live.lastRun = { code: ex ? ex.code : "", tests: ex ? ex.tests : "", mutants, language: lang, example: exId };
+    emit({ type: "done", ...run, language: lang });
+    if (prog) prog.textContent = `Done: ${run.score}% (${run.caught}/${run.total} caught) in ${(run.run_ms / 1000).toFixed(1)} s · ` +
+      `${lang === "rust" ? "cargo test" : "Vitest"} on the Blitz server`;
+  }
+
   // ---- /api/fix/stream -------------------------------------------------------------------
   async function fixFlow(req, emit) {
     const run = live.lastRun;
+    if (run && run.language && run.language !== "python") {
+      throw new Error("AI test writing in live mode is Python-only for now. The TypeScript and Rust examples run the real mutation check here.");
+    }
     if (!run || run.code !== req.code || run.tests !== req.tests) throw new Error("Run Blitz first (the code changed).");
     const useDemo = !live.key;
     if (useDemo && !(live.demo.enabled && run.example && (live.demo.examples || []).includes(run.example))) {
@@ -372,10 +410,12 @@
     switch (url.pathname) {
       case "/api/examples": {
         const idx = await loadIndex();
-        // live mode runs Python (pytest in Pyodide); the TypeScript example stays a replay
-        return json({ examples: idx.examples.filter((e) => (e.language || "python") === "python") });
+        return json({ examples: idx.examples });   // Python in the browser; TypeScript / Rust on the Blitz server
       }
       case "/api/ai-status":
+        if (live.language !== "python") {
+          return json({ enabled: false, message: "AI steps in live mode are Python-only for now; TypeScript and Rust run the real mutation check." });
+        }
         if (live.key) return json({ enabled: true, message: null });
         if (live.demo.enabled) return json({ enabled: true, demo: true, message: null });
         return json({ enabled: false, message: "Paste your Fireworks key above to enable the AI steps (kept in this page only)." });
@@ -384,6 +424,7 @@
       case "/api/stats":
         return json({ runs: 0, mutants_tested: null, tests_verified: null, avg_run_seconds: null });
       case "/api/run/stream":
+        if ((body.language || "python") !== "python") return sseFrom((emit) => remoteRun(body, emit));
         return sseFrom((emit) => runFlow(body, emit));
       case "/api/fix/stream":
         return sseFrom((emit) => fixFlow(body, emit));
@@ -391,6 +432,25 @@
         return json({ error: "Not available in live mode (run Blitz locally for repos, races and the PR bot)." }, 404);
     }
   };
+
+  // ---- language selector + example sync ---------------------------------------------------------
+  window.BlitzPicked = (ex) => {     // called by the app whenever an example card is picked
+    live.language = ex.language || "python";
+    live.exampleId = ex.id;
+    document.querySelectorAll("#live-langs button").forEach((b) =>
+      b.classList.toggle("primary", b.dataset.lang === live.language));
+    const prog = document.getElementById("live-progress");
+    if (prog && live.language !== "python") {
+      prog.textContent = live.language === "rust"
+        ? "Rust · Rate limiter example · cargo test on the Blitz server"
+        : "TypeScript · Checkout example · Vitest on the Blitz server";
+    }
+  };
+  function pickLanguage(lang) {
+    live.language = lang;
+    if (typeof window.BlitzPickExample === "function") window.BlitzPickExample(LIVE_EXAMPLE[lang] || "vote");
+    if (typeof window.initAiStatus === "function") window.initAiStatus();
+  }
 
   // ---- key panel ------------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
@@ -404,6 +464,7 @@
       note.textContent = live.key ? `✓ key held in memory for this tab · model "${live.model}"` : "No key: AI steps off.";
       if (typeof window.initAiStatus === "function") window.initAiStatus();
     });
+    document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
     startWorker().catch(() => {});   // warm up Python while the user reads
     realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false })).catch(() => ({ enabled: false }))
       .then((d) => {

@@ -867,6 +867,7 @@
         setEditorValue("code", ex.code);
         setEditorValue("tests", ex.tests);
         setLanguage(ex.language || detectLanguage(ex.code, ex.tests));
+        if (typeof window.BlitzPicked === "function") window.BlitzPicked(ex);
         $("security").checked = !!ex.security;
         const url = new URL(location.href);
         url.searchParams.set("example", ex.id);
@@ -880,6 +881,10 @@
         card.addEventListener("click", () => pick(ex));
         box.appendChild(card);
       }
+      window.BlitzPickExample = (idOrEx) => {
+        const ex = typeof idOrEx === "string" ? examples.find((e) => e.id === idOrEx) : idOrEx;
+        if (ex) pick(ex);
+      };
       const initial = examples.find((e) => e.id === wanted) || examples.find((e) => e.default) || examples[0];
       if (initial) pick(initial);
     }

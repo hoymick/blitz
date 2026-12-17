@@ -10,7 +10,7 @@ from pathlib import Path
 
 import shutil
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -379,6 +379,50 @@ def _sse_stream(worker):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# --- live demo: bundled TypeScript / Rust examples, allowlisted by id only --------------------
+LIVE_RUN_ALLOWLIST = {"checkout": "typescript", "ratelimit": "rust"}   # example id -> language
+LIVE_RUN_TIMEOUT_SECONDS = 120
+
+
+@app.post("/api/live-run")
+async def live_run(request: Request):
+    """Run one bundled TypeScript or Rust example for the live demo (site/live.html).
+
+    Accepts only `{"example": "<id>"}` with an id from LIVE_RUN_ALLOWLIST: no code, no tests, no
+    paths, no commands. Python runs in the browser (Pyodide) and is not served here."""
+    from fastapi.responses import JSONResponse
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        return JSONResponse({"error": "Expected JSON: {\"example\": \"<id>\"}."}, status_code=400)
+    if not isinstance(body, dict) or set(body) != {"example"} or not isinstance(body["example"], str):
+        return JSONResponse({"error": "The live demo accepts only {\"example\": \"<id>\"} — no code, tests, "
+                                      "paths or commands."}, status_code=400)
+    example_id = body["example"]
+    language = LIVE_RUN_ALLOWLIST.get(example_id)
+    if language is None:
+        return JSONResponse({"error": f"Not an allowlisted example. Allowed: {', '.join(sorted(LIVE_RUN_ALLOWLIST))}."},
+                            status_code=400)
+    example = next((e for e in get_examples() if e["id"] == example_id), None)
+    if example is None or example.get("language") != language:
+        return JSONResponse({"error": "The example is not available."}, status_code=404)
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        summary = await run_in_threadpool(lambda: pool.submit(run_mutation, example["code"], example["tests"],
+                                                               smart=False, language=language).result(timeout=LIVE_RUN_TIMEOUT_SECONDS))
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"error": f"The {language} run failed or timed out: {type(exc).__name__}: {exc}"},
+                            status_code=504)
+    finally:
+        pool.shutdown(wait=False)
+    if not isinstance(summary, dict) or summary.get("error"):
+        return JSONResponse({"error": (summary or {}).get("error", "The run failed.")}, status_code=500)
+    return {"language": language, "example": example_id,
+            "run": {k: v for k, v in summary.items() if k != "mutants"},
+            "mutants": summary.get("mutants", [])}
 
 
 @app.post("/api/run/stream")
