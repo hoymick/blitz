@@ -81,7 +81,7 @@ def strip_tests(tree, test_files, node_ids):
     by_file = {}
     for node in node_ids:
         parts = node.split("::")
-        by_file.setdefault(parts[0], []).append(parts[1:])
+        by_file.setdefault(parts[0], []).append(tuple(parts[1:]))
     for rel, names in by_file.items():
         path = tree / rel
         src = path.read_text()
@@ -95,16 +95,27 @@ def strip_tests(tree, test_files, node_ids):
 
         def visit(body, prefix):
             for n in body:
-                if isinstance(n, ast.ClassDef) and prefix + [n.name] in names:
-                    for m in n.body:
-                        if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                            mark(m)
-                elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and prefix + [n.name] in names:
+                if isinstance(n, ast.ClassDef):
+                    path = tuple(prefix + [n.name])
+                    if any(name[:len(path)] == path for name in names):   # a class on the way to a test
+                        visit(n.body, list(path))
+                elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and tuple(prefix + [n.name]) in names:
                     mark(n)
         visit(tree_ast.body, [])
         if not kill:
             raise RuntimeError(f"regression test not found in {rel}: {names}")
         path.write_text("".join(l for i, l in enumerate(lines) if i not in kill))
+
+
+def trim_tests(tree, keep):
+    """Keep only the scope's test files in the tree (same input scope for every method)."""
+    keep = set(keep)
+    for p in list(tree.rglob("*.py")):
+        rel = p.relative_to(tree).as_posix()
+        name = p.name
+        is_test = (name.startswith("test_") or name.endswith("_test.py")) and rel not in keep
+        if is_test and ("tests" in p.parts or "test" in p.parts):
+            p.unlink()
 
 
 # --- running tests -----------------------------------------------------------------------------
@@ -230,8 +241,10 @@ def method_blitz(python, case, buggy, fixed, budget, deadline):
         return {"method": "blitz", "catch": False, "verified": 0, "tests": 0, "first_catch_s": None,
                 "e2e_s": 0.0, "error": "time cap", "detail": "not run (benchmark time cap)"}
     try:
-        out = run_project(fixed, include=case["scope"], max_mutants_per_file=25, smart=True, fix=True,
-                          swarm=3, end_to_end_budget=budget, fast=True, emit=lambda ev: None)
+        # the scoped PR check: fixed tree, mutants only on the lines the fix changed, same budget
+        out = run_project(fixed, include=case["scope"], diff_ref=case["buggy"], max_mutants_per_file=25,
+                          smart=True, fix=True, swarm=3, end_to_end_budget=budget, fast=True,
+                          emit=lambda ev: None)
     except Exception as exc:  # noqa: BLE001
         return {"method": "blitz", "catch": False, "verified": 0, "tests": 0, "first_catch_s": None,
                 "e2e_s": round(time.perf_counter() - t0, 2), "error": f"{type(exc).__name__}: {str(exc)[:200]}",
@@ -239,10 +252,12 @@ def method_blitz(python, case, buggy, fixed, budget, deadline):
     run, fix = out.get("run") or {}, out.get("fix") or {}
     verified = [r for r in fix.get("results", []) if r.get("verified") and r.get("test_code")]
     tests, first = [], None
-    for i, r in enumerate(verified):
-        rel = f"tests/test_blitz_regression_{i}.py"
-        text = merge_test_sources([r["test_code"]], "Blitz verified test")
-        ev = evaluate_test(python, buggy, fixed, rel, text, timeout=max(30, budget))
+    from concurrent.futures import ThreadPoolExecutor
+    work = [(i, r, f"tests/test_blitz_regression_{i}.py", merge_test_sources([r["test_code"]], "Blitz verified test"))
+            for i, r in enumerate(verified)]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        evs = list(pool.map(lambda w: evaluate_test(python, buggy, fixed, w[2], w[3], timeout=max(30, budget)), work))
+    for (i, r, rel, text), ev in zip(work, evs):
         if ev["catch"] and first is None:
             first = round(time.perf_counter() - t0, 1)   # verified on buggy (fails) + fixed (passes)
         tests.append({"id": r["id"], "line": r["line"], "file": r.get("file"), "catch": ev["catch"],
@@ -251,6 +266,7 @@ def method_blitz(python, case, buggy, fixed, budget, deadline):
     models = sorted({(c.get("model") or "?").rsplit("/", 1)[-1] for c in out.get("calls", [])})
     return {"method": "blitz", "catch": bool(catches), "catches": len(catches), "verified": len(verified),
             "tests": len(tests), "first_catch_s": first, "e2e_s": round(time.perf_counter() - t0, 2),
+            "run_s": round(out.get("total_ms", 0) / 1000, 1), "eval_s": round(time.perf_counter() - t0 - out.get("total_ms", 0) / 1000, 1),
             "error": None, "status": out.get("status"), "budget": out.get("budget"),
             "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "smart", "score")},
             "score_after": fix.get("score_after"), "first_verified_ms": out.get("first_verified_ms"),
@@ -265,17 +281,15 @@ def run_case(case, budget, deadline):
     base = WORK / "trees" / case["id"]
     buggy = materialize(repo, case["buggy"], base / "buggy")
     fixed_full = materialize(repo, case["fixed"], base / "fixed")
-    fixed = base / "fixed_blitz"            # the fixed tree without the upstream regression test
-    if fixed.exists():
-        shutil.rmtree(fixed, ignore_errors=True)
-    shutil.copytree(fixed_full, fixed, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
+    fixed = materialize(repo, case["fixed"], base / "fixed_blitz")   # same commit, own worktree (.git for --diff)
     strip_tests(fixed, case["test_files"], case["regression_tests"])   # the upstream regression test stays out
+    trim_tests(fixed, case["test_files"])                              # same input scope as the other methods
     python = project_python(fixed)
     res = {"id": case["id"], "repo": case["repo"], "url": case["url"], "buggy": case["buggy"],
            "fixed": case["fixed"], "title": case["title"], "scope": case["scope"],
            "regression_tests": case["regression_tests"], "methods": {}}
-    res["methods"]["existing"] = method_existing(python, case, buggy, fixed_full)
-    res["methods"]["oneshot"] = method_oneshot(python, case, buggy, fixed_full, budget)
+    res["methods"]["existing"] = method_existing(python, case, buggy, fixed)
+    res["methods"]["oneshot"] = method_oneshot(python, case, buggy, fixed, budget)
     res["methods"]["blitz"] = method_blitz(python, case, buggy, fixed, budget, deadline)
     return res
 
@@ -305,11 +319,13 @@ def summarize(results):
         failures = sum(max(0, x.get("tests", 0) - x.get("catches", 1 if x.get("catch") else 0)) for x in ms)
         firsts = [x["first_catch_s"] for x in ms if x.get("first_catch_s") is not None]
         e2e = [x["e2e_s"] for x in ms if x.get("e2e_s") is not None]
+        runs = [x["run_s"] for x in ms if x.get("run_s") is not None]
         errors = [x["error"] for x in ms if x.get("error")]
         rows.append({"method": m, "cases": len(ms), "cases_with_catch": catches, "verified_catches": verified_catches,
                      "generated_tests": generated, "failures": failures, "errors": len(errors),
                      "median_first_catch_s": round(statistics.median(firsts), 1) if firsts else None,
-                     "e2e_p50_s": pct(e2e, 50), "e2e_p90_s": pct(e2e, 90)})
+                     "e2e_p50_s": pct(e2e, 50), "e2e_p90_s": pct(e2e, 90),
+                     "run_p50_s": pct(runs, 50) if runs else None, "run_p90_s": pct(runs, 90) if runs else None})
     return rows
 
 

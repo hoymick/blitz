@@ -1,8 +1,8 @@
 {
  "frozen": "2026-12-16",
  "model": "auto",
- "budget_seconds": 120,
- "note": "Frozen case list for benchmarks/regressions.py. buggy = parent of fixed. scope = source files the fix changed. regression_tests = upstream tests that fail on buggy and pass on fixed (kept out of every prompt).",
+ "budget_seconds": 180,
+ "note": "Frozen case list for benchmarks/regressions.py. buggy = parent of fixed. scope = source files the fix changed. regression_tests = upstream tests that fail on buggy and pass on fixed (kept out of every prompt). Wall-clock budget per case per method: 180s (the PR fast path's default is 120s; the Blitz run time is reported separately as the scoped PR check time).",
  "cases": [
   {
    "id": "more-itertools-1f0053e0d9",
