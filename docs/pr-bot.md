@@ -60,11 +60,22 @@ either way.
 ### Fast path and deeper scan
 
 `budget-seconds` (default **120**) is an end-to-end budget for the fast PR path: project setup,
-baseline tests, mutation and the AI fix all count against it. In the fast path the first verified
-test for each bug wins immediately (it is surfaced as soon as it passes on the original and fails
-on the mutant) and the equivalence checks are skipped. When the budget runs out the run stops
-starting new work and reports `incomplete` with the tested and deferred counts and any verified
-tests already produced.
+baseline tests, mutation and the AI fix all count against it. The fast path is a **hybrid**:
+
+1. **One-shot regression pass first.** Right after the mutants are planned, one Nexus Auto call
+   gets the changed source file, the existing tests for it and the PR/commit title, and writes one
+   test file. It runs in the background while the mutants are judged. The test is published the
+   moment it is verified: it passes on the original code and fails on at least one mutant of the
+   changed lines (the same two-way rule as a swarm test).
+2. **Swarm concurrently.** The swarm lanes write tests for the missed mutants in parallel; the
+   first verified candidate per bug wins and is emitted immediately; equivalence checks are skipped.
+3. **Dedupe.** A verified test with the same body (imports and assertions, ignoring the test name
+   and docstring) as an earlier one is marked `duplicate` and counted once (`duplicates_removed`).
+4. **No-mutant fallback.** If the changed lines produce no mutants at all (rule-based or AI), Blitz
+   falls back to mutating the whole changed files (`diff_fallback`) instead of failing.
+
+When the budget runs out the run stops starting new work, keeps every verified test already
+produced, and reports `incomplete` with the tested and deferred counts.
 
 For the deeper scan set `budget-seconds: ""` (or `"0"`): no end-to-end budget, every missed bug
 gets all swarm lanes, equivalence checks run, and the score is re-measured.

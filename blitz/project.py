@@ -777,9 +777,14 @@ class Project:
         return muts
 
     def plan(self, smart=False, emit_calls=None, security=False, deadline=None):
-        """Generate mutants for every selected source file."""
+        """Generate mutants for every selected source file.
+
+        Diff mode: only the changed lines. When the changed lines produce no mutants at all (e.g. a
+        fix that only adds a new function or renames something), Blitz falls back to the whole
+        changed files (`diff_fallback`) instead of giving up."""
         next_id = 0
         smart_jobs = []
+        candidates = []
         for rel in self.info["sources"]:
             text = (self.root / rel).read_text(encoding="utf-8", errors="replace")
             self.sources_text[rel] = text
@@ -796,15 +801,26 @@ class Project:
             sec = []
             if security:
                 sec, muts = self._with_security(text, muts, rel)
-            if self.diff:
-                lines = set(self.diff["lines"].get(rel, []))
-                muts = [m for m in muts if m["line"] in lines]
-                sec = [m for m in sec if m["line"] in lines]
-            muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
+            candidates.append((rel, mod, sec, muts))
+
+        def filtered(use_lines):
+            out = []
+            for rel, mod, sec, muts in candidates:
+                if use_lines and self.diff:
+                    lines = set(self.diff["lines"].get(rel, []))
+                    m2 = [m for m in muts if m["line"] in lines]
+                    s2 = [m for m in sec if m["line"] in lines]
+                else:
+                    m2, s2 = muts, sec
+                out.append((rel, mod, sorted(s2 + self._sample(m2), key=lambda m: (m["line"], m["id"]))))
+            return out
+
+        self.diff_fallback = False
+        for rel, mod, muts in filtered(True):
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                 next_id += 1
-            if smart:
+            if smart and (muts or self.diff):   # in diff mode the AI also looks at the changed lines
                 smart_jobs.append(rel)
         if smart and smart_jobs and ai.is_enabled():
             self.emit({"type": "status", "message": f"Asking Nexus for smart mutants in {len(smart_jobs)} file(s)…"})
@@ -829,7 +845,7 @@ class Project:
                                                             security=security, focus_lines=focus)
                 except Exception:  # noqa: BLE001 - AI failure: no smart mutants for this file
                     extra = []
-                if self.diff:
+                if self.diff and not getattr(self, "diff_fallback", False):
                     lines = set(self.diff["lines"].get(rel, []))
                     extra = [m for m in extra if m["line"] in lines]
                 return rel, extra
@@ -840,6 +856,15 @@ class Project:
                     for m in extra:
                         self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                         next_id += 1
+        if self.diff and not self.mutants:
+            # the changed lines produced no mutants (rule-based or AI): mutate the whole changed files
+            self.diff_fallback = True
+            self.emit({"type": "status", "message": "No mutants on the changed lines — falling back to the whole "
+                                                    "changed files."})
+            for rel, mod, muts in filtered(False):
+                for m in muts:
+                    self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
+                    next_id += 1
         return self.mutants
 
     def file_baselines(self, deadline=None):
@@ -1115,6 +1140,35 @@ class ProjectTarget:
             finally:
                 path.unlink(missing_ok=True)
 
+    def verify_regression(self, test_code, targets):
+        """Hybrid regression pass: the one-shot test must pass on the original code and fail on at
+        least one mutant of the changed lines (the same two-way rule as a swarm test)."""
+        rel = str(Path(self.p.test_dir()) / "test_blitz_regression_pass.py")
+        timeout = self._deadline_timeout(self.p.file_timeout.get(targets[0]["file"], 60))
+        if timeout <= 0:
+            return False, "Budget expired before the regression check."
+        with self.p.ws.acquire() as w:
+            path = w / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(test_code + "\n")
+            try:
+                status, out, _ = self.p.pytest(w, [rel], timeout)
+                if status != "pass":
+                    return False, ("The regression test does not pass on the ORIGINAL code (pytest status: "
+                                   f"{status}). Output:\n{out[-900:].strip()}")
+                for m in targets[:8]:
+                    t = self._deadline_timeout(timeout)
+                    if t <= 0:
+                        return False, "Budget expired before the mutant check."
+                    with swapped(w, m["file"], m["code"]):
+                        st, _, _ = self.p.pytest(w, [rel], t)
+                    if st == "fail":
+                        return True, ""
+                return False, ("The regression test passes on the original code and on every mutant of the changed "
+                               "lines, so it does not pin the changed behaviour.")
+            finally:
+                path.unlink(missing_ok=True)
+
     def _deadline_timeout(self, timeout):
         """Cap a pytest timeout so an in-flight verification stops at the end-to-end deadline."""
         dl = getattr(self, "deadline", None)
@@ -1192,7 +1246,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
                 baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None,
-                security=False, end_to_end_budget=None, fast=False):
+                security=False, end_to_end_budget=None, fast=False, regression_pass=False):
     """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
 
     `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
@@ -1223,6 +1277,20 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
             planned = len(project.mutants)
             if not project.mutants:
                 raise ProjectError("No mutants could be generated" + (" on the changed lines." if project.diff else "."))
+            reg = None
+            if regression_pass and fix and ai.is_enabled():
+                # the hybrid fast path: the one-shot regression pass starts first and runs in the
+                # background while the mutants are judged and the swarm writes tests
+                from blitz import hybrid as _hybrid
+                reg = {"result": None}
+
+                def run_reg():
+                    try:
+                        reg["result"] = _hybrid.run_regression_pass(project, emit, deadline, emit_call)
+                    except Exception as exc:  # noqa: BLE001 - the regression pass never breaks the run
+                        emit({"type": "status", "message": f"Regression pass unavailable: {exc}"})
+                reg["thread"] = threading.Thread(target=run_reg, daemon=True)
+                reg["thread"].start()
             project.file_baselines(deadline=deadline)
             run_summary = project.run(budget_seconds, deadline=deadline)
             run_summary["smart_ms"] = smart_ms if smart else None
@@ -1238,6 +1306,39 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 calls.extend(fix_summary.get("ai_calls", []))
             elif fix and run_summary["missed"] and ai.is_enabled() and deadline is not None:
                 budget_info["expired"] = True
+            if reg is not None:
+                wait = max(0.0, deadline - time.perf_counter() + 3) if deadline is not None else 60
+                reg["thread"].join(timeout=wait)
+                reg_res = reg["result"]
+                if reg_res is not None:
+                    if fix_summary is None:
+                        fix_summary = {"results": [], "new_test_files": {}, "new_tests_text": "",
+                                       "score_before": run_summary["score"], "score_after": run_summary["score"],
+                                       "swarm": None, "phases": {}, "ai_calls": [], "likely_equivalent": 0,
+                                       "deferred": 0, "status": "completed", "first_verified_ms": None}
+                    if reg_res.get("verified"):
+                        fix_summary["results"].append(reg_res)
+                        if fix_summary.get("first_verified_ms") is None or (reg_res.get("ms") or 0) < fix_summary["first_verified_ms"]:
+                            fix_summary["first_verified_ms"] = reg_res.get("ms")
+                    fix_summary["regression_pass"] = {"verified": bool(reg_res.get("verified")),
+                                                      "detail": reg_res.get("detail"), "ms": reg_res.get("ms")}
+                    from blitz import hybrid as _h
+                    seen, dup = set(), 0
+                    for r in fix_summary["results"]:
+                        if not r.get("verified"):
+                            continue
+                        k = _h.normalize_test(r.get("test_code") or "")
+                        if k in seen:
+                            r["duplicate"] = True
+                            dup += 1
+                        else:
+                            seen.add(k)
+                    fix_summary["duplicates_removed"] = dup
+                    fix_summary["new_test_files"] = project.new_test_files(fix_summary["results"])
+                    fix_summary["new_tests_text"] = "\n\n".join(
+                        f"# ---- {rel} ----\n{text}" for rel, text in fix_summary["new_test_files"].items())
+                    if reg_res.get("verified") and not fix_summary.get("score_after"):
+                        fix_summary["score_after"] = run_summary["score"]
         except BudgetExpired as exc:
             budget_info["expired"] = True
             budget_info["stage"] = "baseline"
@@ -1254,7 +1355,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
         out = {"project": {**project.info, "diff": project.diff, "baseline_ms": getattr(project, "baseline_ms", 0)},
                "run": run_summary, "fix": fix_summary, "calls": calls,
                "mutants": [{k: v for k, v in m.items() if k != "code"} for m in project.judged],
-               "status": status, "budget": budget_info,
+               "status": status, "budget": budget_info, "diff_fallback": bool(getattr(project, "diff_fallback", False)),
                "deferred": {"mutants": run_summary.get("deferred", 0),
                             "bugs": (fix_summary or {}).get("deferred", 0),
                             "verified_tests": sum(1 for r in (fix_summary or {}).get("results", []) if r.get("verified"))},
@@ -1269,7 +1370,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
 
 
 def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None,
-                deadline=None, fast=False):
+                deadline=None, fast=False, regression_pass=False):
     """Swarm-fix the missed mutants of a judged project; re-score over all mutants."""
     emit = emit or (lambda ev: None)
     missed = [m for m in project.judged if m["status"] == "missed"
@@ -1281,9 +1382,26 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
     last = getattr(project, "last_run_summary", None)
     run_ms = last.get("run_ms") if last else None
+    prompt = None
+    if regression_pass and getattr(project, "language", "python") == "python" and missed:
+        from blitz import hybrid
+        first = missed[0]["file"]
+        tests_text = "\n\n".join(
+            f"# {rel}\n" + (project.root / rel).read_text(encoding="utf-8", errors="replace")
+            for rel in project.file_tests.get(first, [])
+            if str(rel).endswith(".py") and (project.root / rel).exists())[:6000]
+        try:
+            title = subprocess.run(["git", "-C", str(project.root), "log", "-1", "--format=%s"], capture_output=True,
+                                   text=True, timeout=10, env=safe_env()).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            title = ""
+        title = os.environ.get("BLITZ_PR_TITLE") or title or "(no title)"
+        module = (first.removesuffix(".py").replace("/", "."))
+        prompt = hybrid.regression_prompt(title, project.sources_text[first], tests_text, module)
     summary = fixer.fix_flow(project.target(), missed, counted, score_before,
                              swarm=swarm, ultrafast=ultrafast, emit=emit, deadline=deadline, fast=fast,
-                             rescore_estimate_s=(run_ms / 1000) if (deadline is not None and run_ms) else None)
+                             rescore_estimate_s=(run_ms / 1000) if (deadline is not None and run_ms) else None,
+                             regression_pass=regression_pass, regression_prompt=prompt)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"
                                             for rel, text in summary["new_test_files"].items())

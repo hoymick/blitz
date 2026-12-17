@@ -501,7 +501,8 @@ def _percentile(values, pct):
 
 
 def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafast=False,
-             emit=None, equivalence=True, sequential=False, deadline=None, fast=False, rescore_estimate_s=None):
+             emit=None, equivalence=True, sequential=False, deadline=None, fast=False, rescore_estimate_s=None,
+             regression_pass=False, regression_prompt=None):
     """Swarm-fix `targets` (missed mutants); re-score over `pool_mutants`.
 
     `sequential=True` is the race baseline: one AI call at a time, one verification at a time.
@@ -509,6 +510,9 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     after it; bugs not fixed by then are `deferred` and the summary is `status: incomplete`.
     `fast` (PR fast path): the first verified candidate for a bug wins immediately (the result is
     emitted as soon as it is ready) and equivalence checks are skipped.
+    `regression_pass` (hybrid fast path): one one-shot call (`regression_prompt`) runs first, in
+    the same pool as the swarm; its test is published as soon as it is verified the same way
+    (passes on the original, fails on a mutant of the changed lines) while the swarm continues.
 
     Returns the summary dict (also emitted as the final "done" event by callers).
     """
@@ -553,10 +557,73 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     first_verified_ms = None
     deferred = set()
     target.deadline = deadline   # targets cap their pytest timeouts so in-flight checks stop at the budget
+    regression_result = None
+    use_regression = bool(regression_pass and regression_prompt and hasattr(target, "verify_regression"))
+
+    def regression_lane():
+        from blitz import hybrid
+        started = time.perf_counter()
+        first = targets[0]
+        cand = {"lane": "regression", "angle": "regression pass", "temperature": None, "model": None, "note": None,
+                "ms": None, "verified": False, "test_code": None, "reason": None, "detail": None, "metrics": None,
+                "calls": 0, "deferred": False}
+        if _past(deadline):
+            cand["deferred"], cand["detail"] = True, "budget expired before the regression pass"
+            return cand
+        try:
+            reply, call = chat(regression_prompt, step="regression pass", temperature=None, model=model,
+                               group="regression")
+        except Exception as exc:  # noqa: BLE001
+            cand["detail"] = f"AI call failed: {exc}"
+            if "budget expired" in str(exc):
+                cand["deferred"] = True
+            return cand
+        cand["calls"] += 1
+        cand["model"], cand["note"] = call.get("model"), call.get("note")
+        reason, _ = parse_reply(reply)
+        code = hybrid.extract_code(reply)
+        cand["reason"] = reason or "one-shot regression test for the changed behaviour"
+        cand["test_code"] = code
+        if "def test_" not in code:
+            cand["detail"] = "no test function in the regression reply"
+            return cand
+        if lang_of(target, first).inspects(code, first.get("module")):
+            cand["detail"] = "rejected: inspects implementation, not behaviour"
+            return cand
+        if _past(deadline):
+            cand["deferred"], cand["detail"] = True, "budget expired before verification"
+            return cand
+        with VERIFY_SLOTS:
+            ok, detail = target.verify_regression(code, targets)
+        if ok:
+            cand["verified"], cand["detail"] = True, None
+            cand["metrics"] = lang_of(target, first).metrics(code, "regression")
+        else:
+            cand["detail"] = (detail or "failed verification").splitlines()[0]
+        cand["ms"] = int((time.perf_counter() - started) * 1000)
+        emit({"type": "lane", "id": "regression", "lane": "regression", "state": "verified" if cand["verified"] else "failed",
+              "model": cand["model"], "ms": cand["ms"], "angle": "regression pass"})
+        return cand
+
+    def regression_result_of(cand):
+        first = targets[0]
+        res = {"id": "regression", "line": first["line"], "before": "", "after": "", "file": first.get("file"),
+               "module": first.get("module"), "smart": False, "security": False, "kind": "regression", "impact": None,
+               "verified": bool(cand["verified"]), "test_code": cand["test_code"], "reason": cand["reason"],
+               "attempts": cand["calls"], "model_used": cand["model"], "ms": cand["ms"], "detail": cand["detail"],
+               "lanes": [{k: cand[k] for k in ("lane", "angle", "temperature", "model", "note", "ms",
+                                               "verified", "detail", "metrics", "test_code")}],
+               "winner": "regression" if cand["verified"] else None, "breaking": None, "equivalence": None}
+        if cand.get("deferred"):
+            res["deferred"] = True
+        return res
+
     if sequential:
         target.max_workers = 1
-    with ThreadPoolExecutor(max_workers=1 if sequential else max(1, min(64, n_lanes * len(targets)))) as pool:
+    with ThreadPoolExecutor(max_workers=1 if sequential else max(1, min(64, n_lanes * len(targets) + 1))) as pool:
         futures = {}
+        if use_regression:      # the one-shot regression pass starts first, in the same pool as the swarm
+            futures[pool.submit(regression_lane)] = None
         for m in targets:
             started_at[m["id"]] = time.perf_counter()
             emit({"type": "state", "id": m["id"], "state": "writing"})
@@ -569,6 +636,14 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
                 futures[fut] = m
         for fut in as_completed(futures):
             m = futures[fut]
+            if m is None:       # the regression pass: publish the moment it is verified
+                cand = fut.result()
+                regression_result = regression_result_of(cand)
+                if regression_result["verified"]:
+                    if first_verified_ms is None:
+                        first_verified_ms = int((time.perf_counter() - t_start) * 1000)
+                    emit({"type": "result", "result": regression_result})
+                continue
             mid = m["id"]
             cand = fut.result()
             per_mutant[mid].append(cand)
@@ -645,7 +720,19 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
         explain_ms = int((time.perf_counter() - t_explain) * 1000)
 
     ordered = [results[m["id"]] for m in targets]
-    verified = [r for r in ordered if r["verified"]]
+    extra_results = [regression_result] if regression_result is not None else []
+    # dedupe: the regression pass and the swarm often write the same assertion; count each test once
+    seen_codes, unique_verified, dup = set(), [], 0
+    from blitz import hybrid
+    for r in [r for r in ordered + extra_results if r["verified"]]:
+        k = hybrid.normalize_test(r["test_code"] or "")
+        if k in seen_codes:
+            r["duplicate"] = True     # verified, but the same test as an earlier one: counted once
+            dup += 1
+            continue
+        seen_codes.add(k)
+        unique_verified.append(r)
+    verified = unique_verified
     try:
         stats.record_fix(len(verified))
     except OSError:
@@ -685,7 +772,10 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     sum_swarm_ms = sum(c["ms"] for c in swarm_calls)
     total_ms = int((time.perf_counter() - t_start) * 1000)
     return {
-        "results": ordered,
+        "results": ordered + extra_results,
+        "duplicates_removed": dup,
+        "regression_pass": ({"verified": regression_result["verified"], "detail": regression_result["detail"],
+                             "ms": regression_result["ms"]} if regression_result is not None else None),
         "new_tests_text": target.combine(winners),
         "score_before": score_before,
         "score_after": score_after,

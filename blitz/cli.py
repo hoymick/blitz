@@ -210,7 +210,8 @@ def cmd_run(args, write=False):
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
                               emit=view, keep=write, only_lines=_parse_lines(args.line),
                               security=args.security, end_to_end_budget=getattr(args, "budget_seconds", None) or None,
-                              fast=bool(getattr(args, "fast", False)))
+                              fast=bool(getattr(args, "fast", False)),
+                              regression_pass=bool(getattr(args, "regression_pass", False)))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -376,6 +377,9 @@ def build_parser():
                             "the result is marked incomplete: tested and deferred counts + verified tests so far")
         p.add_argument("--fast", action="store_true",
                        help="PR fast path: the first verified test per bug wins immediately; skip equivalence checks")
+        p.add_argument("--regression-pass", action="store_true",
+                       help="hybrid fast path: one one-shot regression test pass first (published as soon as it is "
+                            "verified), the swarm continues concurrently")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")

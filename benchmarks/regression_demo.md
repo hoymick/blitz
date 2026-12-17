@@ -1,35 +1,38 @@
 # Regression demo — one completed case, replayed
 
-Run: `.venv/bin/python benchmarks/regression_demo.py --case toolz-d2eba0374a --method blitz`
+Run: `.venv/bin/python benchmarks/regression_demo.py --method blitz` (picks the first case with a Blitz catch in [regressions_results.json](regressions_results.json))
 
 ```
-  Case: toolz-d2eba0374a — Fix interpose([]) raising StopIteration (#635)
-  Repo: https://github.com/pytoolz/toolz  buggy: 55ce42dc3b  fixed: d2eba0374a
-  Method: blitz  scope: toolz/itertoolz.py
-  Upstream regression test (kept out of prompts): toolz/tests/test_itertoolz.py::test_interpose_empty
+  Case: more-itertools-7807902599 — Validate platform range before random_product consumes inputs
+  Repo: https://github.com/more-itertools/more-itertools  buggy: e3f79f4fde  fixed: 7807902599
+  Method: blitz  scope: more_itertools/recipes.py
+  Upstream regression test (kept out of prompts): tests/test_recipes.py::RandomProductTests::test_zero_repeat_does_not_open_input, tests/test_recipes.py::RandomProductTests::test_zero_repeat_preserves_input
   
-  1. Baseline (existing tests on the buggy commit): PASS — 50 passed in 0.24s
-     -> the bug shipped with the existing tests green (0.66 s)
+  1. Baseline (existing tests on the buggy commit): PASS — 145 passed, 9876 subtests passed in 9.95s
+     -> the bug shipped with the existing tests green (10.5 s)
   
   2. Generated test on the BUGGY commit: FAILS (good) — 1 failed in 0.04s
-     Generated test on the FIXED commit: PASSES (good) — 1 passed in 0.04s
+     Generated test on the FIXED commit: PASSES (good) — 1 passed in 0.06s
      -> catch: YES
   
   3. Reviewable patch (benchmarks/regression_demo.patch):
   
   --- /dev/null
   +++ b/tests/test_blitz_regression_demo.py
-  @@ -0,0 +1,10 @@
+  @@ -0,0 +1,13 @@
   +"""Blitz verified test
   +
   +Each test was verified: it passes on the current code and fails on the planted bug it targets.
   +"""
   +
+  +import pytest
+  +from more_itertools.recipes import random_product
+  +from sys import maxsize
   +
-  +def test_blitz_4_interpose_empty():
-  +    from toolz.itertoolz import interpose
   +
-  +    assert list(interpose("a", [])) == []
+  +def test_blitz_1_lower_repeat_boundary():
+  +    with pytest.raises(ValueError):
+  +        random_product('ab', repeat=-maxsize - 1)
   
 ```
 

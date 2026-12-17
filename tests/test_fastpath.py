@@ -87,7 +87,7 @@ def test_fast_mode_emits_the_verified_result_before_the_other_lane_finishes(monk
     def fake_chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
         lane = int(re.search(r"lane (\d+)", step).group(1))
         if lane == 2:
-            time.sleep(3.0)                             # the slow lane
+            time.sleep(5.0)                             # the slow lane
             with lock:
                 slow_done.append(time.perf_counter())
             return bad_reply(ms[0]["id"]), {"step": step, "model": "stub", "ms": 800, "tokens": {}, "group": group}

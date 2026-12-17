@@ -108,8 +108,9 @@ More: [docs/cli.md](docs/cli.md).
 ## Also works in…
 
 - **Your pull requests:** a GitHub Action posts the score for changed lines and opens a PR with
-  verified tests. See [docs/pr-bot.md](docs/pr-bot.md). A fast path (120 s end-to-end budget, first
-  verified test per bug wins) reports completed / incomplete / failed / no eligible changes.
+  verified tests. See [docs/pr-bot.md](docs/pr-bot.md). The hybrid fast path (120 s end-to-end
+  budget) runs a one-shot regression pass first and publishes its test as soon as it is verified
+  while the swarm continues; it reports completed / incomplete / failed / no eligible changes.
   Historical regressions: [benchmarks/regressions.md](benchmarks/regressions.md).
 - **Your coding agent:** an MCP server for Claude Code, Codex, OpenCode and Cursor, plus a Claude
   Code stop hook. See [docs/agents.md](docs/agents.md).
