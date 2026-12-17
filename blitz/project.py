@@ -1110,6 +1110,33 @@ class ProjectTarget:
 
     def verify(self, test_code, mutant):
         rel = self._candidate_rel()
+        if getattr(self, "fast", False):
+            # fast PR path: verify the candidate on its own test file only (passes on the original,
+            # fails on the mutant) — seconds instead of re-running the whole existing suite twice.
+            with self.p.ws.acquire() as w:
+                path = w / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(test_code + "\n")
+                try:
+                    timeout = self._deadline_timeout(self.p.file_timeout.get(mutant["file"], 60))
+                    if timeout <= 0:
+                        return False, "Budget expired before verification."
+                    status, out, _ = self.p.pytest(w, [rel], timeout)
+                    if status != "pass":
+                        return False, ("The new test does not pass on the ORIGINAL code "
+                                       f"(pytest status: {status}). pytest output:\n{out[-1200:].strip()}")
+                    timeout = self._deadline_timeout(timeout)
+                    if timeout <= 0:
+                        return False, "Budget expired before the mutant check."
+                    with swapped(w, mutant["file"], mutant["code"]):
+                        status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                    if status_mut != "fail":
+                        return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
+                                       "Make sure it checks a value where the original and the mutated line behave "
+                                       "differently.")
+                    return True, ""
+                finally:
+                    path.unlink(missing_ok=True)
         with self.p.ws.acquire() as w:
             path = w / rel
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1184,8 +1211,9 @@ class ProjectTarget:
         for rel, text in files.items():
             self.p.ws.write_everywhere(rel, text)
         try:
+            dl = getattr(self, "deadline", None)
             with ThreadPoolExecutor(max_workers=self.p.workers) as pool:
-                return list(pool.map(lambda m: self.p.judge(m, extra_tests=list(files)), mutants))
+                return list(pool.map(lambda m: self.p.judge(m, extra_tests=list(files), deadline=dl), mutants))
         finally:
             for rel in files:
                 for w in [self.p.ws.base, *self.p.ws.paths]:

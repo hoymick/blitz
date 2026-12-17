@@ -557,6 +557,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     first_verified_ms = None
     deferred = set()
     target.deadline = deadline   # targets cap their pytest timeouts so in-flight checks stop at the budget
+    target.fast = fast           # fast mode: verify a candidate on its own test file (pass original, fail mutant)
     regression_result = None
     use_regression = bool(regression_pass and regression_prompt and hasattr(target, "verify_regression"))
 

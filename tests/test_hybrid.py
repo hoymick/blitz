@@ -142,3 +142,44 @@ def test_plan_falls_back_to_the_whole_changed_file_when_changed_lines_have_no_mu
         p.cleanup()
     assert p.diff_fallback is True and muts and all(m["file"] == "src/pkg/fees.py" for m in muts)
     assert any(m["line"] >= 2 for m in muts)      # mutants from the whole file, not the changed line
+
+
+def test_fast_mode_verifies_a_candidate_on_its_own_test_file(tmp_path, monkeypatch):
+    """Fast mode: the candidate is verified on its own test file (pass original, fail mutant),
+    not by re-running the existing suite twice."""
+    (tmp_path / "src" / "pkg").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "pkg"\nversion = "0"\ndependencies = []\n')
+    (tmp_path / "src" / "pkg" / "__init__.py").write_text("")
+    (tmp_path / "src" / "pkg" / "fees.py").write_text("def fee(kg):\n    return 5 + 2 * kg\n")
+    (tmp_path / "tests" / "test_fees.py").write_text("from pkg.fees import fee\n\n\ndef test_basic():\n    assert fee(0) == 5\n")
+    p = Project(tmp_path, include=["src/pkg/fees.py"])
+    calls = []
+    real_pytest = p.pytest
+
+    def spy(workspace, test_files, timeout, extra_args=()):
+        calls.append(list(test_files))
+        return real_pytest(workspace, test_files, timeout, extra_args)
+    monkeypatch.setattr(p, "pytest", spy)
+    try:
+        p.setup()
+        p.plan()
+        p.file_baselines()
+        p.run()
+        missed = [m for m in p.judged if m["status"] == "missed"]
+        assert missed
+        target = p.target()
+        target.deadline = None
+        target.fast = False
+        cand = "from pkg.fees import fee\n\n\ndef test_blitz_x():\n    assert fee(1) == 7\n"
+        slow_ok, slow_detail = target.verify(cand, missed[0])
+        assert slow_ok, slow_detail
+        slow_calls = [c for c in calls if len(c) > 1]      # the slow path runs the existing suite + candidate
+        assert slow_calls
+        calls.clear()
+        target.fast = True
+        fast_ok, fast_detail = target.verify(cand, missed[0])
+        assert fast_ok, fast_detail
+        assert calls and all(len(c) == 1 and "blitz" in c[0] for c in calls)   # the candidate file only
+    finally:
+        p.cleanup()

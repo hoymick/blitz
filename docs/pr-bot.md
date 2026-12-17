@@ -69,6 +69,8 @@ baseline tests, mutation and the AI fix all count against it. The fast path is a
    changed lines (the same two-way rule as a swarm test).
 2. **Swarm concurrently.** The swarm lanes write tests for the missed mutants in parallel; the
    first verified candidate per bug wins and is emitted immediately; equivalence checks are skipped.
+   In fast mode a candidate is verified on its own test file (it must pass on the original code and
+   fail on the mutant), instead of re-running the whole existing suite twice per candidate.
 3. **Dedupe.** A verified test with the same body (imports and assertions, ignoring the test name
    and docstring) as an earlier one is marked `duplicate` and counted once (`duplicates_removed`).
 4. **No-mutant fallback.** If the changed lines produce no mutants at all (rule-based or AI), Blitz
