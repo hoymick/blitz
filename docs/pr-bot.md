@@ -69,6 +69,23 @@ tests already produced.
 For the deeper scan set `budget-seconds: ""` (or `"0"`): no end-to-end budget, every missed bug
 gets all swarm lanes, equivalence checks run, and the score is re-measured.
 
+### Confirmed on PR #1 (run 50037235591, 2026-12-17)
+
+The demo PR (`demo/blitz-pr-bot`, merged up to this commit) ran the action with the default fast
+path (`--budget-seconds 120 --fast`):
+
+- **Gate:** `status=completed` — `::notice title=Blitz (completed)::Blitz: score 0% on the changed
+  lines — completed.` (job success, 39 s end to end).
+- **Result:** `Score 0% → 100%` on 9 mutants on the changed lines, 9 verified tests, swarm fan-out
+  9.8 s of wall-clock; the sticky comment was updated in place and the `blitz-report` artifact
+  (3,184 bytes) was uploaded.
+- **Follow-up PR: blocked by repository permissions.** The open-pr step logged
+  `::warning GitHub Actions is not permitted to create pull requests in this repo: enable
+  Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests'`
+  (the repo's `actions/permissions/workflow` has `can_approve_pull_request_reviews: false`). No
+  second PR was opened; the verified tests are in the sticky comment and the artifact, and the
+  job still passes.
+
 Measured on 10 real historical bug-fix commits (more-itertools, toolz, boltons), same model and
 input scope: [benchmarks/regressions.md](../benchmarks/regressions.md) (raw JSON:
 [benchmarks/regressions_results.json](../benchmarks/regressions_results.json)).
