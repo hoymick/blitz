@@ -198,23 +198,24 @@
       <span class="tiny">Python · TypeScript · Rust (beta) · nothing to install — the check needs no key; AI test writing uses the free demo key (bundled examples) or your own</span>
     </section>
 
-    <!-- 3. story split panel (hero run: docs/hero-run.md) -->
+    <!-- 3. story split panel: the fastapi-book-project benchmark run (benchmarks/results/fastapi-book-project.json) -->
     <section class="split reveal" id="story">
       <div class="agent">
         <span class="label">WHAT YOUR AGENT REPORTS</span>
         <div class="term">
           <div>$ pytest</div>
-          <div class="ok">18 passed in 2.6s</div>
+          <div class="ok">all tests pass</div>
           <div class="dim">✓ ready to merge</div>
         </div>
         <p>Everything looks green. Nobody has time to check what the tests actually cover.</p>
       </div>
       <div class="blitz">
         <span class="label">WHAT BLITZ FINDS</span>
-        <span class="big">1 of 19</span>
-        <p>planted bugs slipped past those passing tests. Blitz wrote 1 test, proved it catches its bug, and the score went from <strong>95% to 100%</strong>.</p>
-        <span class="fine">Real run with <code>--security</code> on github.com/jeffmaine/fastapi-book-project (commit <code>4edf4c3</code> + a change by Claude Code).
-          Without security mode: 16 of 16 caught. <a href="https://github.com/hoymick/blitz/blob/main/docs/hero-run.md">The full run →</a></span>
+        <span class="big">7 of 12</span>
+        <p>planted bugs slipped past the passing suite. Blitz wrote 6 tests, verified each one, and the score went from <strong>42% to 92%</strong>.</p>
+        <span class="fine">Real run on github.com/jeffmaine/fastapi-book-project (commit <code>4edf4c3</code>). On 10 real historical bug fixes, strict audit: Blitz <strong>7/10</strong> vs one-shot Nexus Auto <strong>4/10</strong>.
+          <a href="https://github.com/hoymick/blitz/blob/main/benchmarks/results.md">The run →</a> ·
+          <a href="https://github.com/hoymick/blitz/blob/main/docs/results.md">Evidence →</a></span>
       </div>
     </section>
 
