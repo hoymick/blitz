@@ -140,6 +140,8 @@ def _summary(out, show_all=False):
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
     if fix.get("rescore_skipped"):
         detail += "\n⏱ re-score skipped (budget)"
+    if fix.get("first_verified_ms") is not None:
+        detail += f"\nfirst verified test at {fix['first_verified_ms'] / 1000:.1f}s (complete run: {out.get('total_ms', 0) / 1000:.1f}s)"
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]
         detail += (f"\n🐝 swarm {sw['agents']} × {sw['bugs']} bugs = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s"
@@ -210,7 +212,8 @@ def cmd_run(args, write=False):
                               budget_seconds=args.budget, baseline_timeout=args.baseline_timeout,
                               emit=view, keep=write, only_lines=_parse_lines(args.line),
                               security=args.security, end_to_end_budget=getattr(args, "budget_seconds", None) or None,
-                              fast=bool(getattr(args, "fast", False)))
+                              fast=bool(getattr(args, "fast", False)),
+                              regression_pass=bool(getattr(args, "regression_pass", False)))
         except ProjectError as exc:
             console.print(f"[red bold]✗ {exc}[/]")
             return 2
@@ -376,6 +379,9 @@ def build_parser():
                             "the result is marked incomplete: tested and deferred counts + verified tests so far")
         p.add_argument("--fast", action="store_true",
                        help="PR fast path: the first verified test per bug wins immediately; skip equivalence checks")
+        p.add_argument("--regression-pass", action="store_true",
+                       help="hybrid fast path: one one-shot regression test pass first (published as soon as it is "
+                            "verified), the swarm continues concurrently")
         p.add_argument("--baseline-timeout", type=int, default=DEFAULT_BASELINE_TIMEOUT)
         p.add_argument("--min-score", type=int, default=None, help="exit 1 if the mutation score is below this")
         p.add_argument("--all", action="store_true", help="list every mutant, not just missed ones")

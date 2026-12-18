@@ -30,16 +30,19 @@ class _Mutator(ast.NodeTransformer):
     same sites in the same order.
     """
 
-    def __init__(self, index=None):
+    def __init__(self, index=None, record=None):
         self.index = index
         self.count = 0
         self.applied = False
         self.lineno = None
+        self.record = record          # counting pass: collects the source line of every site
 
     def _try(self, node, apply_fn):
         """Count one site on `node`; apply the mutation if it is the target."""
         site = self.count
         self.count += 1
+        if self.record is not None:
+            self.record.append(getattr(node, "lineno", None))
         if self.index is not None and self.index == site:
             self.applied = True
             self.lineno = getattr(node, "lineno", None)
@@ -117,14 +120,21 @@ def _changed_lines(before_lines, after_lines):
     return "", ""
 
 
-def generate_mutants(source):
+def generate_mutants(source, lines=None, limit=None, near=None, near_radius=40):
     """Generate mutants from Python `source`.
 
     Returns (mutants, baseline_source) where each mutant is a dict with:
     id, line, before, after (display text) and code (the full mutated source).
+    `lines`: only mutate sites on these source lines (e.g. the changed lines of a PR). Sites
+    elsewhere are skipped before the tree is copied and unparsed, so a huge file with a few
+    changed lines is fast. `limit`: take at most this many sites, evenly spaced (every k-th),
+    before generating — the same deterministic sampling, without building the others.
+    `near`: with `limit`, sites within `near_radius` lines of these lines are taken first (the
+    closest code to a change when the changed lines themselves have no mutable sites).
     """
     tree = ast.parse(source)
-    counter = _Mutator()
+    site_lines = []
+    counter = _Mutator(record=site_lines)
     counter.visit(tree)
     total = counter.count
 
@@ -133,7 +143,19 @@ def generate_mutants(source):
 
     mutants = []
     seen = set()
-    for i in range(total):
+    wanted = list(range(total)) if lines is None else [i for i, ln in enumerate(site_lines) if ln in lines]
+    if limit and len(wanted) > limit:
+        picked = []
+        if near:
+            picked = [i for i in wanted if site_lines[i] is not None
+                      and any(abs(site_lines[i] - ln) <= near_radius for ln in near)][:limit]
+        rest = [i for i in wanted if i not in set(picked)]
+        need = limit - len(picked)
+        if need > 0 and rest:
+            step = len(rest) / need
+            picked += [rest[int(k * step)] for k in range(need)]
+        wanted = sorted(picked)
+    for i in wanted:
         mutator = _Mutator(index=i)
         mutated_tree = mutator.visit(copy.deepcopy(tree))
         if not mutator.applied:

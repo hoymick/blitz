@@ -1,0 +1,393 @@
+{
+ "meta": {
+  "measured_at": "2026-12-17T22:56:39+00:00",
+  "model": "auto",
+  "budget_seconds": 180,
+  "workers": 3,
+  "cases": 3,
+  "frozen": "2026-12-17"
+ },
+ "summary": [
+  {
+   "arm": "oneshot",
+   "cases": 3,
+   "cases_caught": 1,
+   "catches": 1,
+   "calls": 3,
+   "tokens_total": 77824,
+   "incomplete": 0,
+   "errors": 1,
+   "elapsed_s": [
+    299.6,
+    7.1,
+    18.6
+   ]
+  },
+  {
+   "arm": "blitz",
+   "cases": 3,
+   "cases_caught": 1,
+   "catches": 1,
+   "calls": 20,
+   "tokens_total": 105317,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    107.0,
+    45.0,
+    108.3
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "py-more-itertools-4348a0ec",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "a6df84dc0cc1ba03a7e54f8e6c5a5450b1bfffe5",
+   "fixed": "4348a0ec0bae76c537765599e2229d6272daabb0",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "runner": "pytest",
+   "arms": {
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 49175,
+      "completion": 5652,
+      "total": 54827
+     },
+     "call_s": 51.86,
+     "elapsed_s": 299.6,
+     "verdict": {
+      "catch": false,
+      "error": null,
+      "miss": true,
+      "buggy": {
+       "status": "fail",
+       "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5664: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.20s\n"
+      },
+      "fixed": {
+       "status": "fail",
+       "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5680: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.17s\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "tests/test_blitz_smoke_oneshot.py",
+       "catch": false,
+       "error": null,
+       "test_code": "\"\"\"Tests pinning the behaviour of ``random_ordered_range``.\n\nThese tests exercise the new function (and its helpers\n``_random_ordered_indices`` / ``_full_period_lcg``), which returns the\nvalues of a ``range`` object in randomly shuffled order, both for small\nranges (plain shuffle path) and for large ranges (batched LCG path).\n\nThey are deterministic: the global ``random`` state is seeded before each\ncall, and the assertions check order-independent properties (multisets)\nplus a seeded, reproducible \"not in sorted order\" check.\n\"\"\"\n\nimport random\nfrom collections import Counter\n\nimport pytest\n\nimport more_itertools\nfrom more_itertools import random_ordered_range\n\n\ndef test_exported():\n    \"\"\"The new function is part of the public API.\"\"\"\n    assert 'random_ordered_range' in more_itertools.more.__all__\n    assert more_itertools.random_ordered_range is random_ordered_range\n\n\n@pytest.mark.parametrize(\n    'args',\n    [\n        (),\n        (0,),\n        (1,),\n        (10,),\n        (100,),\n        (2, 10),\n        (2, 10, 3),\n        (0, 10, 3),\n        (10, 0, -2),\n        (-10, -1),\n    ],\n)\ndef test_returns_each_range_value_exactly_once(args):\n    \"\"\"The output is a permutation of ``range(*args)``.\"\"\"\n    random.seed(0xF00D)\n    result = list(random_ordered_range(*args))\n    expected = list(range(*args))\n\n    assert len(result) == len(expected)\n    assert Counter(result) == Counter(expected)\n    # All values come from the underlying range object\n    assert all(value in range(*args) for value in result)\n\n\n@pytest.mark.parametrize(\n    'args',\n    [\n        (1023,),  # just under the batch size\n        (1024,),  # exactly the batch size\n        (1025,),  # just over the batch size (LCG path)\n        (2048,),  # exact power of two (LCG mask boundary)\n        (2049,),  # just over a power of two\n        (5000,),\n        (10_000,),\n        (-10_000, 0),\n    ],\n)\ndef test_large_ranges_are_permutations_of_their_range(args):\n    \"\"\"The batched full-period LCG path yields every value exactly once.\"\"\"\n    random.seed(1234567)\n    result = list(random_ordered_range(*args))\n    expected = range(*args)\n\n    assert len(result) == len(expected)\n    assert Counter(result) == Counter(expected)\n\n\ndef test_order_is_shuffled_not_sorted():\n    \"\"\"With a fixed seed, the yielded order is reproducible and is not\n    simply the sorted order of the range.\"\"\"\n    random.seed(42)\n    first = list(random_ordered_range(100))\n    assert first != list(range(100))\n\n    # Reproducibility: same seed, same permutation\n    random.seed(42)\n    second = list(random_ordered_range(100))\n    assert first == second\n\n\ndef test_empty_range():\n    \"\"\"An empty range yields nothing.\"\"\"\n    assert list(random_ordered_range(0)) == []\n    assert list(random_ordered_range(5, 5)) == []\n    assert list(random_ordered_range(5, 0)) == []\n\n\ndef test_lazy_iterator():\n    \"\"\"The function returns an iterator that can be consumed lazily.\"\"\"\n    random.seed(7)\n    it = random_ordered_range(10)\n    # Consume part of it before draining the rest\n    first_item = next(iter(it))\n    assert first_item in range(10)\n    rest = list(it)\n    assert Counter([first_item] + rest) == Counter(range(10))\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5664: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.20s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5680: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.17s\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "verified": 1,
+     "tests": [
+      {
+       "id": 6,
+       "file": "tests/test_blitz_smoke_0.py",
+       "catch": false,
+       "error": null,
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_6_min_size_boundary():\n    from more_itertools.more import set_partitions\n\n    # Explicit k branch: a block of size exactly min_size must be included.\n    assert list(set_partitions('ab', k=1, min_size=2)) == [[['a', 'b']]]\n\n    # k=None branch: the same boundary must be included when k is omitted.\n    assert list(set_partitions('ab', min_size=2)) == [[['a', 'b']]]\n",
+       "buggy": {
+        "status": "pass",
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 17739,
+      "completion": 12880,
+      "total": 30619
+     },
+     "run_s": 106.2,
+     "elapsed_s": 107.0,
+     "mutants": {
+      "total": 10,
+      "caught": 8,
+      "missed": 2,
+      "smart": 0,
+      "score": 80
+     },
+     "first_verified_ms": 6527
+    }
+   },
+   "wall_s": 407.1
+  },
+  {
+   "id": "ts-ufo-eb29945",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "5fb179d51384301ffb66b48e213863a27cadd1ff",
+   "fixed": "eb29945470c8629309764f026a36e7f477a9a1ff",
+   "scope": [
+    "src/utils.ts"
+   ],
+   "runner": "vitest",
+   "arms": {
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": true,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 5823,
+      "completion": 2855,
+      "total": 8678
+     },
+     "call_s": 4.97,
+     "elapsed_s": 7.1,
+     "verdict": {
+      "catch": true,
+      "error": null,
+      "miss": false,
+      "buggy": {
+       "status": "fail",
+       "tail": "\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a path with the same prefix as already\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  23:56:46\n   Duration  314ms (transform 102ms, setup 0ms, import 124ms, tests 4ms, environment 0ms)\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "test/blitz_smoke_oneshot.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a path with the same prefix as already based\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a path with the same prefix\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n    expect(withoutBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n\n  test(\"base matching still accepts exact, slash, and query boundaries\", () => {\n    expect(withBase(\"/admin\", \"/admin\")).toBe(\"/admin\");\n    expect(withBase(\"/admin/panel\", \"/admin\")).toBe(\"/admin/panel\");\n    expect(withBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/admin?tab=1\");\n\n    expect(withoutBase(\"/admin\", \"/admin\")).toBe(\"/\");\n    expect(withoutBase(\"/admin/panel\", \"/admin\")).toBe(\"/panel\");\n    expect(withoutBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/?tab=1\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a path with the same prefix as already\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  23:56:46\n   Duration  314ms (transform 102ms, setup 0ms, import 124ms, tests 4ms, environment 0ms)\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "verified": 2,
+     "tests": [
+      {
+       "id": 4,
+       "file": "test/blitz_smoke_0.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_4 preserves input when base is followed by a query string\", () => {\n  expect(withBase(\"/base?test\", \"/base\")).toBe(\"/base?test\");\n});",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/buggy\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:28\n   Duration  307ms (transform 93ms, setup 0ms, import 114ms, tests 2ms, environment 0ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:29\n   Duration  382ms (transform 98ms, setup 0ms, import 125ms, tests 3ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": 10,
+       "file": "test/blitz_smoke_1.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_10 treats a hash after the base as not already based\", () => {\n  expect(withBase(\"/base#hash\", \"/base\")).toBe(\"/base/base#hash\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "to be '/base/base#hash' // Object.is equality\n\nExpected: \"/base/base#hash\"\nReceived: \"/base#hash\"\n\n \u276f test/blitz_smoke_1.test.ts:5:43\n      3| \n      4| test(\"blitz_10 treats a hash after the base as not already based\", () \u2026\n      5|   expect(withBase(\"/base#hash\", \"/base\")).toBe(\"/base/base#hash\");\n       |                                           ^\n      6| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:31\n   Duration  382ms (transform 123ms, setup 0ms, import 151ms, tests 4ms, environment 0ms)\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 7,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 18540,
+      "completion": 12274,
+      "total": 30814
+     },
+     "run_s": 41.7,
+     "elapsed_s": 45.0,
+     "mutants": {
+      "total": 15,
+      "caught": 13,
+      "missed": 2,
+      "smart": 6,
+      "score": 87
+     },
+     "first_verified_ms": 3768
+    }
+   },
+   "wall_s": 52.6
+  },
+  {
+   "id": "rs-semver-ce1fef1",
+   "language": "rust",
+   "repo": "semver",
+   "url": "https://github.com/dtolnay/semver",
+   "buggy": "8d8bdb2adaf4572b3c4e8502e7498838b2cf7ccb",
+   "fixed": "ce1fef1845b8d236cf43cd03593427c2a76d1b95",
+   "scope": [
+    "src/error.rs"
+   ],
+   "runner": "cargo test",
+   "arms": {
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "error": "build/import/collection error",
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 4453,
+      "completion": 9866,
+      "total": 14319
+     },
+     "call_s": 12.15,
+     "elapsed_s": 18.6,
+     "verdict": {
+      "catch": false,
+      "error": "build/import/collection error",
+      "miss": false,
+      "buggy": {
+       "status": "error",
+       "tail": "5]: cannot find function, tuple struct or tuple variant `QuotedChar` in this scope\n   --> src/error.rs:106:20\n    |\n106 |         assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n    |                    ^^^^^^^^^^ not found in this scope\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/error.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n\n    let err = crate::VersionReq::parse(\"\\0\").err().unwrap();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character '\\\\0' while parsing major version number\"\n    );\n    assert_eq!(\n        format!(\"{:?}\", err),\n        \"Error(\\\"unexpected character '\\\\0' while parsing major version number\\\")\"\n    );\n}\n",
+       "buggy": {
+        "status": "error",
+        "tail": "5]: cannot find function, tuple struct or tuple variant `QuotedChar` in this scope\n   --> src/error.rs:106:20\n    |\n106 |         assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n    |                    ^^^^^^^^^^ not found in this scope\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "verified": 2,
+     "tests": [
+      {
+       "id": 5,
+       "file": "src/error.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_5_quoted_char_digit_zero() {\n    assert_eq!(format!(\"{}\", super::QuotedChar('0')), \"'0'\");\n}",
+       "buggy": {
+        "status": "error",
+        "tail": " `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       }
+      },
+      {
+       "id": 6,
+       "file": "src/error.rs",
+       "catch": false,
+       "error": null,
+       "test_code": "#[test]\nfn blitz_6_nul_quoted_char() {\n    let err = Error {\n        kind: ErrorKind::UnexpectedChar(Position::Major, '\\0'),\n    };\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character '\\\\0' while parsing major version number\"\n    );\n}",
+       "buggy": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 7,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 9458,
+      "completion": 34426,
+      "total": 43884
+     },
+     "run_s": 95.9,
+     "elapsed_s": 108.3,
+     "mutants": {
+      "total": 7,
+      "caught": 5,
+      "missed": 2,
+      "smart": 6,
+      "score": 71
+     },
+     "first_verified_ms": 17025
+    }
+   },
+   "wall_s": 127.6
+  }
+ ]
+}

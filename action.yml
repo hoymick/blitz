@@ -83,7 +83,7 @@ runs:
         args=(--diff "${BASE_SHA:-HEAD~1}" --swarm "$SWARM" --max-files "$MAX_FILES"
               --json "$RUNNER_TEMP/blitz.json" --html "$RUNNER_TEMP/blitz-report.html")
         if [ -n "$BUDGET_SECONDS" ] && [ "$BUDGET_SECONDS" != "0" ]; then
-          args+=(--budget-seconds "$BUDGET_SECONDS" --fast)   # fast PR path: first verified test per bug wins
+          args+=(--budget-seconds "$BUDGET_SECONDS" --fast --regression-pass)   # hybrid fast path
         fi
         if [ "$SMART" = "true" ]; then args+=(--smart); else args+=(--no-smart); fi
         case "$FIX_MODE" in

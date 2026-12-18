@@ -1,6 +1,6 @@
 {
  "meta": {
-  "measured_at": "2026-12-17T10:34:09+00:00",
+  "measured_at": "2026-12-17T20:36:13+00:00",
   "budget_seconds": 180,
   "workers": 3,
   "max_minutes": 15.0,
@@ -18,38 +18,38 @@
    "failures": 0,
    "errors": 0,
    "median_first_catch_s": null,
-   "e2e_p50_s": 2.6,
-   "e2e_p90_s": 24.1,
+   "e2e_p50_s": 1.8,
+   "e2e_p90_s": 26.2,
    "run_p50_s": null,
    "run_p90_s": null
   },
   {
    "method": "oneshot",
    "cases": 10,
-   "cases_with_catch": 9,
-   "verified_catches": 9,
+   "cases_with_catch": 8,
+   "verified_catches": 8,
    "generated_tests": 10,
-   "failures": 1,
+   "failures": 2,
    "errors": 0,
-   "median_first_catch_s": 7.6,
-   "e2e_p50_s": 11.6,
-   "e2e_p90_s": 56.2,
+   "median_first_catch_s": 18.0,
+   "e2e_p50_s": 18.0,
+   "e2e_p90_s": 46.2,
    "run_p50_s": null,
    "run_p90_s": null
   },
   {
    "method": "blitz",
    "cases": 10,
-   "cases_with_catch": 5,
-   "verified_catches": 12,
-   "generated_tests": 25,
-   "failures": 13,
-   "errors": 2,
-   "median_first_catch_s": 130.9,
-   "e2e_p50_s": 163.5,
-   "e2e_p90_s": 219.7,
-   "run_p50_s": 162.8,
-   "run_p90_s": 195.4
+   "cases_with_catch": 10,
+   "verified_catches": 26,
+   "generated_tests": 41,
+   "failures": 15,
+   "errors": 0,
+   "median_first_catch_s": 4.5,
+   "e2e_p50_s": 72.1,
+   "e2e_p90_s": 161.3,
+   "run_p50_s": 71.0,
+   "run_p90_s": 157.1
   }
  ],
  "cases": [
@@ -73,7 +73,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 23.6,
+     "e2e_s": 23.92,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -83,35 +83,35 @@
      "verified": 1,
      "tests": 1,
      "first_catch_s": null,
-     "e2e_s": 55.47,
+     "e2e_s": 40.61,
      "error": null,
      "model": "glm-5p3",
-     "call_s": 54.37,
+     "call_s": 38.98,
      "eval": {
       "catch": false,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "ssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_uses_incremental_sum\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_incremental_long_stream\n2 failed, 3 passed in 0.06s\n"
+       "tail": "=================\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_uses_running_sum\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_running_sum_accumulates\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_lazy - asse...\n3 failed, 6 passed in 0.10s\n"
       },
       "fixed": {
        "rc": 1,
        "passed": false,
-       "tail": "ssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_uses_incremental_sum\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_incremental_long_stream\n2 failed, 3 passed in 0.06s\n"
+       "tail": ":90: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_running_sum_accumulates\nFAILED tests/test_blitz_regression.py::test_windowed_running_mean_lazy - asse...\n2 failed, 7 passed in 0.12s\n"
       }
      },
-     "test_code": "\"\"\"Tests for issue #1396: windowed running_mean() uses an incremental sum.\n\nThe performance improvement replaces the per-step ``sum(window) / len(window)``\ncomputation with an incrementally maintained running sum.  For float inputs,\nthe two computations are not equivalent: they round at different points, so\nthey produce different results for inputs with large magnitude differences.\n\nThese tests pin down the incremental behavior, so they fail on the old\n\"recompute the sum of the whole window every step\" implementation and pass\non the new one.\n\"\"\"\n\nfrom fractions import Fraction\n\nfrom more_itertools.recipes import running_mean\n\n\ndef test_windowed_running_mean_uses_incremental_sum():\n    # 1e100 + 1.0 == 1e100 in floating point (the 1.0 is lost), but the\n    # incremental algorithm subtracts the departing 1e100 before adding the\n    # new value, which keeps the running sum exact here.\n    #\n    # Old (recomputed) sums for each window:\n    #   [1e100]              -> 1e100\n    #   [1e100, 1.0]         -> 1e100\n    #   [1e100, 1.0, -1e100] -> 0.0          <-- differs\n    #   [1.0, -1e100, 1.0]   -> -1e100\n    #   [-1e100, 1.0, -1e100] -> -2e100      <-- differs\n    #\n    # New (incremental) running sum:\n    #   1e100, 1e100, -1e100, -1e100, -1e100\n    values = [1e100, 1.0, -1e100, 1.0, -1e100]\n    result = list(running_mean(values, maxlen=3))\n    assert result == [\n        1e100 / 1,\n        1e100 / 2,\n        -1e100 / 3,\n        -1e100 / 3,\n        -1e100 / 3,\n    ]\n\n\ndef test_windowed_running_mean_incremental_long_stream():\n    # A longer stream: once the large magnitudes cancel incrementally, the\n    # small values stay visible in the running sum, unlike a from-scratch\n    # sum of each window.\n    values = [1e100] + [1.0, -1.0] * 6\n    result = list(running_mean(values, maxlen=3))\n\n    # Step-by-step incremental running sums:\n    #   1e100, 1e100, 0.0(+1e100-1e100... see below)\n    # Recompute the expected values with the same incremental arithmetic:\n    window = []\n    running_sum = 0\n    expected = []\n    for value in values:\n        window.append(value)\n        if len(window) > 3:\n            running_sum -= window.pop(0)\n        running_sum += value\n        expected.append(running_sum / len(window))\n\n    assert result == expected\n    # And the incremental result genuinely differs from summing each window:\n    recomputed = []\n    window = []\n    for value in values:\n        window.append(value)\n        if len(window) > 3:\n            window.pop(0)\n        recomputed.append(sum(window) / len(window))\n    assert result != recomputed\n\n\ndef test_windowed_running_mean_exact_types_still_correct():\n    # Sanity check: for exact numeric types the incremental algorithm must\n    # agree with the straightforward per-window computation.\n    values = [1, 2, 3, 4, 5]\n    assert list(running_mean(values, maxlen=3)) == [\n        1 / 1,\n        3 / 2,\n        6 / 3,\n        9 / 3,\n        12 / 3,\n    ]\n\n    fractions = [Fraction(1, 3), Fraction(1, 6), Fraction(1, 2), Fraction(5, 6)]\n    assert list(running_mean(fractions, maxlen=2)) == [\n        Fraction(1, 3),\n        Fraction(1, 3) + Fraction(1, 6) / 2 * 2 / 2,  # placeholder replaced below\n    ][:1] + [\n        (Fraction(1, 3) + Fraction(1, 6)) / 2,\n        (Fraction(1, 6) + Fraction(1, 2)) / 2,\n        (Fraction(1, 2) + Fraction(5, 6)) / 2,\n    ]\n\n\ndef test_windowed_running_mean_growing_window():\n    # The window grows one element at a time before it starts sliding,\n    # and means are emitted from the very first element.\n    values = [40, 30, 50, 46, 39, 44]\n    assert list(running_mean(values, maxlen=3)) == [\n        40 / 1,\n        70 / 2,\n        120 / 3,\n        126 / 3,\n        135 / 3,\n        129 / 3,\n    ]\n\n\ndef test_non_windowed_running_mean_unchanged():\n    values = [40, 30, 50, 46, 39, 44]\n    assert list(running_mean(values)) == [\n        40 / 1,\n        70 / 2,\n        120 / 3,\n        166 / 4,\n        205 / 5,\n        249 / 6,\n    ]\n"
+     "test_code": "\"\"\"Tests for the numeric behavior of the windowed ``running_mean`` (Issue #1396).\n\nThe previous implementation computed the mean of each window independently\n(e.g. with ``statistics.mean`` or ``sum(window) / len(window)``), which is\nnumerically exact per window.  The new implementation keeps a running sum,\nupdating it as elements enter and leave the window.  For float inputs the\ntwo approaches can give different results, because rounding error in the\nrunning sum is carried across windows.\n\"\"\"\n\nfrom decimal import Decimal\nfrom fractions import Fraction\n\nimport pytest\n\nfrom more_itertools.recipes import running_mean\n\n\ndef test_windowed_running_mean_uses_running_sum():\n    # 1e16 + 1.0 rounds back to 1e16, so the first 1.0 is absorbed.\n    # When 1e16 later leaves the window, the running-sum implementation\n    # has \"lost\" that 1.0, giving 0.5 for the final window instead of\n    # the exact per-window answer of 1.0.\n    data = [1e16, 1.0, 1.0]\n    result = list(running_mean(data, maxlen=2))\n    assert result == [1e16, 5e15, 0.5]\n\n\ndef test_windowed_running_mean_running_sum_accumulates():\n    # A stream of small values following a huge value: the exact mean of\n    # every full window here is 1.0, but the running sum lost the early\n    # 1.0s when they were added to (and subtracted from) 1e16.\n    data = [1e16] + [1.0] * 5\n    result = list(running_mean(data, maxlen=2))\n    # Window [1e16] and [1e16, 1.0] agree with the exact computation:\n    assert result[0] == 1e16\n    assert result[1] == 5e15\n    # Once 1e16 leaves the window, the running sum no longer matches the\n    # exact per-window mean of 1.0:\n    assert result[2] == 0.5\n    assert result[3] == 1.0  # the running sum recovers on subsequent steps\n    assert result[4] == 1.0\n    assert result[5] == 1.0\n\n\ndef test_windowed_running_mean_basic_values():\n    # Sanity check: ordinary inputs are unaffected by the change.\n    data = [40, 30, 50, 46, 39, 44]\n    assert list(running_mean(data, maxlen=3)) == [\n        40.0,\n        35.0,\n        40.0,\n        42.0,\n        45.0,\n        43.0,\n    ]\n\n\ndef test_windowed_running_mean_maxlen_larger_than_input():\n    data = [2, 4, 6]\n    assert list(running_mean(data, maxlen=10)) == [2.0, 3.0, 4.0]\n\n\ndef test_windowed_running_mean_maxlen_one():\n    assert list(running_mean([1, 2, 3, 4], maxlen=1)) == [1.0, 2.0, 3.0, 4.0]\n\n\ndef test_windowed_running_mean_fraction():\n    data = [Fraction(1, 2), Fraction(1, 3), Fraction(1, 6)]\n    assert list(running_mean(data, maxlen=2)) == [\n        Fraction(1, 2),\n        Fraction(5, 12),\n        Fraction(1, 4),\n    ]\n\n\ndef test_windowed_running_mean_decimal():\n    data = [Decimal(1), Decimal(2), Decimal(3)]\n    result = list(running_mean(data, maxlen=2))\n    assert result == [Decimal(1), Decimal(\"1.5\"), Decimal(\"2.5\")]\n\n\ndef test_windowed_running_mean_lazy():\n    # The windowed variant should be a lazy iterator, not an eager list.\n    from itertools import count\n\n    it = running_mean(count(1), maxlen=2)\n    assert next(it) == 1.0\n    assert next(it) == 1.5\n    assert next(it) == 2.0\n\n\ndef test_windowed_running_mean_invalid_maxlen():\n    with pytest.raises(ValueError):\n        list(running_mean([1, 2, 3], maxlen=0))\n\n    with pytest.raises(ValueError):\n        list(running_mean([1, 2, 3], maxlen=-2))\n"
     },
     "blitz": {
      "method": "blitz",
-     "catch": false,
-     "catches": 0,
-     "verified": 0,
-     "tests": 0,
-     "first_catch_s": null,
-     "e2e_s": 178.11,
-     "run_s": 178.0,
-     "eval_s": 0.1,
+     "catch": true,
+     "catches": 1,
+     "verified": 1,
+     "tests": 1,
+     "first_catch_s": 43.6,
+     "e2e_s": 79.66,
+     "run_s": 78.3,
+     "eval_s": 1.4,
      "error": null,
      "status": "completed",
      "budget": {
@@ -121,22 +121,49 @@
       "stage": null
      },
      "mutants": {
-      "total": 5,
-      "caught": 5,
+      "total": 1,
+      "caught": 1,
       "missed": 0,
-      "smart": 4,
+      "smart": 0,
       "score": 100
      },
-     "score_after": null,
-     "first_verified_ms": null,
+     "score_after": 100,
+     "first_verified_ms": 43598,
      "models": [
-      "deepseek-v4p1-flash-1214-ultrafast"
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
      ],
-     "verified_tests": [],
-     "new_test_files": []
+     "verified_tests": [
+      {
+       "id": "regression",
+       "line": 1434,
+       "file": "more_itertools/recipes.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": ": AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_windowed_running_mean_uses_incremental_sum\nFAILED tests/test_blitz_regression_0.py::test_windowed_running_mean_residue_persists\n2 failed, 1 passed in 0.06s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": "...                                                                      [100%]\n3 passed in 0.04s\n"
+       },
+       "test_code": "\"\"\"Tests for the windowed running_mean numeric behavior (see issue #1396).\n\nThe optimization keeps a running sum instead of recomputing\n``sum(window)`` (or an exact mean) for every element.  For float inputs\nthis changes the rounding behavior: values absorbed into a large\naccumulator leave a residue when the large value later leaves the\nwindow.  The tests below pin down that incremental behavior, so they\nfail for implementations that recompute the window sum/mean from\nscratch on each step.\n\"\"\"\n\nfrom more_itertools.recipes import running_mean\n\n\ndef test_windowed_running_mean_uses_incremental_sum():\n    # 1e16 has a float ulp of 2, so adding 1.0 to it is lost to rounding.\n    # With a running sum:\n    #   step 1: sum = 1e16                       -> 1e16 / 1\n    #   step 2: sum = 1e16 + 1.0 -> 1e16         -> 1e16 / 2\n    #   step 3: sum = 1e16 - 1e16 + 1.0 = 1.0    -> 1.0 / 2 = 0.5\n    # A per-window ``sum()`` (or ``statistics.mean``) would instead\n    # report the exact mean of the final window [1.0, 1.0], i.e. 1.0.\n    data = [1e16, 1.0, 1.0]\n    result = list(running_mean(data, maxlen=2))\n    assert result == [1e16, 5e15, 0.5]\n\n\ndef test_windowed_running_mean_residue_persists():\n    # Once the large value has left the window, the incremental sum only\n    # ever manipulates the small residues, so the loss persists for the\n    # rest of the stream.  Recomputing the sum per window would recover\n    # and yield 1.0 for every step after the second one.\n    data = [1e16, 1.0, 1.0, 1.0, 1.0]\n    result = list(running_mean(data, maxlen=2))\n    assert result == [1e16, 5e15, 0.5, 0.5, 0.5]\n\n\ndef test_windowed_running_mean_exact_arithmetic_unchanged():\n    # Sanity check: for exact numeric types the incremental sum is\n    # mathematically identical to recomputing the window mean.\n    from fractions import Fraction\n\n    data = [Fraction(40), Fraction(30), Fraction(50), Fraction(46), Fraction(39)]\n    result = list(running_mean(data, maxlen=3))\n    assert result == [\n        Fraction(40),\n        Fraction(35),\n        Fraction(40),\n        Fraction(126, 3),\n        Fraction(135, 3),\n    ]\n    assert result[3] == Fraction(42) and result[4] == Fraction(45)\n"
+      }
+     ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 43598
+     },
+     "duplicates_removed": 0,
+     "new_test_files": [
+      "tests/test_blitz_more_itertools_recipes.py"
+     ]
     }
    },
-   "wall_s": 257.9
+   "wall_s": 144.9
   },
   {
    "id": "more-itertools-7807902599",
@@ -159,7 +186,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 23.62,
+     "e2e_s": 23.78,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -168,62 +195,207 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 16.46,
-     "e2e_s": 16.46,
+     "first_catch_s": 23.84,
+     "e2e_s": 23.84,
      "error": null,
      "model": "glm-5p3",
-     "call_s": 15.45,
+     "call_s": 22.92,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "repeat_returns_empty_without_consuming\nFAILED tests/test_blitz_regression.py::TestRandomProductRepeatValidation::test_negative_repeat_raises_value_error\nFAILED tests/test_blitz_regression.py::TestRandomProductRepeatValidation::test_negative_repeat_does_not_consume_inputs\n3 failed, 2 passed in 0.06s\n"
+       "tail": "72036854775809]\nFAILED tests/test_blitz_regression.py::test_overflow_check_precedes_negative_check\nFAILED tests/test_blitz_regression.py::test_multiple_inputs_unconsumed_on_validation_failure\nFAILED tests/test_blitz_regression.py::test_boundary_repeat_values_are_accepted\n7 failed, 1 passed in 0.07s\n"
       },
       "fixed": {
        "rc": 0,
        "passed": true,
-       "tail": ".....                                                                    [100%]\n5 passed in 0.04s\n"
+       "tail": "........                                                                 [100%]\n8 passed in 0.04s\n"
       }
      },
-     "test_code": "\"\"\"Tests for validating the repeat argument in random_product() *before*\nconsuming the input iterables.\n\nThese tests would fail on the old implementation, which consumed the\ninput iterables before validating (or failing to validate) *repeat*.\n\"\"\"\n\nimport pytest\n\nfrom more_itertools.recipes import random_product\n\n\nclass TestRandomProductRepeatValidation:\n    def test_zero_repeat_returns_empty_without_consuming(self):\n        \"\"\"A repeat of zero must return () without touching the inputs.\"\"\"\n        it = iter('abc')\n        assert random_product(it, repeat=0) == ()\n        # The input iterable must not have been consumed.\n        assert next(it) == 'a'\n        assert list(it) == ['b', 'c']\n\n    def test_negative_repeat_raises_value_error(self):\n        \"\"\"A negative repeat must raise ValueError.\"\"\"\n        with pytest.raises(ValueError):\n            random_product('abc', 'XYZ', repeat=-1)\n\n    def test_negative_repeat_does_not_consume_inputs(self):\n        \"\"\"The ValueError for a negative repeat must be raised before the\n        input iterables are consumed.\n        \"\"\"\n        it = iter('abc')\n        with pytest.raises(ValueError):\n            random_product(it, repeat=-3)\n        assert next(it) == 'a'\n        assert list(it) == ['b', 'c']\n\n    def test_non_integer_repeat_raises_type_error(self):\n        \"\"\"A non-integer repeat must raise TypeError.\"\"\"\n        with pytest.raises(TypeError):\n            random_product('abc', repeat=1.5)\n\n    def test_valid_repeat_still_works(self):\n        \"\"\"Sanity check: the normal, previously-working behavior is intact.\"\"\"\n        assert random_product('ab', 'cd', repeat=1) in {\n            ('a', 'c'),\n            ('a', 'd'),\n            ('b', 'c'),\n            ('b', 'd'),\n        }\n        assert len(random_product('ab', 'cd', repeat=2)) == 4\n"
+     "test_code": "\"\"\"Tests for input validation in random_product().\n\nThe change ensures that the *repeat* argument is validated (platform index\nrange, negativity, and zero) *before* any of the input iterables are\nconsumed.  These tests verify both the raised exceptions and that the\ninputs remain unconsumed when validation fails.\n\"\"\"\n\nfrom sys import maxsize\n\nimport pytest\n\nfrom more_itertools.recipes import random_product\n\n\ndef make_counting_iterable():\n    \"\"\"Return (iterable, consumed_count) where consumed_count tracks how\n    many items have been pulled from the iterable.\"\"\"\n    state = {'consumed': 0}\n\n    def gen():\n        for x in 'abc':\n            state['consumed'] += 1\n            yield x\n\n    return gen(), state\n\n\ndef test_zero_repeat_returns_empty_without_consuming():\n    iterable, state = make_counting_iterable()\n    assert random_product(iterable, repeat=0) == ()\n    assert state['consumed'] == 0\n\n\ndef test_negative_repeat_raises_value_error_without_consuming():\n    iterable, state = make_counting_iterable()\n    with pytest.raises(ValueError):\n        random_product(iterable, repeat=-1)\n    assert state['consumed'] == 0\n\n\n@pytest.mark.parametrize('bad_repeat', [maxsize + 1, -maxsize - 2])\ndef test_repeat_out_of_platform_range_raises_overflow(bad_repeat):\n    iterable, state = make_counting_iterable()\n    with pytest.raises(OverflowError):\n        random_product(iterable, repeat=bad_repeat)\n    assert state['consumed'] == 0\n\n\ndef test_overflow_check_precedes_negative_check():\n    # A repeat value that is both negative and out of the platform range\n    # should raise OverflowError (the range check comes first).\n    iterable, state = make_counting_iterable()\n    with pytest.raises(OverflowError):\n        random_product(iterable, repeat=-maxsize - 2)\n    assert state['consumed'] == 0\n\n\ndef test_multiple_inputs_unconsumed_on_validation_failure():\n    it1, state1 = make_counting_iterable()\n    it2, state2 = make_counting_iterable()\n    with pytest.raises(OverflowError):\n        random_product(it1, it2, repeat=maxsize + 1)\n    assert state1['consumed'] == 0\n    assert state2['consumed'] == 0\n\n\ndef test_boundary_repeat_values_are_accepted():\n    # maxsize itself is within the platform range; the call should not\n    # raise OverflowError (it will fail later only due to memory/choice\n    # concerns, which we avoid by using repeat=0-like empty pools).\n    iterable, state = make_counting_iterable()\n    # Empty iterable with a boundary repeat: no items to consume, so\n    # only the validation path is exercised.\n    with pytest.raises(OverflowError):\n        random_product(iterable, repeat=maxsize * 2)\n    assert state['consumed'] == 0\n\n\ndef test_valid_repeat_still_works():\n    iterable, state = make_counting_iterable()\n    result = random_product(iterable, repeat=2)\n    assert len(result) == 2\n    assert all(item in 'abc' for item in result)\n    assert state['consumed'] == 3\n"
     },
     "blitz": {
      "method": "blitz",
-     "catch": false,
-     "catches": 0,
-     "verified": 0,
-     "tests": 0,
-     "first_catch_s": null,
-     "e2e_s": 188.51,
-     "run_s": 183.3,
-     "eval_s": 5.2,
+     "catch": true,
+     "catches": 4,
+     "verified": 8,
+     "tests": 8,
+     "first_catch_s": 3.5,
+     "e2e_s": 159.41,
+     "run_s": 154.9,
+     "eval_s": 4.5,
      "error": null,
-     "status": "incomplete",
+     "status": "completed",
      "budget": {
       "seconds": 180,
       "fast": true,
-      "expired": true,
-      "stage": "fix"
+      "expired": false,
+      "stage": null
      },
      "mutants": {
       "total": 15,
-      "caught": 7,
-      "missed": 8,
+      "caught": 8,
+      "missed": 7,
       "smart": 6,
-      "score": 47
+      "score": 53
      },
-     "score_after": 47,
-     "first_verified_ms": null,
+     "score_after": 100,
+     "first_verified_ms": 3510,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast",
       "glm-5p3"
      ],
-     "verified_tests": [],
-     "new_test_files": []
+     "verified_tests": [
+      {
+       "id": 1,
+       "line": 608,
+       "file": "more_itertools/recipes.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "        ^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE ValueError\n\ntests/test_blitz_regression_0.py:12: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_1_exact_lower_boundary - ...\n1 failed in 0.11s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+       },
+       "test_code": "def test_blitz_1_exact_lower_boundary():\n    import pytest\n    from sys import maxsize\n    from more_itertools.recipes import random_product\n\n    with pytest.raises(ValueError) as exc_info:\n        random_product('a', repeat=-maxsize - 1)\n    assert str(exc_info.value) == 'repeat argument cannot be negative'"
+      },
+      {
+       "id": 2,
+       "line": 608,
+       "file": "more_itertools/recipes.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "             ^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE ValueError\n\ntests/test_blitz_regression_1.py:12: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_2_lower_repeat_boundary\n1 failed in 0.12s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+       },
+       "test_code": "import pytest\nfrom sys import maxsize\nfrom more_itertools.recipes import random_product\n\n\ndef test_blitz_2_lower_repeat_boundary():\n    with pytest.raises(ValueError):\n        random_product('abc', repeat=-maxsize - 1)"
+      },
+      {
+       "id": 3,
+       "line": 608,
+       "file": "more_itertools/recipes.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.09s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+       },
+       "test_code": "def test_blitz_3_repeat_maxsize_boundary():\n    from sys import maxsize\n    from more_itertools.recipes import random_product\n\n    assert random_product(repeat=maxsize) == ()"
+      },
+      {
+       "id": 5,
+       "line": 610,
+       "file": "more_itertools/recipes.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.06s\n"
+       },
+       "test_code": "def test_blitz_5_zero_repeat():\n    from more_itertools.recipes import random_product\n\n    assert random_product('abc', range(4), repeat=0) == ()"
+      },
+      {
+       "id": 6,
+       "line": 610,
+       "file": "more_itertools/recipes.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
+       },
+       "test_code": "from more_itertools.recipes import random_product\n\n\ndef test_blitz_6_zero_repeat_returns_empty_tuple():\n    # A zero repeat must return an empty tuple without consuming inputs;\n    # the mutant (repeat <= 0) would raise ValueError here instead.\n    assert random_product('abc', range(4), repeat=0) == ()"
+      },
+      {
+       "id": 11,
+       "line": 608,
+       "file": "more_itertools/recipes.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "            ^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE ValueError\n\ntests/test_blitz_regression_5.py:12: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_5.py::test_blitz_11_lower_repeat_boundary\n1 failed in 0.08s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.06s\n"
+       },
+       "test_code": "from sys import maxsize\nimport pytest\nfrom more_itertools.recipes import random_product\n\n\ndef test_blitz_11_lower_repeat_boundary():\n    with pytest.raises(ValueError):\n        random_product('ab', repeat=-maxsize - 1)"
+      },
+      {
+       "id": 14,
+       "line": 613,
+       "file": "more_itertools/recipes.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.09s\n"
+       },
+       "test_code": "def test_blitz_14_random_product_zero_repeat_returns_tuple():\n    from more_itertools.recipes import random_product\n\n    result = random_product('abc', range(3), repeat=0)\n    assert result == ()\n    assert isinstance(result, tuple)"
+      },
+      {
+       "id": "regression",
+       "line": 608,
+       "file": "more_itertools/recipes.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "ut_consuming\nFAILED tests/test_blitz_regression_7.py::test_negative_repeat_raises_without_consuming\nFAILED tests/test_blitz_regression_7.py::test_zero_repeat_returns_empty_without_consuming\nFAILED tests/test_blitz_regression_7.py::test_non_integer_repeat_raises_typeerror\n4 failed, 1 passed in 0.12s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".....                                                                    [100%]\n5 passed in 0.06s\n"
+       },
+       "test_code": "\"\"\"Tests for input validation in random_product().\n\nThe change ensures that the *repeat* argument is validated (platform range,\nnegativity, and zero) *before* the input iterables are consumed.\n\"\"\"\n\nfrom sys import maxsize\n\nimport pytest\n\nfrom more_itertools.recipes import random_product\n\n\ndef _tracked_iterable():\n    \"\"\"Return an iterable and a list recording which items were consumed.\"\"\"\n    consumed = []\n\n    def gen():\n        for i in range(5):\n            consumed.append(i)\n            yield i\n\n    return gen(), consumed\n\n\ndef test_overflow_repeat_raises_without_consuming():\n    # A repeat value too large for the platform must raise OverflowError\n    # *before* the input iterables are materialized.\n    it, consumed = _tracked_iterable()\n    with pytest.raises(OverflowError):\n        random_product(it, repeat=maxsize + 1)\n    assert consumed == []\n\n    # Same for a value far outside the platform range.\n    it, consumed = _tracked_iterable()\n    with pytest.raises(OverflowError):\n        random_product(it, repeat=2**100)\n    assert consumed == []\n\n\ndef test_negative_repeat_raises_without_consuming():\n    it, consumed = _tracked_iterable()\n    with pytest.raises(ValueError):\n        random_product(it, repeat=-1)\n    assert consumed == []\n\n\ndef test_zero_repeat_returns_empty_without_consuming():\n    it, consumed = _tracked_iterable()\n    assert random_product(it, repeat=0) == ()\n    assert consumed == []\n\n\ndef test_valid_repeat_still_consumes_and_draws():\n    # Sanity check: normal usage still draws one item per pool per repeat.\n    it, consumed = _tracked_iterable()\n    result = random_product(it, repeat=2)\n    assert len(result) == 2\n    assert all(item in range(5) for item in result)\n    assert consumed == list(range(5))\n\n\ndef test_non_integer_repeat_raises_typeerror():\n    it, consumed = _tracked_iterable()\n    with pytest.raises(TypeError):\n        random_product(it, repeat=1.5)\n    assert consumed == []\n"
+      }
+     ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 17983
+     },
+     "duplicates_removed": 0,
+     "new_test_files": [
+      "tests/test_blitz_more_itertools_recipes.py"
+     ]
     }
    },
-   "wall_s": 229.4
+   "wall_s": 207.8
   },
   {
    "id": "more-itertools-9b2f584333",
@@ -245,7 +417,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 15.07,
+     "e2e_s": 15.08,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -254,38 +426,105 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 16.38,
-     "e2e_s": 16.38,
+     "first_catch_s": 25.19,
+     "e2e_s": 25.19,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 14.59,
+     "call_s": 23.38,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "ng is not supported by the underlying sequence\n\ntests/test_blitz_regression.py:40: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_sequence_view_slices_sequences_without_native_slicing\n1 failed, 4 passed in 0.11s\n"
+       "tail": "       TypeError: target does not support slicing\n\ntests/test_blitz_regression.py:82: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_sequence_view_slices_target_without_slice_support\n1 failed, 21 passed in 0.12s\n"
       },
       "fixed": {
        "rc": 0,
        "passed": true,
-       "tail": ".....                                                                    [100%]\n5 passed in 0.04s\n"
+       "tail": "......................                                                   [100%]\n22 passed in 0.06s\n"
       }
      },
-     "test_code": "import pytest\nfrom collections.abc import Sequence\nfrom itertools import count\n\nfrom more_itertools.more import SequenceView, peekable\n\n\ndef test_peekable_positive_slice():\n    p = peekable(range(10))\n    assert p[2:8:2] == [2, 4, 6]\n    assert next(p) == 0\n\n\ndef test_peekable_slice_is_lazy_on_infinite_iterable():\n    p = peekable(count())\n    assert p[10:20] == list(range(10, 20))\n    assert next(p) == 0\n\n\ndef test_peekable_negative_slices():\n    assert peekable(range(6))[::-1] == [5, 4, 3, 2, 1, 0]\n    assert peekable(range(6))[4:1:-1] == [4, 3, 2]\n    assert peekable(range(6))[:2:-1] == [5, 4, 3]\n    assert peekable(range(6))[3::-1] == [3, 2, 1, 0]\n    assert peekable(range(6))[-3:] == [3, 4, 5]\n    assert peekable(range(6))[:-2] == [0, 1, 2, 3]\n\n\ndef test_peekable_slice_step_zero():\n    with pytest.raises(ValueError):\n        peekable(range(5))[::0]\n\n\nclass IndexOnlySequence(Sequence):\n    def __init__(self, iterable):\n        self._items = list(iterable)\n\n    def __getitem__(self, index):\n        if isinstance(index, slice):\n            raise TypeError(\"slicing is not supported by the underlying sequence\")\n        return self._items[index]\n\n    def __len__(self):\n        return len(self._items)\n\n\ndef test_sequence_view_slices_sequences_without_native_slicing():\n    target = IndexOnlySequence([0, 1, 2, 3, 4])\n    view = SequenceView(target)\n    sliced = view[1:4]\n\n    assert isinstance(sliced, IndexOnlySequence)\n    assert list(sliced) == [1, 2, 3]\n"
+     "test_code": "import pytest\nfrom collections.abc import Sequence\nfrom itertools import count\n\nfrom more_itertools.more import (\n    SequenceView,\n    numeric_range,\n    peekable,\n    seekable,\n)\n\n\n@pytest.mark.parametrize(\n    'slice_',\n    [\n        slice(None),\n        slice(2, 5),\n        slice(None, 4),\n        slice(6, None),\n        slice(None, None, 2),\n        slice(1, 8, 3),\n        slice(-3, None),\n        slice(-7, -2, 2),\n        slice(None, None, -1),\n        slice(8, 2, -2),\n        slice(5, None, -1),\n        slice(None, 3, -1),\n        slice(3, 1, -1),\n        slice(2, 2, -1),\n        slice(100, 105),\n    ],\n)\ndef test_peekable_slicing_matches_list(slice_):\n    data = list(range(10))\n    p = peekable(data)\n\n    assert p[slice_] == data[slice_]\n    # Indexing and slicing should cache without consuming the iterator.\n    assert next(p) == 0\n\n\ndef test_peekable_slicing_on_infinite_iterable():\n    p = peekable(count())\n    assert p[3:8:2] == [3, 5, 7]\n    assert p[5:1:-2] == [5, 3]\n    assert next(p) == 0\n\n\ndef test_peekable_negative_step_without_stop_only_consumes_needed_items():\n    consumed = []\n\n    def source():\n        for i in range(10):\n            consumed.append(i)\n            yield i\n\n    p = peekable(source())\n    assert p[5::-1] == [5, 4, 3, 2, 1, 0]\n    assert consumed == list(range(6))\n    assert next(p) == 0\n\n\ndef test_peekable_slicing_with_prepended_items():\n    p = peekable([1, 2, 3, 4])\n    p.prepend(-1, 0)\n\n    assert p[1:4] == [0, 1, 2]\n    assert next(p) == -1\n\n\ndef test_peekable_slice_rejects_zero_step():\n    with pytest.raises(ValueError):\n        peekable([1, 2, 3])[::0]\n\n\nclass IntOnlySequence(Sequence):\n    def __init__(self, iterable):\n        self._items = list(iterable)\n\n    def __getitem__(self, index):\n        if isinstance(index, slice):\n            raise TypeError('target does not support slicing')\n        return self._items[index]\n\n    def __len__(self):\n        return len(self._items)\n\n\ndef test_sequence_view_slices_target_without_slice_support():\n    view = SequenceView(IntOnlySequence(range(5)))\n    sliced = view[1:4]\n\n    assert isinstance(sliced, IntOnlySequence)\n    assert list(sliced) == [1, 2, 3]\n\n\ndef test_numeric_range_slicing():\n    r = numeric_range(0, 10)\n    assert list(r[2:8:2]) == [2, 4, 6]\n\n\ndef test_seekable_slicing():\n    it = seekable(range(10))\n    assert [next(it) for _ in range(5)] == [0, 1, 2, 3, 4]\n    assert it[1:4] == [1, 2, 3]\n"
     },
     "blitz": {
      "method": "blitz",
-     "catch": false,
-     "verified": 0,
-     "tests": 0,
-     "first_catch_s": null,
-     "e2e_s": 218.95,
-     "error": "ProjectError: No mutants could be generated on the changed lines.",
-     "detail": "blitz run failed"
+     "catch": true,
+     "catches": 1,
+     "verified": 2,
+     "tests": 2,
+     "first_catch_s": 8.4,
+     "e2e_s": 178.57,
+     "run_s": 177.3,
+     "eval_s": 1.2,
+     "error": null,
+     "status": "completed",
+     "budget": {
+      "seconds": 180,
+      "fast": true,
+      "expired": false,
+      "stage": null
+     },
+     "mutants": {
+      "total": 10,
+      "caught": 8,
+      "missed": 2,
+      "smart": 0,
+      "score": 80
+     },
+     "score_after": 90,
+     "first_verified_ms": 8425,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "verified_tests": [
+      {
+       "id": 6,
+       "line": 3627,
+       "file": "more_itertools/more.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "test_code": "from more_itertools.more import set_partitions\n\n\ndef test_blitz_6_min_size_boundary():\n    # With k=None and min_size=1, partitions containing blocks of exactly\n    # size 1 (e.g. ['a', 'b']) must still be yielded: the boundary case\n    # len(bk) == min_size must be included.\n    parts = sorted(\n        tuple(sorted(''.join(block) for block in part))\n        for part in set_partitions('ab', min_size=1)\n    )\n    assert parts == [('a', 'b'), ('ab',)]"
+      },
+      {
+       "id": "regression",
+       "line": 197,
+       "file": "more_itertools/more.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "       TypeError: slicing is not supported\n\ntests/test_blitz_regression_1.py:16: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_sequence_view_slices_sequences_without_native_slicing\n1 failed, 2 passed in 0.14s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": "...                                                                      [100%]\n3 passed in 0.04s\n"
+       },
+       "test_code": "from collections.abc import Sequence\n\nfrom more_itertools.more import SequenceView, numeric_range, peekable\n\n\nclass _NoSliceSequence(Sequence):\n    def __init__(self, values):\n        self._values = list(values)\n\n    def __getitem__(self, index):\n        if isinstance(index, slice):\n            raise TypeError(\"slicing is not supported\")\n        return self._values[index]\n\n    def __len__(self):\n        return len(self._values)\n\n\ndef test_peekable_supports_slicing():\n    p = peekable(\"abcdef\")\n    assert p[1:4] == [\"b\", \"c\", \"d\"]\n    assert list(p) == [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\"]\n\n    q = peekable(range(5))\n    assert q[::-1] == [4, 3, 2, 1, 0]\n    assert list(q) == [0, 1, 2, 3, 4]\n\n\ndef test_numeric_range_supports_slicing():\n    r = numeric_range(0, 10)\n    sub = r[1:8:2]\n    assert isinstance(sub, numeric_range)\n    assert list(sub) == [1, 3, 5, 7]\n    assert list(r[::-1]) == list(range(9, -1, -1))\n\n\ndef test_sequence_view_slices_sequences_without_native_slicing():\n    target = _NoSliceSequence(\"abcde\")\n    view = SequenceView(target)\n    assert list(view[1:4]) == [\"b\", \"c\", \"d\"]\n    assert list(view[::2]) == [\"a\", \"c\", \"e\"]\n"
+      }
+     ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 102483
+     },
+     "duplicates_removed": 0,
+     "new_test_files": [
+      "tests/test_blitz_more_itertools_more.py"
+     ]
     }
    },
-   "wall_s": 251.2
+   "wall_s": 219.6
   },
   {
    "id": "more-itertools-fbd55137fe",
@@ -308,7 +547,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 28.9,
+     "e2e_s": 46.78,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -317,43 +556,43 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 5.99,
-     "e2e_s": 5.99,
+     "first_catch_s": 8.21,
+     "e2e_s": 8.21,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 4.92,
+     "call_s": 6.12,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "=============\nFAILED tests/test_blitz_regression.py::test_chunked_even_rejects_negative_chunk_size[-1]\nFAILED tests/test_blitz_regression.py::test_chunked_even_rejects_negative_chunk_size[-2]\nFAILED tests/test_blitz_regression.py::test_chunked_even_rejects_negative_chunk_size[-10]\n3 failed in 0.06s\n"
+       "tail": "s/more.py:4638: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_chunked_even_negative_n_raises_clear_value_error\nFAILED tests/test_blitz_regression.py::test_chunked_even_zero_n_yields_no_chunks\n2 failed in 0.27s\n"
       },
       "fixed": {
        "rc": 0,
        "passed": true,
-       "tail": "...                                                                      [100%]\n3 passed in 0.04s\n"
+       "tail": "..                                                                       [100%]\n2 passed in 0.05s\n"
       }
      },
-     "test_code": "import pytest\n\nfrom more_itertools.more import chunked_even\n\n\n@pytest.mark.parametrize(\"n\", [-1, -2, -10])\ndef test_chunked_even_rejects_negative_chunk_size(n):\n    with pytest.raises(ValueError, match=\"n must be at least 0\"):\n        list(chunked_even([1, 2, 3, 4, 5], n))\n"
+     "test_code": "import pytest\n\nfrom more_itertools.more import chunked_even\n\n\ndef test_chunked_even_negative_n_raises_clear_value_error():\n    with pytest.raises(ValueError, match=r\"^n must be at least 0$\"):\n        list(chunked_even(range(5), -1))\n\n\ndef test_chunked_even_zero_n_yields_no_chunks():\n    assert list(chunked_even(range(5), 0)) == []\n"
     },
     "blitz": {
      "method": "blitz",
-     "catch": false,
-     "catches": 0,
-     "verified": 0,
-     "tests": 0,
-     "first_catch_s": null,
-     "e2e_s": 182.04,
-     "run_s": 181.9,
-     "eval_s": 0.1,
+     "catch": true,
+     "catches": 2,
+     "verified": 2,
+     "tests": 2,
+     "first_catch_s": 3.0,
+     "e2e_s": 64.56,
+     "run_s": 63.6,
+     "eval_s": 1.0,
      "error": null,
-     "status": "incomplete",
+     "status": "completed",
      "budget": {
       "seconds": 180,
       "fast": true,
-      "expired": true,
-      "stage": "fix"
+      "expired": false,
+      "stage": null
      },
      "mutants": {
       "total": 4,
@@ -362,17 +601,59 @@
       "smart": 0,
       "score": 50
      },
-     "score_after": 50,
-     "first_verified_ms": null,
+     "score_after": 100,
+     "first_verified_ms": 2999,
      "models": [
-      "deepseek-v4p1-flash-1214-ultrafast",
-      "glm-5p3"
+      "deepseek-v4p1-flash-1214-ultrafast"
      ],
-     "verified_tests": [],
-     "new_test_files": []
+     "verified_tests": [
+      {
+       "id": 0,
+       "line": 4630,
+       "file": "more_itertools/more.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "^^^^\nE       ValueError: Step for islice() must be a positive integer or None.\n\nmore_itertools/more.py:4638: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_zero_chunk_size - Value...\n1 failed in 0.10s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "test_code": "def test_blitz_0_zero_chunk_size():\n    from more_itertools.more import chunked_even\n\n    assert list(chunked_even([1, 2, 3], 0)) == []"
+      },
+      {
+       "id": "regression",
+       "line": 4630,
+       "file": "more_itertools/more.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "_itertools/more.py:4638: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_chunked_even_rejects_negative_size\nFAILED tests/test_blitz_regression_1.py::test_chunked_even_zero_size_yields_nothing\n2 failed in 0.11s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": "..                                                                       [100%]\n2 passed in 0.03s\n"
+       },
+       "test_code": "import pytest\n\nfrom more_itertools.more import chunked_even\n\n\ndef test_chunked_even_rejects_negative_size():\n    with pytest.raises(ValueError, match='n must be at least 0'):\n        list(chunked_even([1, 2, 3, 4, 5], -1))\n\n\ndef test_chunked_even_zero_size_yields_nothing():\n    assert list(chunked_even([1, 2, 3, 4, 5], 0)) == []\n"
+      }
+     ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 4971
+     },
+     "duplicates_removed": 1,
+     "new_test_files": [
+      "tests/test_blitz_more_itertools_more.py"
+     ]
     }
    },
-   "wall_s": 220.2
+   "wall_s": 120.6
   },
   {
    "id": "toolz-d2eba0374a",
@@ -394,7 +675,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 3.08,
+     "e2e_s": 1.93,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -403,17 +684,17 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 3.76,
-     "e2e_s": 3.76,
+     "first_catch_s": 5.13,
+     "e2e_s": 5.13,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 2.5,
+     "call_s": 4.16,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "ncat(zip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_interpose_empty_sequence - StopIt...\n1 failed in 0.07s\n"
+       "tail": "ncat(zip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_interpose_empty_sequence - StopIt...\n1 failed in 0.05s\n"
       },
       "fixed": {
        "rc": 0,
@@ -421,18 +702,18 @@
        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
       }
      },
-     "test_code": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_empty_sequence():\n    result = interpose(\"a\", [])\n    assert list(result) == []\n"
+     "test_code": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_empty_sequence():\n    assert list(interpose(\"a\", [])) == []\n"
     },
     "blitz": {
      "method": "blitz",
      "catch": true,
-     "catches": 2,
-     "verified": 3,
-     "tests": 3,
-     "first_catch_s": 59.2,
-     "e2e_s": 59.23,
-     "run_s": 49.8,
-     "eval_s": 9.4,
+     "catches": 3,
+     "verified": 4,
+     "tests": 4,
+     "first_catch_s": 2.9,
+     "e2e_s": 31.71,
+     "run_s": 29.1,
+     "eval_s": 2.6,
      "error": null,
      "status": "completed",
      "budget": {
@@ -449,15 +730,32 @@
       "score": 33
      },
      "score_after": 100,
-     "first_verified_ms": 6543,
+     "first_verified_ms": 2900,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast",
       "glm-5p3"
      ],
      "verified_tests": [
       {
-       "id": 0,
-       "line": 525,
+       "id": 2,
+       "line": 531,
+       "file": "toolz/itertoolz.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "ncat(zip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_2_empty_sequence - StopIt...\n1 failed in 0.08s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "test_code": "def test_blitz_2_empty_sequence():\n    from toolz.itertoolz import interpose\n\n    assert list(interpose(\"a\", [])) == []"
+      },
+      {
+       "id": 3,
+       "line": 531,
        "file": "toolz/itertoolz.py",
        "catch": false,
        "buggy": {
@@ -468,51 +766,57 @@
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
        },
-       "test_code": "def test_blitz_0_interpose_empty_doc_example():\n    import doctest\n    from toolz.itertoolz import interpose\n\n    finder = doctest.DocTestFinder()\n    runner = doctest.DocTestRunner()\n    tests = finder.find(interpose, globs={\"interpose\": interpose})\n    assert tests\n    for test in tests:\n        result = runner.run(test)\n        assert result.failed == 0"
+       "test_code": "def test_blitz_3_interpose_propagates_non_stopiteration_exception():\n    import pytest\n    from toolz.itertoolz import interpose\n\n    def failing_seq():\n        raise ValueError(\"boom\")\n        yield 1\n\n    with pytest.raises(ValueError):\n        interpose(\"x\", failing_seq())"
       },
       {
        "id": 4,
-       "line": 531,
-       "file": "toolz/itertoolz.py",
-       "catch": true,
-       "buggy": {
-        "rc": 1,
-        "failed": true,
-        "tail": "ncat(zip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_4_interpose_empty - StopI...\n1 failed in 0.05s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
-       },
-       "test_code": "def test_blitz_4_interpose_empty():\n    from toolz.itertoolz import interpose\n\n    assert list(interpose(\"a\", [])) == []"
-      },
-      {
-       "id": 5,
        "line": 532,
        "file": "toolz/itertoolz.py",
        "catch": true,
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "ip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_2.py::test_blitz_5_empty_interpose_returns_iterator\n1 failed in 0.05s\n"
+        "tail": "ip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_2.py::test_blitz_4_interpose_empty_returns_iterator\n1 failed in 0.09s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "import pytest\nfrom toolz.itertoolz import interpose\n\n\ndef test_blitz_5_empty_interpose_returns_iterator():\n    result = interpose(\"a\", [])\n    with pytest.raises(StopIteration):\n        next(result)"
+       "test_code": "def test_blitz_4_interpose_empty_returns_iterator():\n    from toolz.itertoolz import interpose\n\n    result = interpose(\"a\", [])\n    assert iter(result) is result\n    assert list(result) == []"
+      },
+      {
+       "id": "regression",
+       "line": 530,
+       "file": "toolz/itertoolz.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "ncat(zip(itertools.repeat(el), seq))\n>       next(inposed)\nE       StopIteration\n\ntoolz/itertoolz.py:527: StopIteration\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_3.py::test_interpose_empty_sequence - Stop...\n1 failed in 0.06s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       },
+       "test_code": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_empty_sequence():\n    assert list(interpose(\"a\", [])) == []\n    assert list(interpose(\"a\", ())) == []\n    assert list(interpose(\"a\", iter([]))) == []\n"
       }
      ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 3145
+     },
+     "duplicates_removed": 1,
      "new_test_files": [
       "tests/test_blitz_toolz_itertoolz.py"
      ]
     }
    },
-   "wall_s": 67.1
+   "wall_s": 39.7
   },
   {
    "id": "toolz-5a7e078c94",
@@ -534,7 +838,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 2.12,
+     "e2e_s": 1.62,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -543,36 +847,36 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 63.01,
-     "e2e_s": 63.01,
+     "first_catch_s": 35.04,
+     "e2e_s": 35.04,
      "error": null,
      "model": "glm-5p3",
-     "call_s": 61.91,
+     "call_s": 33.98,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "ession.py:22: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_partition_all_raises_on_invalid_length\nFAILED tests/test_blitz_regression.py::test_partition_all_invalid_length_error_message\n2 failed, 1 passed in 0.06s\n"
+       "tail": "=========\nFAILED tests/test_blitz_regression.py::test_partition_all_raises_on_length_too_small\nFAILED tests/test_blitz_regression.py::test_partition_all_raises_on_length_too_large\nFAILED tests/test_blitz_regression.py::test_partition_all_raises_on_length_too_large_uneven\n3 failed, 2 passed in 0.07s\n"
       },
       "fixed": {
        "rc": 0,
        "passed": true,
-       "tail": "...                                                                      [100%]\n3 passed in 0.05s\n"
+       "tail": ".....                                                                    [100%]\n5 passed in 0.05s\n"
       }
      },
-     "test_code": "import pytest\n\nfrom toolz.itertoolz import partition_all, no_pad\n\n\ndef test_partition_all_raises_on_invalid_length():\n    # A sequence that contains the internal ``no_pad`` sentinel value makes\n    # the true length of the final chunk ambiguous.  In that case\n    # ``partition_all`` should raise an exception rather than silently\n    # yielding incorrect data.\n    with pytest.raises(LookupError):\n        list(partition_all(2, [1, 2, no_pad]))\n\n    with pytest.raises(LookupError):\n        list(partition_all(3, [1, 2, 3, no_pad]))\n\n    with pytest.raises(LookupError):\n        list(partition_all(2, [no_pad, no_pad, no_pad]))\n\n\ndef test_partition_all_invalid_length_error_message():\n    with pytest.raises(LookupError, match='invalid length'):\n        list(partition_all(2, [1, 2, no_pad]))\n\n\ndef test_partition_all_normal_behaviour_unchanged():\n    # Regular usage must keep working exactly as before.\n    assert list(partition_all(2, [1, 2, 3, 4])) == [(1, 2), (3, 4)]\n    assert list(partition_all(2, [1, 2, 3, 4, 5])) == [(1, 2), (3, 4), (5,)]\n    assert list(partition_all(3, [1, 2, 3])) == [(1, 2, 3)]\n    assert list(partition_all(3, [])) == []\n\n    # A ``no_pad`` value that does not make the length ambiguous is still\n    # passed through as an ordinary value without raising.\n    assert list(partition_all(2, [no_pad, 2, 3, 4])) == [(no_pad, 2), (3, 4)]\n"
+     "test_code": "# test_partition_all_invalid_length.py\nimport pytest\n\nfrom toolz.itertoolz import partition_all\n\n\nclass FixedLenSeq:\n    \"\"\"A sequence whose ``__len__`` reports an (incorrect) fixed length.\n\n    Iteration behaves like the underlying data, but ``len()`` returns\n    whatever value was given, making the length \"invalid\" relative to\n    the items actually produced.\n    \"\"\"\n\n    def __init__(self, data, length):\n        self._data = list(data)\n        self._length = length\n\n    def __len__(self):\n        return self._length\n\n    def __iter__(self):\n        return iter(self._data)\n\n\ndef test_partition_all_raises_on_length_too_small():\n    # 5 items, but __len__ claims 4 (a multiple of n), so the computed\n    # chunk end disagrees with where the padding actually starts.\n    with pytest.raises(LookupError):\n        list(partition_all(2, FixedLenSeq([1, 2, 3, 4, 5], 4)))\n\n\ndef test_partition_all_raises_on_length_too_large():\n    # 5 items, but __len__ claims 6\n    with pytest.raises(LookupError):\n        list(partition_all(2, FixedLenSeq([1, 2, 3, 4, 5], 6)))\n\n\ndef test_partition_all_raises_on_length_too_large_uneven():\n    # 5 items with n=3, but __len__ claims 7: computed end=1 points at\n    # a real element rather than the padding sentinel.\n    with pytest.raises(LookupError):\n        list(partition_all(3, FixedLenSeq([1, 2, 3, 4, 5], 7)))\n\n\ndef test_partition_all_valid_lengths_still_work():\n    # Exact multiple of n -> no short final chunk\n    assert list(partition_all(2, [1, 2, 3, 4])) == [(1, 2), (3, 4)]\n    # Short final chunk, correctly trimmed\n    assert list(partition_all(2, [1, 2, 3, 4, 5])) == [(1, 2), (3, 4), (5,)]\n    assert list(partition_all(3, [1, 2, 3, 4, 5])) == [(1, 2, 3), (4, 5)]\n    # Empty input\n    assert list(partition_all(2, [])) == []\n    # Sequence with a truthful __len__ of a non-multiple of n\n    assert list(partition_all(2, (1, 2, 3, 4, 5))) == [(1, 2), (3, 4), (5,)]\n\n\ndef test_partition_all_without_len_still_works():\n    # Inputs without __len__ take the binary-search path and must not raise\n    assert list(partition_all(2, iter([1, 2, 3, 4, 5]))) == \\\n        [(1, 2), (3, 4), (5,)]\n    assert list(partition_all(3, iter([1, 2, 3, 4]))) == [(1, 2, 3), (4,)]\n"
     },
     "blitz": {
      "method": "blitz",
      "catch": true,
-     "catches": 2,
+     "catches": 3,
      "verified": 8,
      "tests": 8,
-     "first_catch_s": 130.9,
-     "e2e_s": 130.92,
-     "run_s": 127.8,
-     "eval_s": 3.1,
+     "first_catch_s": 4.3,
+     "e2e_s": 57.62,
+     "run_s": 55.0,
+     "eval_s": 2.6,
      "error": null,
      "status": "completed",
      "budget": {
@@ -589,7 +893,7 @@
       "score": 0
      },
      "score_after": 100,
-     "first_verified_ms": 5473,
+     "first_verified_ms": 4280,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast",
       "glm-5p3"
@@ -603,7 +907,7 @@
        "buggy": {
         "rc": 0,
         "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
@@ -620,14 +924,14 @@
        "buggy": {
         "rc": 0,
         "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "def test_blitz_1_partition_all_partial_exact():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(4, [1, 2])) == [(1, 2)]"
+       "test_code": "from toolz.itertoolz import partition_all\n\n\ndef test_blitz_1_partition_all_partial_sized_sequence():\n    assert list(partition_all(3, [1, 2, 3, 4])) == [(1, 2, 3), (4,)]"
       },
       {
        "id": 2,
@@ -637,14 +941,14 @@
        "buggy": {
         "rc": 0,
         "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "def test_blitz_2_partition_all_boundary():\n    from toolz.itertoolz import partition_all\n    assert list(partition_all(3, [1, 2, 3, 4])) == [(1, 2, 3), (4,)]"
+       "test_code": "def test_blitz_2_partition_all_remainder_boundary():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(3, [1, 2, 3, 4, 5])) == [(1, 2, 3), (4, 5)]"
       },
       {
        "id": 3,
@@ -661,7 +965,7 @@
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "def test_blitz_3_partition_all_remainder_boundary():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(3, [1, 2, 3, 4, 5])) == [(1, 2, 3), (4, 5)]"
+       "test_code": "def test_blitz_3_partition_all_n_larger_than_sequence():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(4, [1, 2])) == [(1, 2)]"
       },
       {
        "id": 4,
@@ -671,48 +975,31 @@
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "tz_4_inconsistent_length_raises.<locals>.<lambda> at 0x1053b0ca0>)\n\ntests/test_blitz_regression_4.py:18: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_4.py::test_blitz_4_inconsistent_length_raises\n1 failed in 0.05s\n"
+        "tail": "         ^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE LookupError\n\ntests/test_blitz_regression_4.py:18: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_4.py::test_blitz_4_invalid_length_boundary\n1 failed in 0.05s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "def test_blitz_4_inconsistent_length_raises():\n    from toolz.itertoolz import partition_all\n    from toolz.utils import raises\n\n    class InconsistentLength:\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([1])\n\n    assert raises(\n        LookupError,\n        lambda: list(partition_all(3, InconsistentLength()))\n    )"
+       "test_code": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\ndef test_blitz_4_invalid_length_boundary():\n    class BadLength:\n        def __len__(self):\n            return 2\n\n        def __iter__(self):\n            return iter([1])\n\n    with pytest.raises(LookupError):\n        list(partition_all(3, BadLength()))"
       },
       {
        "id": 5,
-       "line": 736,
-       "file": "toolz/itertoolz.py",
-       "catch": false,
-       "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
-       },
-       "test_code": "def test_blitz_5_partition_all_partial_tuple():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(2, [1, 2, 3, 4, 5])) == [(1, 2), (3, 4), (5,)]"
-      },
-      {
-       "id": 6,
        "line": 737,
        "file": "toolz/itertoolz.py",
        "catch": true,
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE LookupError\n\ntests/test_blitz_regression_6.py:18: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_6.py::test_blitz_6_partition_all_invalid_length_error_type\n1 failed in 0.07s\n"
+        "tail": "^^^^^^^^^^^\nE       Failed: DID NOT RAISE LookupError\n\ntests/test_blitz_regression_5.py:18: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_5.py::test_blitz_5_partition_all_invalid_length_raises_lookuperror\n1 failed in 0.05s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
-       "test_code": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\ndef test_blitz_6_partition_all_invalid_length_error_type():\n    class BadLength:\n        def __iter__(self):\n            return iter([1, 2, 3])\n\n        def __len__(self):\n            return 2\n\n    with pytest.raises(LookupError):\n        list(partition_all(2, BadLength()))"
+       "test_code": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\ndef test_blitz_5_partition_all_invalid_length_raises_lookuperror():\n    class InconsistentLengthSequence:\n        def __iter__(self):\n            return iter([1, 2, 3])\n\n        def __len__(self):\n            return 4\n\n    with pytest.raises(LookupError):\n        list(partition_all(2, InconsistentLengthSequence()))"
       },
       {
        "id": 7,
@@ -722,22 +1009,45 @@
        "buggy": {
         "rc": 0,
         "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.04s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
        },
        "test_code": "def test_blitz_7_partition_all_boundary():\n    from toolz.itertoolz import partition_all\n\n    assert list(partition_all(3, [1, 2, 3, 4])) == [(1, 2, 3), (4,)]"
+      },
+      {
+       "id": "regression",
+       "line": 736,
+       "file": "toolz/itertoolz.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "on_7.py:37: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_7.py::test_partition_all_raises_when_len_too_large\nFAILED tests/test_blitz_regression_7.py::test_partition_all_raises_when_len_too_small\n2 failed, 2 passed in 0.06s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": "....                                                                     [100%]\n4 passed in 0.04s\n"
+       },
+       "test_code": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\nclass FixedSeq:\n    \"\"\"A sequence whose ``__len__`` reports a value that may not match\n    the number of items it actually yields when iterated.\"\"\"\n\n    def __init__(self, items, length):\n        self._items = list(items)\n        self._length = length\n\n    def __len__(self):\n        return self._length\n\n    def __iter__(self):\n        return iter(self._items)\n\n\ndef test_partition_all_raises_when_len_too_large():\n    # __len__ says 8, but only 4 items are produced.\n    # The padding starts earlier than the reported length implies.\n    seq = FixedSeq([1, 2, 3, 4], 8)\n    with pytest.raises(LookupError):\n        list(partition_all(3, seq))\n\n\ndef test_partition_all_raises_when_len_too_small():\n    # __len__ says 7, but 8 items are produced.\n    # The padding starts later than the reported length implies.\n    seq = FixedSeq([1, 2, 3, 4, 5, 6, 7, 8], 7)\n    with pytest.raises(LookupError):\n        list(partition_all(3, seq))\n\n\ndef test_partition_all_consistent_len_still_works():\n    # No exception should be raised when __len__ agrees with iteration.\n    seq = FixedSeq([1, 2, 3, 4, 5, 6, 7], 7)\n    assert list(partition_all(3, seq)) == [(1, 2, 3), (4, 5, 6), (7,)]\n\n    seq = FixedSeq([1, 2, 3, 4, 5, 6], 6)\n    assert list(partition_all(3, seq)) == [(1, 2, 3), (4, 5, 6)]\n\n\ndef test_partition_all_without_len_unaffected():\n    # Sequences without __len__ (e.g. generators) use the binary-search\n    # path and must not raise.\n    seq = (i for i in [1, 2, 3, 4, 5])\n    assert list(partition_all(2, seq)) == [(1, 2), (3, 4), (5,)]\n"
       }
      ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 32302
+     },
+     "duplicates_removed": 1,
      "new_test_files": [
       "tests/test_blitz_toolz_itertoolz.py"
      ]
     }
    },
-   "wall_s": 196.8
+   "wall_s": 94.8
   },
   {
    "id": "boltons-76e92098de",
@@ -767,39 +1077,39 @@
     },
     "oneshot": {
      "method": "oneshot",
-     "catch": true,
+     "catch": false,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 5.66,
-     "e2e_s": 5.66,
+     "first_catch_s": null,
+     "e2e_s": 8.21,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 4.65,
+     "call_s": 7.18,
      "eval": {
-      "catch": true,
+      "catch": false,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "===========================\nFAILED tests/test_blitz_regression.py::test_iterator_headers_are_materialized\nFAILED tests/test_blitz_regression.py::test_headerless_extend_rewidens_existing_rows\nFAILED tests/test_blitz_regression.py::test_bottom_metadata_appears_after_main_table_close\n3 failed in 0.06s\n"
+       "tail": "ary info ============================\nFAILED tests/test_blitz_regression.py::test_iterator_headers_are_materialized\nFAILED tests/test_blitz_regression.py::test_headerless_table_rewidens_on_extend\nFAILED tests/test_blitz_regression.py::test_bottom_metadata_comes_after_closing_table\n3 failed in 0.06s\n"
       },
       "fixed": {
-       "rc": 0,
-       "passed": true,
-       "tail": "...                                                                      [100%]\n3 passed in 0.02s\n"
+       "rc": 1,
+       "passed": false,
+       "tail": "    +  where 3 = Table([[1, None, None], [2, 3, 4]])._width\n\ntests/test_blitz_regression.py:25: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_headerless_table_rewidens_on_extend\n1 failed, 2 passed in 0.04s\n"
       }
      },
-     "test_code": "from boltons.tableutils import Table\n\n\ndef test_iterator_headers_are_materialized():\n    headers = (name for name in ['a', 'b'])\n    table = Table([[1, 2]], headers=headers)\n\n    assert table.headers == ['a', 'b']\n    assert table.to_text().splitlines()[0].strip().startswith('a')\n\n\ndef test_headerless_extend_rewidens_existing_rows():\n    table = Table([[1]], headers=None)\n    assert table._width == 1\n\n    table.extend([[2, 3]])\n\n    assert table._width == 2\n    assert table[0] == [1, None]\n    assert table[1] == [2, 3]\n\n\ndef test_bottom_metadata_appears_after_main_table_close():\n    table = Table([[1, 2]], headers=['a', 'b'], metadata={'meta': 'value'})\n    html = table.to_html(with_metadata='bottom')\n\n    main_table_close = html.index('</table>')\n    metadata_header = html.index('<th>meta</th>')\n\n    assert main_table_close < metadata_header\n    assert html.count('</table>') == 2\n"
+     "test_code": "from boltons.tableutils import Table\n\n\ndef test_iterator_headers_are_materialized():\n    headers = (h for h in ('alpha', 'beta'))\n    table = Table([[1, 2]], headers=headers)\n\n    assert table.headers == ['alpha', 'beta']\n    assert table._width == 2\n    html = table.to_html(with_newlines=False)\n    assert '<th>alpha</th>' in html\n    assert '<th>beta</th>' in html\n\n    headers2 = iter(['gamma', 'delta'])\n    table2 = Table.from_data([[3, 4]], headers=headers2)\n\n    assert table2.headers == ['gamma', 'delta']\n    assert '<th>gamma</th>' in table2.to_html(with_newlines=False)\n\n\ndef test_headerless_table_rewidens_on_extend():\n    table = Table([[1]], headers=None)\n    table.extend([[2, 3, 4]])\n\n    assert table._width == 4\n    assert table[0] == [1, None, None, None]\n    assert table[1] == [2, 3, 4, None]\n\n    text = table.to_text()\n    assert '3' in text\n    assert '4' in text\n\n\ndef test_bottom_metadata_comes_after_closing_table():\n    table = Table([[1]], headers=['value'],\n                  metadata={'note': 'meta-value'})\n\n    html = table.to_html(with_metadata='bottom', with_newlines=True)\n\n    main_table_close = html.index('</table>')\n    metadata_table_start = html.index('<table>', 1)\n    metadata_value = html.index('meta-value')\n\n    assert main_table_close < metadata_table_start\n    assert metadata_table_start < metadata_value\n"
     },
     "blitz": {
      "method": "blitz",
      "catch": true,
      "catches": 2,
-     "verified": 5,
-     "tests": 5,
-     "first_catch_s": 128.2,
-     "e2e_s": 128.18,
-     "run_s": 126.3,
-     "eval_s": 1.9,
+     "verified": 2,
+     "tests": 2,
+     "first_catch_s": 5.7,
+     "e2e_s": 82.93,
+     "run_s": 82.0,
+     "eval_s": 0.9,
      "error": null,
      "status": "completed",
      "budget": {
@@ -809,17 +1119,16 @@
       "stage": null
      },
      "mutants": {
-      "total": 8,
-      "caught": 2,
-      "missed": 6,
-      "smart": 6,
-      "score": 25
+      "total": 2,
+      "caught": 0,
+      "missed": 2,
+      "smart": 0,
+      "score": 0
      },
-     "score_after": 88,
-     "first_verified_ms": 4616,
+     "score_after": 50,
+     "first_verified_ms": 5659,
      "models": [
-      "deepseek-v4p1-flash-1214-ultrafast",
-      "glm-5p3"
+      "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "verified_tests": [
       {
@@ -830,90 +1139,45 @@
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "t 1 == 2\nE        +  where 1 = Table([[1], [1, 2]])._width\n\ntests/test_blitz_regression_0.py:14: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_extend_headerless_recomputes_width\n1 failed in 0.04s\n"
+        "tail": "t 1 == 2\nE        +  where 1 = Table([[1], [1, 2]])._width\n\ntests/test_blitz_regression_0.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_headerless_extend_recomputes_width\n1 failed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
        },
-       "test_code": "def test_blitz_0_extend_headerless_recomputes_width():\n    from boltons.tableutils import Table\n\n    table = Table()\n    table.extend([[1]])\n    table.extend([[1, 2]])\n\n    assert table._width == 2\n    assert table._data == [[1, None], [1, 2]]"
+       "test_code": "from boltons.tableutils import Table\n\n\ndef test_blitz_0_headerless_extend_recomputes_width():\n    t = Table()\n    t.extend([[1]])\n    t.extend([[1, 2]])\n    assert t._width == 2\n    assert t._data == [[1, None], [1, 2]]"
       },
       {
-       "id": 2,
-       "line": 268,
-       "file": "boltons/tableutils.py",
-       "catch": false,
-       "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "def test_blitz_2_empty_data_nonempty_headers():\n    from boltons.tableutils import Table\n\n    table = Table([], headers=['id'])\n    assert table.headers == ['id']"
-      },
-      {
-       "id": 3,
+       "id": "regression",
        "line": 282,
        "file": "boltons/tableutils.py",
        "catch": true,
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": " enumerate(row)]))\nE           IndexError: list index out of range\n\nboltons/tableutils.py:586: IndexError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_2.py::test_blitz_3_extend_resets_width_for_headerless_table\n1 failed in 0.05s\n"
+        "tail": "ator_headers\nFAILED tests/test_blitz_regression_1.py::test_from_dict_materializes_iterator_headers\nFAILED tests/test_blitz_regression_1.py::test_headerless_table_rewidens_and_fills_on_extend\nFAILED tests/test_blitz_regression_1.py::test_bottom_metadata_comes_after_main_table_close\n4 failed in 0.06s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        "tail": "....                                                                     [100%]\n4 passed in 0.02s\n"
        },
-       "test_code": "def test_blitz_3_extend_resets_width_for_headerless_table():\n    from boltons.tableutils import Table\n\n    table = Table([[1]], headers=None)\n    table.extend([[2, 3]])\n\n    assert 'None' in table.to_text()"
-      },
-      {
-       "id": 5,
-       "line": 364,
-       "file": "boltons/tableutils.py",
-       "catch": false,
-       "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "def test_blitz_5_headers_not_replaced_by_data():\n    from boltons.tableutils import Table\n\n    class Thing:\n        def __init__(self):\n            self.greeting = 'hi'\n\n    table = Table.from_data(Thing(), headers=['greeting'])\n    assert table.headers == ['greeting']\n    assert len(table) == 1\n    assert table[0] == ['hi']"
-      },
-      {
-       "id": 6,
-       "line": 491,
-       "file": "boltons/tableutils.py",
-       "catch": false,
-       "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "from boltons.tableutils import Table\n\n\ndef test_blitz_6_wrapped_false_omits_table_tag():\n    t = Table([[1]], headers=['a'])\n    # wrapped=False must omit the wrapping <table></table> tags,\n    # while with_headers=True still renders the header row\n    assert t.to_html(wrapped=False, with_headers=True) == \\\n        '<tr><th>a</th><td>1</td></tr>'"
+       "test_code": "from boltons.tableutils import Table\n\n\ndef test_constructor_materializes_iterator_headers():\n    t = Table([[1, 2]], headers=iter(['a', 'b']))\n    assert t.headers == ['a', 'b']\n    assert t[0] == [1, 2]\n\n\ndef test_from_dict_materializes_iterator_headers():\n    t = Table.from_dict([{'a': 1, 'b': 2}], headers=iter(['a', 'b']))\n    assert t.headers == ['a', 'b']\n    assert t[0] == [1, 2]\n\n\ndef test_headerless_table_rewidens_and_fills_on_extend():\n    t = Table([[1]], headers=None)\n    t.extend([[2, 3]])\n\n    assert t[0] == [1, None]\n    assert t[1] == [2, 3]\n    assert '3' in t.to_text()\n\n\ndef test_bottom_metadata_comes_after_main_table_close():\n    t = Table([[1, 2]], headers=['a', 'b'], metadata={'note': 'x'})\n    html = t.to_html(with_metadata='bottom')\n\n    assert html.index('</table>') < html.index('<br />')\n"
       }
      ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 7566
+     },
+     "duplicates_removed": 0,
      "new_test_files": [
       "tests/test_blitz_boltons_tableutils.py"
      ]
     }
    },
-   "wall_s": 139.7
+   "wall_s": 92.7
   },
   {
    "id": "boltons-8a49b74eb9",
@@ -937,7 +1201,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 1.85,
+     "e2e_s": 1.06,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -946,53 +1210,53 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 15.56,
-     "e2e_s": 15.56,
+     "first_catch_s": 96.85,
+     "e2e_s": 96.85,
      "error": null,
      "model": "glm-5p3",
-     "call_s": 14.63,
+     "call_s": 96.07,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "=====\nFAILED tests/test_blitz_regression.py::test_update_extend_self_doubles_all_items_in_order\nFAILED tests/test_blitz_regression.py::test_update_extend_self_keeps_every_value_per_key\nFAILED tests/test_blitz_regression.py::test_update_extend_self_via_kwargs_noop_on_self\n3 failed, 3 passed in 0.05s\n"
+       "tail": "f_single_key_multiple_values\nFAILED tests/test_blitz_regression.py::test_update_extend_self_repeated - Ass...\nFAILED tests/test_blitz_regression.py::test_todict_after_self_extend - Assert...\nFAILED tests/test_blitz_regression.py::test_update_extend_self_fastiter - Ass...\n5 failed, 1 passed in 0.06s\n"
       },
       "fixed": {
        "rc": 0,
        "passed": true,
-       "tail": "......                                                                   [100%]\n6 passed in 0.03s\n"
+       "tail": "......                                                                   [100%]\n6 passed in 0.02s\n"
       }
      },
-     "test_code": "# tests/test_update_extend_self.py\n\"\"\"Tests for extending an OrderedMultiDict with itself (boltons #605).\n\n``OMD.update_extend(omd)`` must keep *every* value: the operation\nbehaves as if a snapshot of the OMD's items were extended onto the\noriginal, i.e. every item ends up present exactly twice, in order.\n\"\"\"\n\nfrom boltons.dictutils import OMD\n\n\ndef test_update_extend_self_doubles_all_items_in_order():\n    omd = OMD([('a', 1), ('b', 2), ('a', 3)])\n    original_items = omd.items(multi=True)\n    assert original_items == [('a', 1), ('b', 2), ('a', 3)]\n\n    omd.update_extend(omd)\n\n    # every value from before the call must still be present, and the\n    # result looks like the original items followed by a copy of them\n    expected = original_items + original_items\n    assert omd.items(multi=True) == expected\n\n\ndef test_update_extend_self_keeps_every_value_per_key():\n    omd = OMD([('a', 1), ('a', 2), ('a', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 3, 1, 2, 3]\n    assert len(omd) == 1  # still just one distinct key\n\n\ndef test_update_extend_self_single_item():\n    omd = OMD([('x', 42)])\n    omd.update_extend(omd)\n    assert omd.items(multi=True) == [('x', 42), ('x', 42)]\n    assert omd['x'] == 42\n\n\ndef test_update_extend_self_empty():\n    omd = OMD()\n    omd.update_extend(omd)\n    assert not omd\n    assert omd.items(multi=True) == []\n\n\ndef test_update_extend_self_via_kwargs_noop_on_self():\n    # kwargs path is unaffected, but self as positional must not lose data\n    omd = OMD([('a', 1)])\n    omd.update_extend(omd)\n    omd.update_extend(omd)\n    assert omd.getlist('a') == [1] * 4\n    assert omd.todict() == {'a': 1}\n\n\ndef test_update_extend_other_omd_still_appends():\n    # regression guard: normal (non-self) extension still works\n    omd1 = OMD([('a', 1), ('b', 2)])\n    omd2 = OMD([('a', 10), ('c', 3)])\n    omd1.update_extend(omd2)\n    assert omd1.items(multi=True) == [('a', 1), ('b', 2), ('a', 10), ('c', 3)]\n    assert omd1.getlist('a') == [1, 10]\n"
+     "test_code": "# tests/test_dictutils_update_extend_self.py\n#\n# Commit under review: \"dictutils: keep every value when extending an\n# OMD with itself (#605)\".\n#\n# Extending an OrderedMultiDict with itself must preserve *every*\n# value: the operation should behave as if a snapshot of all the\n# (multi) items were taken first and then re-added, i.e. every\n# original item appears exactly twice, in insertion order.  Before the\n# change, self-extension did not keep every value (values under keys\n# with multiple entries were lost/dropped), so these assertions fail\n# on the pre-change code.\n\nimport pytest\n\nfrom boltons.dictutils import OMD, FastIterOrderedMultiDict\n\n\ndef test_update_extend_self_keeps_every_value():\n    items = [('a', 1), ('b', 2), ('a', 3), ('c', 4)]\n    omd = OMD(items)\n\n    omd.update_extend(omd)\n\n    # every original item is present a second time, in order,\n    # after the originals\n    assert omd.items(multi=True) == items + items\n\n    # per-key value lists are exactly doubled, keeping every value\n    assert omd.getlist('a') == [1, 3, 1, 3]\n    assert omd.getlist('b') == [2, 2]\n    assert omd.getlist('c') == [4, 4]\n\n    # unique keys and their order are unchanged\n    assert omd.keys() == ['a', 'b', 'c']\n    assert len(omd) == 3\n\n    # most-recently-inserted-value semantics still hold\n    assert omd['a'] == 3\n    assert omd['b'] == 2\n\n\ndef test_update_extend_self_single_key_multiple_values():\n    omd = OMD([('A', 'One'), ('A', 'One'), ('A', 'One')])\n\n    omd.update_extend(omd)\n\n    assert omd.items(multi=True) == [('A', 'One')] * 6\n    assert omd.getlist('A') == ['One'] * 6\n    assert len(omd) == 1\n\n\ndef test_update_extend_self_empty():\n    omd = OMD()\n\n    omd.update_extend(omd)\n\n    assert not omd\n    assert omd.items(multi=True) == []\n    assert omd.items() == []\n\n\ndef test_update_extend_self_repeated():\n    items = [('a', 1), ('b', 2)]\n    omd = OMD(items)\n\n    omd.update_extend(omd)\n    assert omd.items(multi=True) == items * 2\n\n    omd.update_extend(omd)\n    assert omd.items(multi=True) == items * 4\n    assert omd.getlist('a') == [1, 1, 1, 1]\n    assert omd.getlist('b') == [2, 2, 2, 2]\n\n\ndef test_todict_after_self_extend():\n    omd = OMD([('a', 1), ('b', 2), ('a', 3)])\n\n    omd.update_extend(omd)\n\n    assert omd.todict(multi=True) == {'a': [1, 3, 1, 3], 'b': [2, 2]}\n    assert omd.todict() == {'a': 3, 'b': 2}\n\n\ndef test_update_extend_self_fastiter():\n    items = [('a', 1), ('b', 2), ('a', 3)]\n    omd = FastIterOrderedMultiDict(items)\n\n    omd.update_extend(omd)\n\n    assert omd.items(multi=True) == items + items\n    assert omd.getlist('a') == [1, 3, 1, 3]\n    assert omd.keys() == ['a', 'b']\n"
     },
     "blitz": {
      "method": "blitz",
      "catch": true,
-     "catches": 5,
-     "verified": 7,
-     "tests": 7,
-     "first_catch_s": 226.4,
-     "e2e_s": 226.36,
-     "run_s": 223.7,
-     "eval_s": 2.6,
+     "catches": 3,
+     "verified": 4,
+     "tests": 4,
+     "first_catch_s": 4.7,
+     "e2e_s": 88.39,
+     "run_s": 86.7,
+     "eval_s": 1.7,
      "error": null,
-     "status": "incomplete",
+     "status": "completed",
      "budget": {
       "seconds": 180,
       "fast": true,
-      "expired": true,
-      "stage": "fix"
+      "expired": false,
+      "stage": null
      },
      "mutants": {
-      "total": 13,
+      "total": 5,
       "caught": 0,
-      "missed": 13,
-      "smart": 11,
+      "missed": 5,
+      "smart": 3,
       "score": 0
      },
-     "score_after": null,
-     "first_verified_ms": 5968,
+     "score_after": 80,
+     "first_verified_ms": 4674,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast",
       "glm-5p3"
@@ -1006,87 +1270,36 @@
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "ns one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_0.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_update_extend_self_preserves_all_values\n1 failed in 0.03s\n"
+        "tail": "   Right contains one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_0.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_update_extend_self_multi\n1 failed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
        },
-       "test_code": "def test_blitz_0_update_extend_self_preserves_all_values():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]"
+       "test_code": "from boltons.dictutils import OMD\n\n\ndef test_blitz_0_update_extend_self_multi():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n    # Extending with itself must re-add every value, including duplicates.\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]\n    assert omd['a'] == 2\n    assert len(omd) == 2"
       },
       {
        "id": 2,
        "line": 325,
        "file": "boltons/dictutils.py",
-       "catch": false,
+       "catch": true,
        "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+        "rc": 1,
+        "failed": true,
+        "tail": "Right contains one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_1.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_2_update_extend_self_boundary\n1 failed in 0.03s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
        },
-       "test_code": "def test_blitz_2_update_extend_self_uses_snapshot():\n    from boltons.dictutils import OMD\n\n    class GuardedOMD(OMD):\n        def __init__(self, *args, **kwargs):\n            self._remaining_adds = None\n            super().__init__(*args, **kwargs)\n\n        def add(self, k, v):\n            if self._remaining_adds is not None:\n                if self._remaining_adds <= 0:\n                    raise RuntimeError(\"update_extend iterated over newly added values\")\n                self._remaining_adds -= 1\n            return super().add(k, v)\n\n    omd = GuardedOMD([('a', 1)])\n    omd._remaining_adds = 1\n\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 1]"
+       "test_code": "def test_blitz_2_update_extend_self_boundary():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]"
       },
       {
        "id": 3,
        "line": 325,
        "file": "boltons/dictutils.py",
-       "catch": true,
-       "buggy": {
-        "rc": 1,
-        "failed": true,
-        "tail": "ns one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_2.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_2.py::test_blitz_3_update_extend_self_preserves_duplicates\n1 failed in 0.03s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "def test_blitz_3_update_extend_self_preserves_duplicates():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]\n    assert omd.todict(multi=True) == {'a': [1, 2, 1, 2], 'b': [3, 3]}"
-      },
-      {
-       "id": 4,
-       "line": 325,
-       "file": "boltons/dictutils.py",
-       "catch": true,
-       "buggy": {
-        "rc": 1,
-        "failed": true,
-        "tail": "Right contains one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_3.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_3.py::test_blitz_4_update_extend_self_boundary\n1 failed in 0.03s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "def test_blitz_4_update_extend_self_boundary():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]"
-      },
-      {
-       "id": 5,
-       "line": 325,
-       "file": "boltons/dictutils.py",
-       "catch": true,
-       "buggy": {
-        "rc": 1,
-        "failed": true,
-        "tail": "   Right contains one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_regression_4.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_4.py::test_blitz_5_update_extend_self_pairs\n1 failed in 0.03s\n"
-       },
-       "fixed": {
-        "rc": 0,
-        "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
-       },
-       "test_code": "def test_blitz_5_update_extend_self_pairs():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]"
-      },
-      {
-       "id": 6,
-       "line": 325,
-       "file": "boltons/dictutils.py",
        "catch": false,
        "buggy": {
         "rc": 0,
@@ -1098,32 +1311,38 @@
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
        },
-       "test_code": "def test_blitz_6_update_extend_self_single_item():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1)])\n    omd.update_extend(omd)\n    assert omd.getlist('a') == [1, 1]"
+       "test_code": "def test_blitz_3_update_extend_self():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('b', 2)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 1]\n    assert omd.getlist('b') == [2, 2]\n    assert len(omd) == 2"
       },
       {
-       "id": 7,
+       "id": "regression",
        "line": 325,
        "file": "boltons/dictutils.py",
        "catch": true,
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "   Right contains one more item: 3\nE         Use -v to get more diff\n\ntests/test_blitz_regression_6.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_6.py::test_blitz_7_update_extend_self_exact\n1 failed in 0.03s\n"
+        "tail": "('a', 1), ('b', 2), ('a', 3), ('a', 3), ('b', 2)]).add_calls\n\ntests/test_blitz_regression_3.py:27: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_3.py::test_update_extend_with_self_keeps_all_values\n1 failed in 0.04s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
        },
-       "test_code": "def test_blitz_7_update_extend_self_exact():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('b', 2), ('a', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 3, 1, 3]\n    assert omd.getlist('b') == [2, 2]\n    assert omd.todict(multi=True) == {'a': [1, 3, 1, 3], 'b': [2, 2]}\n    assert len(omd) == 2\n    assert omd['a'] == 3\n    assert omd['b'] == 2"
+       "test_code": "import pytest\n\nfrom boltons.dictutils import OMD\n\n\ndef test_update_extend_with_self_keeps_all_values():\n    class GuardedOMD(OMD):\n        def __init__(self, *args, **kwargs):\n            self.add_calls = 0\n            super().__init__(*args, **kwargs)\n\n        def add(self, key, value):\n            self.add_calls += 1\n            if self.add_calls > 10:\n                raise AssertionError(\"update_extend(self) did not terminate\")\n            super().add(key, value)\n\n    omd = GuardedOMD([('a', 1), ('b', 2), ('a', 3)])\n    omd.add_calls = 0\n\n    omd.update_extend(omd)\n\n    assert omd.add_calls == 3\n    assert omd.items(multi=True) == [\n        ('a', 1),\n        ('b', 2),\n        ('a', 3),\n        ('a', 1),\n        ('b', 2),\n        ('a', 3),\n    ]\n    assert omd.getlist('a') == [1, 3, 1, 3]\n    assert omd.getlist('b') == [2, 2]\n"
       }
      ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 6152
+     },
+     "duplicates_removed": 1,
      "new_test_files": [
       "tests/test_blitz_boltons_dictutils.py"
      ]
     }
    },
-   "wall_s": 244.5
+   "wall_s": 186.8
   },
   {
    "id": "boltons-1c2db4664d",
@@ -1147,7 +1366,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 1.37,
+     "e2e_s": 0.93,
      "error": null,
      "detail": "buggy rc=0, fixed rc=0"
     },
@@ -1156,17 +1375,17 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 3.29,
-     "e2e_s": 3.29,
+     "first_catch_s": 8.16,
+     "e2e_s": 8.16,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 2.46,
+     "call_s": 7.33,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "ibrary/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_rotate_file_keeps_requested_number_of_generations\n1 failed in 0.07s\n"
+       "tail": "ibrary/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_rotate_file_keeps_requested_number_of_generations\n1 failed in 0.08s\n"
       },
       "fixed": {
        "rc": 0,
@@ -1174,18 +1393,18 @@
        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
       }
      },
-     "test_code": "from boltons.fileutils import rotate_file\n\n\ndef test_rotate_file_keeps_requested_number_of_generations(tmp_path):\n    log_path = tmp_path / 'app.log'\n\n    log_path.write_text('generation 0')\n    rotate_file(log_path, keep=2)\n\n    log_path.write_text('generation 1')\n    rotate_file(log_path, keep=2)\n\n    assert not log_path.exists()\n    assert (tmp_path / 'app.1.log').read_text() == 'generation 1'\n    assert (tmp_path / 'app.2.log').read_text() == 'generation 0'\n    assert sorted(p.name for p in tmp_path.iterdir()) == ['app.1.log', 'app.2.log']\n"
+     "test_code": "from boltons.fileutils import rotate_file\n\n\ndef test_rotate_file_keeps_requested_number_of_generations(tmp_path):\n    path = tmp_path / \"app.log\"\n\n    for i in range(4):\n        path.write_text(f\"gen-{i}\")\n        rotate_file(path, keep=3)\n\n    assert not path.exists()\n    assert (tmp_path / \"app.1.log\").read_text() == \"gen-3\"\n    assert (tmp_path / \"app.2.log\").read_text() == \"gen-2\"\n    assert (tmp_path / \"app.3.log\").read_text() == \"gen-1\"\n    assert not (tmp_path / \"app.4.log\").exists()\n"
     },
     "blitz": {
      "method": "blitz",
      "catch": true,
-     "catches": 1,
-     "verified": 2,
-     "tests": 2,
-     "first_catch_s": 148.9,
-     "e2e_s": 148.89,
-     "run_s": 147.6,
-     "eval_s": 1.3,
+     "catches": 3,
+     "verified": 3,
+     "tests": 3,
+     "first_catch_s": 3.6,
+     "e2e_s": 29.16,
+     "run_s": 28.2,
+     "eval_s": 1.0,
      "error": null,
      "status": "completed",
      "budget": {
@@ -1202,28 +1421,27 @@
       "score": 0
      },
      "score_after": 100,
-     "first_verified_ms": 3381,
+     "first_verified_ms": 3627,
      "models": [
-      "deepseek-v4p1-flash-1214-ultrafast",
-      "glm-5p3"
+      "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "verified_tests": [
       {
        "id": 0,
        "line": 721,
        "file": "boltons/fileutils.py",
-       "catch": false,
+       "catch": true,
        "buggy": {
-        "rc": 0,
-        "failed": false,
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+        "rc": 1,
+        "failed": true,
+        "tail": "ytest-452/test_blitz_0_keep_one_boundary0/test_file.1.txt').exists\n\ntests/test_blitz_regression_0.py:18: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_keep_one_boundary - Ass...\n1 failed in 0.05s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
         "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
        },
-       "test_code": "def test_blitz_0_rotate_file_removes_last_kept_generation(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('current')\n    last_generation = tmp_path / 'test_file.2.txt'\n    last_generation.write_text('oldest')\n\n    rotate_file(file_path, keep=2)\n\n    assert not file_path.exists()\n    assert (tmp_path / 'test_file.1.txt').read_text() == 'current'\n    assert not last_generation.exists()"
+       "test_code": "def test_blitz_0_keep_one_boundary(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('new content')\n    first_gen = tmp_path / 'test_file.1.txt'\n    first_gen.write_text('old content')\n\n    rotate_file(file_path, keep=1)\n\n    assert not file_path.exists()\n    assert first_gen.exists()\n    assert first_gen.read_text() == 'new content'"
       },
       {
        "id": 1,
@@ -1233,22 +1451,45 @@
        "buggy": {
         "rc": 1,
         "failed": true,
-        "tail": "le.1.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_1_keep_one_boundary - Fil...\n1 failed in 0.07s\n"
+        "tail": "le.2.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_1_oldest_generation_boundary\n1 failed in 0.07s\n"
        },
        "fixed": {
         "rc": 0,
         "passed": true,
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
        },
-       "test_code": "def test_blitz_1_keep_one_boundary(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    rotated_path = tmp_path / 'test_file.1.txt'\n    file_path.write_text('new content')\n    rotated_path.write_text('old content')\n\n    rotate_file(file_path, keep=1)\n\n    assert not file_path.exists()\n    assert rotated_path.read_text() == 'new content'"
+       "test_code": "def test_blitz_1_oldest_generation_boundary(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('current')\n    (tmp_path / 'test_file.1.txt').write_text('generation 1')\n    (tmp_path / 'test_file.2.txt').write_text('generation 2')\n\n    rotate_file(file_path, keep=2)\n\n    assert not file_path.exists()\n    assert (tmp_path / 'test_file.1.txt').read_text() == 'current'\n    assert (tmp_path / 'test_file.2.txt').read_text() == 'generation 1'"
+      },
+      {
+       "id": "regression",
+       "line": 721,
+       "file": "boltons/fileutils.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": ".py:22: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_2.py::test_rotate_file_keeps_requested_generations[1]\nFAILED tests/test_blitz_regression_2.py::test_rotate_file_keeps_requested_generations[3]\n2 failed in 0.06s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": "..                                                                       [100%]\n2 passed in 0.03s\n"
+       },
+       "test_code": "import pytest\n\nfrom boltons.fileutils import rotate_file\n\n\n@pytest.mark.parametrize(\"keep\", [1, 3])\ndef test_rotate_file_keeps_requested_generations(tmp_path, keep):\n    base = tmp_path / \"app.log\"\n\n    for i in range(keep + 2):\n        base.write_text(f\"generation-{i}\")\n        rotate_file(base, keep=keep)\n\n    assert not base.exists()\n\n    expected_names = [f\"app.{i}.log\" for i in range(1, keep + 1)]\n    actual_names = sorted(path.name for path in tmp_path.iterdir())\n    assert actual_names == sorted(expected_names)\n\n    for i in range(1, keep + 1):\n        rotated = tmp_path / f\"app.{i}.log\"\n        assert rotated.read_text() == f\"generation-{keep + 2 - i}\"\n"
       }
      ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 5896
+     },
+     "duplicates_removed": 0,
      "new_test_files": [
       "tests/test_blitz_boltons_fileutils.py"
      ]
     }
    },
-   "wall_s": 154.2
+   "wall_s": 38.7
   },
   {
    "id": "boltons-2ecf547be0",
@@ -1270,7 +1511,7 @@
      "verified": 0,
      "tests": 0,
      "first_catch_s": null,
-     "e2e_s": 0.77,
+     "e2e_s": 0.66,
      "error": null,
      "detail": "buggy rc=4, fixed rc=5"
     },
@@ -1279,17 +1520,17 @@
      "catch": true,
      "verified": 1,
      "tests": 1,
-     "first_catch_s": 7.62,
-     "e2e_s": 7.62,
+     "first_catch_s": 12.13,
+     "e2e_s": 12.13,
      "error": null,
      "model": "deepseek-v4p1-flash-1214-ultrafast",
-     "call_s": 6.78,
+     "call_s": 11.25,
      "eval": {
       "catch": true,
       "buggy": {
        "rc": 1,
        "failed": true,
-       "tail": "   AttributeError: 'MyErr' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_cause_wrapped_outside_exception_handler_is_rendered\n1 failed in 0.04s\n"
+       "tail": "E       AttributeError: 'MyErr' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression.py::test_render_cause_wrapped_outside_exception_handler\n1 failed in 0.05s\n"
       },
       "fixed": {
        "rc": 0,
@@ -1297,20 +1538,172 @@
        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
       }
      },
-     "test_code": "from boltons.excutils import ExceptionCauseMixin\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef test_cause_wrapped_outside_exception_handler_is_rendered():\n    cause = ValueError(\"root cause\")\n    wrapped = MyErr(cause, \"outer message\")\n\n    rendered = str(wrapped)\n    assert \"outer message\" in rendered\n    assert \"ValueError: root cause\" in rendered\n\n    rendered_with_name = wrapped.get_str()\n    assert \"MyErr: outer message\" in rendered_with_name\n    assert \"ValueError: root cause\" in rendered_with_name\n"
+     "test_code": "from boltons.excutils import ExceptionCauseMixin\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef test_render_cause_wrapped_outside_exception_handler():\n    cause = ValueError('original problem')\n    wrapped = MyErr(cause, 'wrapper message')\n\n    assert str(wrapped) == 'wrapper message (caused by ValueError: original problem)'\n    assert wrapped.get_str() == (\n        'MyErr: wrapper message (caused by ValueError: original problem)'\n    )\n"
     },
     "blitz": {
      "method": "blitz",
-     "catch": false,
-     "verified": 0,
-     "tests": 0,
-     "first_catch_s": null,
-     "e2e_s": 72.81,
-     "error": "ProjectError: No mutants could be generated on the changed lines.",
-     "detail": "blitz run failed"
+     "catch": true,
+     "catches": 4,
+     "verified": 7,
+     "tests": 7,
+     "first_catch_s": 5.0,
+     "e2e_s": 53.76,
+     "run_s": 51.3,
+     "eval_s": 2.5,
+     "error": null,
+     "status": "completed",
+     "budget": {
+      "seconds": 180,
+      "fast": true,
+      "expired": false,
+      "stage": null
+     },
+     "mutants": {
+      "total": 6,
+      "caught": 0,
+      "missed": 6,
+      "smart": 6,
+      "score": 0
+     },
+     "score_after": 100,
+     "first_verified_ms": 4952,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "verified_tests": [
+      {
+       "id": 0,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "^^^^\nE       AttributeError: 'WrappedError' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_0.py::test_blitz_0_cause_without_full_trace\n1 failed in 0.04s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "test_code": "def test_blitz_0_cause_without_full_trace():\n    from boltons.excutils import ExceptionCauseMixin\n\n    class WrappedError(ExceptionCauseMixin):\n        pass\n\n    cause = ValueError('boom')\n    exc = WrappedError(cause, 'wrapped')\n\n    # Created outside an active exception, so no full_trace is recorded.\n    assert isinstance(str(exc), str)\n    assert isinstance(exc.get_str(), str)"
+      },
+      {
+       "id": 1,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "^^\nE       AttributeError: 'WrappedError' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_1.py::test_blitz_1_missing_full_trace_default\n1 failed in 0.04s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+       },
+       "test_code": "def test_blitz_1_missing_full_trace_default():\n    from boltons.excutils import ExceptionCauseMixin\n\n    class WrappedError(ExceptionCauseMixin):\n        pass\n\n    cause = ValueError(\"boom\")\n    wrapped = WrappedError(cause, \"outer\")\n\n    assert not hasattr(wrapped, \"full_trace\")\n    assert str(wrapped) == \"outer (caused by ValueError: boom)\""
+      },
+      {
+       "id": 2,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "test_code": "def test_blitz_2_wrapper_full_trace_without_cause_full_trace():\n    from boltons.excutils import ExceptionCauseMixin\n\n    cause = ValueError('root cause')\n    wrapper = ExceptionCauseMixin(cause, 'outer message')\n    wrapper.full_trace = [\n        ('example.py', 42, 'demo', 'raise ValueError(\"root cause\")')\n    ]\n\n    rendered = str(wrapper)\n    assert 'Wrapped traceback (most recent call last):' in rendered\n    assert 'File \"example.py\", line 42, in demo' in rendered"
+      },
+      {
+       "id": 3,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "test_code": "def test_blitz_3_full_trace_attribute_boundary():\n    from boltons.excutils import ExceptionCauseMixin\n\n    class WrappedError(ExceptionCauseMixin):\n        pass\n\n    cause = ValueError(\"root cause\")\n    cause.full_trace = [\n        (\"boundary_case.py\", 7, \"boundary_func\", \"raise ValueError()\")\n    ]\n    cause._tb = []\n    cause._stack = []\n\n    exc = WrappedError(cause, \"outer message\")\n\n    rendered = exc.get_str()\n    assert \"boundary_case.py\" in rendered\n    assert \"Traceback (most recent call last):\" in rendered\n    assert \"Wrapped traceback (most recent call last):\" in str(exc)"
+      },
+      {
+       "id": 4,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "E       AttributeError: 'WrappedError' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_4.py::test_blitz_4_missing_full_trace_with_cause\n1 failed in 0.04s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+       },
+       "test_code": "def test_blitz_4_missing_full_trace_with_cause():\n    from boltons.excutils import ExceptionCauseMixin\n\n    class WrappedError(ExceptionCauseMixin):\n        pass\n\n    cause = ValueError('root failure')\n    exc = WrappedError(cause, 'outer message')\n\n    text = str(exc)\n    assert 'outer message' in text\n    assert 'ValueError: root failure' in text"
+      },
+      {
+       "id": 5,
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": false,
+       "buggy": {
+        "rc": 0,
+        "failed": false,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+       },
+       "test_code": "def test_blitz_5_nonempty_full_trace_list():\n    from boltons.excutils import ExceptionCauseMixin\n\n    cause = ValueError(\"boom\")\n    wrapped = ExceptionCauseMixin(cause)\n    wrapped.full_trace = [(\"sample.py\", 12, \"explode\", \"raise ValueError('boom')\")]\n\n    rendered = str(wrapped)\n    assert \"Wrapped traceback (most recent call last):\" in rendered\n    assert \"sample.py\" in rendered\n    assert \"raise ValueError('boom')\" in rendered"
+      },
+      {
+       "id": "regression",
+       "line": 127,
+       "file": "boltons/excutils.py",
+       "catch": true,
+       "buggy": {
+        "rc": 1,
+        "failed": true,
+        "tail": "uteError: 'WrappedError' object has no attribute 'full_trace'\n\nboltons/excutils.py:127: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_regression_6.py::test_cause_wrapped_outside_exception_handler_is_rendered\n1 failed in 0.03s\n"
+       },
+       "fixed": {
+        "rc": 0,
+        "passed": true,
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       },
+       "test_code": "from boltons.excutils import ExceptionCauseMixin\n\n\nclass WrappedError(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef test_cause_wrapped_outside_exception_handler_is_rendered():\n    cause = ValueError(\"inner\")\n    exc = WrappedError(cause, \"outer\")\n\n    rendered = str(exc)\n\n    assert \"outer\" in rendered\n    assert \"ValueError: inner\" in rendered\n    assert rendered == \"outer (caused by ValueError: inner)\"\n"
+      }
+     ],
+     "regression_pass": {
+      "verified": true,
+      "detail": null,
+      "ms": 6578
+     },
+     "duplicates_removed": 0,
+     "new_test_files": [
+      "tests/test_blitz_boltons_excutils.py"
+     ]
     }
    },
-   "wall_s": 81.7
+   "wall_s": 67.1
   }
  ]
 }

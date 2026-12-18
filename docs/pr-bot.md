@@ -60,14 +60,44 @@ either way.
 ### Fast path and deeper scan
 
 `budget-seconds` (default **120**) is an end-to-end budget for the fast PR path: project setup,
-baseline tests, mutation and the AI fix all count against it. In the fast path the first verified
-test for each bug wins immediately (it is surfaced as soon as it passes on the original and fails
-on the mutant) and the equivalence checks are skipped. When the budget runs out the run stops
-starting new work and reports `incomplete` with the tested and deferred counts and any verified
-tests already produced.
+baseline tests, mutation and the AI fix all count against it. The fast path is a **hybrid**:
+
+1. **One-shot regression pass first.** Right after the mutants are planned, one Nexus Auto call
+   gets the changed source file, the existing tests for it and the PR/commit title, and writes one
+   test file. It runs in the background while the mutants are judged. The test is published the
+   moment it is verified: it passes on the original code and fails on at least one mutant of the
+   changed lines (the same two-way rule as a swarm test).
+2. **Swarm concurrently.** The swarm lanes write tests for the missed mutants in parallel; the
+   first verified candidate per bug wins and is emitted immediately; equivalence checks are skipped.
+   In fast mode a candidate is verified on its own test file (it must pass on the original code and
+   fail on the mutant), instead of re-running the whole existing suite twice per candidate.
+3. **Dedupe.** A verified test with the same body (imports and assertions, ignoring the test name
+   and docstring) as an earlier one is marked `duplicate` and counted once (`duplicates_removed`).
+4. **No-mutant fallback.** If the changed lines produce no mutants at all (rule-based or AI), Blitz
+   falls back to mutating the whole changed files (`diff_fallback`) instead of failing.
+
+When the budget runs out the run stops starting new work, keeps every verified test already
+produced, and reports `incomplete` with the tested and deferred counts.
 
 For the deeper scan set `budget-seconds: ""` (or `"0"`): no end-to-end budget, every missed bug
 gets all swarm lanes, equivalence checks run, and the score is re-measured.
+
+### Confirmed on PR #1 (run 50037235591, 2026-12-17)
+
+The demo PR (`demo/blitz-pr-bot`, merged up to this commit) ran the action with the default fast
+path (`--budget-seconds 120 --fast`):
+
+- **Gate:** `status=completed` — `::notice title=Blitz (completed)::Blitz: score 0% on the changed
+  lines — completed.` (job success, 39 s end to end).
+- **Result:** `Score 0% → 100%` on 9 mutants on the changed lines, 9 verified tests, swarm fan-out
+  9.8 s of wall-clock; the sticky comment was updated in place and the `blitz-report` artifact
+  (3,184 bytes) was uploaded.
+- **Follow-up PR: blocked by repository permissions.** The open-pr step logged
+  `::warning GitHub Actions is not permitted to create pull requests in this repo: enable
+  Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests'`
+  (the repo's `actions/permissions/workflow` has `can_approve_pull_request_reviews: false`). No
+  second PR was opened; the verified tests are in the sticky comment and the artifact, and the
+  job still passes.
 
 Measured on 10 real historical bug-fix commits (more-itertools, toolz, boltons), same model and
 input scope: [benchmarks/regressions.md](../benchmarks/regressions.md) (raw JSON:

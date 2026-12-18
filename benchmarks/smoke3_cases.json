@@ -1,0 +1,154 @@
+{
+ "frozen": "2026-12-17",
+ "name": "three-case smoke benchmark",
+ "model": "auto",
+ "budget_seconds": 180,
+ "note": "Frozen before either arm ran. Real historical correctness fixes: Python 1 (smoke case; the 10-case Python benchmark in regressions.json is separate and unchanged), TypeScript 4 and Rust 3. buggy = parent of fixed. scope = source files the fix changed (the only source inputs). existing_tests = the fixed tests minus the upstream regression test (python: listed test nodes removed; typescript: the buggy commit's test file, which lacks the rows/assertions the fix added; rust: the listed test functions removed). The fix diff, the commit message and the upstream regression test are kept out of both prompts; the buggy checkout is used only for scoring. Arms: existing (no AI), oneshot (1 call), oneshot_matched (same number of calls as Blitz made on that case), blitz (mutants on the changed lines + swarm).",
+ "cases": [
+  {
+   "id": "py-more-itertools-4348a0ec",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "a6df84dc0cc1ba03a7e54f8e6c5a5450b1bfffe5",
+   "fixed": "4348a0ec0bae76c537765599e2229d6272daabb0",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::SequenceViewTests::test_slicing_exceptional"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "ts-ufo-eb29945",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "5fb179d51384301ffb66b48e213863a27cadd1ff",
+   "fixed": "eb29945470c8629309764f026a36e7f477a9a1ff",
+   "scope": [
+    "src/utils.ts"
+   ],
+   "test_files": [
+    "test/base.test.ts"
+   ],
+   "regression_tests": [
+    "test/base.test.ts: the rows the fix added (existing tests = the buggy commit's test/base.test.ts)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "a7b94e69ff6159de8ddfd4940c90db4708c0d67e",
+   "fixed": "5cd9e676711af3f4e4b5398ddf6ca8d52c1c7e1f",
+   "scope": [
+    "src/utils.ts"
+   ],
+   "test_files": [
+    "test/base.test.ts"
+   ],
+   "regression_tests": [
+    "test/base.test.ts: the rows the fix added (existing tests = the buggy commit's test/base.test.ts)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-ufo-4d024df",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "e383832e6aa1253a0b423cbb588bc0716f274f83",
+   "fixed": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+   "scope": [
+    "src/query.ts"
+   ],
+   "test_files": [
+    "test/query.test.ts"
+   ],
+   "regression_tests": [
+    "test/query.test.ts: the case the fix added (existing tests = the buggy commit's test/query.test.ts)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-ufo-7959de5",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+   "fixed": "7959de5b49f52e7eb2919a33a9bfe30911e05712",
+   "scope": [
+    "src/parse.ts"
+   ],
+   "test_files": [
+    "test/parse.test.ts"
+   ],
+   "regression_tests": [
+    "test/parse.test.ts: the assertion the fix changed (existing tests = the buggy commit's test/parse.test.ts)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "rs-semver-d92a4d8",
+   "language": "rust",
+   "repo": "semver",
+   "url": "https://github.com/dtolnay/semver",
+   "buggy": "cc2cfed67c17dfe6abae18726830bdb6d7cf740d",
+   "fixed": "d92a4d8ff7d1a90caf9fcac9bf120c360455d8d9",
+   "scope": [
+    "src/error.rs",
+    "src/parse.rs"
+   ],
+   "test_files": [
+    "tests/test_version.rs"
+   ],
+   "regression_tests": [
+    "tests/test_version.rs::test_parse"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "575c19ceac3633d01d7af4cca0d10f4b4683a86b",
+   "fixed": "afe6c8e63f627b09b0cb26801fc9c934d06e41d6",
+   "scope": [
+    "src/word.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_words"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-useg-68c127e5",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "091fb72c5e9cd1f06f4d3df1315ed7011a201084",
+   "fixed": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "scope": [
+    "src/sentence.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_size_hint_is_a_valid_bound"
+   ],
+   "runner": "cargo test"
+  }
+ ]
+}

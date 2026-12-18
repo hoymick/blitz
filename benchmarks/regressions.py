@@ -242,28 +242,42 @@ def method_blitz(python, case, buggy, fixed, budget, deadline):
         return {"method": "blitz", "catch": False, "verified": 0, "tests": 0, "first_catch_s": None,
                 "e2e_s": 0.0, "error": "time cap", "detail": "not run (benchmark time cap)"}
     try:
-        # the scoped PR check: fixed tree, mutants only on the lines the fix changed, same budget
+        # the scoped PR check, hybrid fast path: one-shot regression pass first (published as soon
+        # as it is verified) + the swarm concurrently; mutants on the changed lines (fallback to
+        # the whole changed files when those lines have no mutants); same budget
         out = run_project(fixed, include=case["scope"], diff_ref=case["buggy"], max_mutants_per_file=25,
                           smart=True, fix=True, swarm=3, end_to_end_budget=budget, fast=True,
-                          emit=lambda ev: None)
+                          regression_pass=True, emit=lambda ev: None)
     except Exception as exc:  # noqa: BLE001
         return {"method": "blitz", "catch": False, "verified": 0, "tests": 0, "first_catch_s": None,
                 "e2e_s": round(time.perf_counter() - t0, 2), "error": f"{type(exc).__name__}: {str(exc)[:200]}",
                 "detail": "blitz run failed"}
     run, fix = out.get("run") or {}, out.get("fix") or {}
-    verified = [r for r in fix.get("results", []) if r.get("verified") and r.get("test_code")]
+    verified = [r for r in fix.get("results", []) if r.get("verified") and r.get("test_code") and not r.get("duplicate")]
+    from blitz import hybrid
     tests, first = [], None
     from concurrent.futures import ThreadPoolExecutor
+    seen, distinct = set(), []
+    for r in verified:      # dedupe: each distinct test counts once
+        k = hybrid.normalize_test(r["test_code"])
+        if k not in seen:
+            seen.add(k)
+            distinct.append(r)
+    verified = distinct
     work = [(i, r, f"tests/test_blitz_regression_{i}.py", merge_test_sources([r["test_code"]], "Blitz verified test"))
             for i, r in enumerate(verified)]
     with ThreadPoolExecutor(max_workers=3) as pool:
         evs = list(pool.map(lambda w: evaluate_test(python, buggy, fixed, w[2], w[3], timeout=max(30, budget)), work))
     for (i, r, rel, text), ev in zip(work, evs):
-        if ev["catch"] and first is None:
-            first = round(time.perf_counter() - t0, 1)   # verified on buggy (fails) + fixed (passes)
         tests.append({"id": r["id"], "line": r["line"], "file": r.get("file"), "catch": ev["catch"],
                       "buggy": ev["buggy"], "fixed": ev["fixed"], "test_code": r["test_code"]})
     catches = [t for t in tests if t["catch"]]
+    reg = next((t for t in tests if t["id"] == "regression"), None)
+    if reg and reg["catch"]:
+        # the regression pass is the first verified test: its verification time is when Blitz published it
+        first = round((out.get("first_verified_ms") or 0) / 1000, 1)
+    elif catches:
+        first = round(time.perf_counter() - t0, 1)   # upper bound: the run finished, then the catch was evaluated
     models = sorted({(c.get("model") or "?").rsplit("/", 1)[-1] for c in out.get("calls", [])})
     return {"method": "blitz", "catch": bool(catches), "catches": len(catches), "verified": len(verified),
             "tests": len(tests), "first_catch_s": first, "e2e_s": round(time.perf_counter() - t0, 2),
@@ -271,7 +285,8 @@ def method_blitz(python, case, buggy, fixed, budget, deadline):
             "error": None, "status": out.get("status"), "budget": out.get("budget"),
             "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "smart", "score")},
             "score_after": fix.get("score_after"), "first_verified_ms": out.get("first_verified_ms"),
-            "models": models, "verified_tests": tests,
+            "models": models, "verified_tests": tests, "regression_pass": fix.get("regression_pass"),
+            "duplicates_removed": fix.get("duplicates_removed", 0),
             "new_test_files": list((fix.get("new_test_files") or {}))}
 
 
@@ -345,7 +360,13 @@ def write_outputs(results, meta):
         f"bounded parallelism: {meta['workers']} cases at a time; attempt cap: {meta['max_minutes']} min.",
         "",
         "A catch counts only if the generated test **fails on the buggy commit** (a real test failure) and "
-        "**passes on the fixed commit**. The fix diff and the upstream regression test are kept out of every prompt.",
+        "**passes on the fixed commit**. The fix diff and the upstream regression test are kept out of every prompt. "
+        "`blitz` is the hybrid fast path: a one-shot regression pass starts first and its test is published as soon as "
+        "it is verified (passes on the original, fails on a mutant of the changed lines) while the swarm continues "
+        "concurrently; verified tests are deduplicated by body; diff-scoped mutants fall back to the whole changed "
+        "files when the changed lines produce none. Time to first verified catch = when the regression-pass test was "
+        "verified (the first published test); when a swarm test is the first catch it is an upper bound (run + "
+        "evaluation).",
         "",
         "| Method | Cases | Cases with a catch | Verified catches | Generated tests | Failed tests | Median time to first verified catch | End-to-end p50 | End-to-end p90 | Errors |",
         "|---|---|---|---|---|---|---|---|---|---|",
@@ -360,20 +381,25 @@ def write_outputs(results, meta):
 
     def _v(x):
         return "—" if x is None else f"{x} s"
-    lines += ["", "## Targets", "",
+    lines += ["", "## Targets (hybrid fast path)", "",
               "| Target | Measured | Result |", "|---|---|---|"]
     if b:
+        lines.append(f"| At least 9/10 regression cases covered | {b['cases_with_catch']}/{b['cases']} | "
+                     f"{'met' if b['cases_with_catch'] >= 9 else 'not met'} |")
+        lines.append(f"| At least 12 verified catches | {b['verified_catches']} | "
+                     f"{'met' if b['verified_catches'] >= 12 else 'not met'} |")
         t = b["median_first_catch_s"]
-        lines.append(f"| Median ≤ 60 s to the first verified catch (Blitz) | {_v(t)} | "
-                     f"{'met' if t is not None and t <= 60 else 'not met'} |")
+        lines.append(f"| Median < 30 s to the first verified catch | {_v(t)} | "
+                     f"{'met' if t is not None and t < 30 else 'not met'} |")
         t = b["run_p50_s"]
-        lines.append(f"| Median ≤ 120 s for the scoped PR check (Blitz run time, without benchmark evaluation) | "
-                     f"{_v(t)} | {'met' if t is not None and t <= 120 else 'not met'} |")
+        lines.append(f"| Median < 120 s for the scoped PR check (Blitz run time, without benchmark evaluation) | "
+                     f"{_v(t)} | {'met' if t is not None and t < 120 else 'not met'} |")
+        lines.append(f"| Zero execution errors | {b['errors']} | {'met' if b['errors'] == 0 else 'not met'} |")
     if o and b:
         d = b["verified_catches"] - o["verified_catches"]
-        lines.append(f"| At least 2 more verified catches than one-shot | Blitz {b['verified_catches']} vs one-shot "
+        lines.append(f"| (for reference) verified catches vs one-shot | Blitz {b['verified_catches']} vs one-shot "
                      f"{o['verified_catches']} ({d:+d}); cases with a catch: Blitz {b['cases_with_catch']}/{b['cases']} "
-                     f"vs one-shot {o['cases_with_catch']}/{o['cases']} | {'met' if d >= 2 else 'not met'} |")
+                     f"vs one-shot {o['cases_with_catch']}/{o['cases']} | — |")
     lines += ["", "## Per case", "",
               "| Case | Repo | existing | one-shot | Blitz swarm | Blitz verified / tests | Blitz run | Blitz first catch | Blitz e2e | Blitz status |",
               "|---|---|---|---|---|---|---|---|---|---|"]

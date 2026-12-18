@@ -83,9 +83,15 @@ LIVE_HEAD = (
 LIVE_BANNER = f"""
   <div class="replay-banner live-banner" style="border-bottom:1px solid var(--line);background:#F0FDF4;">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
-      <span><strong style="color:var(--text)">Live in your browser.</strong> Mutation testing runs here (Python + pytest in
-        WebAssembly, via Pyodide); your code never leaves this page. Python only.
+      <span><strong style="color:var(--text)">Live demo.</strong> Python runs in your browser (Pyodide + pytest);
+        your code never leaves this page. TypeScript (Vitest) and Rust (cargo test) run the bundled example
+        on the Blitz server.
         <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a></span>
+      <span id="live-langs" style="display:flex;gap:6px;align-items:center" role="group" aria-label="Language">
+        <button class="btn sm" data-lang="python" type="button">Python</button>
+        <button class="btn sm" data-lang="typescript" type="button">TypeScript</button>
+        <button class="btn sm" data-lang="rust" type="button">Rust</button>
+      </span>
       <span style="flex:1"></span>
       <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%">
         <input id="live-key" type="password" autocomplete="off" placeholder="Fireworks API key (optional)"
