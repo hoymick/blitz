@@ -58,7 +58,8 @@ EXCLUDE_DIRS = {
     ".eggs", "htmlcov", "scripts", "bench",
 }
 CONFIG_NAMES = ("pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "pytest.ini")
-_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled"}
+_STATUS_MAP = {"fail": "caught", "pass": "missed", "timeout": "timeout", "compile_error": "uncompiled",
+               "zero_tests": "error"}
 
 
 class ProjectError(Exception):
@@ -868,10 +869,12 @@ class Project:
                     next_id += 1
         return self.mutants
 
-    def file_baselines(self, deadline=None):
-        """Run each file's relevant tests once (clean) to get a per-mutant timeout."""
+    def file_baselines(self, deadline=None, fast=False):
+        """Run each file's relevant tests once (clean) to get a per-mutant timeout.
+
+        `fast` (PR fast path): skip those runs and estimate from the whole-suite baseline."""
         def one(rel):
-            if not self._left(deadline):   # out of time: estimate from the whole-suite baseline
+            if fast or not self._left(deadline):   # out of time: estimate from the whole-suite baseline
                 self.file_baseline_s[rel] = self.baseline_ms / 1000
                 self.file_timeout[rel] = max(30, min(600, self.baseline_ms / 1000 * 5 + 10))
                 return
@@ -1293,6 +1296,8 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
 
     t0 = time.perf_counter()
     deadline = (t0 + end_to_end_budget) if end_to_end_budget else None
+    if fast and max_mutants_per_file > 10:   # fast path: keep the mutant count bounded
+        max_mutants_per_file = 10
     project = open_project(path, include=include, max_files=max_files, max_mutants_per_file=max_mutants_per_file,
                       baseline_timeout=baseline_timeout, diff_ref=diff_ref, emit=emit)
     budget_info = {"seconds": end_to_end_budget, "fast": bool(fast), "expired": False, "stage": None}
@@ -1320,8 +1325,16 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                         emit({"type": "status", "message": f"Regression pass unavailable: {exc}"})
                 reg["thread"] = threading.Thread(target=run_reg, daemon=True)
                 reg["thread"].start()
-            project.file_baselines(deadline=deadline)
-            run_summary = project.run(budget_seconds, deadline=deadline)
+            project.file_baselines(deadline=deadline, fast=fast)
+            # fast path: judging gets at most ~55% of the end-to-end budget, so the swarm always
+            # starts with time left even on a slow suite; unjudged mutants are deferred
+            judge_deadline = deadline
+            if fast and end_to_end_budget:
+                # at most ~55% of the budget for judging, but always at least ~25% from now
+                cap = t0 + 0.55 * end_to_end_budget
+                floor = time.perf_counter() + 0.25 * end_to_end_budget
+                judge_deadline = min(deadline, max(cap, floor)) if deadline else max(cap, floor)
+            run_summary = project.run(budget_seconds, deadline=judge_deadline)
             run_summary["smart_ms"] = smart_ms if smart else None
             fix_summary = None
             if fix and run_summary["missed"] and ai.is_enabled() and project._left(deadline):

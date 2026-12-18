@@ -256,3 +256,71 @@ REPLAY SUMMARY
 mismatches vs recorded results: 0
 ```
 
+
+## .venv/bin/python benchmarks/replay_case.py --lang rust --results benchmarks/rust_timeout_rerun.json
+```
+rust: 3 cases, 1 with a catch, 3 catching test(s) of 9 saved
+##############################################################################
+# rs-semver-d92a4d8 (rust, cargo test)  buggy cc2cfed67c -> fixed d92a4d8ff7
+##############################################################################
+  MISS  rs-semver-d92a4d8 oneshot test-id oneshot
+        buggy: pass — = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking
+        fixed: pass — = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+        recorded: MISS · matches recorded result: yes
+  MISSING  rs-semver-d92a4d8 blitz: no saved test — recorded completed, no verified tests saved
+##############################################################################
+# rs-useg-afe6c8e6 (rust, cargo test)  buggy 575c19ceac -> fixed afe6c8e63f
+##############################################################################
+  ERROR rs-useg-afe6c8e6 oneshot test-id oneshot
+        buggy: error — error: could not compile `unicode-segmentation` (lib test) due to 3 previous errors
+        fixed: error — error: could not compile `unicode-segmentation` (lib test) due to 3 previous errors
+        recorded: ERROR · matches recorded result: yes
+  MISSING  rs-useg-afe6c8e6 blitz: no saved test — recorded incomplete, no verified tests saved
+##############################################################################
+# rs-useg-68c127e5 (rust, cargo test)  buggy 091fb72c5e -> fixed 68c127e521
+##############################################################################
+  PASS  rs-useg-68c127e5 oneshot test-id oneshot
+        buggy: fail — test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-useg-68c127e5 blitz test-id 0
+        buggy: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-useg-68c127e5 blitz test-id 1
+        buggy: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-useg-68c127e5 blitz test-id 2
+        buggy: fail — test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-useg-68c127e5 blitz test-id 4
+        buggy: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-useg-68c127e5 blitz test-id 5
+        buggy: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-useg-68c127e5 blitz test-id 6
+        buggy: fail — test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+        fixed: pass — test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+        recorded: PASS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    rs-semver-d92a4d8 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISSING rs-semver-d92a4d8 blitz test-id - — recorded completed, no verified tests saved
+  ERROR   rs-useg-afe6c8e6 oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  MISSING rs-useg-afe6c8e6 blitz test-id - — recorded incomplete, no verified tests saved
+  PASS    rs-useg-68c127e5 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  MISS    rs-useg-68c127e5 blitz test-id 0 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-useg-68c127e5 blitz test-id 1 — buggy pass / fixed pass · recorded MISS
+  PASS    rs-useg-68c127e5 blitz test-id 2 — buggy fail / fixed pass · recorded PASS
+  MISS    rs-useg-68c127e5 blitz test-id 4 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-useg-68c127e5 blitz test-id 5 — buggy pass / fixed pass · recorded MISS
+  PASS    rs-useg-68c127e5 blitz test-id 6 — buggy fail / fixed pass · recorded PASS
+3/11 replayed tests pass (PASS = the exact saved test fails on the buggy revision and passes on the fixed one)
+mismatches vs recorded results: 0
+```

@@ -208,11 +208,14 @@ def _lang_status(cases):
     return out
 
 
-def smoke3_replay(case_id=None, arm="all", lang=None):
+def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
     """Replay the saved tests of the smoke3 benchmark (no model calls) for one language or all."""
     import smoke3 as S3
     spec = json.loads((ROOT / "benchmarks" / "smoke3_cases.json").read_text())
-    results = json.loads((ROOT / "benchmarks" / "smoke3_results.json").read_text())
+    rpath = Path(results_file) if results_file else (ROOT / "benchmarks" / "smoke3_results.json")
+    if not rpath.is_absolute():
+        rpath = ROOT / rpath
+    results = json.loads(rpath.read_text())
     by_id = {c["id"]: c for c in results["cases"]}
     verdicts, mismatches = [], 0
     status = _lang_status(results["cases"])
@@ -314,6 +317,9 @@ def main():
     ap.add_argument("--arm", default="all", choices=["all", "oneshot", "blitz"])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--results", default=None,
+                    help="smoke3 results JSON to replay from (default benchmarks/smoke3_results.json), "
+                         "e.g. benchmarks/rust_timeout_rerun.json")
     args = ap.parse_args()
     if args.list:
         for cid, tid, catch, code in saved_tests(None):
@@ -322,9 +328,9 @@ def main():
     if args.lang == "python":
         return python_lang_replay(None if args.case == "boltons-76e92098de" else args.case)
     if args.lang:
-        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, args.lang)
+        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, args.lang, args.results)
     if args.smoke3:
-        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm)
+        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, None, args.results)
     if args.batch:
         cases = batch_cases()
         results = []

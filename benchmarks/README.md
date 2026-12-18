@@ -67,3 +67,12 @@ temporary checkouts; succeeds only if the buggy commit fails with an assertion a
 passes): `.venv/bin/python benchmarks/replay_case.py` (defaults to `boltons-76e92098de`, test 0;
 `--list` shows every saved verified test). The first run clones the repo into
 `benchmarks/.work/regressions/` (network once) and uses pytest from the Python you run it with.
+
+## Rust timeout rerun
+
+`benchmarks/rust_timeout_rerun.json` is a rerun of the three frozen Rust cases (same commits, model,
+prompts, 180 s cap, catch rule) after the Rust runner fixes (`cargo test --lib --tests`, deadline-aware
+candidate verification, fast-mode judging cap, 20 s smart-mutant cap, `zero_tests` classification).
+The original run stays in `benchmarks/smoke3_results.json`. Before/after table: `docs/results.md`.
+Replay the rerun's saved tests with no key:
+`.venv/bin/python benchmarks/replay_case.py --lang rust --results benchmarks/rust_timeout_rerun.json`

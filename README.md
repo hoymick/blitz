@@ -25,8 +25,9 @@
   vs 41.6 s summed call time — [docs/nexus-telemetry.json](docs/nexus-telemetry.json)). Same job on
   the standard `firerouter` route: 17.6 s vs 12.8 s on Nexus Auto ([docs/nexus-compare.json](docs/nexus-compare.json)).
 - **Real bugs, measured:** 10/10 real historical correctness regressions caught (26 distinct
-  verified tests) vs 8/10 for one-shot Nexus Auto on the same inputs; TypeScript and Rust results
-  in [docs/results.md](docs/results.md).
+  verified tests) vs 8/10 for one-shot Nexus Auto on the same inputs. TypeScript: Blitz 3/4 cases,
+  one-shot 2/4. Rust: Blitz 1/3 cases (2 catching tests; the other two runs incomplete at the 180 s
+  cap), one-shot 1/3 — details in [docs/results.md](docs/results.md).
 - **Python, TypeScript and Rust**, in the CLI and the local app; the hosted browser demo runs
   Python.
 - **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,

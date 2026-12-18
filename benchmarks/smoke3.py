@@ -248,6 +248,8 @@ def _ts_eval(case, buggy, fixed, rel, code, ctx):
 def _rs_env(tree):
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin:/usr/local/bin"), "HOME": os.environ.get("HOME", "/tmp"),
            "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "RUST_BACKTRACE": "0"}
+    if os.environ.get("BLITZ_CARGO_JOBS"):
+        env["CARGO_BUILD_JOBS"] = os.environ["BLITZ_CARGO_JOBS"]
     return env
 
 
@@ -514,8 +516,9 @@ def _tail_line(text):
     return lines[-1][:120] if lines else ""
 
 
-def write_outputs(results, meta):
-    OUT_JSON.write_text(json.dumps({"meta": meta, "summary": summary_rows(results), "cases": results}, indent=1))
+def write_outputs(results, meta, out_path=None):
+    out_path = Path(out_path) if out_path else OUT_JSON
+    out_path.write_text(json.dumps({"meta": meta, "summary": summary_rows(results), "cases": results}, indent=1))
     for r in results:
         e, o, m, b = (r["arms"].get(k, {}) for k in ("existing", "oneshot", "oneshot_matched", "blitz"))
         f = lambda a: "CATCH" if a.get("catch") else ("ERR" if a.get("error") else "miss")
@@ -530,10 +533,13 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--budget", type=int, default=None)
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--out", default=None, help="results JSON to write (default benchmarks/smoke3_results.json); "
+                                                "use a new file to keep the published results unchanged")
     args = ap.parse_args()
+    out_path = Path(args.out) if args.out else OUT_JSON
     spec = json.loads(CASES_FILE.read_text())
     if args.summary:
-        saved = json.loads(OUT_JSON.read_text())
+        saved = json.loads(out_path.read_text())
         write_outputs(saved["cases"], saved["meta"])
         for row in saved["summary"]:
             print(row)
@@ -553,7 +559,7 @@ def main():
             except Exception as exc:  # noqa: BLE001
                 results.append({"id": c["id"], "language": c["language"], "arms": {"oneshot": {"error": str(exc)[:200]},
                                                                                    "blitz": {"error": str(exc)[:200]}}})
-            write_outputs(results, meta)
+            write_outputs(results, meta, out_path)
     else:
         def one(c):
             try:
@@ -566,14 +572,14 @@ def main():
                 results.append(r)
                 order = [x["id"] for x in spec["cases"]]
                 results.sort(key=lambda x: order.index(x["id"]))
-                write_outputs(results, meta)
+                write_outputs(results, meta, out_path)
             return r
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             list(pool.map(one, cases))
-    write_outputs(results, meta)
+    write_outputs(results, meta, out_path)
     for row in summary_rows(results):
         print(row)
-    print(f"wrote {OUT_JSON.relative_to(ROOT)}")
+    print(f"wrote {out_path.relative_to(ROOT) if out_path.is_absolute() else out_path}")
 
 
 if __name__ == "__main__":

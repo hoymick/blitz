@@ -119,11 +119,25 @@ used on that case, min(6, Blitz calls), single-call comparison labelled separate
 Totals over the 8 cases: existing 0/8 · one-shot 3/8 (3 catches, 8 calls, 92,983 tokens, 2
 errors) · matched-call budget 3/8 (10 catches, 35 calls, 552,637 tokens, 0 errors) · Blitz 3/8 (7
 catches, 50 calls, 272,216 tokens, 4 incomplete runs, 0 errors). By language: **TypeScript** —
-one-shot 2/4, matched 2/4, Blitz 3/4; **Rust** — one-shot 1/3, matched 1/3, Blitz 0/3 (all three
-runs hit the 180 s cap before verifying a catching test; two verified tests pass on both
-commits); the single Python smoke case was missed by both arms (one-shot timed out). The 10-case
+one-shot 2/4, matched 2/4, Blitz 3/4; **Rust** — one-shot 1/3, matched 1/3, Blitz 0/3 in the first run (all three
+runs hit the 180 s cap before verifying a catching test); after the timeout fixes, the rerun below
+gives Blitz 1/3 with 2 catching tests; the single Python smoke case was missed by both arms (one-shot timed out). The 10-case
 Python benchmark above is where Blitz's Python result comes from. Nothing was cherry-picked: the
 cases were frozen in the manifest before any arm ran.
+
+**Rust rerun after the timeout fixes** ([benchmarks/rust_timeout_rerun.json](../benchmarks/rust_timeout_rerun.json), same frozen cases, commits, model, prompts, 180 s cap and catch rule; original run kept above and in [smoke3_results.json](../benchmarks/smoke3_results.json)):
+
+| Rust case | Arm | Before (published run) | After (rerun) |
+|---|---|---|---|
+| rs-semver-d92a4d8 | existing / one-shot / matched | miss / miss / miss | miss (27.1 s) / miss (1 call, 21,167 tok, 35.8 s) / miss (2 calls, 50,405 tok, 42.9 s) |
+| | Blitz | miss, **incomplete**, 0 verified (2 calls, 183.6 s) | miss, completed, 0 verified: the existing tests catch every mutant (2 calls, 18,427 tok, run 101.0 s, e2e 102.0 s) |
+| rs-useg-afe6c8e6 | existing / one-shot / matched | miss / error (compile) / miss | miss (239.1 s) / error (compile, 1 call, 17,356 tok, 10.6 s) / miss (6 calls, 134,068 tok, 25.6 s) |
+| | Blitz | miss, **incomplete**, 0 verified, **0 calls** (183.5 s) | miss, incomplete, 0 verified (8 calls, 115,430 tok, run 191.9 s, e2e 193.8 s) |
+| rs-useg-68c127e5 | existing / one-shot / matched | miss / **catch** / **catch** (6 calls) | miss (243.0 s) / **catch** (1 call, 7,425 tok, 10.2 s) / miss (6 calls, 50,269 tok, 11.3 s) |
+| | Blitz | miss, **incomplete**, 2 verified tests, none catching (7 calls, 192.4 s) | **catch**, **2 catching tests** of 6 verified (20 calls, 171,436 tok, first verified test 8.7 s, run 181.2 s, e2e 218.8 s, incomplete) |
+| **Totals (3 cases)** | one-shot / matched / Blitz | 1/3 / 1/3 / **0/3** (3 incomplete, 0 catches) | 1/3 (3 calls, 45,948 tok, 1 error) / 0/3 (14 calls, 234,742 tok) / **1/3, 2 catches** (30 calls, 305,293 tok, 2 incomplete, 1 completed, 0 errors) |
+
+What changed (measured): on unicode-segmentation a `cargo test` spent 13.2 s of its 15.3 s in doc-tests (now `cargo test --lib --tests`: 0.95 s warm, 31.7 s cold vs 53 s); file baselines are estimated from the baseline in fast mode; the Rust smart-mutant call is capped at 20 s in fast mode (was 60 s); judging is capped at ~55% of the budget (25% floor) and the mutant count at 10 per file, so the swarm always starts; candidate verification and evaluation timeouts are capped by the remaining deadline, zero-test runs are classified `zero_tests` and rejected, and timeouts carry their stage. Worker target copies were measured at 1.0 s (APFS copy-on-write) and are not a bottleneck here. Same setup for every arm: each case gets fresh git worktrees, the shared Cargo registry, and a warm target dir reused by the arms that run later in the same case; `BLITZ_CARGO_JOBS=2` bounded Cargo concurrency for the rerun. A matched call count is not a matched token count: on rs-useg-68c127e5 the matched arm used 6 calls and 50,269 tokens, Blitz 20 calls and 171,436 tokens.
 
 **No-key replay (zero model calls, one command per language):**
 

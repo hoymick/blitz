@@ -361,7 +361,7 @@ class JsProject(Project):
                         remaining = deadline - time.perf_counter()
                         if remaining <= 2:
                             raise TimeoutError("budget expired")
-                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                        extra["timeout"] = max(5.0, min(20.0 if fast else 60.0, remaining))
                     reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)

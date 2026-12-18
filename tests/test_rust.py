@@ -198,3 +198,15 @@ def test_project_mode_detect_run_and_fix(rsproj, monkeypatch):
         assert written == ["src/lib.rs"] and "mod blitz_tests {" in (rsproj / "src" / "lib.rs").read_text()
     finally:
         p.cleanup()
+
+
+def test_cargo_run_with_no_matching_test_is_zero_tests_not_pass(rsproj):
+    from blitz.project import open_project
+    p = open_project(rsproj)
+    try:
+        p.setup()
+        with p.ws.acquire() as w:
+            status, out, passed = p.pytest(w, ["ratelimit"], 60, extra_args=["no_such_test_name_xyz"])
+        assert status == "zero_tests" and passed in (0, None)
+    finally:
+        p.cleanup()

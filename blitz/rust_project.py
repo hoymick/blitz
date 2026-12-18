@@ -39,6 +39,8 @@ def _cargo_env(workspace, extra=None):
     env = safe_env(extra)
     env.update({"CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "RUST_BACKTRACE": "0",
                 "CARGO_TARGET_DIR": str(Path(workspace) / "target")})
+    if os.environ.get("BLITZ_CARGO_JOBS"):        # bound Cargo concurrency (e.g. in parallel benchmarks)
+        env["CARGO_BUILD_JOBS"] = os.environ["BLITZ_CARGO_JOBS"]
     return env
 
 
@@ -146,7 +148,7 @@ class RustProject(Project):
             from blitz import sandbox
             args = " ".join(extra_args)
             script = ("cp -r /src/. /work/ && cp -r /deps/target /work/target && cd /work && "
-                      f"CARGO_TARGET_DIR=/work/target cargo test --quiet --offline -p {crate} {args}")
+                      f"CARGO_TARGET_DIR=/work/target cargo test --quiet --offline --lib --tests -p {crate} {args}")
             rc, out = sandbox.run(self.sandbox_image, workspace, script, timeout + 10,
                                   env={"CARGO_NET_OFFLINE": "true"}, tmpfs_mb=sandbox.RUST_TMPFS_MB)
             if rc is None:
@@ -154,11 +156,13 @@ class RustProject(Project):
             m = re.search(r"(\d+) passed", out)
             passed = int(m.group(1)) if m else None
             if rc == 0:
-                return "pass", out, passed
+                return ("pass" if passed else "zero_tests"), out, passed
             if _COMPILE_RX.search(out):
                 return "compile_error", out, passed
             return "fail", out, passed
-        cmd = ["cargo", "test", "--quiet", "--offline", "-p", crate, *extra_args]
+        # --lib --tests: unit + integration tests only. Doc-tests are not mutation-judging targets
+        # and took 13.2 s of every 15 s test run on unicode-segmentation.
+        cmd = ["cargo", "test", "--quiet", "--offline", "--lib", "--tests", "-p", crate, *extra_args]
         try:
             res = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout,
                                  env=_cargo_env(workspace))
@@ -168,6 +172,8 @@ class RustProject(Project):
         m = re.search(r"(\d+) passed", out)
         passed = int(m.group(1)) if m else None
         if res.returncode == 0:
+            if not passed:            # nothing ran (e.g. a filter that matched no test): not a pass
+                return "zero_tests", out, passed
             return "pass", out, passed
         if _COMPILE_RX.search(out):
             return "compile_error", out, passed
@@ -205,7 +211,7 @@ class RustProject(Project):
         # the first build may need the network to fetch crates; mutant runs are --offline
         crate = self.crate_for(self.info["sources"][0])
         try:
-            res = subprocess.run(["cargo", "test", "--quiet", "-p", crate], cwd=self.ws.base, capture_output=True,
+            res = subprocess.run(["cargo", "test", "--quiet", "--lib", "--tests", "-p", crate], cwd=self.ws.base, capture_output=True,
                                  text=True, timeout=self._limit(deadline, self.baseline_timeout),
                                  env={**_cargo_env(self.ws.base), "CARGO_NET_OFFLINE": "false"})
             status = "pass" if res.returncode == 0 else "fail"
@@ -275,7 +281,7 @@ class RustProject(Project):
                         remaining = deadline - time.perf_counter()
                         if remaining <= 2:
                             raise TimeoutError("budget expired")
-                        extra["timeout"] = max(5.0, min(60.0, remaining))
+                        extra["timeout"] = max(5.0, min(20.0 if fast else 60.0, remaining))
                     reply, rec = ai.chat(prompt, f"smart mutants · {rel}", group="smart mutants", **extra)
                     if emit_calls:
                         emit_calls(rec)
@@ -370,7 +376,14 @@ class RustProjectTarget(ProjectTarget):
             return False, "The reply has no `#[test] fn ...` function."
         rel, crate = mutant["file"], mutant["module"]
         original = self.p.sources_text[rel]
-        timeout = max(RUST_TEST_TIMEOUT_SECONDS, self.p.file_timeout.get(rel, 60))
+        base_timeout = max(RUST_TEST_TIMEOUT_SECONDS, self.p.file_timeout.get(rel, 60))
+
+        def left():
+            return self._deadline_timeout(base_timeout)
+
+        timeout = left()
+        if timeout <= 0:
+            return False, "Timeout: budget expired before verifying the candidate."
         with self.p.ws.acquire() as w:
             path = w / rel
             try:
@@ -380,14 +393,25 @@ class RustProjectTarget(ProjectTarget):
                 if status == "compile_error":
                     return False, ("The new test does not compile on the ORIGINAL code. Compiler output:\n"
                                    + out[-1200:].strip())
+                if status == "zero_tests":
+                    return False, "The selected test did not run on the ORIGINAL code (0 tests executed)."
+                if status == "timeout":
+                    return False, "Timeout: cargo test timed out while checking the ORIGINAL code."
                 if status != "pass":
                     return False, ("The new test does not pass on the ORIGINAL code (cargo test status: "
                                    f"{status}). Output:\n{out[-1200:].strip()}")
+                timeout = left()
+                if timeout <= 0:
+                    return False, "Timeout: budget expired before checking the mutant."
                 path.write_text(self._candidate_source(mutant["code"], test_code))
                 status_mut, out_mut, _ = self.p.pytest(w, [crate], timeout,
                                                        extra_args=[f"blitz_candidate::{name}"])
                 if status_mut == "compile_error":
                     return False, "The new test compiles on the original but not on the mutant."
+                if status_mut == "zero_tests":
+                    return False, "The selected test did not run on the MUTANT code (0 tests executed)."
+                if status_mut == "timeout":
+                    return False, "Timeout: cargo test timed out while checking the mutant."
                 if status_mut != "fail":
                     return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                                    "Make sure it checks a value where the original and the mutated line behave "
@@ -408,6 +432,9 @@ class RustProjectTarget(ProjectTarget):
         return out
 
     def _eval(self, w, rel, crate, source, call, timeout, setup=""):
+        timeout = self._deadline_timeout(timeout)
+        if timeout <= 0:
+            return None
         setup_lines = "\n".join("        " + l for l in (setup or "").splitlines() if l.strip())
         module = ("#[cfg(test)]\nmod blitz_eval {\n    use super::*;\n    #[test]\n    fn blitz_eval_run() {\n"
                   + (setup_lines + "\n" if setup_lines else "")
