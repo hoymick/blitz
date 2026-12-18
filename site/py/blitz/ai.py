@@ -75,6 +75,11 @@ def _short(model):
     return model.rsplit("/", 1)[-1]
 
 
+# Optional hook called before every dispatched request (including retries). Benchmarks set it to
+# an atomic call-allowance ledger; it raises to refuse a request. None in normal use.
+CALL_GUARD = None
+
+
 def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
     """Send one chat completion. `timeout` (seconds) caps this call (no retry on a timeout).
 
@@ -97,6 +102,8 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
         if temperature is not None:
             kwargs["temperature"] = temperature
         try:
+            if CALL_GUARD is not None:
+                CALL_GUARD()     # benchmarks: reserve one slot of a frozen call allowance (retries count)
             with _semaphore:
                 started = time.perf_counter()
                 client = _get_client().with_options(timeout=timeout) if timeout else _get_client()

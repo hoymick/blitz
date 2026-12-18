@@ -5,15 +5,15 @@
 
 **Blitz finds the bugs your tests would miss, then writes tests that are proven to catch them.**
 
-`Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust** · MIT
+`Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust (beta)** · MIT
 
 ## Judge in 2 minutes
 
 1. **Try it free in your browser — no key needed:** [blitz-tests.pages.dev/live.html?example=vote](https://blitz-tests.pages.dev/live.html?example=vote).
    Python + pytest run in your page; AI test writing uses the free demo key for the bundled examples.
 2. **Replay real bugs with no key, one command:** `.venv/bin/python benchmarks/replay_case.py --lang python`
-   replays the two real regressions one-shot missed (2/2 pass, zero model calls); `--smoke3` replays
-   the TypeScript and Rust ones too. No key, no AI.
+   replays two real regressions one-shot missed (2/2 strict passes, zero model calls); `--lang typescript`
+   and `--lang rust --results benchmarks/rust_capped_matched_rerun.json` replay the others. No key, no AI.
 3. **Watch the 3-minute video:** [PLACEHOLDER — video link](https://github.com/hoymick/blitz) (to be filled).
 
 ## Why Blitz
@@ -24,12 +24,21 @@
   Fireworks Nexus Auto; the simplest verified one wins (measured fan-out: 12 calls, 7.9 s wall-clock
   vs 41.6 s summed call time — [docs/nexus-telemetry.json](docs/nexus-telemetry.json)). Same job on
   the standard `firerouter` route: 17.6 s vs 12.8 s on Nexus Auto ([docs/nexus-compare.json](docs/nexus-compare.json)).
-- **Real bugs, measured:** 10/10 real historical correctness regressions caught (26 distinct
-  verified tests) vs 8/10 for one-shot Nexus Auto on the same inputs. TypeScript: Blitz 3/4 cases,
-  one-shot 2/4. Rust: Blitz 1/3 cases (2 catching tests; the other two runs incomplete at the 180 s
-  cap), one-shot 1/3 — details in [docs/results.md](docs/results.md).
-- **Python, TypeScript and Rust**, in the CLI and the local app; the hosted browser demo runs
-  Python.
+- **Real bugs, measured with a strict rule** (a catch = the generated test fails *with an assertion*
+  on the buggy commit and passes on the fixed one; crashes, broken tests, zero-test runs and timeouts
+  don't count):
+
+  | Language | Blitz | One-shot Nexus Auto | Matched calls | Before audit (Blitz vs one-shot) |
+  |---|---|---|---|---|
+  | Python, 10 historical regressions | **7/10** (16 tests) | 4/10 | — | 10/10 vs 8/10 |
+  | TypeScript, 4 cases | **2/4** (4 tests) | 2/4 | 2/4 | 3/4 vs 2/4 |
+  | Rust (beta), 3 cases, equal 6-call budget, 180 s cap | **0/3** | 1/3 | 1/3 | 1/3 vs 1/3 |
+
+  Counting tests where the buggy code itself crashed (and the same test passes on the fixed code)
+  as well: Python Blitz 8/10 vs one-shot 6/10, TypeScript Blitz 3/4 vs 2/4, Rust Blitz 0/3 vs 2/3.
+  Per-case tables, the audit and every replay: [docs/results.md](docs/results.md).
+- **Python, TypeScript and Rust (beta)**, in the CLI and the local app; the hosted browser demo
+  runs Python. Rust works end to end but is slower and weaker on real crates — hence beta.
 - **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,
   VS Code extension.
 
@@ -41,8 +50,8 @@
   off), your own key for custom code.
 - **Recorded runs:** [demo.html](https://blitz-tests.pages.dev/demo.html?example=password&race=1)
   (swarm + parallel vs one at a time).
-- **CLI:** `blitz run path/to/project` — Python (pytest), TypeScript (Vitest/Jest), Rust (cargo
-  test). TypeScript and Rust are CLI / local-app features; the hosted demo cannot run Node.js or
+- **CLI:** `blitz run path/to/project` — Python (pytest), TypeScript (Vitest/Jest), Rust (beta,
+  cargo test). TypeScript and Rust are CLI / local-app features; the hosted demo cannot run Node.js or
   Cargo (Cloudflare Workers), and says so on screen.
 
 ## Speed, with its boundaries
@@ -98,7 +107,7 @@ More: [docs/cli.md](docs/cli.md).
 - **VS Code:** squiggles on missed bugs, and "Write the missing test". See
   [docs/vscode.md](docs/vscode.md).
 - **JavaScript / TypeScript:** Vitest and Jest. See [docs/typescript.md](docs/typescript.md).
-- **Rust:** Cargo crates, `cargo test`, tree-sitter mutants (uncompiled mutants aren't counted). See
+- **Rust (beta):** Cargo crates, `cargo test`, tree-sitter mutants (uncompiled mutants aren't counted). See
   [docs/rust.md](docs/rust.md).
 - **🛡 Security mode:** plants bugs like a removed permission check or refund limit, and reports a
   separate Security score. See [docs/security.md](docs/security.md).

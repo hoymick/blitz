@@ -1,0 +1,461 @@
+# No-key replay output after the Dec 18 strict audit (actual runs, zero model calls)
+
+## .venv/bin/python benchmarks/replay_case.py --lang python
+```
+##############################################################################
+# python case more-itertools-1f0053e0d9 (test-id regression)
+##############################################################################
+Case: more-itertools-1f0053e0d9 — Issue #1396: Improve numeric performance for windowed running_mean
+Repo: https://github.com/more-itertools/more-itertools
+Buggy commit: c3bad73b8338ef3a16fc80f87499c81e5a67973f
+Fixed commit: 1f0053e0d9663cb5a30061e4cbe9d4bade5b40e2
+Saved test: more-itertools-1f0053e0d9 test-id regression, 52 lines
+
+==============================================================================
+1) the saved test on the BUGGY commit
+==============================================================================
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_windowed_running_mean_uses_incremental_sum ________________
+
+    def test_windowed_running_mean_uses_incremental_sum():
+        # 1e16 has a float ulp of 2, so adding 1.0 to it is lost to rounding.
+        # With a running sum:
+        #   step 1: sum = 1e16                       -> 1e16 / 1
+        #   step 2: sum = 1e16 + 1.0 -> 1e16         -> 1e16 / 2
+        #   step 3: sum = 1e16 - 1e16 + 1.0 = 1.0    -> 1.0 / 2 = 0.5
+        # A per-window ``sum()`` (or ``statistics.mean``) would instead
+        # report the exact mean of the final window [1.0, 1.0], i.e. 1.0.
+        data = [1e16, 1.0, 1.0]
+        result = list(running_mean(data, maxlen=2))
+>       assert result == [1e16, 5e15, 0.5]
+E       assert [1e+16, 50000...000000.0, 0.0] == [1e+16, 50000...000000.0, 0.5]
+E         
+E         At index 2 diff: 0.0 != 0.5
+E         Use -v to get more diff
+
+tests/test_blitz_replay.py:25: AssertionError
+_________________ test_windowed_running_mean_residue_persists __________________
+
+    def test_windowed_running_mean_residue_persists():
+        # Once the large value has left the window, the incremental sum only
+        # ever manipulates the small residues, so the loss persists for the
+        # rest of the stream.  Recomputing the sum per window would recover
+        # and yield 1.0 for every step after the second one.
+        data = [1e16, 1.0, 1.0, 1.0, 1.0]
+        result = list(running_mean(data, maxlen=2))
+>       assert result == [1e16, 5e15, 0.5, 0.5, 0.5]
+E       assert [1e+16, 50000...0.0, 0.0, 0.0] == [1e+16, 50000...0.5, 0.5, 0.5]
+E         
+E         At index 2 diff: 0.0 != 0.5
+E         Use -v to get more diff
+
+tests/test_blitz_replay.py:35: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_blitz_replay.py::test_windowed_running_mean_uses_incremental_sum
+FAILED tests/test_blitz_replay.py::test_windowed_running_mean_residue_persists
+2 failed, 1 passed in 0.09s
+
+==============================================================================
+2) the same test on the FIXED commit
+==============================================================================
+...                                                                      [100%]
+3 passed in 0.06s
+
+buggy: rc=1 assertion failure: True (2 failed, 1 passed in 0.09s)
+fixed: rc=0 passes: True (3 passed in 0.06s)
+OUTCOME PASS: fails with an assertion on buggy, passes on fixed
+##############################################################################
+# python case boltons-76e92098de (test-id 0)
+##############################################################################
+Case: boltons-76e92098de — tableutils: materialize iterator headers, rewiden headerless tables on extend, close table before bottom metadata (#561, #497, #558)
+Repo: https://github.com/mahmoud/boltons
+Buggy commit: 2873144dc5646331e9466893424fd7b42334d25e
+Fixed commit: 76e92098de2f87d0c44e6a68a329d71f12fd51f5
+Saved test: boltons-76e92098de test-id 0, 9 lines
+
+==============================================================================
+1) the saved test on the BUGGY commit
+==============================================================================
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_blitz_0_headerless_extend_recomputes_width ________________
+
+    def test_blitz_0_headerless_extend_recomputes_width():
+        t = Table()
+        t.extend([[1]])
+        t.extend([[1, 2]])
+>       assert t._width == 2
+E       assert 1 == 2
+E        +  where 1 = Table([[1], [1, 2]])._width
+
+tests/test_blitz_replay.py:8: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_blitz_replay.py::test_blitz_0_headerless_extend_recomputes_width
+1 failed in 0.04s
+
+==============================================================================
+2) the same test on the FIXED commit
+==============================================================================
+.                                                                        [100%]
+1 passed in 0.02s
+
+buggy: rc=1 assertion failure: True (1 failed in 0.04s)
+fixed: rc=0 passes: True (1 passed in 0.02s)
+OUTCOME PASS: fails with an assertion on buggy, passes on fixed
+==============================================================================
+PYTHON REPLAY SUMMARY
+==============================================================================
+  PASS    more-itertools-1f0053e0d9 — fails with an assertion on buggy, passes on fixed
+  PASS    boltons-76e92098de — fails with an assertion on buggy, passes on fixed
+2/2 passed
+```
+
+## .venv/bin/python benchmarks/replay_case.py --lang typescript
+```
+typescript: 4 cases, 3 with a catch, 6 catching test(s) of 15 saved
+##############################################################################
+# ts-ufo-eb29945 (typescript, vitest)  buggy 5fb179d513 -> fixed eb29945470
+##############################################################################
+  PASS  ts-ufo-eb29945 oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 3 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 3 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  ts-ufo-eb29945 blitz test-id 4
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-eb29945 blitz test-id 10
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  ts-ufo-eb29945 blitz test-id 14
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '/-dashboard' to be '/admin-dashboard' // Object.is equality
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# ts-ufo-5cd9e67 (typescript, vitest)  buggy a7b94e69ff -> fixed 5cd9e67671
+##############################################################################
+  PASS  ts-ufo-5cd9e67 oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        fixed: pass — 12 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-5cd9e67 oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        fixed: pass — 12 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-5cd9e67 oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        fixed: pass — 4 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  ts-ufo-5cd9e67 oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        fixed: fail — 4 passed, 1 failed — AssertionError: expected '//foo//bar' to be '/foo/bar' // Object.is equality
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-5cd9e67 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        fixed: fail — 4 passed, 1 failed — AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-5cd9e67 blitz test-id 0
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# ts-ufo-4d024df (typescript, vitest)  buggy e383832e6a -> fixed 4d024df013
+##############################################################################
+  MISS  ts-ufo-4d024df oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-4d024df oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  ts-ufo-4d024df blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected true to be false // Object.is equality
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  ts-ufo-4d024df blitz test-id 1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  ts-ufo-4d024df blitz test-id 2
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected [ [Function toString], 'foo' ] to be 'foo' // Object.is equality
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-ufo-4d024df blitz test-id 5
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected [ [Function toString], 'foo' ] to be 'foo' // Object.is equality
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# ts-ufo-7959de5 (typescript, vitest)  buggy 4d024df013 -> fixed 7959de5b49
+##############################################################################
+  MISS  ts-ufo-7959de5 oneshot test-id oneshot
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched1
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched2
+        buggy: pass — 7 passed, 0 failed
+        fixed: pass — 7 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched3
+        buggy: pass — 13 passed, 0 failed
+        fixed: pass — 13 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched4
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  ts-ufo-7959de5 oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 2
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 3
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  PASS    ts-ufo-eb29945 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-eb29945 oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-ufo-eb29945 blitz test-id 4 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-eb29945 blitz test-id 10 — buggy pass / fixed pass · recorded MISS
+  PASS    ts-ufo-eb29945 blitz test-id 14 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-5cd9e67 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-5cd9e67 oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-5cd9e67 oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-ufo-5cd9e67 oneshot_matched test-id matched3 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-5cd9e67 oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-5cd9e67 blitz test-id 0 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-4d024df oneshot test-id oneshot — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched1 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched2 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched3 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched5 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-4d024df oneshot_matched test-id matched6 — buggy fail / fixed fail · recorded MISS
+  PASS    ts-ufo-4d024df blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-ufo-4d024df blitz test-id 1 — buggy pass / fixed pass · recorded MISS
+  PASS    ts-ufo-4d024df blitz test-id 2 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-ufo-4d024df blitz test-id 5 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-ufo-7959de5 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched5 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-ufo-7959de5 oneshot_matched test-id matched6 — buggy fail / fixed fail · recorded MISS
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 1 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 2 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH ts-ufo-7959de5 blitz test-id 3 — buggy fail / fixed pass · recorded BUG_CRASH
+14/37 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0
+```
+
+## .venv/bin/python benchmarks/replay_case.py --lang rust   (first run, smoke3_results.json)
+```
+rust: 3 cases, 1 with a catch, 0 catching test(s) of 5 saved
+rust: NO QUALIFYING CATCH in the saved results — replay status: incomplete (nothing to replay).
+```
+
+## .venv/bin/python benchmarks/replay_case.py --lang rust --results benchmarks/rust_capped_matched_rerun.json
+```
+rust: 3 cases, 1 with a catch, 1 catching test(s) of 5 saved
+##############################################################################
+# rs-semver-d92a4d8 (rust, cargo test)  buggy cc2cfed67c -> fixed d92a4d8ff7
+##############################################################################
+  MISS  rs-semver-d92a4d8 oneshot test-id oneshot
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-semver-d92a4d8 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'error::blitz_smoke_eval::blitz_smoke_oneshot' (1562596) panicked at src/error.rs:135:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched5
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched6
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  rs-semver-d92a4d8 blitz: no saved test — recorded completed, no verified tests saved
+##############################################################################
+# rs-useg-afe6c8e6 (rust, cargo test)  buggy 575c19ceac -> fixed afe6c8e63f
+##############################################################################
+  PASS  rs-useg-afe6c8e6 oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'word::blitz_smoke_eval::blitz_smoke_oneshot' (1566182) panicked at src/word.rs:1151:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0412]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  MISS  rs-useg-afe6c8e6 blitz test-id 0
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# rs-useg-68c127e5 (rust, cargo test)  buggy 091fb72c5e -> fixed 68c127e521
+##############################################################################
+  BUG_CRASH rs-useg-68c127e5 oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1572158) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1574774) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1575154) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1575528) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1575915) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1576357) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1577041) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: NOT_ASSERTION · matches recorded result: yes
+  MISS  rs-useg-68c127e5 blitz test-id 1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    rs-semver-d92a4d8 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  PASS    rs-semver-d92a4d8 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  MISSING rs-semver-d92a4d8 blitz test-id - — recorded completed, no verified tests saved
+  PASS    rs-useg-afe6c8e6 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  MISS    rs-useg-afe6c8e6 blitz test-id 0 — buggy pass / fixed pass · recorded MISS
+  BUG_CRASH rs-useg-68c127e5 oneshot test-id oneshot — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded NOT_ASSERTION
+  MISS    rs-useg-68c127e5 blitz test-id 1 — buggy pass / fixed pass · recorded MISS
+2/24 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0
+```

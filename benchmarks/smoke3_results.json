@@ -5,7 +5,8 @@
   "budget_seconds": 180,
   "workers": 4,
   "cases": 8,
-  "frozen": "2026-12-17"
+  "frozen": "2026-12-17",
+  "audit": "Dec 18 strict audit applied (benchmarks/audit_catches.py): per test `verdict` (catch = assertion on buggy + pass on fixed; bug_crash; broken_test; zero_tests); the original values are kept as `catch_before_audit` / `catches_before_audit`; `summary` below is from before the audit."
  },
  "summary": [
   {
@@ -166,7 +167,9 @@
       "smart": 0,
       "score": 80
      },
-     "first_verified_ms": 6583
+     "first_verified_ms": 6583,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -231,7 +234,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 4
+     "matched_calls": 4,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 563.4
@@ -304,7 +309,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:04:43\n   Duration  300ms (transform 93ms, setup 0ms, import 115ms, tests 3ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       }
      ]
     },
@@ -357,7 +364,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:39\n   Duration  294ms (transform 98ms, setup 0ms, import 120ms, tests 2ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       }
      ],
      "error": null,
@@ -381,7 +390,9 @@
       "smart": 6,
       "score": 80
      },
-     "first_verified_ms": 4746
+     "first_verified_ms": 4746,
+     "catches_before_audit": 1,
+     "catch_before_audit": true
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -411,7 +422,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:55\n   Duration  484ms (transform 140ms, setup 0ms, import 171ms, tests 6ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched2",
@@ -426,7 +439,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:50\n   Duration  3.95s (transform 962ms, setup 0ms, import 1.39s, tests 7ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched3",
@@ -441,7 +456,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  01:05:55\n   Duration  516ms (transform 151ms, setup 0ms, import 181ms, tests 5ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched4",
@@ -456,7 +473,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  01:05:52\n   Duration  3.54s (transform 714ms, setup 0ms, import 773ms, tests 10ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched5",
@@ -471,7 +490,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:51\n   Duration  3.65s (transform 879ms, setup 0ms, import 964ms, tests 7ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched6",
@@ -486,11 +507,15 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:55\n   Duration  476ms (transform 141ms, setup 0ms, import 168ms, tests 6ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 6,
+     "catch_before_audit": true
     }
    },
    "wall_s": 78.9
@@ -563,7 +588,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  12 passed (12)\n   Start at  08:35:21\n   Duration  287ms (transform 74ms, setup 0ms, import 97ms, tests 6ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       }
      ]
     },
@@ -611,7 +638,9 @@
       "smart": 4,
       "score": 75
      },
-     "first_verified_ms": 3843
+     "first_verified_ms": 3843,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -641,7 +670,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  12 passed (12)\n   Start at  08:36:01\n   Duration  299ms (transform 79ms, setup 0ms, import 102ms, tests 6ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched2",
@@ -656,7 +687,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  08:36:00\n   Duration  304ms (transform 82ms, setup 0ms, import 106ms, tests 7ms, environment 0ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": "matched3",
@@ -690,7 +723,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 4
+     "matched_calls": 4,
+     "catches_before_audit": 2,
+     "catch_before_audit": true
     }
    },
    "wall_s": 49.6
@@ -786,7 +821,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_0.test.ts (1 test) 4ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:30\n   Duration  1.09s (transform 147ms, setup 0ms, collect 184ms, tests 4ms, environment 0ms, prepare 281ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": 1,
@@ -816,7 +853,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_2.test.ts (1 test) 3ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:36\n   Duration  659ms (transform 68ms, setup 0ms, collect 70ms, tests 3ms, environment 0ms, prepare 142ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       },
       {
        "id": 5,
@@ -831,7 +870,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_3.test.ts (1 test) 2ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:38\n   Duration  605ms (transform 79ms, setup 0ms, collect 78ms, tests 2ms, environment 0ms, prepare 114ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "catch"
       }
      ],
      "error": null,
@@ -855,7 +896,9 @@
       "smart": 6,
       "score": 33
      },
-     "first_verified_ms": 9698
+     "first_verified_ms": 9698,
+     "catches_before_audit": 3,
+     "catch_before_audit": true
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -965,7 +1008,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 158.5
@@ -1044,14 +1089,14 @@
     },
     "blitz": {
      "arm": "blitz",
-     "catch": true,
-     "catches": 3,
+     "catch": false,
+     "catches": 0,
      "verified": 3,
      "tests": [
       {
        "id": 1,
        "file": "test/blitz_smoke_0.test.ts",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_1 parseFilename returns undefined when input is omitted\", () => {\n  expect(parseFilename()).toBeUndefined();\n});",
        "buggy": {
@@ -1061,12 +1106,14 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_0.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:35\n   Duration  1.19s (transform 158ms, setup 0ms, collect 172ms, tests 5ms, environment 0ms, prepare 236ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       },
       {
        "id": 2,
        "file": "test/blitz_smoke_1.test.ts",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_2 parseFilename without opts returns extensionless filename\", () => {\n  expect(parseFilename(\"/path/to/file\")).toBe(\"file\");\n});",
        "buggy": {
@@ -1076,12 +1123,14 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_1.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:39\n   Duration  1.15s (transform 153ms, setup 0ms, collect 176ms, tests 5ms, environment 0ms, prepare 223ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       },
       {
        "id": 3,
        "file": "test/blitz_smoke_2.test.ts",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_3 returns the final path segment without an extension when opts are omitted\", () => {\n  expect(parseFilename(\"http://example.com/path/to/file\")).toBe(\"file\");\n});",
        "buggy": {
@@ -1091,7 +1140,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_2.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:43\n   Duration  1.12s (transform 147ms, setup 0ms, collect 169ms, tests 5ms, environment 0ms, prepare 321ms)\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       }
      ],
      "error": null,
@@ -1115,7 +1166,9 @@
       "smart": 5,
       "score": 40
      },
-     "first_verified_ms": 4899
+     "first_verified_ms": 4899,
+     "catches_before_audit": 3,
+     "catch_before_audit": true
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -1224,7 +1277,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 146.9
@@ -1329,7 +1384,9 @@
       "smart": 11,
       "score": 8
      },
-     "first_verified_ms": null
+     "first_verified_ms": null,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -1378,7 +1435,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 2
+     "matched_calls": 2,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 295.8
@@ -1480,7 +1539,9 @@
       "smart": 0,
       "score": 0
      },
-     "first_verified_ms": null
+     "first_verified_ms": null,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -1514,7 +1575,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 1
+     "matched_calls": 1,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 416.6
@@ -1577,7 +1640,7 @@
       {
        "id": "oneshot",
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n    assert_eq!(new_sentence_bound_indices(\"a\").size_hint(), (0, Some(1)));\n}\n",
        "buggy": {
@@ -1587,7 +1650,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       }
      ]
     },
@@ -1649,12 +1714,14 @@
       "smart": 0,
       "score": 0
      },
-     "first_verified_ms": 20185
+     "first_verified_ms": 20185,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
-     "catch": true,
-     "catches": 2,
+     "catch": false,
+     "catches": 0,
      "calls": 6,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast"
@@ -1699,7 +1766,7 @@
       {
        "id": "matched3",
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bounds(\"abc\").size_hint(), (1, Some(3)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"abc\").size_hint(), (1, Some(3)));\n}\n",
        "buggy": {
@@ -1709,7 +1776,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       },
       {
        "id": "matched4",
@@ -1744,7 +1813,7 @@
       {
        "id": "matched6",
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n}\n",
        "buggy": {
@@ -1754,11 +1823,15 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 2,
+     "catch_before_audit": true
     }
    },
    "wall_s": 328.7

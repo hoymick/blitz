@@ -243,7 +243,7 @@ def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
         print("#" * 78)
         repo, buggy, fixed = S3.prepare_trees(case)
         ctx = S3._ts_runner(fixed) if case["language"] == "typescript" else None
-        arms = ["oneshot", "blitz"] if arm == "all" else [arm]
+        arms = ["oneshot", "oneshot_matched", "blitz"] if arm == "all" else [arm]
         for a in arms:
             tests = saved["arms"].get(a, {}).get("tests") or []
             if not tests:
@@ -255,13 +255,24 @@ def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
                 verdicts.append((case["id"], a, "-", "MISSING", str(msg)[:80]))
                 continue
             for t in tests:
+                if t.get("verdict") == "timeout" and "not scored" in (t.get("error") or ""):
+                    print(f"  SKIP  {case['id']} {a} test-id {t['id']} — not scored in the benchmark (arm deadline)")
+                    verdicts.append((case["id"], a, t["id"], "NOT_SCORED", "not scored within the arm's cap"))
+                    continue
                 ev = S3.eval_test(case, buggy, fixed, t["file"], t["test_code"], ctx)
-                recorded = "PASS" if t.get("catch") else ("ERROR" if (t.get("error") or "").startswith(("build", "timeout")) else "MISS")
-                outcome = "PASS" if ev["catch"] else ("ERROR" if ev.get("error") else "MISS")
-                same = outcome == recorded
+                outcome = {"catch": "PASS", "miss": "MISS", "zero_tests": "ZERO_TESTS", "timeout": "TIMEOUT",
+                           "bug_crash": "BUG_CRASH", "broken_test": "BROKEN_TEST"}.get(ev["verdict"], "ERROR")
+                rec_v = t.get("verdict")
+                if rec_v is None:   # results written before verdicts existed: the old binary outcome
+                    rec_v = "catch" if t.get("catch") else ("error" if (t.get("error") or "").startswith(("build", "timeout")) else "miss")
+                recorded = {"catch": "PASS", "miss": "MISS", "zero_tests": "ZERO_TESTS", "timeout": "TIMEOUT",
+                            "bug_crash": "BUG_CRASH", "broken_test": "BROKEN_TEST",
+                            "failure_not_assertion": "NOT_ASSERTION"}.get(rec_v, "ERROR")
+                # results recorded before the split stored one "failure_not_assertion" group
+                same = outcome == recorded or (recorded == "NOT_ASSERTION" and outcome in ("BUG_CRASH", "BROKEN_TEST"))
                 mismatches += 0 if same else 1
-                b_line = S3._tail_line(ev["buggy"].get("tail", ""))
-                f_line = S3._tail_line(ev["fixed"].get("tail", ""))
+                b_line = S3._tail_line(ev["buggy"].get("tail", ""), ev["buggy"].get("counts"), ev["buggy"].get("kind"))
+                f_line = S3._tail_line(ev["fixed"].get("tail", ""), ev["fixed"].get("counts"))
                 print(f"  {outcome:5s} {case['id']} {a} test-id {t['id']}")
                 print(f"        buggy: {ev['buggy']['status']} — {b_line}")
                 print(f"        fixed: {ev['fixed']['status']} — {f_line}")
@@ -273,7 +284,8 @@ def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
     for cid, a, tid, outcome, detail in verdicts:
         print(f"  {outcome:7s} {cid} {a} test-id {tid} — {detail}")
     passed = sum(1 for v in verdicts if v[3] == "PASS")
-    print(f"{passed}/{len(verdicts)} replayed tests pass (PASS = the exact saved test fails on the buggy revision and passes on the fixed one)")
+    print(f"{passed}/{len(verdicts)} replayed tests pass (PASS = the exact saved test fails with an assertion on the "
+          "buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)")
     print(f"mismatches vs recorded results: {mismatches}")
     any_pass = any(v[3] == "PASS" for v in verdicts)
     return 0 if verdicts and mismatches == 0 and any_pass else 1
@@ -314,7 +326,7 @@ def main():
     ap.add_argument("--smoke3", action="store_true", help="replay the smoke benchmark (all languages)")
     ap.add_argument("--lang", choices=["python", "typescript", "rust"], default=None,
                     help="one command per language: replay its saved tests (no API key, zero model calls)")
-    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "blitz"])
+    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "oneshot_matched", "blitz"])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--results", default=None,

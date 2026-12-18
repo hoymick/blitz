@@ -44,7 +44,7 @@ all three the same way.
   parallel finished 2.6× sooner than one-at-a-time" (29.3 s vs 77.0 s, 12/12 verified each).
 - **Local `/app`, TypeScript Checkout example:** **52%** (12/23 caught, 11 missed) in ~5 s,
   "TypeScript · Vitest"; **Rust Rate limiter example:** **56%** (5/9 caught, 4 missed) in ~6 s,
-  "Rust · cargo test".
+  "Rust (beta) · cargo test".
 - **Live demo, Python (Voting age):** **50%** (4/8 caught) in ~1.3 s, "Done: 50% … Python in your
   browser (Pyodide)".
 - **PR #1 check:** sticky comment "**Score 0% → 100%** on 9 mutants in the changed lines", 9

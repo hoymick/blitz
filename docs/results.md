@@ -9,6 +9,79 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - Open-source mutation benchmarks: [results.md](../benchmarks/results.md)
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
 
+## Audit (Dec 18): strict rule, zero-test runs, crashes
+
+Every saved catching test was re-run with no model calls ([benchmarks/audit_catches.py](../benchmarks/audit_catches.py),
+raw: [benchmarks/audit_catches.json](../benchmarks/audit_catches.json)) and classified from the
+runner's own output:
+
+- **strict catch:** fails *with an assertion* on the buggy commit (`assert`, `AssertionError`,
+  `pytest.raises` not raised, `expect(...)`, `assert_eq!`, `#[should_panic]` that did not panic)
+  and passes on the fixed commit with at least one test actually run;
+- **bug_crash:** the code under test itself raised / panicked on the buggy commit (e.g.
+  `StopIteration` inside toolz, `ValueError` inside more-itertools, a subtract-overflow panic inside
+  unicode-segmentation) and the same test passes on the fixed commit — reported in a separate column;
+- **broken_test:** `NameError` / `ImportError` / `AttributeError` / missing symbol, a compile error,
+  or an error raised in the test's own code — never a catch (one real case, boltons `2ecf547be0`,
+  raises `AttributeError` inside the library; it is still counted as broken, conservatively);
+- **zero_tests:** a run that executed 0 tests is never a pass. The Rust replay lines that showed
+  `fixed: pass — 0 passed; 0 failed; 8 filtered out` were a display artifact: cargo prints one
+  result line per test target, and the replay printed the last one (an integration-test binary).
+  The generated test ran in the lib target (`1 passed`). Counts are now summed over all targets,
+  generated Rust tests run with `--lib`, and 0 tests run is classified `zero_tests` in both
+  `smoke3.py` and `replay_case.py` for every language.
+
+What changed: Python one-shot's 8 recorded catching tests split into 4 strict + 2 bug_crash + 2
+broken_test; Blitz's 26 into 16 strict + 5 bug_crash + 5 broken_test. TypeScript Blitz's 7 into 4
+strict + 3 bug_crash. Every earlier Rust "catch" (first run and timeout rerun) was a library panic
+(bug_crash), not an assertion. The earlier tables further down are kept and labelled
+**before audit**.
+
+## Audited results (strict)
+
+### Python — 10 historical regressions
+
+| Case | One-shot: strict · +bug_crash | Blitz: strict · +bug_crash |
+|---|---|---|
+| `more-itertools-1f0053e0d9` | — 0 · — 0 | ✅ 1 · ✅ 1 |
+| `more-itertools-7807902599` | ✅ 1 · ✅ 1 | ✅ 4 · ✅ 4 |
+| `more-itertools-9b2f584333` | — 0 · — 0 (broken 1) | — 0 · — 0 (broken 1) |
+| `more-itertools-fbd55137fe` | ✅ 1 · ✅ 1 | ✅ 1 · ✅ 2 |
+| `toolz-d2eba0374a` | — 0 · ✅ 1 | — 0 · ✅ 3 |
+| `toolz-5a7e078c94` | ✅ 1 · ✅ 1 | ✅ 3 · ✅ 3 |
+| `boltons-76e92098de` | — 0 · — 0 | ✅ 2 · ✅ 2 |
+| `boltons-8a49b74eb9` | ✅ 1 · ✅ 1 | ✅ 3 · ✅ 3 |
+| `boltons-1c2db4664d` | — 0 · ✅ 1 | ✅ 2 · ✅ 3 |
+| `boltons-2ecf547be0` | — 0 · — 0 (broken 1) | — 0 · — 0 (broken 4) |
+| **Unique bugs caught (strict · strict+bug_crash)** | **4/10** · 6/10 | **7/10** · 8/10 |
+| Generated tests that catch (strict · strict+bug_crash) | 4 · 6 | 16 · 21 |
+
+### TypeScript — 4 cases (matched = min(6, Blitz calls) one-shot calls, first run)
+
+| Case | One-shot: strict · +bug_crash | Matched: strict · +bug_crash | Blitz: strict · +bug_crash |
+|---|---|---|---|
+| `ts-ufo-eb29945` | ✅ 1 · ✅ 1 | ✅ 6 · ✅ 6 | ✅ 1 · ✅ 1 |
+| `ts-ufo-5cd9e67` | ✅ 1 · ✅ 1 | ✅ 2 · ✅ 2 | — 0 · — 0 |
+| `ts-ufo-4d024df` | — 0 · — 0 | — 0 · — 0 | ✅ 3 · ✅ 3 |
+| `ts-ufo-7959de5` | — 0 · — 0 | — 0 · — 0 | — 0 · ✅ 3 |
+| **Unique bugs caught (strict · strict+bug_crash)** | **2/4** · 2/4 | **2/4** · 2/4 | **2/4** · 3/4 |
+| Generated tests that catch (strict · strict+bug_crash) | 2 · 2 | 8 · 8 | 4 · 7 |
+
+### Rust (beta) — 3 cases, hard 180 s cap per arm, equal 6-call allowance for Blitz and matched
+
+| Case | One-shot (1 call): strict · +bug_crash | Matched (6 calls): strict · +bug_crash | Blitz (6 calls): strict · +bug_crash |
+|---|---|---|---|
+| `rs-semver-d92a4d8` | — 0 · — 0 · 17.8 s, 1/1 calls, 16,483 tok | ✅ 1 · ✅ 1 · 50.2 s, 6/6 calls, 108,902 tok | — 0 · — 0 · 82.0 s, 2/6 calls, 20,046 tok |
+| `rs-useg-afe6c8e6` | ✅ 1 · ✅ 1 · 18.9 s, 1/1 calls, 20,073 tok | — 0 · — 0 · 42.1 s, 6/6 calls, 138,085 tok | — 0 · — 0 · 148.4 s, 6/6 calls, 61,406 tok |
+| `rs-useg-68c127e5` | — 0 · ✅ 1 · 11.2 s, 1/1 calls, 7,599 tok | — 0 · ✅ 6 · 29.8 s, 6/6 calls, 51,977 tok | — 0 · — 0 · 111.1 s, 6/6 calls, 75,380 tok |
+| **Unique bugs caught (strict · strict+bug_crash)** | **1/3** · 2/3 | **1/3** · 2/3 | **0/3** · 0/3 |
+| Generated tests that catch (strict · strict+bug_crash) | 1 · 2 | 1 · 7 | 0 · 0 |
+
+
+---
+
+# Before audit (kept as published)
+
 ## Real bugs caught: 10 historical correctness regressions
 
 Ten real bug-fix commits from three public repos (more-itertools, toolz, boltons), each pinned to
@@ -138,6 +211,19 @@ cases were frozen in the manifest before any arm ran.
 | **Totals (3 cases)** | one-shot / matched / Blitz | 1/3 / 1/3 / **0/3** (3 incomplete, 0 catches) | 1/3 (3 calls, 45,948 tok, 1 error) / 0/3 (14 calls, 234,742 tok) / **1/3, 2 catches** (30 calls, 305,293 tok, 2 incomplete, 1 completed, 0 errors) |
 
 What changed (measured): on unicode-segmentation a `cargo test` spent 13.2 s of its 15.3 s in doc-tests (now `cargo test --lib --tests`: 0.95 s warm, 31.7 s cold vs 53 s); file baselines are estimated from the baseline in fast mode; the Rust smart-mutant call is capped at 20 s in fast mode (was 60 s); judging is capped at ~55% of the budget (25% floor) and the mutant count at 10 per file, so the swarm always starts; candidate verification and evaluation timeouts are capped by the remaining deadline, zero-test runs are classified `zero_tests` and rejected, and timeouts carry their stage. Worker target copies were measured at 1.0 s (APFS copy-on-write) and are not a bottleneck here. Same setup for every arm: each case gets fresh git worktrees, the shared Cargo registry, and a warm target dir reused by the arms that run later in the same case; `BLITZ_CARGO_JOBS=2` bounded Cargo concurrency for the rerun. A matched call count is not a matched token count: on rs-useg-68c127e5 the matched arm used 6 calls and 50,269 tokens, Blitz 20 calls and 171,436 tokens.
+
+**Rust capped rerun replay (Dec 18):** `.venv/bin/python benchmarks/replay_case.py --lang rust --results benchmarks/rust_capped_matched_rerun.json`
+— 24 saved tests replayed, 2 PASS (strict: rs-useg-afe6c8e6 one-shot, rs-semver-d92a4d8 matched4, both
+`assertion \`left == right\` failed` on buggy and `1 passed` on fixed), 7 BUG_CRASH (rs-useg-68c127e5,
+subtract-overflow panic in `src/sentence.rs:380`), 6 ERROR (compile), 9 MISS, 0 mismatches with the
+recorded verdicts. Output: [benchmarks/replay_output_rust_capped.txt](../benchmarks/replay_output_rust_capped.txt). All replays after the audit (Python 2/2 PASS; TypeScript 14/37 saved tests PASS, 0 mismatches; Rust first run: no strict catch, replay status incomplete): [benchmarks/replay_output_audited.txt](../benchmarks/replay_output_audited.txt).
+Each arm had one hard 180 s deadline from arm start through scoring on both commits (separate
+process, killed on overrun; none overran); the shared checkout + warm `cargo test --no-run` build of
+both commits was done once per case before the arms and is reported separately (0.6–1.1 s checkout,
+6.4–105.0 s build). Call allowance frozen before the run: existing 0, one-shot 1, matched 6, Blitz 6,
+enforced at dispatch (retries count) with an atomic ledger; Blitz used 2, 6 and 6 calls (equal call
+allowance, not equal spend: on rs-semver-d92a4d8 the existing tests caught every planted mutant, so
+Blitz only spent its 2 smart-mutant calls).
 
 **No-key replay (zero model calls, one command per language):**
 

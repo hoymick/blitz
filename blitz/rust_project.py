@@ -205,6 +205,13 @@ class RustProject(Project):
         if not rust_lang.available():
             raise ProjectError("Rust support needs `cargo` and `rustc` on PATH (install with rustup: https://rustup.rs).")
         self.ws = Workspaces(self.root, self.workers)
+        # reuse a warm build of the project (its own target/) as the starting point: a
+        # copy-on-write clone where the filesystem supports it, so the baseline is incremental
+        src_target = self.root / "target"
+        if src_target.is_dir() and not (self.ws.base / "target").exists():
+            r = subprocess.run(["cp", "-cR", str(src_target), str(self.ws.base / "target")], capture_output=True)
+            if r.returncode != 0:
+                shutil.rmtree(self.ws.base / "target", ignore_errors=True)
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
         self.emit({"type": "status", "message": "Building and running the baseline tests (cargo test)…"})
         t0 = time.perf_counter()
@@ -229,7 +236,10 @@ class RustProject(Project):
             if target.exists():
                 shutil.rmtree(target, ignore_errors=True)
             if (self.ws.base / "target").exists():
-                shutil.copytree(self.ws.base / "target", target)
+                r = subprocess.run(["cp", "-cR", str(self.ws.base / "target"), str(target)], capture_output=True)
+                if r.returncode != 0:          # no copy-on-write clone here: a plain copy
+                    shutil.rmtree(target, ignore_errors=True)
+                    shutil.copytree(self.ws.base / "target", target)
         self.emit({"type": "baseline", "status": status, "ms": self.baseline_ms,
                    "tests_passed": int(m.group(1)) if m else None, "venv": "cargo", "venv_cached": False})
 

@@ -92,7 +92,7 @@ LIVE_BANNER = f"""
       <span id="live-langs" style="display:flex;gap:6px;align-items:center" role="group" aria-label="Language">
         <button class="btn sm" data-lang="python" type="button">Python</button>
         <button class="btn sm" data-lang="typescript" type="button">TypeScript</button>
-        <button class="btn sm" data-lang="rust" type="button">Rust</button>
+        <button class="btn sm" data-lang="rust" type="button">Rust (beta)</button>
       </span>
       <span style="flex:1"></span>
       <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%">

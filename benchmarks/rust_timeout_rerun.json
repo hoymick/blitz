@@ -5,7 +5,8 @@
   "budget_seconds": 180,
   "workers": 3,
   "cases": 3,
-  "frozen": "2026-12-17"
+  "frozen": "2026-12-17",
+  "audit": "Dec 18 strict audit applied (benchmarks/audit_catches.py): per test `verdict` (catch = assertion on buggy + pass on fixed; bug_crash; broken_test; zero_tests); the original values are kept as `catch_before_audit` / `catches_before_audit`; `summary` below is from before the audit."
  },
  "summary": [
   {
@@ -170,7 +171,9 @@
       "smart": 10,
       "score": 0
      },
-     "first_verified_ms": null
+     "first_verified_ms": null,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -219,7 +222,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 2
+     "matched_calls": 2,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 208.6
@@ -323,7 +328,9 @@
       "smart": 0,
       "score": 17
      },
-     "first_verified_ms": null
+     "first_verified_ms": null,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -432,7 +439,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 469.5
@@ -495,7 +504,7 @@
       {
        "id": "oneshot",
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n\n    let indices = new_sentence_bound_indices(\"\");\n    assert_eq!(indices.size_hint(), (0, Some(0)));\n}\n",
        "buggy": {
@@ -505,14 +514,16 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       }
      ]
     },
     "blitz": {
      "arm": "blitz",
-     "catch": true,
-     "catches": 2,
+     "catch": false,
+     "catches": 0,
      "verified": 6,
      "tests": [
       {
@@ -548,7 +559,7 @@
       {
        "id": 2,
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_2_size_hint_upper_empty_boundary() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n}",
        "buggy": {
@@ -558,7 +569,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       },
       {
        "id": 4,
@@ -593,7 +606,7 @@
       {
        "id": 6,
        "file": "src/sentence.rs",
-       "catch": true,
+       "catch": false,
        "error": null,
        "test_code": "#[test]\nfn blitz_6_empty_sentence_bounds_size_hint_lower() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint().0, 0);\n}",
        "buggy": {
@@ -603,7 +616,9 @@
        "fixed": {
         "status": "pass",
         "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
-       }
+       },
+       "catch_before_audit": true,
+       "verdict": "bug_crash"
       }
      ],
      "error": null,
@@ -628,7 +643,9 @@
       "smart": 5,
       "score": 0
      },
-     "first_verified_ms": 8725
+     "first_verified_ms": 8725,
+     "catches_before_audit": 2,
+     "catch_before_audit": true
     },
     "oneshot_matched": {
      "arm": "oneshot_matched",
@@ -737,7 +754,9 @@
       }
      ],
      "error": null,
-     "matched_calls": 6
+     "matched_calls": 6,
+     "catches_before_audit": 0,
+     "catch_before_audit": false
     }
    },
    "wall_s": 484.7

@@ -1,0 +1,2014 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "smoke3_results.json \u00b7 rust": {
+   "recorded_catches": 3,
+   "bug_crash": 3
+  },
+  "rust_timeout_rerun.json \u00b7 rust": {
+   "recorded_catches": 3,
+   "bug_crash": 3
+  },
+  "rust_capped_matched_rerun.json \u00b7 rust": {
+   "recorded_catches": 9,
+   "catch": 2,
+   "bug_crash": 7
+  },
+  "regressions_results.json \u00b7 python": {
+   "recorded_catches": 34,
+   "catch": 20,
+   "broken_test": 7,
+   "bug_crash": 7
+  },
+  "smoke3_results.json \u00b7 typescript": {
+   "recorded_catches": 17,
+   "catch": 14,
+   "bug_crash": 3
+  }
+ },
+ "per_case": [
+  {
+   "source": "smoke3_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 2,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_timeout_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 2,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 6,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-1f0053e0d9",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-9b2f584333",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 0,
+     "broken_test": 1,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 0,
+     "broken_test": 1,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 3,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 0,
+     "broken_test": 1,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 0,
+     "broken_test": 4,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 6,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arms": {
+    "blitz": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-7959de5",
+   "language": "typescript",
+   "arms": {
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 3,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "smoke3_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1521105) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1524163) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1524595) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_timeout_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1527571) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_timeout_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_2_size_hint_upper_empty_boundary' (1530900) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_timeout_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "6",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_6_empty_sentence_bounds_size_hint_lower' (1531300) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'error::blitz_smoke_eval::blitz_smoke_oneshot' (1531797) panicked at src/error.rs:135:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'word::blitz_smoke_eval::blitz_smoke_oneshot' (1534527) panicked at src/word.rs:1151:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1540005) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1542845) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1543251) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1543633) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1544028) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1544514) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_capped_matched_rerun.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "failure_not_assertion",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (1544921) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-1f0053e0d9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 2
+    },
+    "why": "E       assert [1e+16, 50000...000000.0, 0.0] == [1e+16, 50000...000000.0, 0.5]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 7
+    },
+    "why": "E       assert 3 == 0"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "11",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 4
+    },
+    "why": "E       assert [0, 1, 2, 3, 4] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-9b2f584333",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 21,
+     "failed": 1
+    },
+    "why": "E           TypeError: target does not support slicing"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 22,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-9b2f584333",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E           TypeError: slicing is not supported"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       AssertionError:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       ValueError: Step for islice() must be a positive integer or None."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       AssertionError: Regex pattern did not match."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 2,
+     "failed": 3
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 2,
+     "failed": 2
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 1 == 2"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 4
+    },
+    "why": "E           TypeError: object of type 'list_iterator' has no len()"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 5
+    },
+    "why": "E       AssertionError: assert [('a', 1), ('...('b', 2), ...] == [('a', 1), ('...('b', 2), ...]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert [1, 2, 2] == [1, 2, 1, 2]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert [1, 2, 2] == [1, 2, 1, 2]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "raise AssertionError(\"update_extend(self) did not terminate\")"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-513/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert False"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-517/test_blitz_1"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       AssertionError: assert [] == ['app.1.log']"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": ">       assert str(wrapped) == 'wrapper message (caused by ValueError: original problem)'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "from boltons.excutils import ExceptionCauseMixin"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "from boltons.excutils import ExceptionCauseMixin"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "from boltons.excutils import ExceptionCauseMixin"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "regressions_results.json",
+   "case": "boltons-2ecf547be0",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "regression",
+   "recorded": "catch",
+   "audited": "broken_test",
+   "buggy": {
+    "status": "fail",
+    "kind": "broken_test",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AttributeError: 'WrappedError' object has no attribute 'full_trace'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "14",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/-dashboard' to be '/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 12,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 12,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected true to be false // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected [ [Function toString], 'foo' ] to be 'foo' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected [ [Function toString], 'foo' ] to be 'foo' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-7959de5",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "TypeError: Cannot destructure property 'strict' of 'undefined' as it is undefined."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-7959de5",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "TypeError: Cannot destructure property 'strict' of 'undefined' as it is undefined."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "smoke3_results.json",
+   "case": "ts-ufo-7959de5",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "3",
+   "recorded": "catch",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "TypeError: Cannot destructure property 'strict' of 'undefined' as it is undefined."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

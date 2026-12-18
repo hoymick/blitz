@@ -194,11 +194,107 @@ def prepare_trees(case):
 
 # ---------------------------------------------------------------------------------------------
 # scoring: run the exact generated test on the buggy and the fixed checkout
+#
+# Every run is classified from the runner's own output:
+#   pass        tests ran (>= 1) and none failed
+#   fail        a test ran and failed; `kind` says how: "assertion" (the output shows an
+#               assertion failure) or "panic"/"exception" (any other runtime failure)
+#   zero_tests  the run exited cleanly but executed 0 tests (a filter matched nothing, nothing
+#               collected) — never a pass
+#   error       build / import / collection error
+#   timeout     the run hit its (deadline-capped) timeout
+# A catch = buggy: fail with kind "assertion"  AND  fixed: pass.
 # ---------------------------------------------------------------------------------------------
 
-def _py_eval(case, buggy, fixed, rel, code):
-    python = R.project_python(fixed)
-    return R.evaluate_test(python, buggy, fixed, rel, code, timeout=120)
+def _remaining(deadline, cap=180.0):
+    """Seconds left before `deadline` (time.monotonic()), at most `cap`; None = no deadline."""
+    if deadline is None:
+        return cap
+    return max(0.0, min(cap, deadline - time.monotonic()))
+
+
+def _py_run(python, tree, rel, timeout):
+    if timeout <= 1:
+        return "timeout", "", {"passed": 0, "failed": 0}
+    r = R.run_pytest(python, tree, [rel], timeout=timeout)
+    out = r["out"]
+    if r["rc"] == "timeout":
+        return "timeout", out, {"passed": 0, "failed": 0}
+    passed = sum(int(x) for x in re.findall(r"\b(\d+) passed\b", out))
+    failed = sum(int(x) for x in re.findall(r"\b(\d+) failed\b", out))
+    errors = sum(int(x) for x in re.findall(r"\b(\d+) errors?\b", out))
+    counts = {"passed": passed, "failed": failed}
+    if errors or re.search(r"ERROR collecting|ImportError|ModuleNotFoundError|SyntaxError", out) and not failed:
+        return "error", out, counts
+    if failed:
+        return "fail", out, counts
+    if passed and r["rc"] == 0:
+        return "pass", out, counts
+    if passed + failed == 0:
+        return "zero_tests", out, counts
+    return "error", out, counts
+
+
+def _py_kind(out):
+    # an explicit test expectation failing counts as an assertion: `assert ...`, AssertionError,
+    # pytest.raises/warns that did not fire ("DID NOT RAISE"/"DID NOT WARN"), pytest.fail()
+    if re.search(r"AssertionError|^E\s+assert\b|\s- assert\b|DID NOT RAISE|DID NOT WARN|^E\s+Failed:", out, re.M):
+        return "assertion"
+    return "exception"
+
+
+BROKEN_TEST_ERRORS = ("NameError", "ImportError", "ModuleNotFoundError", "AttributeError", "SyntaxError",
+                      "IndentationError", "fixture", "ReferenceError", "is not a function", "is not defined",
+                      "is not a constructor", "Cannot find module", "not exported")
+
+
+def _crash_origin(language, out, test_rel=None, test_start_line=None):
+    """For a non-assertion failure on the buggy run: "bug_crash" when the code under test itself
+    raised / panicked, "broken_test" when the failure is a missing symbol / import / attribute, or
+    the error was raised in the test's own code. Conservative: unknown origin = broken_test."""
+    text = out or ""
+    # look only at the error lines themselves (not at source excerpts the runner prints, which can
+    # contain e.g. `except AttributeError:` from the library)
+    if language == "python":
+        err_lines = re.findall(r"^E\s+(.*)$", text, re.M) + [f"{m[2]}" for m in re.findall(r"^([\w./\-]+\.py):(\d+): (\w+)", text, re.M)]
+    elif language == "typescript":
+        err_lines = re.findall(r"^\s*((?:\w+Error|Error)\b.*)$", text, re.M)
+    else:
+        err_lines = re.findall(r"panicked at .*\n(.*)", text)
+    if any(k in l for l in err_lines for k in BROKEN_TEST_ERRORS):
+        return "broken_test"
+    if language == "python":
+        locs = re.findall(r"^([\w./\-]+\.py):(\d+): (\w+)", text, re.M)
+        if not locs:
+            return "broken_test"
+        path = locs[-1][0]
+        in_test = ("test" in Path(path).name) or path.startswith(("tests/", "test/")) or (test_rel and path.endswith(Path(test_rel).name))
+        return "broken_test" if in_test else "bug_crash"
+    if language == "typescript":
+        # vitest frames look like "❯ src/parse.ts:41:10" or "❯ parseFilename src/parse.ts:41:10"
+        frames = re.findall(r"❯\s+(?:[\w.$<>]+\s+)?([\w./\-]+\.(?:ts|js|mjs|cjs)):\d+", text)
+        if not frames:
+            return "broken_test"
+        first = frames[0]
+        return "broken_test" if (first.startswith("test/") or ".test." in first or (test_rel and first.endswith(test_rel))) \
+            else "bug_crash"
+    # rust: where did it panic? the generated test is appended after line `test_start_line`
+    m = re.search(r"panicked at ([\w./\-]+\.rs):(\d+):\d+", text)
+    if not m:
+        return "broken_test"
+    path, line = m.group(1), int(m.group(2))
+    if test_rel and path == test_rel and test_start_line and line > test_start_line:
+        return "broken_test"            # panicked in the test's own code (e.g. an unwrap)
+    return "bug_crash"
+
+
+def _failure_line(out):
+    """The first line that says why the test failed (for the audit / replay output)."""
+    for l in (out or "").splitlines():
+        l = l.strip()
+        if re.search(r"^E\s+\w|AssertionError|DID NOT RAISE|panicked at|assertion `|Error:|Exception", l):
+            return l[:160]
+    return ""
 
 
 def _ts_runner(fixed_tree):
@@ -209,40 +305,42 @@ def _ts_runner(fixed_tree):
     return p, nm, run_cmd
 
 
-def _ts_run(p, run_cmd, tree, nm, rel):
+def _ts_run(p, run_cmd, tree, nm, rel, timeout=180):
     if not (tree / "node_modules").exists():
         os.symlink(nm, tree / "node_modules")
     files = list(rel) if isinstance(rel, (list, tuple)) else [rel]
-    status, out = run_cmd(p.runner_cmd(tree, files), tree, 180, p.env(tree))
+    if timeout <= 1:
+        return "timeout", ""
+    status, out = run_cmd(p.runner_cmd(tree, files), tree, timeout, p.env(tree))
     return status, out
 
 
-def _ts_classify(status, out):
+def _ts_counts(out):
     failed = re.search(r"Tests\s+(\d+) failed", out)
-    passed = re.search(r"Tests\s+(\d+) passed", out)
+    passed = re.search(r"Tests\s+(?:\d+ failed \| )?(\d+) passed", out)
+    return {"passed": int(passed.group(1)) if passed else 0, "failed": int(failed.group(1)) if failed else 0}
+
+
+def _ts_classify(status, out):
+    if status == "timeout":
+        return "timeout", out
+    counts = _ts_counts(out)
     no_tests = re.search(r"Tests\s+no tests", out) is not None
-    load_error = re.search(r"(Failed to load|Cannot find module|SyntaxError|Transform failed|Test Files\s+1 failed[\s\S]*Tests\s+no tests)", out) is not None
-    if load_error or (status != "pass" and no_tests):
+    load_error = re.search(r"(Failed to load|Cannot find module|SyntaxError|Transform failed)", out) is not None
+    if load_error and not counts["failed"]:
         return "error", out
-    if status == "pass" and passed and not failed:
-        return "pass", out
-    if failed and int(failed.group(1)) > 0 and not no_tests:
+    if counts["failed"]:
         return "fail", out
+    if status == "pass" and counts["passed"]:
+        return "pass", out
+    if no_tests or counts["passed"] + counts["failed"] == 0:
+        return "zero_tests", out
     return "error", out
 
 
-def _ts_eval(case, buggy, fixed, rel, code, ctx):
-    p, nm, run_cmd = ctx
-    res = {}
-    for name, tree in (("buggy", buggy), ("fixed", fixed)):
-        path = tree / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(code)
-        status, out = _ts_run(p, run_cmd, tree, nm, rel)
-        path.unlink(missing_ok=True)
-        kind, _ = _ts_classify(status, out)
-        res[name] = (kind, out)
-    return _verdict(res)
+def _ts_kind(out):
+    # expect(...) failures surface as AssertionError (including toThrow that did not throw)
+    return "assertion" if re.search(r"AssertionError", out) else "exception"
 
 
 def _rs_env(tree):
@@ -253,28 +351,65 @@ def _rs_env(tree):
     return env
 
 
-def _rs_run(tree, test_name, timeout=180):
-    # substring filter (no --exact): the lib test's full path is `<file module>::blitz_smoke_eval::<name>`
+def _kill_group(proc):
+    import signal
     try:
-        r = subprocess.run(["cargo", "test", "--quiet", test_name], cwd=tree, capture_output=True,
-                           text=True, timeout=timeout, env=_rs_env(tree))
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _run_capped(cmd, cwd, timeout, env):
+    """subprocess with a hard timeout that kills the whole process group (cargo + rustc + test binaries)."""
+    if timeout <= 1:
+        return None, ""
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
+                            start_new_session=True)
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+        return proc.returncode, out or ""
     except subprocess.TimeoutExpired:
-        return "timeout", ""
-    out = (r.stdout or "") + (r.stderr or "")
+        _kill_group(proc)
+        out, _ = proc.communicate()
+        return None, out or ""
+
+
+def _rs_counts(out):
+    passed = sum(int(x) for x in re.findall(r"test result: \w+\. (\d+) passed", out))
+    failed = sum(int(x) for x in re.findall(r"test result: \w+\. \d+ passed; (\d+) failed", out))
+    return {"passed": passed, "failed": failed}
+
+
+def _rs_run(tree, test_name, timeout=180, lib_only=True):
+    """Run one generated test. It is placed in a library source file, so `--lib` (the lib unit-test
+    target) is the only target it can be in; the substring filter matches `<module>::blitz_smoke_eval::<name>`."""
+    cmd = ["cargo", "test", "--quiet", *(["--lib"] if lib_only else []), test_name]
+    rc, out = _run_capped(cmd, tree, timeout, _rs_env(tree))
+    if rc is None:
+        return "timeout", out
     if re.search(r"error\[E\d+\]|could not compile|error: expected|error: mismatched", out):
         return "error", out
-    passed = sum(int(x) for x in re.findall(r"test result: ok\. (\d+) passed", out))
-    if r.returncode == 0 and passed >= 1:
-        return "pass", out
-    if re.search(r"test result: FAILED", out) or re.search(r"\b\d+ failed\b", out):
+    counts = _rs_counts(out)
+    if counts["failed"]:
         return "fail", out
-    return "error", out          # the test did not run (0 passed) or did not compile
+    if rc == 0 and counts["passed"] >= 1:
+        return "pass", out
+    if rc == 0 and counts["passed"] == 0:
+        return "zero_tests", out
+    return "error", out
 
 
-def _rs_eval(case, buggy, fixed, rel, code, ctx=None):
+def _rs_kind(out):
+    # assert!/assert_eq!/assert_ne! failures, and #[should_panic] tests that did not panic
+    return "assertion" if re.search(r"assertion `left (==|!=) right` failed|assertion failed|did not panic as expected",
+                                    out) else "panic"
+
+
+def _rs_eval(case, buggy, fixed, rel, code, ctx=None, deadline=None):
     m = re.search(r"fn\s+(blitz_\w+)\s*\(", code)
     if not m:
-        return {"catch": False, "error": "no blitz_* test function in the generated code", "buggy": None, "fixed": None}
+        return {"catch": False, "verdict": "error", "error": "no blitz_* test function in the generated code",
+                "buggy": {"status": "error", "tail": ""}, "fixed": {"status": "error", "tail": ""}}
     name = m.group(1)
     block = ("\n\n#[cfg(test)]\nmod blitz_smoke_eval {\n    use super::*;\n\n"
              + "\n".join("    " + l if l.strip() else l for l in code.strip().splitlines()) + "\n}\n")
@@ -284,210 +419,340 @@ def _rs_eval(case, buggy, fixed, rel, code, ctx=None):
         original = path.read_text()
         try:
             path.write_text(original.rstrip("\n") + block)
-            status, out = _rs_run(tree, f"blitz_smoke_eval::{name}")
+            status, out = _rs_run(tree, f"blitz_smoke_eval::{name}", timeout=_remaining(deadline),
+                                  lib_only=rel.startswith("src/"))
         finally:
             path.write_text(original)
-        res[arm] = (status, out)
+        kind = _rs_kind(out) if status == "fail" else None
+        if kind == "panic":
+            kind = _crash_origin("rust", out, rel, len(original.rstrip("\n").splitlines()))
+        res[arm] = (status, out, _rs_counts(out), kind)
     return _verdict(res)
 
 
 def _verdict(res):
     b, f = res["buggy"], res["fixed"]
-    catch = b[0] == "fail" and f[0] == "pass"
-    error = None
-    if not catch:
-        if b[0] == "error" or f[0] == "error":
-            error = "build/import/collection error"
-        elif b[0] == "timeout" or f[0] == "timeout":
-            error = "timeout"
-    return {"catch": catch, "error": error, "miss": (not catch and error is None),
-            "buggy": {"status": b[0], "tail": b[1][-400:]}, "fixed": {"status": f[0], "tail": f[1][-400:]}}
-
-
-def eval_test(case, buggy, fixed, rel, code, ctx=None):
-    if case["language"] == "python":
-        ev = _py_eval(case, buggy, fixed, rel, code)
-        b_status = "fail" if ev["buggy"]["failed"] else ("pass" if ev["buggy"]["rc"] == 0 else "error")
-        f_status = "pass" if ev["fixed"]["passed"] else ("fail" if ev["fixed"]["rc"] not in (0, "timeout") else "error")
-        catch = b_status == "fail" and f_status == "pass"
-        error = None if catch else ("build/import/collection error" if "error" in (b_status, f_status) else
-                                    ("timeout" if ev["buggy"]["rc"] == "timeout" or ev["fixed"]["rc"] == "timeout" else None))
-        return {"catch": catch, "error": error, "miss": (not catch and error is None),
-                "buggy": {"status": b_status, "tail": ev["buggy"]["tail"]},
-                "fixed": {"status": f_status, "tail": ev["fixed"]["tail"]}}
-    if case["language"] == "typescript":
-        return _ts_eval(case, buggy, fixed, rel, code, ctx)
-    return _rs_eval(case, buggy, fixed, rel, code, ctx)
-
-
-# ---------------------------------------------------------------------------------------------
-# the two arms
-# ---------------------------------------------------------------------------------------------
-
-def run_oneshot(case, buggy, fixed, ctx, budget):
-    from blitz import ai
-    t0 = time.perf_counter()
-    prompt = build_prompt(case, fixed)
-    try:
-        reply, rec = ai.chat(prompt, step=f"oneshot {case['id']}", group="oneshot", timeout=budget)
-    except Exception as exc:  # noqa: BLE001
-        return {"arm": "oneshot", "catch": False, "error": f"AI call failed: {exc}", "calls": 1, "elapsed_s": round(time.perf_counter() - t0, 1)}
-    code = fenced_code(reply)
-    call_s = round((rec.get("ms") or 0) / 1000, 2)
-    if case["language"] == "python":
-        from blitz.project import merge_test_sources
-        rel, text = "tests/test_blitz_smoke_oneshot.py", code
-    elif case["language"] == "typescript":
-        rel, text = "test/blitz_smoke_oneshot.test.ts", code
+    b_status, f_status = b[0], f[0]
+    kind = b[3] if len(b) > 3 else None
+    if b_status == "fail" and f_status == "pass":
+        verdict = {"assertion": "catch", "bug_crash": "bug_crash"}.get(kind, "broken_test")
+    elif "timeout" in (b_status, f_status):
+        verdict = "timeout"
+    elif "error" in (b_status, f_status):
+        verdict = "error"
+    elif "zero_tests" in (b_status, f_status):
+        verdict = "zero_tests"
     else:
-        rel, text = case["scope"][0], code
-    ev = eval_test(case, buggy, fixed, rel, text, ctx)
-    elapsed = round(time.perf_counter() - t0, 1)
-    tokens = rec.get("tokens") or {}
-    return {"arm": "oneshot", "catch": ev["catch"], "error": ev.get("error"), "calls": 1,
-            "models": [rec.get("model")], "tokens": {"prompt": tokens.get("prompt"), "completion": tokens.get("completion"),
-                                                       "total": tokens.get("total")},
-            "call_s": call_s, "elapsed_s": elapsed, "verdict": ev,
-            "tests": [{"id": "oneshot", "file": rel, "catch": ev["catch"], "error": ev.get("error"),
-                       "test_code": text, "buggy": ev["buggy"], "fixed": ev["fixed"]}]}
+        verdict = "miss"
+    error = {"timeout": "timeout", "error": "build/import/collection error",
+             "zero_tests": "zero tests run"}.get(verdict)
+    return {"catch": verdict == "catch", "bug_crash": verdict == "bug_crash", "verdict": verdict, "error": error,
+            "miss": verdict == "miss",
+            "buggy": {"status": b_status, "kind": kind, "counts": b[2] if len(b) > 2 else None,
+                      "why": _failure_line(b[1]) if b_status == "fail" else "", "tail": b[1][-600:]},
+            "fixed": {"status": f_status, "counts": f[2] if len(f) > 2 else None, "tail": f[1][-600:]}}
 
 
-def run_existing(case, buggy, fixed, ctx):
-    """The repo's existing tests (the touched test files, upstream regression test removed)."""
-    t0 = time.perf_counter()
+def eval_test(case, buggy, fixed, rel, code, ctx=None, deadline=None):
     if case["language"] == "python":
         python = R.project_python(fixed)
-        b = R.run_pytest(python, buggy, case["test_files"], timeout=180)
-        f = R.run_pytest(python, fixed, case["test_files"], timeout=180)
-        b_ok, f_ok = R.passed(b), R.passed(f)
-        catch = R.real_failure(b) and f_ok
-        status = ("pass" if b_ok else "fail", "pass" if f_ok else "fail")
-    elif case["language"] == "typescript":
-        p, nm, run_cmd = ctx
-        sts = []
-        for tree in (buggy, fixed):
-            st, out = _ts_run(p, run_cmd, tree, nm, case["test_files"])
-            sts.append(_ts_classify(st, out)[0])
-        status = tuple(sts)
-        catch = status == ("fail", "pass")
-    else:
-        sts = []
-        for tree in (buggy, fixed):
+        res = {}
+        for arm, tree in (("buggy", buggy), ("fixed", fixed)):
+            p = tree / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(code)
             try:
-                r = subprocess.run(["cargo", "test", "--quiet"], cwd=tree, capture_output=True, text=True, timeout=300,
-                                   env=_rs_env(tree))
-                out = (r.stdout or "") + (r.stderr or "")
-                ok = r.returncode == 0 and re.search(r"test result: ok", out) is not None
-                sts.append("pass" if ok else "fail")
-            except subprocess.TimeoutExpired:
-                sts.append("timeout")
-        status = tuple(sts)
-        catch = status == ("fail", "pass")
-    return {"arm": "existing", "catch": catch, "error": None, "calls": 0, "tokens": {"prompt": 0, "completion": 0, "total": 0},
-            "elapsed_s": round(time.perf_counter() - t0, 1), "tests": [],
-            "detail": f"existing tests on buggy: {status[0]}, on fixed: {status[1]}"}
+                status, out, counts = _py_run(python, tree, rel, _remaining(deadline))
+            finally:
+                p.unlink(missing_ok=True)
+            kind = _py_kind(out) if status == "fail" else None
+            if kind == "exception":
+                kind = _crash_origin("python", out, rel)
+            res[arm] = (status, out, counts, kind)
+        return _verdict(res)
+    if case["language"] == "typescript":
+        p, nm, run_cmd = ctx
+        res = {}
+        for arm, tree in (("buggy", buggy), ("fixed", fixed)):
+            path = tree / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(code)
+            try:
+                status, out = _ts_run(p, run_cmd, tree, nm, rel, timeout=_remaining(deadline))
+            finally:
+                path.unlink(missing_ok=True)
+            st, _ = _ts_classify(status, out)
+            kind = _ts_kind(out) if st == "fail" else None
+            if kind == "exception":
+                kind = _crash_origin("typescript", out, rel)
+            res[arm] = (st, out, _ts_counts(out), kind)
+        return _verdict(res)
+    return _rs_eval(case, buggy, fixed, rel, code, ctx, deadline)
 
 
-def _oneshot_once(case, buggy, fixed, ctx, prompt, budget, step, temperature=None):
-    from blitz import ai
-    try:
-        reply, rec = ai.chat(prompt, step=step, group="oneshot_matched", temperature=temperature, timeout=budget)
-    except Exception as exc:  # noqa: BLE001
-        return {"catch": False, "error": f"AI call failed: {exc}", "rec": None, "test": None}
-    code = fenced_code(reply)
+# ---------------------------------------------------------------------------------------------
+# the arms. Every arm runs with one monotonic deadline (arm start + cap) that covers its model
+# calls, its cargo / pytest / vitest runs and the scoring of its tests on both commits, and a
+# frozen model-call allowance enforced at dispatch time (retries count).
+# ---------------------------------------------------------------------------------------------
+
+CALL_ALLOWANCE = {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6}
+
+
+class CallLedger:
+    """Atomic model-call allowance for one arm: every dispatched request (including retries)
+    reserves a slot under a lock; a request that would exceed the cap is refused."""
+
+    def __init__(self, cap):
+        self.cap, self.dispatched, self.refused = cap, 0, 0
+        self.lock = threading.Lock()
+
+    def reserve(self):
+        with self.lock:
+            if self.dispatched >= self.cap:
+                self.refused += 1
+                raise CallBudgetExhausted(f"model-call allowance of {self.cap} used up")
+            self.dispatched += 1
+
+
+class CallBudgetExhausted(RuntimeError):
+    pass
+
+
+def _tokens(recs):
+    return {"prompt": sum((r.get("tokens") or {}).get("prompt") or 0 for r in recs),
+            "completion": sum((r.get("tokens") or {}).get("completion") or 0 for r in recs),
+            "total": sum((r.get("tokens") or {}).get("total") or 0 for r in recs)}
+
+
+def _test_file(case, arm_tag):
     if case["language"] == "python":
-        rel, text = f"tests/test_blitz_smoke_{step.replace(' ', '_')}.py", code
-    elif case["language"] == "typescript":
-        rel, text = f"test/blitz_smoke_{step.replace(' ', '_')}.test.ts", code
-    else:
-        rel, text = case["scope"][0], code
-    ev = eval_test(case, buggy, fixed, rel, text, ctx)
-    return {"catch": ev["catch"], "error": ev.get("error"), "rec": rec,
-            "test": {"id": step, "file": rel, "catch": ev["catch"], "error": ev.get("error"), "test_code": text,
-                     "buggy": ev["buggy"], "fixed": ev["fixed"]}}
+        return f"tests/test_blitz_smoke_{arm_tag}.py"
+    if case["language"] == "typescript":
+        return f"test/blitz_smoke_{arm_tag}.test.ts"
+    return case["scope"][0]
 
 
-def run_oneshot_matched(case, buggy, fixed, ctx, budget, k):
-    """Matched-call-budget baseline: k independent one-shot calls (k = the calls Blitz used on this case)."""
-    from concurrent.futures import ThreadPoolExecutor
-    t0 = time.perf_counter()
-    prompt = build_prompt(case, fixed)
-    with ThreadPoolExecutor(max_workers=max(1, k)) as pool:
-        outs = list(pool.map(lambda i: _oneshot_once(case, buggy, fixed, ctx, prompt, budget, f"matched{i + 1}", temperature=0.5), range(k)))
-    recs = [o["rec"] for o in outs if o["rec"]]
-    tests = [o["test"] for o in outs if o["test"]]
-    tokens = {"prompt": sum((r.get("tokens") or {}).get("prompt") or 0 for r in recs),
-              "completion": sum((r.get("tokens") or {}).get("completion") or 0 for r in recs),
-              "total": sum((r.get("tokens") or {}).get("total") or 0 for r in recs)}
+def _score(case, buggy, fixed, ctx, deadline, tests_in):
+    """Score generated tests on both commits until the deadline; unscored tests are reported."""
+    tests, unscored = [], 0
+    for tid, rel, text in tests_in:
+        if _remaining(deadline) <= 2:
+            unscored += 1
+            tests.append({"id": tid, "file": rel, "catch": False, "verdict": "timeout",
+                          "error": "not scored: arm deadline reached", "test_code": text,
+                          "buggy": {"status": "timeout", "tail": ""}, "fixed": {"status": "timeout", "tail": ""}})
+            continue
+        ev = eval_test(case, buggy, fixed, rel, text, ctx, deadline)
+        tests.append({"id": tid, "file": rel, "catch": ev["catch"], "verdict": ev["verdict"], "error": ev.get("error"),
+                      "test_code": text, "buggy": ev["buggy"], "fixed": ev["fixed"]})
+    return tests, unscored
+
+
+def _arm_summary(arm, tests, recs, ledger, t0, extra=None):
     catches = [t for t in tests if t["catch"]]
-    return {"arm": "oneshot_matched", "catch": bool(catches), "catches": len(catches), "calls": k,
-            "models": sorted({(r.get("model") or "?") for r in recs}), "tokens": tokens,
-            "elapsed_s": round(time.perf_counter() - t0, 1), "tests": tests,
-            "error": None if recs else "all calls failed", "matched_calls": k}
+    out = {"arm": arm, "catch": bool(catches), "catches": len(catches), "tests": tests,
+           "calls": ledger.dispatched if ledger else 0, "calls_refused": ledger.refused if ledger else 0,
+           "call_allowance": ledger.cap if ledger else 0,
+           "models": sorted({(r.get("model") or "?").rsplit("/", 1)[-1] for r in recs}), "tokens": _tokens(recs),
+           "elapsed_s": round(time.monotonic() - t0, 1), "error": None}
+    out.update(extra or {})
+    return out
 
 
-def run_blitz(case, buggy, fixed, ctx, budget):
+def run_existing(case, buggy, fixed, ctx, deadline, ledger=None):
+    """The repo's existing tests (the touched test files, upstream regression test removed)."""
+    t0 = time.monotonic()
+    sts = []
+    for tree in (buggy, fixed):
+        left = _remaining(deadline, cap=10_000)
+        if case["language"] == "python":
+            python = R.project_python(fixed)
+            r = R.run_pytest(python, tree, case["test_files"], timeout=max(1, left))
+            sts.append("timeout" if r["rc"] == "timeout" else ("pass" if R.passed(r) else "fail"))
+        elif case["language"] == "typescript":
+            p, nm, run_cmd = ctx
+            st, out = _ts_run(p, run_cmd, tree, nm, case["test_files"], timeout=left)
+            sts.append(_ts_classify(st, out)[0])
+        else:
+            rc, out = _run_capped(["cargo", "test", "--quiet", "--lib", "--tests"], tree, left, _rs_env(tree))
+            if rc is None:
+                sts.append("timeout")
+            else:
+                c = _rs_counts(out)
+                sts.append("pass" if rc == 0 and c["passed"] else ("fail" if c["failed"] else
+                                                                   ("zero_tests" if rc == 0 else "error")))
+    catch = tuple(sts) == ("fail", "pass")
+    return {"arm": "existing", "catch": catch, "catches": int(catch), "error": None, "calls": 0, "call_allowance": 0,
+            "tokens": {"prompt": 0, "completion": 0, "total": 0}, "elapsed_s": round(time.monotonic() - t0, 1),
+            "tests": [], "incomplete": "timeout" in sts,
+            "detail": f"existing tests on buggy: {sts[0]}, on fixed: {sts[1]}"}
+
+
+def _one_call(case, prompt, step, deadline, temperature=None):
+    from blitz import ai
+    left = _remaining(deadline, cap=120)
+    if left <= 3:
+        raise TimeoutError("arm deadline reached before the call")
+    return ai.chat(prompt, step=step, group="oneshot", temperature=temperature, timeout=left)
+
+
+def run_oneshot(case, buggy, fixed, ctx, deadline, ledger):
+    t0 = time.monotonic()
+    prompt = build_prompt(case, fixed)
+    recs, tests_in, err = [], [], None
+    try:
+        reply, rec = _one_call(case, prompt, f"oneshot {case['id']}", deadline)
+        recs.append(rec)
+        tests_in.append(("oneshot", _test_file(case, "oneshot"), fenced_code(reply)))
+    except Exception as exc:  # noqa: BLE001
+        err = f"AI call failed: {type(exc).__name__}: {str(exc)[:160]}"
+    tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    return _arm_summary("oneshot", tests, recs, ledger, t0,
+                        {"error": err, "incomplete": bool(unscored) or (err is not None and "deadline" in err)})
+
+
+def run_oneshot_matched(case, buggy, fixed, ctx, deadline, ledger):
+    """Matched-call baseline: up to `ledger.cap` independent one-shot calls, in parallel."""
+    t0 = time.monotonic()
+    prompt = build_prompt(case, fixed)
+    k = ledger.cap
+
+    def one(i):
+        try:
+            reply, rec = _one_call(case, prompt, f"matched{i + 1}", deadline, temperature=0.5)
+            return rec, (f"matched{i + 1}", _test_file(case, f"matched{i + 1}"), fenced_code(reply)), None
+        except Exception as exc:  # noqa: BLE001
+            return None, None, f"{type(exc).__name__}: {str(exc)[:120]}"
+    with ThreadPoolExecutor(max_workers=k) as pool:
+        outs = list(pool.map(one, range(k)))
+    recs = [o[0] for o in outs if o[0]]
+    tests_in = [o[1] for o in outs if o[1]]
+    errs = [o[2] for o in outs if o[2]]
+    tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    return _arm_summary("oneshot_matched", tests, recs, ledger, t0,
+                        {"error": None if recs else ("all calls failed: " + "; ".join(errs[:2])),
+                         "call_errors": errs, "incomplete": bool(unscored)})
+
+
+BLITZ_SCORING_RESERVE_S = 35   # of the arm's 180 s: kept for scoring Blitz's tests on both commits
+
+
+def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
     from blitz.project import run_project
-    t0 = time.perf_counter()
+    t0 = time.monotonic()
+    budget = max(5.0, _remaining(deadline, cap=10_000) - BLITZ_SCORING_RESERVE_S)
     os.environ["BLITZ_PR_TITLE"] = "(title hidden for this benchmark)"   # never leak the commit message
     try:
         out = run_project(fixed, include=case["scope"], diff_ref=case["buggy"], max_mutants_per_file=25, smart=True,
                           fix=True, swarm=3, end_to_end_budget=budget, fast=True, regression_pass=False,
                           emit=lambda ev: None)
     except Exception as exc:  # noqa: BLE001
-        return {"arm": "blitz", "catch": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}",
-                "elapsed_s": round(time.perf_counter() - t0, 1), "tests": []}
+        return _arm_summary("blitz", [], [], ledger, t0, {"error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                                                          "incomplete": True})
     finally:
         os.environ.pop("BLITZ_PR_TITLE", None)
     run, fix = out.get("run") or {}, out.get("fix") or {}
     verified = [r for r in fix.get("results", []) if r.get("verified") and r.get("test_code") and not r.get("duplicate")]
-    calls = out.get("calls", [])
-    tokens = {"prompt": sum((c.get("tokens") or {}).get("prompt") or 0 for c in calls),
-              "completion": sum((c.get("tokens") or {}).get("completion") or 0 for c in calls),
-              "total": sum((c.get("tokens") or {}).get("total") or 0 for c in calls)}
-    tests = []
+    recs = [c for c in out.get("calls", []) if c.get("tokens")]
+    tests_in = []
     for i, r in enumerate(verified):
         if case["language"] == "python":
             from blitz.project import merge_test_sources
-            rel, text = f"tests/test_blitz_smoke_{i}.py", merge_test_sources([r["test_code"]], "Blitz verified test")
+            tests_in.append((r["id"], f"tests/test_blitz_smoke_{i}.py", merge_test_sources([r["test_code"]], "Blitz verified test")))
         elif case["language"] == "typescript":
-            rel, text = f"test/blitz_smoke_{i}.test.ts", r["test_code"]
+            tests_in.append((r["id"], f"test/blitz_smoke_{i}.test.ts", r["test_code"]))
         else:
-            rel, text = r.get("file") or case["scope"][0], r["test_code"]
-        ev = eval_test(case, buggy, fixed, rel, text, ctx)
-        tests.append({"id": r["id"], "file": rel, "catch": ev["catch"], "error": ev.get("error"),
-                      "test_code": text, "buggy": ev["buggy"], "fixed": ev["fixed"]})
-    catches = [t for t in tests if t["catch"]]
-    errors = [t for t in tests if t["error"] and not t["catch"] and t["error"] not in ("not a catch: buggy=pass, fixed=pass",)]
-    return {"arm": "blitz", "catch": bool(catches), "catches": len(catches), "verified": len(verified),
-            "tests": tests, "error": None, "status": out.get("status"), "incomplete": out.get("status") == "incomplete",
-            "calls": len(calls), "models": sorted({(c.get("model") or "?").rsplit("/", 1)[-1] for c in calls}),
-            "tokens": tokens, "run_s": round(out.get("total_ms", 0) / 1000, 1),
-            "elapsed_s": round(time.perf_counter() - t0, 1),
-            "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "smart", "score")},
-            "first_verified_ms": out.get("first_verified_ms")}
+            tests_in.append((r["id"], r.get("file") or case["scope"][0], r["test_code"]))
+    tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    return _arm_summary("blitz", tests, recs, ledger, t0, {
+        "verified": len(verified), "status": out.get("status"),
+        "incomplete": out.get("status") == "incomplete" or bool(unscored),
+        "run_s": round(out.get("total_ms", 0) / 1000, 1),
+        "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "smart", "score")},
+        "first_verified_ms": out.get("first_verified_ms")})
 
 
-# ---------------------------------------------------------------------------------------------
+ARMS = {"existing": run_existing, "oneshot": run_oneshot, "oneshot_matched": run_oneshot_matched, "blitz": run_blitz}
+
+
+def open_trees(case):
+    """The trees prepared by prepare_trees() (shared preparation), without re-materializing them."""
+    base = TREES / case["id"]
+    return R.WORK / case["repo"], base / "buggy", base / "fixed"
+
+
+def arm_worker(case_id, arm, deadline, out_file):
+    """Run one arm in this (separate) process with a hard deadline (an absolute time.monotonic()
+    value set by the parent at arm start, so process start-up counts) and a frozen call allowance."""
+    from blitz import ai
+    spec = json.loads(CASES_FILE.read_text())
+    case = next(c for c in spec["cases"] if c["id"] == case_id)
+    ledger = CallLedger(CALL_ALLOWANCE[arm])
+    ai.CALL_GUARD = ledger.reserve        # every dispatched request (incl. retries) reserves a slot
+    _repo, buggy, fixed = open_trees(case)
+    ctx = _ts_runner(fixed) if case["language"] == "typescript" else None
+    try:
+        res = ARMS[arm](case, buggy, fixed, ctx, deadline, ledger)
+    except Exception as exc:  # noqa: BLE001
+        res = {"arm": arm, "catch": False, "catches": 0, "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+               "tests": [], "calls": ledger.dispatched, "incomplete": True}
+    res["calls"] = ledger.dispatched
+    res["calls_refused"] = ledger.refused
+    res["call_allowance"] = ledger.cap
+    Path(out_file).write_text(json.dumps(res))
+
+
+def _warm_rust(tree, timeout=600):
+    rc, out = _run_capped(["cargo", "test", "--quiet", "--lib", "--tests", "--no-run"], tree, timeout, _rs_env(tree))
+    return rc == 0
+
 
 def run_case(case, budget):
-    t0 = time.perf_counter()
+    """Shared preparation (checkouts, dependency install / warm build), then each arm in its own
+    process with one hard `budget`-second deadline from arm start through scoring."""
+    t0 = time.monotonic()
     repo, buggy, fixed = prepare_trees(case)
-    ctx = _ts_runner(fixed) if case["language"] == "typescript" else None
+    prep = {"checkout_s": round(time.monotonic() - t0, 1)}
+    t1 = time.monotonic()
+    if case["language"] == "rust":
+        prep["warm_build_ok"] = {"buggy": _warm_rust(buggy), "fixed": _warm_rust(fixed)}
+    elif case["language"] == "typescript":
+        _ts_runner(fixed)
+    elif case["language"] == "python":
+        R.project_python(fixed)
+    prep["dependency_and_build_s"] = round(time.monotonic() - t1, 1)
     res = {"id": case["id"], "language": case["language"], "repo": case["repo"], "url": case["url"],
            "buggy": case["buggy"], "fixed": case["fixed"], "scope": case["scope"],
-           "runner": case["runner"], "arms": {}}
-    def safe(name, fn):
+           "runner": case["runner"], "shared_preparation": prep, "arms": {}}
+    import tempfile
+    for arm in ("existing", "oneshot", "oneshot_matched", "blitz"):
+        tmp = Path(tempfile.mkstemp(prefix=f"smoke3-{arm}-", suffix=".json")[1])
+        start = time.monotonic()
+        proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--arm-worker", case["id"], arm,
+                                 repr(start + budget), str(tmp)], cwd=ROOT, start_new_session=True)
         try:
-            return fn()
-        except Exception as exc:  # noqa: BLE001 - one arm failing must not lose the others
-            return {"arm": name, "catch": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}", "tests": []}
-    res["arms"]["existing"] = safe("existing", lambda: run_existing(case, buggy, fixed, ctx))
-    res["arms"]["oneshot"] = safe("oneshot", lambda: run_oneshot(case, buggy, fixed, ctx, budget))
-    res["arms"]["blitz"] = safe("blitz", lambda: run_blitz(case, buggy, fixed, ctx, budget))
-    k = min(6, max(1, res["arms"]["blitz"].get("calls") or 1))
-    res["arms"]["oneshot_matched"] = safe("oneshot_matched", lambda: run_oneshot_matched(case, buggy, fixed, ctx, budget, k))
-    res["wall_s"] = round(time.perf_counter() - t0, 1)
+            proc.wait(timeout=budget + 5)        # the worker enforces the deadline itself; this is the backstop
+            arm_res = json.loads(tmp.read_text()) if tmp.stat().st_size else None
+        except subprocess.TimeoutExpired:
+            _kill_group(proc)
+            proc.wait()
+            arm_res = None
+        elapsed = round(time.monotonic() - start, 1)
+        if arm_res is None:
+            arm_res = {"arm": arm, "catch": False, "catches": 0, "tests": [], "incomplete": True,
+                       "error": f"harness overrun: arm killed after {elapsed} s (cap {budget} s)"}
+        arm_res["elapsed_s"] = elapsed                       # wall time of the whole arm process
+        if elapsed > budget:
+            arm_res["incomplete"] = True
+            arm_res["overrun_s"] = round(elapsed - budget, 1)
+            # results produced after the cap do not count
+            if arm_res.get("catch"):
+                arm_res["catch_after_cap"] = True
+                arm_res["catch"] = False
+        res["arms"][arm] = arm_res
+        tmp.unlink(missing_ok=True)
+    res["wall_s"] = round(time.monotonic() - t0, 1)
     return res
 
 
@@ -499,7 +764,8 @@ def summary_rows(results):
             "arm": arm, "cases": len(arms),
             "cases_caught": sum(1 for a in arms if a.get("catch")),
             "catches": sum(a.get("catches", 1 if a.get("catch") else 0) for a in arms),
-            "calls": sum(a.get("calls", 0) for a in arms),
+            "calls": sum(a.get("calls", 0) or 0 for a in arms),
+            "call_allowance": sum(a.get("call_allowance", 0) or 0 for a in arms),
             "tokens_total": sum((a.get("tokens") or {}).get("total") or 0 for a in arms),
             "incomplete": sum(1 for a in arms if a.get("incomplete")),
             "errors": sum(1 for a in arms if a.get("error")),
@@ -508,8 +774,17 @@ def summary_rows(results):
     return rows
 
 
-def _tail_line(text):
+def _tail_line(text, counts=None, kind=None):
+    """One line for humans: the aggregated test counts (all targets) and the failure kind."""
     lines = [l.strip() for l in (text or "").splitlines() if l.strip()]
+    detail = ""
+    for l in lines:
+        if re.search(r"assertion `left|assertion failed|AssertionError|panicked at|error\[E\d+\]", l):
+            detail = l[:110]
+            break
+    if counts is not None:
+        return f"{counts.get('passed', 0)} passed, {counts.get('failed', 0)} failed" + (f" ({kind})" if kind else "") \
+            + (f" — {detail}" if detail else "")
     for l in reversed(lines):
         if re.search(r"\d+ (passed|failed|error)|test result:|AssertionError|error\[E\d+\]", l):
             return l[:120]
@@ -528,6 +803,10 @@ def write_outputs(results, meta, out_path=None):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--arm-worker":
+        _, _, case_id, arm, deadline, out_file = sys.argv[:6]
+        arm_worker(case_id, arm, float(deadline), out_file)
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
     ap.add_argument("--workers", type=int, default=3)

@@ -1,4 +1,8 @@
-# Rust
+# Rust (beta)
+
+**Beta.** Rust support works end to end (mutants, `cargo test`, swarm, verification), but on real
+crates it is slower and catches fewer real bugs than Python and TypeScript; see the measured Rust
+results in [results.md](results.md).
 
 Blitz runs the same pipeline on Rust crates as on Python and TypeScript: mutants, `cargo test`,
 the swarm, two-way verification, breaking inputs and the equivalence check.

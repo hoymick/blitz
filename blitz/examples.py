@@ -230,7 +230,7 @@ test("a big order gets a discount", () => {
         "blurb": 'Rust (cargo test): a token bucket rate limiter; burst, refill and the reject path are barely tested.',
         "missed_line": 21,
         "missed_note": 'tokens.min(capacity) → tokens.max(capacity) survives (burst cap)',
-        "name": "Rate limiter (Rust)",
+        "name": "Rate limiter (Rust, beta)",
         "language": "rust",
         "default": False,
         "code": 'pub struct TokenBucket {\n    capacity: u32,\n    tokens: u32,\n    refill_per_sec: u32,\n    last_refill: u64,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        Self { capacity, tokens: capacity, refill_per_sec, last_refill: 0 }\n    }\n\n    pub fn refill(&mut self, now: u64) {\n        let elapsed = now.saturating_sub(self.last_refill);\n        let added = elapsed * self.refill_per_sec as u64;\n        self.tokens = (self.tokens as u64 + added).min(self.capacity as u64) as u32;\n        self.last_refill = now;\n    }\n\n    pub fn allow(&mut self, now: u64) -> bool {\n        self.refill(now);\n        if self.tokens == 0 {\n            return false;\n        }\n        self.tokens -= 1;\n        true\n    }\n}\n',

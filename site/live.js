@@ -442,7 +442,7 @@
     const prog = document.getElementById("live-progress");
     if (prog && live.language !== "python") {
       prog.textContent = live.language === "rust"
-        ? "Rust · Rate limiter example · cargo test on the Blitz server"
+        ? "Rust (beta) · Rate limiter example · cargo test on the Blitz server"
         : "TypeScript · Checkout example · Vitest on the Blitz server";
     }
   };
