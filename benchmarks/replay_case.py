@@ -192,6 +192,9 @@ def batch_cases():
     return out
 
 
+ALL_ARMS = ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched", "blitz_budget", "plain_budget")
+
+
 def _lang_status(cases):
     """Per-language summary of the smoke3 results: cases, catches, replay status."""
     out = {}
@@ -199,7 +202,7 @@ def _lang_status(cases):
         lang = c["language"]
         d = out.setdefault(lang, {"cases": 0, "caught": 0, "tests": 0, "catches": 0})
         d["cases"] += 1
-        arms = ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
+        arms = ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched", "blitz_budget", "plain_budget")
         if any((c["arms"].get(a) or {}).get("catch") for a in arms):
             d["caught"] += 1
         for arm in arms:
@@ -244,7 +247,7 @@ def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None, cases_f
         print("#" * 78)
         repo, buggy, fixed = S3.prepare_trees(case)
         ctx = S3._ts_runner(fixed) if case["language"] == "typescript" else None
-        arms = ["oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"] if arm == "all" else [arm]
+        arms = [a for a in ALL_ARMS if a in saved["arms"]] if arm == "all" else [arm]
         for a in arms:
             tests = saved["arms"].get(a, {}).get("tests") or []
             if not tests:
@@ -327,7 +330,7 @@ def main():
     ap.add_argument("--smoke3", action="store_true", help="replay the smoke benchmark (all languages)")
     ap.add_argument("--lang", choices=["python", "typescript", "rust"], default=None,
                     help="one command per language: replay its saved tests (no API key, zero model calls)")
-    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"])
+    ap.add_argument("--arm", default="all", choices=["all", *ALL_ARMS])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--cases", default=None,

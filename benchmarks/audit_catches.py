@@ -74,7 +74,7 @@ def audit_smoke3(path, langs, cases_file=None):
         case = spec.get(res["id"])
         if case is None or case["language"] not in langs:
             continue
-        tests = [(arm, t) for arm in ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
+        tests = [(arm, t) for arm in ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched", "blitz_budget", "plain_budget")
                  for t in (res["arms"].get(arm) or {}).get("tests") or []
                  if t.get("catch") or t.get("verdict") in ("failure_not_assertion", "bug_crash", "broken_test")]
         if not tests:

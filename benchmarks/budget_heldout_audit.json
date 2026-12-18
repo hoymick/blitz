@@ -1,0 +1,210 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "budget_heldout_results.json \u00b7 python": {
+   "recorded_catches": 1,
+   "catch": 1
+  },
+  "budget_heldout_results.json \u00b7 typescript": {
+   "recorded_catches": 1,
+   "catch": 1
+  },
+  "budget_heldout_results.json \u00b7 rust": {
+   "recorded_catches": 4,
+   "catch": 4
+  }
+ },
+ "per_case": [
+  {
+   "source": "budget_heldout_results.json",
+   "case": "py-more-itertools-ichunked-zero-negative",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arms": {
+    "blitz_budget": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arms": {
+    "plain_budget": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "budget_heldout_results.json",
+   "case": "py-more-itertools-ichunked-zero-negative",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "except Exception as exc:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { a: { fallback: true, \u2026(2) } } to strictly equal { a: { fallback: true, own: 'own' } }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "plain_budget",
+   "test_id": "plain1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2682686) panicked at src/grapheme.rs:1064:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "plain_budget",
+   "test_id": "plain3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2685011) panicked at src/grapheme.rs:1064:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "plain_budget",
+   "test_id": "plain5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2685444) panicked at src/grapheme.rs:1062:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "budget_heldout_results.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "plain_budget",
+   "test_id": "plain6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2685830) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

@@ -68,9 +68,19 @@ assertion. Per-case results, the misses and why, earlier runs and every replay:
   one call at a time, verified the same 8/8 and 2/2 bugs, with a *faster* first verified test
   (3.2 s vs 7.1 s; 10.3 s vs 11.2 s), and on the 2-bug job it also finished sooner (41.7 s vs
   48.4 s). And plain AI given a matched budget caught more real bugs on the held-out set (above).
-- **Equal-token comparison (enforced budget, no arm can overshoot):** the protocol is frozen
-  ([budget_protocol.json](benchmarks/budget_protocol.json)); results pending — the Fireworks usage cap
-  blocked the run on Dec 18, and this line will be replaced with the measured table.
+- **Equal-token comparison (enforced 100k tokens per case, overshoot 0, protocol frozen first in
+  [budget_protocol.json](benchmarks/budget_protocol.json)), held-out 9:**
+
+  | Arm | Bugs caught (strict) | Valid tests | First valid test (median) | Calls | Tokens | Est. cost |
+  |---|---|---|---|---|---|---|
+  | Blitz | **2 / 9** | 5 (5 cases) | 44.4 s | 31 | 343k | $0.23 |
+  | Plain AI, same budget | 1 / 9 | 5 (2 cases) | 31.1 s | 71 | 688k | $0.55 |
+
+  Blitz used half the tokens. **Loss:** plain AI caught a Rust bug Blitz missed (4 tests, first in
+  9.1 s), and its catch came sooner. The frozen 4,096-token cap per reply cut off every plain
+  Python reply (the more-itertools prompts are ~48k tokens, so only one call fit), so the Python half
+  mostly measures that cap. 2 vs 1 on 9 cases is not a significant difference. Audit 6/6 catches
+  confirmed, no-key replay 0 mismatches; details in [docs/results.md](docs/results.md).
 
 ## Try it free — no key needed
 

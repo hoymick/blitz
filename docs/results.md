@@ -9,6 +9,55 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - Open-source mutation benchmarks: [results.md](../benchmarks/results.md)
 - Held-out set (frozen Dec 18 before any run) and after-change reruns: [heldout_cases.json](../benchmarks/heldout_cases.json), [heldout_results_v2.json](../benchmarks/heldout_results_v2.json), [after_python10_v2.json](../benchmarks/after_python10_v2.json), [after_python10_v2_capfix.json](../benchmarks/after_python10_v2_capfix.json) (the 4 boltons cases rerun after the cap cleared), [after_python10_v2_merged.json](../benchmarks/after_python10_v2_merged.json) (the 10 Python cases with that rerun merged in), [after_smoke7_results.json](../benchmarks/after_smoke7_results.json), [after_tables.md](../benchmarks/after_tables.md)
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
+- Equal-token comparison (enforced budget): [budget_protocol.json](../benchmarks/budget_protocol.json) (frozen before the run), [budget_heldout_results.json](../benchmarks/budget_heldout_results.json), [budget_heldout_audit.json](../benchmarks/budget_heldout_audit.json)
+
+## Equal-token comparison: Blitz vs plain AI, same enforced token budget (run Dec 18, 22:48 UTC)
+
+Protocol frozen before the run ([budget_protocol.json](../benchmarks/budget_protocol.json)): the 9 held-out
+bugs, **100,000 tokens per case for each arm, enforced** (every request reserves its prompt estimate +
+`max_tokens` ≤ 4,096 under a lock; a request that can't fit 256 reply tokens is refused), 180 s per
+arm, model `auto`, strict scoring. `plain_budget` = independent one-shot "write a test" calls
+(temperature 0.5) until the budget refuses the next one; `blitz_budget` = today's Blitz (incl. the
+one extra `MATTERS:` prompt line and duplicate-test removal). No usage-cap refusals, no API errors,
+**overshoot 0 on both arms**. Strict audit: 6/6 recorded catches confirmed. No-key replay of all 80
+saved tests: 6 pass, **0 mismatches**.
+
+| Arm | Bugs caught (strict) | Catching tests | Valid tests¹ | Time to first valid test (median, cases with one) | Calls sent | Tokens used | Est. cost |
+|---|---|---|---|---|---|---|---|
+| Blitz (budget) | **2 / 9** | 2 | 5 (5 cases) | 44.4 s (5 cases) | 31 | 343,133 | $0.23 |
+| Plain AI (budget) | 1 / 9 | 4 | 5 (2 cases) | 31.1 s (2 cases) | 71 | 688,318 | $0.55 |
+
+¹ Valid = runs ≥ 1 test and passes on the fixed commit. Cost: published rates, GLM 5.3 $1.40/$4.40 and
+DeepSeek V4.1 Flash $0.30/$1.20 per M tokens (the Ultra-fast router priced at the Flash rate, an
+assumption); `auto` served `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`.
+
+| Case | Blitz (budget) | Plain AI (budget) |
+|---|---|---|
+| `py-boltons-mathutils-bits` | — 0 · 1 valid · 4 calls · 22,086 tok · first valid 13.8 s | — 0 · 0 valid · 12 calls · 95,616 tok (all 12 replies cut at 4,096, zero tests run) |
+| `py-more-itertools-one-falsy-exception` | — 0 · 1 valid · 7 calls (3 refused) · 79,726 tok · 63.9 s | — 0 · 1 call · 54,670 tok (cut at 4,096; next call refused) |
+| `py-more-itertools-bucket-falsey-validator` | — 0 · 1 call · 52,963 tok (cut at 4,096) | — 0 · 1 call · 54,821 tok (cut; next refused) |
+| `py-more-itertools-seekable-maxlen-zero` | — 0 · 1 call · 52,817 tok (cut at 4,096) | — 0 · 1 call · 54,678 tok (cut; next refused) |
+| `py-more-itertools-ichunked-zero-negative` | ✅ 1 · 4 calls · 60,446 tok · first catch 82.0 s | — 0 · 1 call · 54,757 tok (cut; next refused) |
+| `ts-defu-11ba02213d` | ✅ 1 · 4 calls · 17,350 tok · 44.4 s | — 0 · 23 calls · 96,291 tok (16 build/import errors, 6 zero-test runs, 1 miss) |
+| `ts-defu-3942bfbbca` | — 0 · 1 valid · 4 calls · 18,091 tok · 39.8 s | — 0 · 1 valid · 21 calls · 99,365 tok · 53.0 s |
+| `rs-unicode-048d51fe` | — 0 · 3 calls · 19,756 tok | **✅ 4** · 6 calls · 90,875 tok · first catch 9.1 s |
+| `rs-unicode-2ff73ccf` | — 0 · 3 calls · 19,898 tok | — 0 · 5 calls · 87,245 tok (5 errors) |
+
+What this shows, and what it doesn't:
+
+- **Blitz caught 2 bugs to plain AI's 1, with half the tokens** (343k vs 688k) and 31 vs 71 calls. Blitz
+  never needed its full 100k on any case; plain AI spends whatever it is given.
+- **Loss:** plain AI caught `rs-unicode-048d51fe` (4 catching tests, first at 9.1 s) where Blitz wrote no
+  valid test at all; Blitz also wrote no valid test on either Rust case. Plain AI's one catch came
+  sooner than either of Blitz's.
+- **The frozen 4,096-token output cap per call shaped the Python results.** The 4 more-itertools
+  prompts are ~48k tokens, so a 100k budget fits only one call; every plain Python reply in this run
+  hit 4,096 and was cut off before any test ran, and Blitz's single call on two of those cases was
+  cut too. In the earlier runs without that cap, one plain call on these cases used 70–85k tokens in total,
+  i.e. replies of roughly 20–35k tokens. This is a property
+  of the protocol as frozen, published as run, not re-tuned after seeing the result.
+- Small numbers: 2 vs 1 bugs on 9 cases is not a statistically meaningful difference. One run,
+  `auto` routing, temperature > 0.
 
 ## After the "make Blitz stronger" change (Dec 18): held-out set, before → after, losses included
 
