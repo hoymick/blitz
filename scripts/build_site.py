@@ -174,6 +174,13 @@ def main():
     shutil.copy(SRC / "live-worker.js", SITE / "live-worker.js")
     shutil.copy(SRC / "sw.js", SITE / "sw.js")
     shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")
+    # the fast verifier: MicroPython (WebAssembly, ~0.5 MB), self-hosted, verifies fresh AI
+    # tests before the ~15 MB Pyodide download finishes
+    shutil.copy(SRC / "fast-verify.js", SITE / "fast-verify.js")
+    shutil.copy(SRC / "fast_verify_harness.js", SITE / "fast_verify_harness.js")
+    (SITE / "micropython").mkdir(parents=True, exist_ok=True)
+    for f in ("micropython.mjs", "micropython.wasm"):
+        shutil.copy(SRC / "vendor" / "micropython" / f, SITE / "micropython" / f)
     # precomputed, deterministic mutation results for the bundled Python examples (live-data/<id>.json)
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_live_data  # noqa: E402

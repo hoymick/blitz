@@ -69,6 +69,31 @@ Cloudflare Pages Function (`functions/api/demo-ai.js`) that holds a capped demo 
 - **Loading:** the page shows Pyodide's loading progress, e.g. "Downloading Python (Pyodide,
   ~10 MB…)", then "Loading pytest…", then "Python ready ✓".
 
+## Fast verifier: MicroPython, no waiting for Pyodide
+
+The full engine (Pyodide + pytest) is a ~15 MB download; on a very slow link it may never finish
+in time. So a fresh AI test is first verified by a **fast verifier**: MicroPython compiled to
+WebAssembly (the PyScript variant from npm `@micropython/micropython-webassembly-pyscript`
+1.29.0-6, MIT, ~0.56 MB, self-hosted at `/micropython/`) with a minimal pytest shim (plain
+`assert`, `pytest.raises`, no-op fixture/mark). The rules are the same as the full engine's:
+the new test must **pass on the original code with ≥ 1 test run** and **fail by assertion on the
+planted bug** (an exception other than `AssertionError` is not a catch). The proof card shows
+this verdict and says which runtime verified it. Pyodide keeps downloading in the background;
+when it is ready every fast verdict (passes *and* rejects) is re-verified with real pytest and the
+label changes to "verified by Pyodide + pytest". If MicroPython can't run a test (unsupported
+syntax, a stuck test → its worker is killed after 8 s), that test simply waits for the full engine.
+The harness is the same file in the browser and in `tests/js/fast_verify.test.mjs`, which runs it
+on the real wasm build.
+
+**Goal measurement** (Playwright, Voting age, first visit / cold profile, every request — page,
+workers, wasm, Pyodide — delayed by 2 s + size / 50 KB/s ≈ 400 kbps, demo AI mocked with recorded
+replies): page DOM 13.1 s, precomputed results 17.6 s, AI replies 22.0 s, **proof card 22.1 s,
+verified by MicroPython** (goal < 30 s). With a lighter throttle (300 ms + 400 KB/s): proof card
+4.5 s (MicroPython), all 4 tests re-verified by Pyodide + pytest and relabelled at 47.7 s.
+Note: Chromium's DevTools network throttling (used for the table below) does not apply to Web
+Worker downloads, so it under-states the Pyodide wait; this measurement throttles every request
+at the Playwright route level instead.
+
 ## Fast path on a slow connection (bundled examples)
 
 A judge should see Blitz working within seconds even on a slow link, so a bundled Python example

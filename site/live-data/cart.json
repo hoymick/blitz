@@ -2,7 +2,7 @@
  "example": "cart",
  "language": "python",
  "security": false,
- "built_at": "2026-12-18T18:23:37.240377+00:00",
+ "built_at": "2026-12-18T19:23:40.039549+00:00",
  "mutants": [
   {
    "id": 0,
@@ -122,5 +122,5 @@
  "missed": 8,
  "timeouts": 0,
  "score": 43,
- "run_ms": 1474
+ "run_ms": 1951
 }

@@ -1036,7 +1036,7 @@
           const name = ((r.test_code || "").match(/def (test_blitz_\w+)/) || [])[1]
             || ((r.test_code || "").match(/\b(?:test|it)\(\s*["'`](blitz_[^"'`]*)/) || [])[1] || `test_blitz_${m.id}`;
           extra += `<div class="test-box">
-              <div class="bar"><span>${esc(name)}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
+              <div class="bar"><span>${esc(name)}${r.runtime === "micropython" ? " · fast verifier (MicroPython), re-checking with the full engine" : r.runtime === "pyodide" ? " · verified by Pyodide + pytest" : ""}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
               <pre>${esc(r.test_code || "")}</pre>
             </div>`;
         } else if (f.status === "failed" && r && r.detail && !eq) {
@@ -1310,15 +1310,19 @@
       if (!el || !ev) return;
       const lines = (s) => String(s || "").split("\n").map((l) => l.trimEnd()).filter(Boolean);
       const buggyLines = lines(ev.buggy && ev.buggy.output);
-      const failLine = buggyLines.find((l) => /AssertionError|assert |^E\s{2,}/.test(l)) || buggyLines[buggyLines.length - 1] || "failed";
+      const failLine = ev.fail_line
+        || buggyLines.find((l) => /^E\s{2,}/.test(l) || /AssertionError: .+/.test(l))
+        || buggyLines[buggyLines.length - 1] || "failed";
       const fixedLines = lines(ev.fixed && ev.fixed.output);
       const passLine = fixedLines[fixedLines.length - 1] || "passed";
       const secTag = ev.security
-        ? `<span class="sec-tag">Security · ${esc(({ auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak" })[ev.kind] || "security")}</span>` : "";
+        ? `<span class="sec-tag">Security · ${esc(({ auth: "authorization", validation: "validation", money: "money", idempotency: "lockout", lockout: "secret leak" })[ev.kind] || "security")}</span>` : "";
+      const runtime = ev.runtime === "micropython" ? "MicroPython (fast verifier, ~0.5 MB)"
+        : ev.runtime === "pyodide" ? "Pyodide + pytest (full engine)" : "your browser";
       el.innerHTML = `
         <div class="proof-head">
           <span class="t">✅ Verified live in your browser — one planted bug, caught by a test Blitz just wrote</span>
-          <span class="sub">mutant #${ev.id} · line ${ev.line}${ev.model ? " · Nexus Auto: " + esc(shortModel(ev.model)) : ""}${ev.call_ms != null ? " · " + ev.call_ms + " ms" : ""}</span>
+          <span class="sub">mutant #${ev.id} · line ${ev.line} · verified by ${runtime}${ev.model ? " · Nexus Auto: " + esc(shortModel(ev.model)) : ""}${ev.call_ms != null ? " · " + ev.call_ms + " ms" : ""}</span>
         </div>
         <div class="proof-steps">
           <div class="proof-step">
@@ -1351,7 +1355,7 @@
             log("timeout", ev.message);
           } else if (ev.type === "state") {
             const prev = state.fix[ev.id] || {};
-            state.fix[ev.id] = { status: ev.state, result: prev.result || null };
+            state.fix[ev.id] = { status: ev.state, result: prev.result || null, candidate: prev.candidate || null };
             log("accent", ev.state === "writing" ? `Writing test for #${ev.id}` : `Verifying test for #${ev.id}…`);
             scheduleRender();
           } else if (ev.type === "lane") {

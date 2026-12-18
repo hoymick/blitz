@@ -148,6 +148,59 @@
     }
   }
 
+  // ---- fast verifier (MicroPython in WebAssembly, ~0.5 MB): verifies a fresh AI test
+  // without waiting for the ~15 MB Pyodide download. Its own worker, so a stuck test (no
+  // interrupts in browser MicroPython) only kills this worker; the full engine takes over.
+  const fast = { worker: null, seq: 0, pending: new Map(), broken: false, ready: null, wasm: null };
+  // the wasm download starts the moment live.js runs, in parallel with the page and the worker
+  // script, and the bytes are handed to the worker (no extra serial round trip on a slow link)
+  const fastWasm = () => (fast.wasm ||= realFetch("micropython/micropython.wasm")
+    .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  function fastWorker() {
+    if (fast.worker) return fast.worker;
+    const w = (fast.worker = new Worker("fast-verify.js", { type: "module" }));
+    w.onmessage = (e) => {
+      const p = fast.pending.get(e.data.id);
+      if (!p) return;
+      fast.pending.delete(e.data.id);
+      clearTimeout(p.timer);
+      e.data.ok ? p.resolve(e.data.result) : p.reject(new Error(e.data.error));
+    };
+    w.onerror = () => { fast.broken = true; };
+    fastWasm().then((buf) => { if (fast.worker === w) w.postMessage({ fn: "wasm", bytes: buf ? buf.slice(0) : null }); });
+    fast.ready = fastCall("ready", [], 180000);   // loading MicroPython: a long timeout of its own
+    fast.ready.catch(() => { fast.broken = true; });
+    return w;
+  }
+  function fastCall(fn, args, timeout) {
+    const w = fastWorker();
+    return new Promise((resolve, reject) => {
+      const id = ++fast.seq;
+      const timer = setTimeout(() => {
+        fast.pending.delete(id);
+        const err = new Error("fast verifier timeout");
+        err.fastTimeout = true;
+        if (fast.worker === w) { w.terminate(); fast.worker = null; }   // stuck test: restart clean next time
+        reject(err);
+      }, timeout);
+      fast.pending.set(id, { resolve, reject, timer });
+      w.postMessage({ id, fn, args });
+    });
+  }
+  async function fastVerify(code, tests, testCode, mutantCode) {
+    if (fast.broken) return { verdict: "fallback" };
+    try {
+      fastWorker();
+      await fast.ready;   // MicroPython itself loaded: the 8 s below is only for running the test
+      return await fastCall("verify", [code, tests, testCode, mutantCode], 8000);
+    } catch (e) {
+      if (!e.fastTimeout) fast.broken = true;
+      return { verdict: "fallback", feedback: "fast verifier unavailable: " + e.message };
+    }
+  }
+  // start both now (live.js runs in <head>): the wasm download and the worker
+  if (typeof Worker === "function") { try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; } }
+
   // ---- Fireworks (user's own key) -----------------------------------------------------
   async function chat(prompt, step, temperature, group) {
     const t0 = performance.now();
@@ -203,6 +256,16 @@
       tokens_per_second: u.completion_tokens && ms ? Math.round((u.completion_tokens / (ms / 1000)) * 10) / 10 : null,
       temperature: null, note: "demo key, capped" }];
   }
+  // resolves once the full engine (Pyodide) is ready; restarts it once if the first load failed.
+  // Returns false if it never comes up (very slow link): the fast verifier's verdicts then stand.
+  async function pythonReady() {
+    for (let i = 0; i < 2 && !pythonReadyFlag; i++) {
+      try { await py("init", [], INIT_TIMEOUT_MS + 60000); }
+      catch (_) { if (worker) { worker.terminate(); worker = null; } }
+    }
+    return pythonReadyFlag;
+  }
+
   async function exampleIdFor(code, tests) {
     const idx = await loadIndex();
     const ex = idx.examples.find((e) => e.code === code && e.tests === tests);
@@ -441,13 +504,14 @@
     }
     const scoreBefore = req.score_before;
     const caughtBefore = run.mutants.filter((m) => m.status === "caught").length;
-    let verifiedCount = 0, proofShown = false, replies = 0;
+    let verifiedCount = 0, proofShown = false, proofId = null, replies = 0;
     const totalCalls = targets.length * nLanes;
+    const earlyEmit = useDemo && nLanes === 1;   // one agent per bug: the result shows the moment it is known
     const swarmProgress = () => setProgress(recorded
       ? `Recorded AI replies: ${replies} of ${totalCalls} · verifying each test live in your browser`
       : `AI replies: ${replies} of ${totalCalls} · ${pythonReadyFlag
         ? "verifying each test in your browser…"
-        : `verification waiting for Python download (${pyPct()}%)`}`);
+        : `fast verifier (MicroPython) at work · re-verification waiting for Python download (${pyPct()}%)`}`);
     swarmProgress();
     emit({ type: "start", missed: targets.length, score_before: scoreBefore, swarm: nLanes });
     const tStart = performance.now(), calls = [];
@@ -455,13 +519,43 @@
     const verifying = new Set();
     const tSwarm = performance.now();
 
-    async function lane(m, i) {
+    // one result object per target, emitted the moment its outcome is known (from the fast
+    // verifier if the full engine is still downloading), and re-emitted after re-verification
+    const results = targets.map((m) => ({
+      id: m.id, line: m.line, before: m.before, after: m.after, file: null, module: "code_under_test",
+      smart: !!m.smart, security: !!m.security, kind: m.kind || null, impact: m.impact || null,
+      verified: false, runtime: null, test_code: null, reason: null, attempts: 0, model_used: null,
+      ms: null, detail: null, lanes: [], winner: null, breaking: null, equivalence: null,
+      counted: false, _reply: null, _fast: false,
+    }));
+    const assertLine = (code) => {
+      const lines = String(code || "").split("\n");
+      for (let i = lines.length - 1; i >= 0; i--) if (/^\s*assert\b/.test(lines[i])) return lines[i].trim();
+      return null;
+    };
+    const emitResult = (res, proof) => {
+      emit({ type: "result", result: { ...res, lanes: res.lanes.map(({ calls: _c, reason: _r, _detail: _d, ...l }) => l) } });
+      if (res.verified && !res.counted) {
+        res.counted = true;
+        emit({ type: "score", score_after: pct(caughtBefore + ++verifiedCount, run.mutants.length) });
+      }
+      if (proof && res.verified && (!proofShown || proofId === res.id)) {
+        proofShown = true;
+        proofId = res.id;
+        emit({ type: "proof", id: res.id, line: res.line, before: res.before, after: res.after,
+               security: res.security, kind: res.kind || null, impact: res.impact || null,
+               test_code: res.test_code, reason: res.reason, model: proof.model, call_ms: proof.call_ms,
+               fail_line: assertLine(res.test_code), buggy: proof.buggy, fixed: proof.fixed, runtime: res.runtime });
+      }
+    };
+
+    async function lane(m, i, res) {
       // demo key: the server looks the prompt up by example + mutant id, so the call goes out
       // with no local Python at all — while Python is still downloading
       const lp = useDemo ? { prompt: null, angle: null, temperature: null, retry: "" }
         : await py("lane_prompt", [run.code, run.tests, m, i, nLanes]);
       const cand = { lane: i, angle: lp.angle, temperature: lp.temperature, model: null, note: null, ms: null,
-        verified: false, detail: null, metrics: null, test_code: null, reason: null, calls: 0 };
+        verified: false, detail: null, metrics: null, test_code: null, reason: null, calls: 0, _detail: null };
       const st = (s) => emit({ type: "lane", id: m.id, lane: i, state: s, model: cand.model, ms: cand.ms, angle: cand.angle });
       const t0 = performance.now();
       let feedback = "";
@@ -494,6 +588,9 @@
         replies++;
         cand.calls++;
         cand.model = rec.model;
+        res.model_used = rec.model;
+        res.attempts += 1;
+        res._reply = reply;
         swarmProgress();
         emit({ type: "ai_call", call: rec });
         // the candidate test shows up the moment it arrives ("verifying when Python is ready" if
@@ -502,41 +599,72 @@
         if (early.test_code) {
           cand.test_code = early.test_code;
           cand.reason = early.reason;
+          res.test_code = early.test_code;
+          res.reason = early.reason;
           emit({ type: "candidate", id: m.id, lane: i, test_code: early.test_code, reason: early.reason,
                  model: rec.model, ms: rec.ms, waiting_python: !pythonReadyFlag });
+        }
+        // fast verifier (MicroPython, ~0.5 MB): a test can be verified — and the proof card
+        // shown — long before the full Pyodide download finishes; re-verified below once ready
+        if (!pythonReadyFlag && early.test_code) {
+          if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
+          st("verifying");
+          const fv = await fastVerify(run.code, run.tests, early.test_code, m.code);
+          if (fv.verdict === "pass") {
+            cand.verified = true; cand.detail = null; cand._detail = fv.detail;
+            cand.ms = Math.round(performance.now() - t0);
+            res.verified = true; res.runtime = "micropython"; res.detail = null; res._fast = true;
+            res.ms = cand.ms;
+            res.lanes.push(cand);
+            if (earlyEmit) { st("verified"); emitResult(res, { model: rec.model, call_ms: rec.ms, buggy: fv.detail.buggy, fixed: fv.detail.fixed }); }
+            return cand;
+          }
+          if (fv.verdict === "reject") {
+            cand.detail = fv.feedback;
+            cand.ms = Math.round(performance.now() - t0);
+            res.detail = fv.feedback; res._fast = true; res.verified = false;
+            res.ms = cand.ms;
+            res.lanes.push(cand);
+            if (earlyEmit) { st("failed"); emitResult(res); }
+            return cand;   // also re-checked with the full engine below
+          }
+          // the fast verifier could not run it: fall through to the full engine
         }
         let chk;
         try { chk = await py("check_reply", [reply, m.id]); }
         catch (e) { cand.detail = `check failed: ${e.message}`; break; }
         cand.test_code = chk.test_code; cand.reason = chk.reason;
-        if (!chk.ok) { cand.detail = chk.detail; feedback = chk.feedback; continue; }
+        res.test_code = chk.test_code; res.reason = chk.reason;
+        if (!chk.ok) { cand.detail = chk.detail; res.detail = chk.detail; feedback = chk.feedback; continue; }
         if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
+        st("verifying");
         let ok, fb, detail = null;
         try { [ok, fb, detail] = await py("verify_detail", [run.code, run.tests, chk.test_code, m.code], RUN_TIMEOUT_MS * 2); }
         catch (e) { ok = false; fb = e.message === "timeout" ? "The test timed out." : e.message; }
         if (ok) {
-          cand.verified = true; cand.detail = null; cand.metrics = chk.metrics;
-          if (!proofShown) {   // the first verified test becomes the big proof card
-            proofShown = true;
-            emit({ type: "proof", id: m.id, line: m.line, before: m.before, after: m.after,
-                   security: !!m.security, kind: m.kind || null, impact: m.impact || null,
-                   test_code: chk.test_code, reason: chk.reason, model: rec.model, call_ms: rec.ms,
-                   buggy: detail.buggy, fixed: detail.fixed });
-          }
+          cand.verified = true; cand.detail = null; cand.metrics = chk.metrics; cand._detail = detail;
+          res.verified = true; res.runtime = "pyodide"; res.detail = null;
+          res.ms = Math.round(performance.now() - t0);
+          res.lanes.push(cand);
+          if (earlyEmit) { st("verified"); emitResult(res, { model: rec.model, call_ms: rec.ms, buggy: detail.buggy, fixed: detail.fixed }); }
           break;
         }
         cand.detail = (fb || "failed verification").split("\n")[0];
+        res.detail = cand.detail;
         feedback = fb;
       }
       cand.ms = Math.round(performance.now() - t0);
+      if (!res.lanes.includes(cand)) res.lanes.push(cand);
+      res.ms = res.ms || cand.ms;
       st(cand.verified ? "verified" : "failed");
       return cand;
     }
 
-    const results = await Promise.all(targets.map(async (m) => {
+    await Promise.all(targets.map(async (m, ti) => {
       emit({ type: "state", id: m.id, state: "writing" });
-      const t0 = performance.now();
-      const lanes = await Promise.all(Array.from({ length: nLanes }, (_, i) => lane(m, i)));
+      const res = results[ti];
+      const lanes = await Promise.all(Array.from({ length: nLanes }, (_, i) => lane(m, i, res)));
+      if (earlyEmit) return res;   // already emitted from inside the lane, the moment it was known
       const ok = lanes.filter((l) => l.verified);
       const winner = ok.length ? ok.reduce((b, c) => {
         const k = (x) => [x.metrics.nondeterministic ? 1 : 0, x.metrics.lines, x.metrics.asserts, x.metrics.clear_name ? 0 : 1, x.ms];
@@ -544,23 +672,55 @@
         for (let j = 0; j < kb.length; j++) if (kb[j] !== kc[j]) return kc[j] < kb[j] ? c : b;
         return b;
       }) : null;
-      const res = {
-        id: m.id, line: m.line, before: m.before, after: m.after, file: null, module: "code_under_test",
-        smart: !!m.smart, security: !!m.security, kind: m.kind || null, impact: m.impact || null,
-        verified: !!winner, test_code: winner ? winner.test_code : (lanes[lanes.length - 1] || {}).test_code,
-        reason: winner ? winner.reason : (lanes.find((l) => l.reason) || {}).reason || null,
-        attempts: lanes.reduce((s, l) => s + l.calls, 0), model_used: winner ? winner.model : null,
-        ms: Math.round(performance.now() - t0), detail: winner ? null : (lanes.find((l) => l.detail) || {}).detail || null,
-        lanes: lanes.map(({ calls: _c, reason: _r, ...l }) => l), winner: winner ? winner.lane : null,
-        breaking: null, equivalence: null,
-      };
-      emit({ type: "result", result: res });
-      if (res.verified) {   // every verified test kills its missed mutant: the score moves up now
-        emit({ type: "score", score_after: pct(caughtBefore + ++verifiedCount, run.mutants.length) });
-      }
+      res.verified = !!winner;
+      res.test_code = winner ? winner.test_code : (lanes[lanes.length - 1] || {}).test_code;
+      res.reason = winner ? winner.reason : (lanes.find((l) => l.reason) || {}).reason || null;
+      res.attempts = lanes.reduce((s, l) => s + l.calls, 0);
+      res.model_used = winner ? winner.model : null;
+      res.detail = winner ? null : (lanes.find((l) => l.detail) || {}).detail || null;
+      res.lanes = lanes;
+      res.winner = winner ? winner.lane : null;
+      emitResult(res, winner && winner._detail
+        ? { model: winner.model, call_ms: null, buggy: winner._detail.buggy, fixed: winner._detail.fixed } : null);
       return res;
     }));
     const swarmMs = Math.round(performance.now() - tSwarm);
+
+    // re-verify what the fast verifier judged (both its passes and its rejects) with the full
+    // engine — Pyodide + pytest — once it is ready; the result then says which runtime verified
+    // it. If the full engine never comes up, the fast verdicts stand, labelled MicroPython.
+    const toRecheck = results.filter((r) => r._fast);
+    if (toRecheck.length && !pythonReadyFlag) {
+      setProgress("Fast verdicts shown · re-verifying with the full engine (Pyodide + pytest) once it is ready…");
+    }
+    if (toRecheck.length && (pythonReadyFlag || await pythonReady())) {
+      setProgress(`Re-verifying ${toRecheck.length} test(s) with the full engine (Pyodide + pytest)…`);
+      for (const res of toRecheck) {
+        const m = byId[res.id];
+        try {
+          const chk = await py("check_reply", [res._reply, res.id]);
+          if (!chk.ok) {
+            if (res.verified) { res.verified = false; res.runtime = null; }
+            res.detail = chk.detail;
+            emitResult(res);
+            continue;
+          }
+          let ok, fb, detail = null;
+          try { [ok, fb, detail] = await py("verify_detail", [run.code, run.tests, chk.test_code, m.code], RUN_TIMEOUT_MS * 2); }
+          catch (e) { ok = false; fb = e.message === "timeout" ? "The test timed out." : e.message; }
+          res.test_code = chk.test_code;
+          res.reason = chk.reason;
+          if (ok) {
+            res.verified = true; res.runtime = "pyodide"; res.detail = null;
+            emitResult(res, { model: res.model_used, call_ms: null, buggy: detail.buggy, fixed: detail.fixed });
+          } else {
+            res.verified = false; res.runtime = null;
+            res.detail = (fb || "failed verification").split("\n")[0];
+            emitResult(res);
+          }
+        } catch (_) { /* the fast verdict stands, labelled MicroPython */ }
+      }
+    }
 
     const tExplain = performance.now();
     for (const r of results.filter((x) => x.verified)) {
@@ -592,7 +752,9 @@
     const sum = recorded ? 0 : swarmCalls.reduce((s, c) => s + c.ms, 0);
     setProgress(`Done: ${scoreBefore}% → ${after}% · ${results.filter((r) => r.verified).length} test(s) verified in your browser` +
       (recorded ? " · AI replies from the recorded run (free demo AI busy)" : ""));
-    emit({ type: "done", results, new_tests_text: allTests, score_before: scoreBefore, score_after: after,
+    emit({ type: "done",
+      results: results.map(({ _reply, _fast, counted, ...r }) => r),
+      new_tests_text: allTests, score_before: scoreBefore, score_after: after,
       adjusted_score_before: null, adjusted_score_after: null, likely_equivalent: 0, total_mutants: run.mutants.length,
       total_ms: Math.round(performance.now() - tStart),
       swarm: { agents: nLanes, bugs: targets.length, attempts: swarmCalls.length,
@@ -674,7 +836,8 @@
       if (typeof window.initAiStatus === "function") window.initAiStatus();
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
-    startWorker().catch(() => {});   // warm up Python while the user reads
+    startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
+    if (!fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
     autoStart();                     // bundled example: precomputed results at once, AI swarm right away
     demoStatusP.then((d) => {
       const badge = document.getElementById("live-demo-badge");

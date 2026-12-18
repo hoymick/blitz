@@ -1,0 +1,87 @@
+/*
+ * Blitz fast verifier (a module Web Worker): MicroPython compiled to WebAssembly (~0.5 MB,
+ * self-hosted at /micropython/) with a minimal pytest shim, so a fresh AI-written test can be
+ * verified — pass on the original code, fail by assertion on the planted bug — without waiting
+ * for the ~15 MB Pyodide download. live.js runs this in parallel with Pyodide, shows the proof
+ * card from this verifier, and re-verifies with the full engine once it is ready.
+ *
+ * Messages: {id, fn: "ready"|"verify", args} -> {id, ok, result|error}.
+ * A stuck test blocks the worker (MicroPython has no browser interrupt), so live.js terminates
+ * and restarts this worker on a timeout and falls back to the full engine for that test.
+ */
+import { loadMicroPython } from "./micropython/micropython.mjs";
+import { PYTEST_SHIM, DRIVER } from "./fast_verify_harness.js";
+
+let mp = null;
+let out = "";
+// live.js starts downloading micropython.wasm the moment the page runs (in parallel with this
+// worker's own script) and hands the bytes over; on a slow link that saves a serial round trip
+let gotWasm;
+const wasmBytes = new Promise((r) => { gotWasm = r; });
+
+async function init() {
+  const bytes = await Promise.race([wasmBytes, new Promise((r) => setTimeout(() => r(null), 120000))]);
+  const url = bytes ? URL.createObjectURL(new Blob([bytes], { type: "application/wasm" })) : undefined;
+  mp = await loadMicroPython({
+    url,
+    stdout: (s) => { out += s + "\n"; },
+    stderr: (s) => { out += s + "\n"; },   // tracebacks and import errors land here too
+  });
+  mp.FS.writeFile("/pytest.py", PYTEST_SHIM);
+  mp.FS.writeFile("/blitz_driver.py", DRIVER);
+  return true;
+}
+
+function parseResult(text) {
+  const m = text.match(/BLITZ_RESULT total=(\d+) passed=(\d+) failed=(\d+) errors=(\d+)/);
+  if (!m) return null;
+  const fails = [...text.matchAll(/BLITZ_FAIL (\S+) (AssertionError:.*)/g)].map((x) => x.join(" "));
+  return { total: +m[1], passed: +m[2], failed: +m[3], errors: +m[4], fails, output: text.trim() };
+}
+
+// one execution of (code, tests): write the files, re-import fresh, run every test_* function
+function runOnce(code, tests) {
+  out = "";
+  mp.FS.writeFile("/code_under_test.py", code);
+  mp.FS.writeFile("/blitz_tests.py", tests);
+  mp.runPython(DRIVER);
+  return parseResult(out);
+}
+
+self.onmessage = async (e) => {
+  const { id, fn, args } = e.data;
+  if (fn === "wasm") { gotWasm(e.data.bytes || null); return; }
+  try {
+    if (fn === "ready") {
+      await (mp ||= init());
+      return self.postMessage({ id, ok: true, result: true });
+    }
+    if (fn === "verify") {
+      await (mp ||= init());
+      const [code, tests, testCode, mutantCode] = args;
+      const combined = tests.trimEnd() + "\n\n\n" + testCode + "\n";
+      const t0 = performance.now();
+      const fixed = runOnce(code, combined);
+      if (!fixed) return self.postMessage({ id, ok: true, result: { verdict: "fallback",
+        feedback: "the fast verifier could not run this test" } });
+      if (fixed.total < 1) return self.postMessage({ id, ok: true, result: { verdict: "reject",
+        feedback: "the new test did not run (no test function executed)", detail: { fixed } } });
+      if (fixed.passed !== fixed.total) return self.postMessage({ id, ok: true, result: { verdict: "reject",
+        feedback: "The new test does not pass on the ORIGINAL code. " + (fixed.fails[0] || "it raised an error"),
+        detail: { fixed } } });
+      const buggy = runOnce(mutantCode, combined);
+      if (!buggy) return self.postMessage({ id, ok: true, result: { verdict: "fallback",
+        feedback: "the fast verifier could not run this test" } });
+      const ms = Math.round(performance.now() - t0);
+      if (buggy.failed >= 1 && buggy.errors === 0) return self.postMessage({ id, ok: true, result: {
+        verdict: "pass", ok: true, ms, detail: { fixed: { status: "pass", output: fixed.output },
+          buggy: { status: "fail", output: buggy.output } } } });
+      return self.postMessage({ id, ok: true, result: { verdict: "reject", ms, detail: { fixed, buggy },
+        feedback: "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it " +
+                  "checks a value where the original and the mutated line behave differently." } });
+    }
+    self.postMessage({ id, ok: false, error: "unknown fn " + fn });
+  } catch (err) {
+    self.postMessage({ id, ok: false, error: String((err && err.message) || err).slice(-500) });
+  }
+};

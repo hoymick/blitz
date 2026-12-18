@@ -53,7 +53,7 @@ def test_live_page_starts_the_swarm_without_waiting_for_python():
     assert 'emit({ type: "proof"' in js
     assert 'emit({ type: "score"' in js
     assert 'py("verify_detail"' in js
-    assert "verification waiting for Python download" in js
+    assert "waiting for Python download" in js and "fast verifier (MicroPython) at work" in js
     assert "autoStart();" in js
 
 
@@ -63,6 +63,21 @@ def test_proof_card_and_candidate_are_in_the_app():
     for needle in ("①", "②", "③", "Your tests missed this bug", "Blitz wrote this test", "Watch it catch the bug"):
         assert needle in html
     assert 'ev.type === "proof"' in html and 'ev.type === "candidate"' in html and 'ev.type === "score"' in html
+
+
+def test_fast_verifier_wiring():
+    js = (ROOT / "site_src" / "live.js").read_text()
+    w = (ROOT / "site_src" / "fast-verify.js").read_text()
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    assert 'new Worker("fast-verify.js"' in js
+    assert 'fastVerify(run.code, run.tests' in js            # verifies before Pyodide is ready
+    assert 'res.runtime = "micropython"' in js and 'res.runtime = "pyodide"' in js
+    assert "Re-verifying" in js                               # re-verification with the full engine
+    assert 'import { loadMicroPython }' in w and "PYTEST_SHIM" in w and "BLITZ_RESULT" in w
+    assert "MicroPython (fast verifier" in html and "Pyodide + pytest (full engine)" in html
+    if (ROOT / "site" / "fast-verify.js").exists():
+        assert (ROOT / "site" / "micropython" / "micropython.wasm").exists()
+        assert 'fast-verify.js' in (ROOT / "site" / "live.js").read_text()
 
 
 def test_service_worker_and_landing_prefetch():
