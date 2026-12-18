@@ -11,8 +11,10 @@
 
 ## Judge in 2 minutes
 
-1. **Try it free in your browser — no key needed:** [blitz-tests.pages.dev/live.html?example=vote](https://blitz-tests.pages.dev/live.html?example=vote).
-   Python + pytest run in your page; AI test writing uses the free demo key for the bundled examples.
+1. **Try it free in your browser — no key needed:** [blitz-tests.pages.dev/demo.html?example=vote](https://blitz-tests.pages.dev/demo.html?example=vote)
+   starts a recorded run instantly; press **Run it live** to run the same example in your page
+   (Python + pytest in the browser; AI test writing uses the free demo key, or this run's recorded
+   AI replies, verified live, when the demo AI is busy).
 2. **Replay real bugs with no key, one command:** `.venv/bin/python benchmarks/replay_case.py --lang python`
    replays two real regressions one-shot missed (2/2 strict passes, zero model calls); `--lang typescript`
    and `--lang rust --results benchmarks/rust_capped_matched_rerun.json` replay the others. No key, no AI.

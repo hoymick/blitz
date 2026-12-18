@@ -1,6 +1,6 @@
 // Unit test for functions/api/demo-ai.js (node tests/js/demo_ai.test.mjs): mocked KV + fetch.
 import assert from "node:assert/strict";
-import { onRequestGet, onRequestPost, LIMITS } from "../../functions/api/demo-ai.js";
+import { onRequestGet, onRequestPost, LIMITS, resetTime } from "../../functions/api/demo-ai.js";
 import DATA from "../../functions/api/_demo_data.json" with { type: "json" };
 
 const kv = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, put: async (k, v) => m.set(k, v), m }; };
@@ -68,5 +68,32 @@ globalThis.fetch = async () => { throw new Error("network down"); };
   const x = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "6.6.6.6"),
     env: { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" } });
   assert.equal((await x.json()).busy, true);
+}
+
+// 5) a Fireworks usage-cap refusal pauses the demo until its reset time: the status check says so,
+//    and later requests answer "busy" at once without calling Fireworks
+{
+  const e3 = { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" };
+  const reset = new Date(Date.now() + 3 * 3600e3);
+  const when = reset.toLocaleString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })
+    .replace(/, (\d{4}), /, ", $1 at ");   // e.g. "December 18, 2026 at 5:37 PM"
+  let upstream = 0;
+  globalThis.fetch = async () => { upstream++; return new Response(JSON.stringify({ error: { message: `Usage cap reached; resets on ${when} UTC.` } }), { status: 429 }); };
+  const first = await (await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "1.1.1.1"), env: e3 })).json();
+  assert.equal(first.busy, true);
+  assert.equal(Math.abs(Date.parse(first.paused_until) - reset.getTime()) < 60e3, true, first.paused_until);
+  const st = await (await onRequestGet({ request: req(undefined, "2.2.2.2"), env: e3 })).json();
+  assert.equal(st.paused, true);
+  assert.equal(st.paused_until, first.paused_until);
+  const second = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "3.3.3.3"), env: e3 });
+  assert.equal(second.status, 429);
+  assert.equal(upstream, 1);                      // no second call to Fireworks while paused
+  // per-visitor window and daily cap also report paused_until
+  const e4 = { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" };
+  await e4.DEMO_KV.put(`day:${new Date().toISOString().slice(0, 10)}`, String(LIMITS.perDay));
+  const st2 = await (await onRequestGet({ request: req(undefined, "4.4.4.4"), env: e4 })).json();
+  assert.equal(st2.paused, true);
+  assert.equal(new Date(st2.paused_until).getUTCHours(), 0);   // next UTC midnight
+  assert.equal(resetTime("no time here", "45", 1000), 1000 + 45000);
 }
 console.log("demo-ai function: ok");

@@ -7,12 +7,41 @@ const MODULES = ["__init__", "mutator", "security", "smart_mutants", "fixer", "l
 
 let ready = null;
 
-const progress = (text) => self.postMessage({ progress: text });
+const progress = (text, extra = {}) => self.postMessage({ progress: text, ...extra });
+
+// Count the bytes Pyodide downloads (wasm, stdlib, pytest wheels) so the page can show a real
+// percentage. EXPECTED_BYTES is the measured total of a cold load (decompressed bytes as read).
+const EXPECTED_BYTES = 15.05e6;   // measured cold load, Pyodide v314.0.8 + pytest (Dec 18)
+let loaded = 0, phase = "Downloading Python", lastSent = 0;
+const realFetch = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  const res = await realFetch(input, init);
+  const url = String((input && (input.url || input.href)) || input || "");
+  if (!res.body || !/jsdelivr|pyodide/.test(url)) return res;
+  const reader = res.body.getReader();
+  const stream = new ReadableStream({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) { controller.close(); return; }
+      loaded += value.byteLength;
+      const now = Date.now();
+      if (now - lastSent > 150) {
+        lastSent = now;
+        const pct = Math.min(99, Math.round((loaded / EXPECTED_BYTES) * 100));
+        progress(`${phase}: ${(loaded / 1e6).toFixed(1)} MB (${pct}%)`, { bytes: loaded, pct });
+      }
+      controller.enqueue(value);
+    },
+    cancel(reason) { reader.cancel(reason); },
+  });
+  return new Response(stream, { status: res.status, statusText: res.statusText, headers: res.headers });
+};
 
 async function init() {
-  progress("Downloading Python (Pyodide, ~10 MB, cached after the first visit)…");
+  progress("Downloading Python (Pyodide, cached after the first visit)…", { pct: 0 });
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");   // module worker
   const py = await loadPyodide({ indexURL: PYODIDE });
+  phase = "Downloading pytest";
   progress("Loading pytest…");
   await py.loadPackage(["pytest"]);
   progress("Loading Blitz's engine…");
@@ -28,7 +57,7 @@ async function init() {
   py.FS.writeFile("/lib/blitzpkg/dotenv.py",
     "def find_dotenv(*a, **k):\n    return ''\n\ndef load_dotenv(*a, **k):\n    return False\n");
   py.runPython("import sys; sys.path.insert(0, '/lib/blitzpkg'); sys.dont_write_bytecode = True; import blitz_live");
-  progress("Python ready ✓");
+  progress("Python ready ✓", { pct: 100, bytes: loaded, ready: true });
   return py;
 }
 

@@ -37,7 +37,9 @@ BANNER = f"""
         with Fireworks Nexus Auto. Blitz runs your code locally —
         <a href="{GITHUB}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">get it on GitHub →</a></span>
       <span style="flex:1"></span>
-      <button class="btn sm primary" id="replay-again">Replay again</button>
+      <button class="btn sm" id="replay-again">Replay again</button>
+      <a class="btn sm primary" id="run-live" href="live.html?example=vote&amp;run=1" title="Run the same example live: Python in your browser, AI tests from the free demo key">Run it live →</a>
+      <span id="run-live-status" style="width:100%;text-align:right;font-size:12px;color:var(--muted)"></span>
     </div>
   </div>
 """
@@ -55,8 +57,10 @@ def build_landing():
     html = replace(html, '<html lang="en">', '<html lang="en" data-page="landing">', label="landing")
     html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />',
                    '<link rel="stylesheet" href="blitz.css" />', label="landing")
-    # "Try it free" / "Check my tests" open the live mode; the demo button opens the race replay
-    html = replace(html, 'href="/app?example=vote"', 'href="live.html?example=vote"', count_min=3, label="landing")
+    # "Try it free" opens the recorded replay instantly (Blitz is visibly working in the first seconds,
+    # whatever the state of the free demo AI), with a "Run it live" button there; the demo button
+    # opens the race replay
+    html = replace(html, 'href="/app?example=vote"', 'href="demo.html?example=vote"', count_min=3, label="landing")
     html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
                    label="landing")
     if 'href="/app"' in html:

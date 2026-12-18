@@ -121,6 +121,27 @@
     if (el && ex) {
       el.textContent = new Date(ex.recorded_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     }
+    const live = document.getElementById("run-live");
+    if (live && ex) live.href = `live.html?example=${encodeURIComponent(ex.id)}&run=1`;   // same example, live
+  }
+
+  // tiny status check: is the free demo AI paused (cap reached)? Say so on the "Run it live" button.
+  async function liveStatus() {
+    const btn = document.getElementById("run-live"), note = document.getElementById("run-live-status");
+    if (!btn) return;
+    let d = null;
+    try { const r = await realFetch("/api/demo-ai", { cache: "no-store" }); d = r.ok ? await r.json() : null; } catch (_) { d = null; }
+    const when = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (d && d.enabled && d.paused && d.paused_until) {
+      btn.textContent = `Live AI paused until ${when(d.paused_until)} · run the check live →`;
+      if (note) note.textContent = "The live page still runs your tests in the browser; AI test writing uses this recorded run's replies until then.";
+    } else if (d && d.enabled) {
+      btn.textContent = "Run it live →";
+      if (note) note.textContent = `Free demo AI: on (${d.remaining_day ?? "?"} calls left today)`;
+    } else {
+      btn.textContent = "Run the check live →";
+      if (note) note.textContent = "Free demo AI is off on this host: the live check needs no key; AI test writing uses recorded replies or your own key.";
+    }
   }
 
   async function play() {
@@ -147,6 +168,10 @@
     if (e.target.closest("#replay-again")) play();
   });
 
+  // replay.js runs in <head>: check once the banner exists, then every minute
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", liveStatus);
+  else liveStatus();
+  setInterval(liveStatus, 60000);
   // first play once the example cards are in
   (async () => {
     await until(() => document.querySelector(".ex-card.active"), generation, 15000);

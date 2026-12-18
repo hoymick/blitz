@@ -23,13 +23,49 @@
   const LIVE_EXAMPLE = { python: "vote", typescript: "checkout", rust: "ratelimit" };   // bundled example per language
   const DEMO_URL = "/api/demo-ai";
   const DEMO_BUSY = "Free demo AI is busy right now — the Python check still runs; try again later or use your own key.";
-  function markDemoBusy() {
+  const RECORDED_NOTE = "Recorded run — free demo AI is busy, live check still runs. The AI replies below were " +
+    "recorded earlier for this same example; each test is verified live in your browser.";
+  const DEMO_TIMEOUT_MS = 15000;     // no reply from the demo AI within 15 s -> recorded replies
+  const fmtTime = (iso) => { try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } };
+  function markDemoBusy(pausedUntil) {
     live.demo.busy = true;
+    if (pausedUntil) live.demo.paused_until = pausedUntil;
     const badge = document.getElementById("live-demo-badge");
     if (badge) {
-      badge.textContent = "Free demo AI: busy right now — the check still runs";
+      badge.textContent = live.demo.paused_until
+        ? `Live AI paused until ${fmtTime(live.demo.paused_until)} — recorded AI replies, live check`
+        : "Free demo AI: busy — recorded AI replies, live check";
       badge.style.color = "#92400E"; badge.style.borderColor = "#FDE68A"; badge.style.background = "#FFFBEB";
     }
+  }
+  // recorded AI replies for a bundled example (replays/<id>.json), keyed by line + before + after
+  const recordedCache = {};
+  function recordedFor(exampleId) {
+    return (recordedCache[exampleId] ||= realFetch(`replays/${encodeURIComponent(exampleId)}.json`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((rep) => {
+        const map = new Map();
+        for (const e of (rep && rep.fix) || []) {
+          const r = e.event && e.event.type === "result" ? e.event.result : null;
+          if (r && r.verified && r.test_code) map.set(`${r.line}|${String(r.before).trim()}|${String(r.after).trim()}`, r);
+        }
+        return { map, recorded_at: rep && rep.recorded_at };
+      }));
+  }
+  async function recordedChat(exampleId, m, step) {
+    const { map } = await recordedFor(exampleId);
+    const r = map.get(`${m.line}|${String(m.before).trim()}|${String(m.after).trim()}`);
+    if (!r) {
+      const err = new Error("no recorded AI reply for this bug (recorded runs cover the bundled examples' rule-based bugs)");
+      err.noRecording = true;
+      throw err;
+    }
+    // pace like a live call so the swarm stays readable (recorded duration, capped at 1.5 s)
+    await new Promise((res) => setTimeout(res, Math.min(1500, Math.max(300, (r.ms || 800) / 4))));
+    const reply = `REASON: ${r.reason || "Recorded reply."}\n\n\`\`\`python\n${r.test_code}\n\`\`\``;
+    return [reply, { step, group: "swarm", requested_model: "auto", model: `${r.model_used || "auto"} (recorded)`,
+      ms: r.ms || null, tokens: { prompt: null, completion: null, total: null }, tokens_per_second: null,
+      temperature: null, note: "recorded run — free demo AI busy" }];
   }
 
   // ---- worker with per-call timeouts ------------------------------------------------
@@ -37,12 +73,30 @@
   const pending = new Map();
   let chain = Promise.resolve();
 
+  // a ticking progress line: never a silent screen while Python loads
+  const progressState = { text: "Loading Python…", t0: performance.now(), ready: false, timer: null };
+  function setProgress(text) {
+    progressState.text = text;
+    const el = document.getElementById("live-progress");
+    if (el) el.textContent = progressState.ready ? text
+      : `${text} · ${Math.round((performance.now() - progressState.t0) / 1000)} s`;
+  }
+  live.setProgress = setProgress;
+  function startTicker() {
+    progressState.t0 = performance.now();
+    progressState.ready = false;
+    clearInterval(progressState.timer);
+    progressState.timer = setInterval(() => { if (!progressState.ready) setProgress(progressState.text); }, 1000);
+  }
   function startWorker() {
     worker = new Worker("live-worker.js", { type: "module" });
+    startTicker();
+    setProgress("Starting Python in your browser…");
     worker.onmessage = (e) => {
       if (e.data.progress) {
-        const el = document.getElementById("live-progress");
-        if (el) el.textContent = e.data.progress;
+        if (e.data.ready) { progressState.ready = true; clearInterval(progressState.timer); }
+        setProgress(e.data.progress);
+        if (e.data.ready && window.console) console.info(`[blitz] Pyodide bytes downloaded: ${e.data.bytes}`);
         return;
       }
       const p = pending.get(e.data.id);
@@ -112,14 +166,27 @@
   // the capped demo key: the server looks the prompt up by example + mutant id (no text is sent)
   async function demoChat(example, mutantId, step) {
     const t0 = performance.now();
-    const res = await realFetch(DEMO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ example, mutant_id: mutantId }) });
-    const data = await res.json().catch(() => ({}));
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), DEMO_TIMEOUT_MS);
+    let res, data;
+    try {
+      res = await realFetch(DEMO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ example, mutant_id: mutantId }), signal: ctl.signal });
+      data = await res.json().catch(() => ({}));
+    } catch (e) {
+      const err = new Error(DEMO_BUSY);
+      err.busy = true;           // nothing arrived within 15 s (or the network failed)
+      err.timeout = e && e.name === "AbortError";
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
     if (!res.ok) {
       const busy = !!data.busy || res.status === 429 || res.status === 402 || res.status === 503;
       const err = new Error(busy ? DEMO_BUSY : (data.error || `demo key: HTTP ${res.status}`));
       err.capped = res.status === 429;
       err.busy = busy;
+      err.pausedUntil = data.paused_until || null;
       throw err;
     }
     if (typeof data.remaining_ip === "number") live.demo.remaining_ip = data.remaining_ip;
@@ -172,6 +239,8 @@
     emit({ type: "language", language: "python" });
     let mutants = await py("mutants", [code, !!req.security], 30000);
     if (!mutants.length) throw new Error("No mutants could be generated from your code.");
+    setProgress("Running your tests on the original code…");
+    emit({ type: "status", message: "Running your tests on the original code…" });
     const original = await judge(code, tests);
     if (original !== "pass") throw new Error(original === "timeout"
       ? "Your tests timed out on the original code. Blitz only works when the tests pass."
@@ -205,8 +274,10 @@
     emit({ type: "start", total: mutants.length, mutants: mutants.map(pub) });
     const t0 = performance.now();
     const judged = [];
+    let nJudged = 0;
     const judgeAll = async (list) => {
       for (const m of list) {
+        setProgress(`Running your tests against planted bug ${++nJudged} of ${mutants.length}…`);
         const status = { fail: "caught", pass: "missed", timeout: "timeout" }[await judge(m.code, tests)];
         const jm = { ...m, status };
         judged.push(jm);
@@ -283,18 +354,31 @@
     }
     if (!run || run.code !== req.code || run.tests !== req.tests) throw new Error("Run Blitz first (the code changed).");
     const useDemo = !live.key;
-    if (useDemo && !(live.demo.enabled && run.example && (live.demo.examples || []).includes(run.example))) {
+    const hasRecording = !!run.example && (await recordedFor(run.example)).map.size > 0;
+    // recorded fallback: demo key off / busy / capped on a bundled example
+    let recorded = useDemo && hasRecording && (!live.demo.enabled || live.demo.busy || live.demo.paused ||
+      (live.demo.remaining_ip ?? 5) <= 0);
+    if (useDemo && !recorded && !(live.demo.enabled && run.example && (live.demo.examples || []).includes(run.example))) {
       throw new Error(live.demo.enabled
         ? "The demo key covers the bundled examples only. Paste your own Fireworks key for custom code."
         : "Paste your Fireworks key above to let the AI write tests (the demo key is off).");
     }
+    const announceRecorded = () => {
+      if (announceRecorded.done) return;
+      announceRecorded.done = true;
+      markDemoBusy();
+      emit({ type: "notice", message: RECORDED_NOTE });
+      emit({ type: "status", message: "Recorded run — free demo AI is busy, live check still runs." });
+    };
+    if (recorded) announceRecorded();
     const byId = Object.fromEntries(run.mutants.map((m) => [m.id, m]));
     let targets = req.mutants.map((m) => byId[m.id]).filter(Boolean);
     let nLanes = Math.max(1, Math.min(5, Number(req.swarm) || 1));
     if (useDemo) {   // capped: one agent per bug, no retries, at most the calls left in this window
       nLanes = 1;
-      targets = targets.filter((m) => !m.smart).slice(0, Math.max(0, live.demo.remaining_ip ?? 5));
-      if (!targets.length || live.demo.busy) {   // nothing left on the shared key: a calm notice, not an error
+      targets = targets.filter((m) => !m.smart);
+      if (!recorded) targets = targets.slice(0, Math.max(0, live.demo.remaining_ip ?? 5));
+      if (!targets.length) {   // nothing to write and nothing recorded: a calm notice, not an error
         markDemoBusy();
         emit({ type: "notice", message: DEMO_BUSY });
         emit({ type: "done", results: [], new_tests_text: run.tests, score_before: req.score_before,
@@ -303,9 +387,13 @@
           phases: { swarm_ms: 0, explain_ms: 0, rescore_ms: 0 }, ai_calls: [], ai_notice: DEMO_BUSY, ai_error: null });
         return;
       }
-      emit({ type: "status", message: `Demo key, capped: writing tests for ${targets.length} bug(s), one agent each.` });
+      if (!recorded) emit({ type: "status", message: `Demo key, capped: writing tests for ${targets.length} bug(s), one agent each.` });
     }
     const scoreBefore = req.score_before;
+    let replies = 0;
+    const totalCalls = targets.length * nLanes;
+    setProgress(recorded ? `Recorded AI replies: 0 of ${totalCalls} · verifying each test live in your browser`
+      : `Asking the AI: 0 of ${totalCalls} replies in…`);
     emit({ type: "start", missed: targets.length, score_before: scoreBefore, swarm: nLanes });
     const tStart = performance.now(), calls = [];
     const ai = limit(AI_CONCURRENCY);
@@ -325,14 +413,29 @@
         let reply, rec;
         try {
           const step = nLanes > 1 ? `swarm #${m.id} lane ${i + 1}` : `write test for mutant #${m.id} (attempt ${a})`;
-          [reply, rec] = await ai(() => useDemo ? demoChat(run.example, m.id, step)
+          const viaDemo = async () => {
+            if (recorded) return recordedChat(run.example, m, step);
+            try {
+              return await demoChat(run.example, m.id, step);
+            } catch (e) {
+              if (!e.busy || !hasRecording) throw e;
+              recorded = true;               // demo AI refused or silent for 15 s: switch to the recording
+              markDemoBusy(e.pausedUntil);
+              announceRecorded();
+              return recordedChat(run.example, m, step);
+            }
+          };
+          [reply, rec] = await ai(() => useDemo ? viaDemo()
             : chat(lp.prompt + (feedback ? lp.retry.replace("{error}", feedback) : ""), step, lp.temperature, "swarm"));
         } catch (e) {
-          if (e.busy) { markDemoBusy(); cand.detail = DEMO_BUSY; cand.busy = true; break; }
-          cand.detail = `AI call failed: ${e.message}`;
+          if (e.busy) { markDemoBusy(e.pausedUntil); cand.detail = DEMO_BUSY; cand.busy = true; break; }
+          cand.detail = e.noRecording ? e.message : `AI call failed: ${e.message}`;
           break;
         }
         calls.push(rec);
+        replies++;
+        setProgress(recorded ? `Recorded AI replies: ${replies} of ${totalCalls} · verifying each test live in your browser`
+          : `AI replies: ${replies} of ${totalCalls} in · verifying each test in your browser…`);
         emit({ type: "ai_call", call: rec });
         cand.calls++;
         cand.model = rec.model;
@@ -404,7 +507,11 @@
     }
     const rescoreMs = Math.round(performance.now() - tRescore);
     const secBefore = sec.filter((m) => m.status === "caught").length;
-    const swarmCalls = calls.filter((c) => c.group === "swarm"), sum = swarmCalls.reduce((s, c) => s + c.ms, 0);
+    const swarmCalls = calls.filter((c) => c.group === "swarm");
+    // recorded replies: their durations are from the recording, so no live fan-out / speed-up claim
+    const sum = recorded ? 0 : swarmCalls.reduce((s, c) => s + c.ms, 0);
+    setProgress(`Done: ${scoreBefore}% → ${after}% · ${results.filter((r) => r.verified).length} test(s) verified in your browser` +
+      (recorded ? " · AI replies from the recorded run (free demo AI busy)" : ""));
     emit({ type: "done", results, new_tests_text: allTests, score_before: scoreBefore, score_after: after,
       adjusted_score_before: null, adjusted_score_after: null, likely_equivalent: 0, total_mutants: run.mutants.length,
       total_ms: Math.round(performance.now() - tStart),
@@ -416,7 +523,8 @@
       phases: { swarm_ms: swarmMs, explain_ms: explainMs, rescore_ms: rescoreMs }, ai_calls: calls,
       security: sec.length ? { total: sec.length, caught_before: secBefore, caught_after: secAfter ? secAfter.caught_after : secBefore,
         score_before: pct(secBefore, sec.length), score_after: secAfter ? secAfter.score_after : pct(secBefore, sec.length) } : null,
-      ai_notice: results.some((r) => r.lanes.some((l) => l.busy)) ? DEMO_BUSY : null,
+      ai_notice: recorded ? RECORDED_NOTE : (results.some((r) => r.lanes.some((l) => l.busy)) ? DEMO_BUSY : null),
+      recorded: !!recorded,
       ai_error: swarmCalls.length ? null : (results.flatMap((r) => r.lanes).find((l) => (l.detail || "").startsWith("AI call failed")) || {}).detail || null });
   }
 
@@ -486,11 +594,25 @@
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
     startWorker().catch(() => {});   // warm up Python while the user reads
+    // ?run=1 (from "Run it live"): run the check as soon as the example is in, then write the tests
+    if (new URLSearchParams(location.search).get("run") === "1") {
+      (async () => {
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const until = async (cond, ms) => { const t = Date.now(); while (!cond()) { if (Date.now() - t > ms) return false; await wait(150); } return true; };
+        const run = () => document.getElementById("run"), fix = () => document.getElementById("fix");
+        if (!(await until(() => document.querySelector(".ex-card.active") && run() && !run().disabled, 20000))) return;
+        run().click();
+        const shown = await until(() => fix() && getComputedStyle(fix()).display !== "none" && !run().disabled, 240000);
+        if (shown && live.language === "python") { await wait(800); fix().click(); }
+      })();
+    }
     realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false })).catch(() => ({ enabled: false }))
       .then((d) => {
         live.demo = d || { enabled: false };
         const badge = document.getElementById("live-demo-badge");
-        if (badge) {
+        if (live.demo.enabled && live.demo.paused) {
+          markDemoBusy(live.demo.paused_until);     // "Live AI paused until …": recorded replies from the start
+        } else if (badge) {
           if (live.demo.enabled) {
             badge.textContent = `Free demo AI: on (${live.demo.remaining_day ?? "?"} left today)`;
             badge.style.color = "var(--caught)"; badge.style.borderColor = "#BBF7D0"; badge.style.background = "#F0FDF4";
