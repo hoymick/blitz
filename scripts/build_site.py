@@ -66,6 +66,8 @@ def build_landing():
     if 'href="/app"' in html:
         html = replace(html, 'href="/app"', 'href="live.html"', label="landing")
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
+    # register the service worker + prefetch Pyodide in the background, so live.html starts fast
+    html = replace(html, "</body>", '  <script src="prefetch.js" defer></script>\n</body>', label="landing")
     assert "/app" not in html.replace("/approve", "").replace("/apple-touch-icon", ""), "landing still links to /app"
     return html.replace('"/static/', '"')
 
@@ -83,6 +85,7 @@ def build_demo():
 LIVE_HEAD = (
     '<script>window.BLITZ_MODE = "live";</script>\n'
     '  <script src="live.js"></script>\n'
+    '  <script src="prefetch.js" defer></script>\n'
     '  <link rel="stylesheet" href="blitz.css" />'
 )
 
@@ -169,6 +172,12 @@ def main():
     (SITE / "live.html").write_text(build_live())
     shutil.copy(SRC / "live.js", SITE / "live.js")
     shutil.copy(SRC / "live-worker.js", SITE / "live-worker.js")
+    shutil.copy(SRC / "sw.js", SITE / "sw.js")
+    shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")
+    # precomputed, deterministic mutation results for the bundled Python examples (live-data/<id>.json)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_live_data  # noqa: E402
+    build_live_data.main()
     pydir = SITE / "py" / "blitz"
     pydir.mkdir(parents=True, exist_ok=True)
     for m in ("__init__", "mutator", "security", "smart_mutants", "fixer", "lang", "js_runtime", "runner",

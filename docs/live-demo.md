@@ -69,5 +69,44 @@ Cloudflare Pages Function (`functions/api/demo-ai.js`) that holds a capped demo 
 - **Loading:** the page shows Pyodide's loading progress, e.g. "Downloading Python (Pyodide,
   ~10 MB…)", then "Loading pytest…", then "Python ready ✓".
 
+## Fast path on a slow connection (bundled examples)
+
+A judge should see Blitz working within seconds even on a slow link, so a bundled Python example
+does not wait for the ~15 MB Pyodide download before anything happens:
+
+- **Precomputed, deterministic mutation results.** For a bundled example the planted-bug verdicts
+  are the same every time, so they ship with the page (`site/live-data/<id>.json`, built by
+  `scripts/build_live_data.py` with the same engine the browser runs, and checked against the
+  recorded runs in `tests/test_live_site.py`). The run appears instantly.
+- **The AI swarm starts at once.** With the demo key the prompt is looked up by the server by
+  example id + mutant id, so no local Python is needed to make the call: the swarm calls go out
+  in parallel with the Pyodide download, and the Nexus panel shows them in flight immediately.
+- **Candidate tests as they arrive.** Each reply is shown as a candidate test ("verifying when
+  Python is ready"); the authoritative check and verification run as soon as Python is ready, and
+  the score moves up with every verified test. Until then the progress line says
+  "verification waiting for Python download (x%)" — the AI results stay on screen, never blank.
+- **Proof card.** After the first verified test, a 3-step card at the top of the results shows
+  ① the planted bug your tests missed (the mutant diff), ② the test Blitz just wrote, ③ that test
+  run both ways in your browser: ❌ FAILED on the buggy version, ✅ PASSED on your real code.
+- **Prefetch + service worker.** The landing page asks the service worker (`site/sw.js`) to
+  download Pyodide in the background; the download survives navigating to live.html, a live-page
+  request for a file still downloading waits for that download (single flight), and repeat visits
+  come from the cache. Only the versioned jsdelivr `/pyodide/` URLs are cached.
+
+Measured with Playwright, Chromium network throttling ("Slow 4G" = 1.6 Mbps down / 750 kbps up /
+150 ms RTT, fresh browser profile so the cache is cold; local static server with the demo AI
+mocked, then production with the real demo key):
+
+| Scenario | Results shown | Live AI call | Proof card | Full result |
+|---|---|---|---|---|
+| Slow 4G, direct to live.html (cold, mocked AI) | 3.0 s | 6.0 s | 15.0 s | 16.9 s |
+| Slow 4G, landing → 30 s prefetch → live.html (mocked AI) | 1.6 s* | 2.6 s* | 11.5 s* | 13.2 s* |
+| Slow 3G (400 kbps, 2 s RTT), cold, mocked AI | 12.0 s | 21.8 s | 44.0 s | 45.8 s |
+| **Production, real demo key, Slow 4G, cold** | **2.4 s** | **4.4 s** (1.4 s Fireworks reply) | **17.8 s** | **19.4 s** |
+
+\* seconds after clicking through to live.html (the 30 s of prefetch happen while the visitor is
+still on the landing page / watching the replay). A repeat visit in the same profile serves
+Pyodide from the service-worker cache: proof card 8.2 s after navigation instead of 14.8 s.
+
 ---
 [← Back to the README](../README.md)

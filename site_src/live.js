@@ -26,6 +26,11 @@
   const RECORDED_NOTE = "Recorded run — free demo AI is busy, live check still runs. The AI replies below were " +
     "recorded earlier for this same example; each test is verified live in your browser.";
   const DEMO_TIMEOUT_MS = 15000;     // no reply from the demo AI within 15 s -> recorded replies
+  // demo-key status: fetched once at load; /api/ai-status and the auto-started run both wait for
+  // it, so the app knows whether AI is enabled before the (instant) precomputed run finishes
+  const demoStatusP = realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false }))
+    .catch(() => ({ enabled: false }))
+    .then((d) => { live.demo = d || { enabled: false }; return d; });
   const fmtTime = (iso) => { try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } };
   function markDemoBusy(pausedUntil) {
     live.demo.busy = true;
@@ -69,12 +74,12 @@
   }
 
   // ---- worker with per-call timeouts ------------------------------------------------
-  let worker = null, ready = null, seq = 0;
+  let worker = null, ready = null, seq = 0, pythonReadyFlag = false;
   const pending = new Map();
   let chain = Promise.resolve();
 
   // a ticking progress line: never a silent screen while Python loads
-  const progressState = { text: "Loading Python…", t0: performance.now(), ready: false, timer: null };
+  const progressState = { text: "Loading Python…", t0: performance.now(), ready: false, pct: 0, timer: null };
   function setProgress(text) {
     progressState.text = text;
     const el = document.getElementById("live-progress");
@@ -82,6 +87,7 @@
       : `${text} · ${Math.round((performance.now() - progressState.t0) / 1000)} s`;
   }
   live.setProgress = setProgress;
+  const pyPct = () => (pythonReadyFlag ? "ready" : `${progressState.pct || 0}%`);
   function startTicker() {
     progressState.t0 = performance.now();
     progressState.ready = false;
@@ -94,7 +100,8 @@
     setProgress("Starting Python in your browser…");
     worker.onmessage = (e) => {
       if (e.data.progress) {
-        if (e.data.ready) { progressState.ready = true; clearInterval(progressState.timer); }
+        if (e.data.pct != null) progressState.pct = e.data.pct;
+        if (e.data.ready) { progressState.ready = true; pythonReadyFlag = true; clearInterval(progressState.timer); }
         setProgress(e.data.progress);
         if (e.data.ready && window.console) console.info(`[blitz] Pyodide bytes downloaded: ${e.data.bytes}`);
         return;
@@ -105,7 +112,7 @@
       clearTimeout(p.timer);
       e.data.ok ? p.resolve(e.data.result) : p.reject(new Error(e.data.error));
     };
-    ready = rawCall("init", [], INIT_TIMEOUT_MS);
+    ready = rawCall("init", [], INIT_TIMEOUT_MS).then((r) => { pythonReadyFlag = true; return r; });
     return ready;
   }
   function rawCall(fn, args, timeout) {
@@ -230,9 +237,43 @@
   };
 
   // ---- /api/run/stream -------------------------------------------------------------------
+  // Bundled example, no personal key: the planted-bug results ship with the page (deterministic —
+  // the same code + tests always give the same verdicts; built by scripts/build_live_data.py with
+  // the same engine), so the run is instant and the AI swarm below starts while Python downloads.
+  const liveDataCache = {};
+  function liveDataFor(id) {
+    return (liveDataCache[id] ||= realFetch(`live-data/${encodeURIComponent(id)}.json`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  async function bundledPrecomputed(code, tests, security) {
+    const idx = await loadIndex();
+    const ex = idx.examples.find((e) => e.language === "python" && e.code === code && e.tests === tests);
+    if (!ex) return null;
+    const pre = await liveDataFor(ex.id);
+    return pre && pre.security === security ? { ex, pre } : null;
+  }
+  async function precomputedRun({ ex, pre }, req, emit) {
+    emit({ type: "language", language: "python" });
+    const pub = (m) => ({ id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart,
+      why: m.why || null, security: !!m.security, kind: m.kind || null, impact: m.impact || null });
+    emit({ type: "status", message: "Bundled example: the planted-bug results are precomputed (deterministic — the same every time). The AI test-writing below is live, and every test is verified live in your browser." });
+    emit({ type: "start", total: pre.mutants.length, mutants: pre.mutants.map(pub) });
+    for (const m of pre.mutants) emit({ type: "mutant", mutant: { ...pub(m), status: m.status } });
+    live.lastRun = { code: ex.code, tests: ex.tests, mutants: pre.mutants, security: !!pre.security,
+      example: ex.id, precomputed: true };
+    const p = document.getElementById("live-progress");
+    if (p) p.textContent = `Precomputed: ${pre.score}% (${pre.caught}/${pre.total} caught) · AI test writing starts now (fresh, live)`;
+    emit({ type: "done", score: pre.score, total: pre.total, caught: pre.caught, missed: pre.missed,
+      timeouts: pre.timeouts || 0, smart: 0, run_ms: pre.run_ms, language: "python", precomputed: true });
+  }
+
   async function runFlow(req, emit) {
     const { code, tests } = req;
     if (new Blob([code + tests]).size > MAX_BYTES) throw new Error(`Live mode accepts up to ${MAX_BYTES / 1024} KB of code + tests.`);
+    if (!live.key) {
+      const b = await bundledPrecomputed(code, tests, !!req.security);
+      if (b) return precomputedRun(b, req, emit);
+    }
     if (!worker) emit({ type: "status", message: "Loading Python (Pyodide + pytest) in your browser — the first time takes ~10–20 s…" });
     const err = await py("syntax_error", [code, tests], INIT_TIMEOUT_MS);
     if (err) throw new Error(err);
@@ -347,6 +388,16 @@
   }
 
   // ---- /api/fix/stream -------------------------------------------------------------------
+  // quick JS-side parse so a candidate test can be shown the moment its reply arrives; the
+  // authoritative check (naming, no inspecting the implementation, metrics) still runs in Python
+  function parseReplyJs(reply) {
+    const text = String(reply || "");
+    const reason = (text.match(/REASON:\s*(.+)/i) || [])[1] || null;
+    const block = text.match(/```(?:python|py)?\s*\n([\s\S]*?)```/);
+    const code = block ? block[1].trim() : (/(^|\n)\s*def test_/.test(text) ? text.trim() : null);
+    return { reason: reason ? reason.trim() : null, test_code: code };
+  }
+
   async function fixFlow(req, emit) {
     const run = live.lastRun;
     if (run && run.language && run.language !== "python") {
@@ -374,10 +425,9 @@
     const byId = Object.fromEntries(run.mutants.map((m) => [m.id, m]));
     let targets = req.mutants.map((m) => byId[m.id]).filter(Boolean);
     let nLanes = Math.max(1, Math.min(5, Number(req.swarm) || 1));
-    if (useDemo) {   // capped: one agent per bug, no retries, at most the calls left in this window
-      nLanes = 1;
+    if (useDemo) {   // capped: one agent per bug, no smart mutants, no retries. The server refuses
+      nLanes = 1;    // calls past the cap (429 busy) and the recorded replies take over for the rest
       targets = targets.filter((m) => !m.smart);
-      if (!recorded) targets = targets.slice(0, Math.max(0, live.demo.remaining_ip ?? 5));
       if (!targets.length) {   // nothing to write and nothing recorded: a calm notice, not an error
         markDemoBusy();
         emit({ type: "notice", message: DEMO_BUSY });
@@ -390,10 +440,15 @@
       if (!recorded) emit({ type: "status", message: `Demo key, capped: writing tests for ${targets.length} bug(s), one agent each.` });
     }
     const scoreBefore = req.score_before;
-    let replies = 0;
+    const caughtBefore = run.mutants.filter((m) => m.status === "caught").length;
+    let verifiedCount = 0, proofShown = false, replies = 0;
     const totalCalls = targets.length * nLanes;
-    setProgress(recorded ? `Recorded AI replies: 0 of ${totalCalls} · verifying each test live in your browser`
-      : `Asking the AI: 0 of ${totalCalls} replies in…`);
+    const swarmProgress = () => setProgress(recorded
+      ? `Recorded AI replies: ${replies} of ${totalCalls} · verifying each test live in your browser`
+      : `AI replies: ${replies} of ${totalCalls} · ${pythonReadyFlag
+        ? "verifying each test in your browser…"
+        : `verification waiting for Python download (${pyPct()}%)`}`);
+    swarmProgress();
     emit({ type: "start", missed: targets.length, score_before: scoreBefore, swarm: nLanes });
     const tStart = performance.now(), calls = [];
     const ai = limit(AI_CONCURRENCY);
@@ -401,7 +456,10 @@
     const tSwarm = performance.now();
 
     async function lane(m, i) {
-      const lp = await py("lane_prompt", [run.code, run.tests, m, i, nLanes]);
+      // demo key: the server looks the prompt up by example + mutant id, so the call goes out
+      // with no local Python at all — while Python is still downloading
+      const lp = useDemo ? { prompt: null, angle: null, temperature: null, retry: "" }
+        : await py("lane_prompt", [run.code, run.tests, m, i, nLanes]);
       const cand = { lane: i, angle: lp.angle, temperature: lp.temperature, model: null, note: null, ms: null,
         verified: false, detail: null, metrics: null, test_code: null, reason: null, calls: 0 };
       const st = (s) => emit({ type: "lane", id: m.id, lane: i, state: s, model: cand.model, ms: cand.ms, angle: cand.angle });
@@ -434,20 +492,39 @@
         }
         calls.push(rec);
         replies++;
-        setProgress(recorded ? `Recorded AI replies: ${replies} of ${totalCalls} · verifying each test live in your browser`
-          : `AI replies: ${replies} of ${totalCalls} in · verifying each test in your browser…`);
-        emit({ type: "ai_call", call: rec });
         cand.calls++;
         cand.model = rec.model;
-        const chk = await py("check_reply", [reply, m.id]);
+        swarmProgress();
+        emit({ type: "ai_call", call: rec });
+        // the candidate test shows up the moment it arrives ("verifying when Python is ready" if
+        // the download is still running); the authoritative check + verification follow
+        const early = parseReplyJs(reply);
+        if (early.test_code) {
+          cand.test_code = early.test_code;
+          cand.reason = early.reason;
+          emit({ type: "candidate", id: m.id, lane: i, test_code: early.test_code, reason: early.reason,
+                 model: rec.model, ms: rec.ms, waiting_python: !pythonReadyFlag });
+        }
+        let chk;
+        try { chk = await py("check_reply", [reply, m.id]); }
+        catch (e) { cand.detail = `check failed: ${e.message}`; break; }
         cand.test_code = chk.test_code; cand.reason = chk.reason;
         if (!chk.ok) { cand.detail = chk.detail; feedback = chk.feedback; continue; }
-        st("verifying");
         if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
-        let ok, fb;
-        try { [ok, fb] = await py("verify", [run.code, run.tests, chk.test_code, m.code], RUN_TIMEOUT_MS * 2); }
+        let ok, fb, detail = null;
+        try { [ok, fb, detail] = await py("verify_detail", [run.code, run.tests, chk.test_code, m.code], RUN_TIMEOUT_MS * 2); }
         catch (e) { ok = false; fb = e.message === "timeout" ? "The test timed out." : e.message; }
-        if (ok) { cand.verified = true; cand.detail = null; cand.metrics = chk.metrics; break; }
+        if (ok) {
+          cand.verified = true; cand.detail = null; cand.metrics = chk.metrics;
+          if (!proofShown) {   // the first verified test becomes the big proof card
+            proofShown = true;
+            emit({ type: "proof", id: m.id, line: m.line, before: m.before, after: m.after,
+                   security: !!m.security, kind: m.kind || null, impact: m.impact || null,
+                   test_code: chk.test_code, reason: chk.reason, model: rec.model, call_ms: rec.ms,
+                   buggy: detail.buggy, fixed: detail.fixed });
+          }
+          break;
+        }
         cand.detail = (fb || "failed verification").split("\n")[0];
         feedback = fb;
       }
@@ -478,6 +555,9 @@
         breaking: null, equivalence: null,
       };
       emit({ type: "result", result: res });
+      if (res.verified) {   // every verified test kills its missed mutant: the score moves up now
+        emit({ type: "score", score_after: pct(caughtBefore + ++verifiedCount, run.mutants.length) });
+      }
       return res;
     }));
     const swarmMs = Math.round(performance.now() - tSwarm);
@@ -545,6 +625,7 @@
           return json({ enabled: false, message: "AI steps in live mode are Python-only for now; TypeScript and Rust run the real mutation check." });
         }
         if (live.key) return json({ enabled: true, message: null });
+        await demoStatusP.catch(() => {});   // answer only once the demo-key status is known
         if (live.demo.enabled) return json({ enabled: true, demo: true, message: null });
         return json({ enabled: false, message: "Paste your Fireworks key above to enable the AI steps (kept in this page only)." });
       case "/api/sandbox":
@@ -594,38 +675,45 @@
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
     startWorker().catch(() => {});   // warm up Python while the user reads
-    // ?run=1 (from "Run it live"): run the check as soon as the example is in, then write the tests
-    if (new URLSearchParams(location.search).get("run") === "1") {
-      (async () => {
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const until = async (cond, ms) => { const t = Date.now(); while (!cond()) { if (Date.now() - t > ms) return false; await wait(150); } return true; };
-        const run = () => document.getElementById("run"), fix = () => document.getElementById("fix");
-        if (!(await until(() => document.querySelector(".ex-card.active") && run() && !run().disabled, 20000))) return;
-        run().click();
-        const shown = await until(() => fix() && getComputedStyle(fix()).display !== "none" && !run().disabled, 240000);
-        if (shown && live.language === "python") { await wait(800); fix().click(); }
-      })();
-    }
-    realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false })).catch(() => ({ enabled: false }))
-      .then((d) => {
-        live.demo = d || { enabled: false };
-        const badge = document.getElementById("live-demo-badge");
-        if (live.demo.enabled && live.demo.paused) {
-          markDemoBusy(live.demo.paused_until);     // "Live AI paused until …": recorded replies from the start
-        } else if (badge) {
-          if (live.demo.enabled) {
-            badge.textContent = `Free demo AI: on (${live.demo.remaining_day ?? "?"} left today)`;
-            badge.style.color = "var(--caught)"; badge.style.borderColor = "#BBF7D0"; badge.style.background = "#F0FDF4";
-          } else {
-            badge.textContent = "Free demo AI: off on this host — the check still needs no key";
-            badge.style.color = "var(--muted-2)";
-          }
+    autoStart();                     // bundled example: precomputed results at once, AI swarm right away
+    demoStatusP.then((d) => {
+      const badge = document.getElementById("live-demo-badge");
+      if (live.demo.enabled && live.demo.paused) {
+        markDemoBusy(live.demo.paused_until);     // "Live AI paused until …": recorded replies from the start
+      } else if (badge) {
+        if (live.demo.enabled) {
+          badge.textContent = `Free demo AI: on (${live.demo.remaining_day ?? "?"} left today)`;
+          badge.style.color = "var(--caught)"; badge.style.borderColor = "#BBF7D0"; badge.style.background = "#F0FDF4";
+        } else {
+          badge.textContent = "Free demo AI: off on this host — the check still needs no key";
+          badge.style.color = "var(--muted-2)";
         }
-        const n = document.getElementById("live-demo-note");
-        if (n) n.textContent = live.demo.enabled
-          ? `Bundled examples: free demo AI key (${live.demo.remaining_ip} of 5 AI calls left in this 10-minute window, ${live.demo.remaining_day} left today for everyone). Only custom code needs your own key.`
-          : "No demo key on this host right now: the mutation check needs no key; AI test writing needs your own key (or run Blitz locally).";
-        if (typeof window.initAiStatus === "function") window.initAiStatus();
-      });
+      }
+      const n = document.getElementById("live-demo-note");
+      if (n) n.textContent = live.demo.enabled
+        ? `Bundled examples: free demo AI key (${live.demo.remaining_ip} of 5 AI calls left in this 10-minute window, ${live.demo.remaining_day} left today for everyone). Planted-bug results are precomputed (deterministic); the AI writes fresh tests and every test is verified live in your browser. Only custom code needs your own key.`
+        : "No demo key on this host right now: the mutation check needs no key (precomputed for the bundled examples); AI test writing needs your own key (or run Blitz locally).";
+      if (typeof window.initAiStatus === "function") window.initAiStatus();
+    });
   });
+
+  // Auto-start (also ?run=1 from "Run it live"): a bundled Python example runs itself on page
+  // load — the precomputed mutation results show at once, then the AI test-writing swarm starts
+  // immediately, in parallel with the Pyodide download. Nothing here waits for Python.
+  let autoStarted = false;
+  function autoStart() {
+    if (autoStarted) return;
+    autoStarted = true;
+    (async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (cond, ms) => { const t = Date.now(); while (!cond()) { if (Date.now() - t > ms) return false; await wait(100); } return true; };
+      const run = () => document.getElementById("run"), fix = () => document.getElementById("fix");
+      await demoStatusP.catch(() => {});   // so the app knows whether AI is on before the instant run ends
+      if (!(await until(() => document.querySelector(".ex-card.active") && run() && !run().disabled, 20000))) return;
+      if (live.language !== "python") return;
+      run().click();
+      const shown = await until(() => fix() && getComputedStyle(fix()).display !== "none" && !run().disabled, 240000);
+      if (shown) { await wait(300); fix().click(); }
+    })();
+  }
 })();

@@ -134,6 +134,22 @@ def verify(code, tests, test_code, mutant_code):
     return [True, ""]
 
 
+def verify_detail(code, tests, test_code, mutant_code):
+    """verify() plus both real pytest outputs, for the live demo's proof card
+    (the test fails on the mutant and passes on the real code — shown as it ran)."""
+    combined = tests.rstrip("\n") + "\n\n\n" + test_code + "\n"
+    status, output = run_tests(code, combined)
+    detail = {"fixed": {"status": status, "output": output[-1500:]}}
+    if status != "pass":
+        return [False, f"The new test does not pass on the ORIGINAL code. pytest output:\n{output[-1200:].strip()}", detail]
+    status_mut, output_mut = run_tests(mutant_code, combined)
+    detail["buggy"] = {"status": status_mut, "output": output_mut[-1500:]}
+    if status_mut != "fail":
+        return [False, "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it "
+                       "checks a value where the original and the mutated line behave differently.", detail]
+    return [True, "", detail]
+
+
 def _eval(code, setup, call):
     d, _ = _folder(code, [])
     _purge()

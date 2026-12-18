@@ -1,0 +1,86 @@
+{
+ "example": "bank",
+ "language": "python",
+ "security": false,
+ "built_at": "2026-12-18T18:23:39.450567+00:00",
+ "mutants": [
+  {
+   "id": 0,
+   "line": 2,
+   "before": "    def __init__(self, balance=0, daily_limit=500):",
+   "after": "    def __init__(self, balance=1, daily_limit=500):",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=1, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 2,
+   "before": "    def __init__(self, balance=0, daily_limit=500):",
+   "after": "    def __init__(self, balance=0, daily_limit=501):",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=501):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 5,
+   "before": "        self.spent_today = 0",
+   "after": "        self.spent_today = 1",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 1\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  },
+  {
+   "id": 3,
+   "line": 8,
+   "before": "        self.balance = self.balance + amount",
+   "after": "        self.balance = self.balance - amount",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance - amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 11,
+   "before": "        if amount > self.balance:",
+   "after": "        if amount >= self.balance:",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount >= self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  },
+  {
+   "id": 5,
+   "line": 13,
+   "before": "        if self.spent_today + amount > self.daily_limit:",
+   "after": "        if self.spent_today - amount > self.daily_limit:",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today - amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 13,
+   "before": "        if self.spent_today + amount > self.daily_limit:",
+   "after": "        if self.spent_today + amount >= self.daily_limit:",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount >= self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 15,
+   "before": "        self.balance = self.balance - amount",
+   "after": "        self.balance = self.balance + amount",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance + amount\n        self.spent_today = self.spent_today + amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 16,
+   "before": "        self.spent_today = self.spent_today + amount",
+   "after": "        self.spent_today = self.spent_today - amount",
+   "code": "class BankAccount:\n\n    def __init__(self, balance=0, daily_limit=500):\n        self.balance = balance\n        self.daily_limit = daily_limit\n        self.spent_today = 0\n\n    def deposit(self, amount):\n        self.balance = self.balance + amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError('insufficient funds')\n        if self.spent_today + amount > self.daily_limit:\n            raise ValueError('daily limit exceeded')\n        self.balance = self.balance - amount\n        self.spent_today = self.spent_today - amount\n\n    def transfer(self, other, amount):\n        self.withdraw(amount)\n        other.deposit(amount)",
+   "status": "missed"
+  }
+ ],
+ "total": 9,
+ "caught": 3,
+ "missed": 6,
+ "timeouts": 0,
+ "score": 33,
+ "run_ms": 661
+}

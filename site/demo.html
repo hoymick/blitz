@@ -251,6 +251,32 @@
       white-space: pre-wrap;
     }
 
+    /* ---------- proof card (live demo): the first verified test, shown end to end ---------- */
+    .proof-card { display: none; margin: 14px 16px 0; border: 1px solid var(--line-2); border-left: 4px solid var(--fixed);
+      border-radius: 14px; background: var(--bg); padding: 16px 18px; }
+    .proof-card.visible { display: block; animation: cardIn 0.25s ease both; }
+    .proof-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .proof-head .t { font-weight: 700; font-size: 15.5px; color: var(--text); }
+    .proof-head .sub { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .proof-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .proof-steps { grid-template-columns: 1fr; } }
+    .proof-step { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg-2); min-width: 0; }
+    .proof-step-h { font-weight: 700; font-size: 13.5px; color: var(--text); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .proof-step-h .num { font-size: 17px; color: var(--fixed); line-height: 1; }
+    .proof-code { margin: 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+      font-family: var(--mono); font-size: 11.5px; color: var(--text-2); white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+    .proof-note { font-size: 11.5px; color: var(--muted-2); margin-top: 8px; line-height: 1.45; }
+    .proof-run { border-radius: 8px; padding: 7px 9px; font-size: 12px; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+    .proof-run.fail { background: #FEF2F2; border: 1px solid #FECACA; }
+    .proof-run.pass { background: #F0FDF4; border: 1px solid #BBF7D0; }
+    .proof-run .verdict { font-weight: 700; margin-right: 4px; }
+    .proof-run.fail .verdict { color: var(--missed); }
+    .proof-run.pass .verdict { color: var(--caught); }
+    .proof-run code { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--text-2);
+      white-space: pre-wrap; word-break: break-word; }
+    .test-box.candidate { border-style: dashed; }
+    .test-box.candidate .bar { color: var(--accent-hover); }
+
     .results { display: none; }
     .results.visible { display: block; }
     .score-head {
@@ -557,6 +583,7 @@
         <div class="error" id="error"></div>
 
         <section class="results" id="results">
+          <section class="proof-card" id="proof-card"></section>
           <div class="score-head">
             <div class="score-cell">
               <div class="score-big" id="score">—</div>
@@ -1000,6 +1027,13 @@
         if (f.status === "writing" || f.status === "verifying") {
           cls = f.status;
           badge = `<span class="badge ${f.status}">${f.status} test</span>`;
+          if (f.candidate && f.candidate.test_code) {
+            const c = f.candidate;
+            extra += `<div class="test-box candidate">
+                <div class="bar"><span>${c.waiting_python ? "candidate test · verifying when Python is ready" : "candidate test · verifying…"} · ${esc(shortModel(c.model || "—"))}${c.ms != null ? " · " + c.ms + " ms" : ""}</span></div>
+                <pre>${esc(c.test_code)}</pre>
+              </div>`;
+          }
         } else if (f.status === "verified") {
           cls = "fixed";
           badge = `<span class="badge fixed">fixed ✅</span>`;
@@ -1101,9 +1135,13 @@
       return "swarm";
     }
     function renderCalls(totalMs) {
+      const inFlightNow = Object.values(state.lanes || {}).reduce((n, lanes) =>
+        n + Object.values(lanes).filter((l) => l && (l.state === "writing" || l.state === "verifying")).length, 0);
       if (!state.calls.length) {
-        callsEl.innerHTML = `<div class="act-empty">No AI calls yet.</div>`;
-        nexusTotal.textContent = "";
+        callsEl.innerHTML = inFlightNow
+          ? `<div class="act-empty"><strong>${inFlightNow} AI call${inFlightNow === 1 ? "" : "s"} in flight</strong> · Nexus Auto…</div>`
+          : `<div class="act-empty">No AI calls yet.</div>`;
+        nexusTotal.textContent = inFlightNow ? `${inFlightNow} in flight` : "";
         return;
       }
       const groups = {};
@@ -1147,6 +1185,7 @@
       Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
       $("swarm-line").classList.remove("visible");
       $("adj").style.display = "none";
+      if ($("proof-card")) { $("proof-card").classList.remove("visible"); $("proof-card").innerHTML = ""; }
       fixBtn.style.display = copyAllBtn.style.display = downloadBtn.style.display = "none";
       resultsEl.classList.remove("visible");
       $("saved").classList.remove("visible");
@@ -1240,9 +1279,11 @@
             state.scoreBefore = ev.score;
             setScore(ev.score);
             renderStats();
-            timingEl.textContent = `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
-              (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
-              (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "");
+            timingEl.textContent = ev.precomputed
+              ? `Mutation run: precomputed for this bundled example (deterministic — same result every time): ${ev.total} mutants, ${ev.score}% caught. The AI test writing and every verification below are live.`
+              : `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
+                (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
+                (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "");
             renderGrid();
             log("accent", `Run done: ${ev.score}% (${ev.caught}/${ev.total} caught) in ${(ev.run_ms / 1000).toFixed(1)}s`);
             if (ev.missed > 0 && state.aiEnabled) fixBtn.style.display = "inline-flex";
@@ -1277,6 +1318,44 @@
     }
     svMin.addEventListener("input", () => { localStorage.setItem("blitz-min-per-test", svMin.value); renderSaved(); });
 
+    // ---------- proof card (live demo): the first verified test, shown end to end ----------
+    function renderProof(ev) {
+      const el = $("proof-card");
+      if (!el || !ev) return;
+      const lines = (s) => String(s || "").split("\n").map((l) => l.trimEnd()).filter(Boolean);
+      const buggyLines = lines(ev.buggy && ev.buggy.output);
+      const failLine = buggyLines.find((l) => /AssertionError|assert |^E\s{2,}/.test(l)) || buggyLines[buggyLines.length - 1] || "failed";
+      const fixedLines = lines(ev.fixed && ev.fixed.output);
+      const passLine = fixedLines[fixedLines.length - 1] || "passed";
+      const secTag = ev.security
+        ? `<span class="sec-tag">Security · ${esc(({ auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak" })[ev.kind] || "security")}</span>` : "";
+      el.innerHTML = `
+        <div class="proof-head">
+          <span class="t">✅ Verified live in your browser — one planted bug, caught by a test Blitz just wrote</span>
+          <span class="sub">mutant #${ev.id} · line ${ev.line}${ev.model ? " · Nexus Auto: " + esc(shortModel(ev.model)) : ""}${ev.call_ms != null ? " · " + ev.call_ms + " ms" : ""}</span>
+        </div>
+        <div class="proof-steps">
+          <div class="proof-step">
+            <div class="proof-step-h"><span class="num">①</span> Your tests missed this bug</div>
+            <div class="diff minus"><span class="sign">−</span>${esc(String(ev.before).trim())}</div>
+            <div class="diff plus"><span class="sign">+</span>${esc(String(ev.after).trim())}</div>
+            <div class="proof-note">Blitz planted this change on line ${ev.line} of your code. Your existing tests still passed on it, so this bug would have shipped unnoticed. ${secTag}</div>
+          </div>
+          <div class="proof-step">
+            <div class="proof-step-h"><span class="num">②</span> Blitz wrote this test</div>
+            <pre class="proof-code">${esc(ev.test_code || "")}</pre>
+            ${ev.reason ? `<div class="proof-note">${esc(ev.reason)}</div>` : ""}
+          </div>
+          <div class="proof-step">
+            <div class="proof-step-h"><span class="num">③</span> Watch it catch the bug</div>
+            <div class="proof-run fail"><span class="verdict">❌ FAILED</span> on the buggy version (the planted bug)<code>${esc(failLine)}</code></div>
+            <div class="proof-run pass"><span class="verdict">✅ PASSED</span> on your real code<code>${esc(passLine)}</code></div>
+            <div class="proof-note">Both runs just executed here in your browser (Pyodide + pytest): the test fails on the mutant and passes on the original code.</div>
+          </div>
+        </div>`;
+      el.classList.add("visible");
+    }
+
     function onFixEvent(ev) {
           if (ev.type === "error") {
             showError(ev.error);
@@ -1291,11 +1370,26 @@
             scheduleRender();
           } else if (ev.type === "lane") {
             (state.lanes[ev.id] ||= {})[ev.lane] = { state: ev.state, model: ev.model, ms: ev.ms, angle: ev.angle };
-            if (state.calls.length) renderCalls(null);   // live "calls in flight" counter
+            renderCalls(null);   // live "calls in flight" counter, before the first reply too
             if (ev.state === "verified" || ev.state === "failed") {
               log(ev.state === "verified" ? "caught" : "missed",
                 `#${ev.id} lane ${ev.lane + 1} ${ev.state === "verified" ? "verified ✅" : "failed ❌"} · ${shortModel(ev.model) || "—"} · ${ev.ms} ms`);
             }
+            scheduleRender();
+          } else if (ev.type === "candidate") {
+            const prev = state.fix[ev.id] || {};
+            state.fix[ev.id] = { ...prev, status: prev.status || "writing", candidate: ev };
+            log("ai", `Candidate test for #${ev.id} arrived (${shortModel(ev.model || "—")}${ev.ms != null ? " · " + ev.ms + " ms" : ""})` +
+              (ev.waiting_python ? " — verifying when Python is ready" : " — verifying…"));
+            scheduleRender();
+          } else if (ev.type === "score") {
+            const from = state.scoreAfter != null ? state.scoreAfter : state.scoreBefore;
+            state.scoreAfter = ev.score_after;
+            if (from != null) animateScore(from, ev.score_after);
+            renderStats();
+          } else if (ev.type === "proof") {
+            renderProof(ev);
+            log("caught", `Proof: the test for #${ev.id} fails on the buggy version and passes on the real code — verified in your browser`);
             scheduleRender();
           } else if (ev.type === "breaking") {
             state.breaking[ev.id] = ev.breaking;

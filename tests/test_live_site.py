@@ -1,0 +1,95 @@
+"""The live demo's fast path: precomputed bundled-example results, service worker + landing
+prefetch, and the proof-card / candidate hooks. Source + built-site checks; no browser, no network."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_live_data_matches_the_recorded_rule_based_results():
+    live = ROOT / "site" / "live-data" / "vote.json"
+    rep = ROOT / "site" / "replays" / "vote.json"
+    if not live.exists() or not rep.exists():
+        pytest.skip("site not built")
+    d = json.loads(live.read_text())
+    r = json.loads(rep.read_text())
+    recorded = {}
+    for e in r["run"]:
+        ev = e["event"]
+        if ev["type"] == "mutant" and not ev["mutant"].get("smart"):
+            recorded[ev["mutant"]["id"]] = ev["mutant"]["status"]
+    assert d["mutants"] and d["total"] == len(d["mutants"])
+    for m in d["mutants"]:
+        assert m["status"] in ("caught", "missed", "timeout")
+        assert m["code"] and m["before"] and m["after"]
+        if m["id"] in recorded:
+            assert m["status"] == recorded[m["id"]], f"mutant {m['id']} differs from the recorded run"
+    assert d["score"] == round(d["caught"] / d["total"] * 100)
+    # the demo's target example: 8 rule-based mutants, 4 missed (the ones the swarm writes tests for)
+    if d["example"] == "vote":
+        assert d["total"] == 8 and d["missed"] == 4
+
+
+def test_mutant_cap_matches_between_build_and_browser():
+    js = (ROOT_JS := ROOT / "site_src" / "live.js").read_text()
+    py = (ROOT / "scripts" / "build_live_data.py").read_text()
+    cap_js = int(re.search(r"const MAX_MUTANTS = (\d+);", js).group(1))
+    cap_py = int(re.search(r"^MAX_MUTANTS = (\d+)", py, re.M).group(1))
+    assert cap_js == cap_py == 40
+
+
+def test_live_page_starts_the_swarm_without_waiting_for_python():
+    js = (ROOT / "site_src" / "live.js").read_text()
+    assert "bundledPrecomputed" in js and "precomputedRun" in js
+    assert 'live-data/${encodeURIComponent(id)}.json' in js
+    # demo mode does not ask local Python for the prompt (the server looks it up by example + mutant id)
+    assert "const lp = useDemo ?" in js
+    # candidates are shown before verification; verification returns both pytest outputs for the proof card
+    assert 'emit({ type: "candidate"' in js
+    assert 'emit({ type: "proof"' in js
+    assert 'emit({ type: "score"' in js
+    assert 'py("verify_detail"' in js
+    assert "verification waiting for Python download" in js
+    assert "autoStart();" in js
+
+
+def test_proof_card_and_candidate_are_in_the_app():
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    assert 'id="proof-card"' in html
+    for needle in ("①", "②", "③", "Your tests missed this bug", "Blitz wrote this test", "Watch it catch the bug"):
+        assert needle in html
+    assert 'ev.type === "proof"' in html and 'ev.type === "candidate"' in html and 'ev.type === "score"' in html
+
+
+def test_service_worker_and_landing_prefetch():
+    sw = (ROOT / "site_src" / "sw.js").read_text()
+    pf = (ROOT / "site_src" / "prefetch.js").read_text()
+    assert "cdn.jsdelivr.net" in sw and "caches.open" in sw and "clients.claim" in sw
+    # the prefetch runs inside the worker (survives navigation), single-flight, with the real file names
+    assert 'addEventListener("message"' in sw and "pyodide-lock.json" in sw and "warming" in sw
+    assert "pyodide.asm.mjs" in sw and "pyodide.asm.js" not in sw.replace("pyodide.asm.mjs", "")
+    assert 'dataset.page !== "landing"' in pf and 'type: "prefetch"' in pf
+    if (ROOT / "site" / "index.html").exists():
+        assert 'src="prefetch.js"' in (ROOT / "site" / "index.html").read_text()
+        assert 'src="prefetch.js"' in (ROOT / "site" / "live.html").read_text()
+        assert (ROOT / "site" / "sw.js").exists()
+
+
+def test_verify_detail_returns_both_pytest_outputs(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "site_src" / "py"))
+    import blitz_live
+    blitz_live.WORK = str(tmp_path)   # /work is Pyodide's virtual FS
+    ok, fb, detail = blitz_live.verify_detail(
+        "def f(x):\n    return x + 1\n",
+        "from code_under_test import f\n\ndef test_ok():\n    assert f(1) == 2\n",
+        "from code_under_test import f\n\ndef test_blitz_0():\n    assert f(2) == 3\n",
+        "def f(x):\n    return x + 2\n",
+    )
+    assert ok and fb == ""
+    assert detail["fixed"]["status"] == "pass" and detail["buggy"]["status"] == "fail"
+    assert "AssertionError" in detail["buggy"]["output"]

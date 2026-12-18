@@ -1,0 +1,78 @@
+{
+ "example": "vote",
+ "language": "python",
+ "security": false,
+ "built_at": "2026-12-18T18:23:37.860307+00:00",
+ "mutants": [
+  {
+   "id": 0,
+   "line": 2,
+   "before": "    if age >= 18:",
+   "after": "    if age >= 19:",
+   "code": "def can_vote(age):\n    if age >= 19:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "missed"
+  },
+  {
+   "id": 1,
+   "line": 2,
+   "before": "    if age >= 18:",
+   "after": "    if age > 18:",
+   "code": "def can_vote(age):\n    if age > 18:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 3,
+   "before": "        return True",
+   "after": "        return False",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return False\n    return False\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 4,
+   "before": "    return False",
+   "after": "    return True",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return True\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 8,
+   "before": "    total = price - 2",
+   "after": "    total = price - 3",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price - 3\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 8,
+   "before": "    total = price - 2",
+   "after": "    total = price + 2",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price + 2\n    if is_student:\n        total = total - 3\n    return total",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 10,
+   "before": "        total = total - 3",
+   "after": "        total = total - 4",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total - 4\n    return total",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 10,
+   "before": "        total = total - 3",
+   "after": "        total = total + 3",
+   "code": "def can_vote(age):\n    if age >= 18:\n        return True\n    return False\n\ndef discount(price, is_student):\n    total = price - 2\n    if is_student:\n        total = total + 3\n    return total",
+   "status": "missed"
+  }
+ ],
+ "total": 8,
+ "caught": 4,
+ "missed": 4,
+ "timeouts": 0,
+ "score": 50,
+ "run_ms": 614
+}
