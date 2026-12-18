@@ -139,6 +139,92 @@ def parse_reply(text):
     return reason, test_code
 
 
+def assertion_fingerprint(code):
+    """What a Python test checks, independent of names and spelling: the set of (expression,
+    expected) pairs its asserts compare (`assert f(18) is True`, `assert f(18) == True` and
+    `assert f(18)` are the same check; simple local variables are inlined) plus every
+    `pytest.raises(E)` block. Two tests with the same non-empty fingerprint test the same
+    input/output. None when the test can't be parsed or has no assertions."""
+    import ast
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError:
+        return None
+    dump = lambda n: ast.dump(n, include_attributes=False)
+    checks = set()
+    for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+        env = {}
+
+        def sub(node):
+            class Inline(ast.NodeTransformer):
+                def visit_Name(self, n):
+                    return env.get(n.id, n) if isinstance(n.ctx, ast.Load) else n
+            return Inline().visit(ast.parse(ast.unparse(node), mode="eval").body)
+        for st in ast.walk(fn):
+            if isinstance(st, ast.Assign) and len(st.targets) == 1 and isinstance(st.targets[0], ast.Name):
+                env[st.targets[0].id] = sub(st.value)
+            elif isinstance(st, ast.Assert):
+                t = sub(st.test)
+                if isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not):
+                    checks.add((dump(t.operand), "eq", dump(ast.Constant(False))))
+                elif isinstance(t, ast.Compare) and len(t.ops) == 1:
+                    op = "eq" if isinstance(t.ops[0], (ast.Eq, ast.Is)) else type(t.ops[0]).__name__
+                    right = t.comparators[0]
+                    left = t.left
+                    if isinstance(left, ast.Constant) and not isinstance(right, ast.Constant):
+                        left, right = right, left            # `True == f(x)` is `f(x) == True`
+                    checks.add((dump(left), op, dump(right)))
+                else:
+                    checks.add((dump(t), "eq", dump(ast.Constant(True))))
+            elif isinstance(st, ast.With):
+                for item in st.items:
+                    c = item.context_expr
+                    if isinstance(c, ast.Call) and getattr(c.func, "attr", None) == "raises":
+                        body = [dump(sub(b.value)) for b in st.body if isinstance(b, ast.Expr)]
+                        checks.add(("raises", dump(c.args[0]) if c.args else "", tuple(body)))
+    return frozenset(checks) or None
+
+
+def _normalize_test(code):
+    """Canonical form of a test's code: AST dump without docstrings, any test name (same as
+    hybrid.normalize_test; kept here so the in-browser engine needs no extra module)."""
+    import ast
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return " ".join((code or "").split())
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            node.name = "f"
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Module)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                node.body = node.body[1:] or [ast.Pass()]
+    return ast.dump(tree, include_attributes=False)
+
+
+def mark_duplicate_tests(results):
+    """Mark verified results whose test repeats an earlier one: identical code (any test name) or
+    the same assertions on the same inputs. Keeps the first; returns how many were marked."""
+    seen_code, seen_checks, dup = {}, {}, 0
+    for r in results:
+        if not r.get("verified"):
+            continue
+        code = r.get("test_code") or ""
+        k1 = _normalize_test(code)
+        k2 = assertion_fingerprint(code)
+        first = seen_code.get(k1) or (seen_checks.get(k2) if k2 else None)
+        if first is not None:
+            r["duplicate"] = True          # verified, but the same test as an earlier one: counted once
+            r["duplicate_of"] = first
+            dup += 1
+            continue
+        seen_code[k1] = r.get("id")
+        if k2:
+            seen_checks[k2] = r.get("id")
+    return dup
+
+
 def parse_matters(text):
     """The "MATTERS:" line of a reply: one plain-English sentence on what goes wrong for a user if
     the bug ships (asked for in the same call that writes the test). None if absent."""
@@ -746,18 +832,10 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
 
     ordered = [results[m["id"]] for m in targets]
     extra_results = [regression_result] if regression_result is not None else []
-    # dedupe: the regression pass and the swarm often write the same assertion; count each test once
-    seen_codes, unique_verified, dup = set(), [], 0
-    from blitz import hybrid
-    for r in [r for r in ordered + extra_results if r["verified"]]:
-        k = hybrid.normalize_test(r["test_code"] or "")
-        if k in seen_codes:
-            r["duplicate"] = True     # verified, but the same test as an earlier one: counted once
-            dup += 1
-            continue
-        seen_codes.add(k)
-        unique_verified.append(r)
-    verified = unique_verified
+    # dedupe: the regression pass and the swarm often write the same assertion, and two bugs on
+    # one line often get the same test; count each test once (same code, or same inputs/outputs)
+    dup = mark_duplicate_tests(ordered + extra_results)
+    verified = [r for r in ordered + extra_results if r["verified"] and not r.get("duplicate")]
     try:
         stats.record_fix(len(verified))
     except OSError:

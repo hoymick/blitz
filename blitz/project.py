@@ -1374,18 +1374,10 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                             fix_summary["first_verified_ms"] = reg_res.get("ms")
                     fix_summary["regression_pass"] = {"verified": bool(reg_res.get("verified")),
                                                       "detail": reg_res.get("detail"), "ms": reg_res.get("ms")}
-                    from blitz import hybrid as _h
-                    seen, dup = set(), 0
+                    from blitz.fixer import mark_duplicate_tests
                     for r in fix_summary["results"]:
-                        if not r.get("verified"):
-                            continue
-                        k = _h.normalize_test(r.get("test_code") or "")
-                        if k in seen:
-                            r["duplicate"] = True
-                            dup += 1
-                        else:
-                            seen.add(k)
-                    fix_summary["duplicates_removed"] = dup
+                        r.pop("duplicate", None)
+                    fix_summary["duplicates_removed"] = mark_duplicate_tests(fix_summary["results"])
                     fix_summary["new_test_files"] = project.new_test_files(fix_summary["results"])
                     fix_summary["new_tests_text"] = "\n\n".join(
                         f"# ---- {rel} ----\n{text}" for rel, text in fix_summary["new_test_files"].items())

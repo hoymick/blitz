@@ -375,6 +375,42 @@
     if (p) p.textContent = `Precomputed: ${pre.score}% (${pre.caught}/${pre.total} caught) · AI test writing starts now (fresh, live)`;
     emit({ type: "done", score: pre.score, total: pre.total, caught: pre.caught, missed: pre.missed,
       timeouts: pre.timeouts || 0, smart: 0, run_ms: pre.run_ms, language: "python", precomputed: true });
+    liveJudge(ex, pre);   // not awaited: the swarm starts now; the live verdicts replace these as they land
+  }
+
+  // Run the example's existing tests against every planted bug LIVE in the fast verifier
+  // (MicroPython). The precomputed verdicts stay only as a fallback: for the whole run if the
+  // existing tests can't run there, or for a single bug MicroPython can't load. The app is told
+  // which source each verdict came from (window.BlitzLiveJudge).
+  async function liveJudge(ex, pre) {
+    const tell = (ev) => { if (typeof window.BlitzLiveJudge === "function") window.BlitzLiveJudge(ev); };
+    const fallback = (reason) => tell({ type: "judge_done", source: "precomputed", reason });
+    if (fast.broken) return fallback("the fast verifier is not available in this browser");
+    tell({ type: "judge_start", total: pre.mutants.length });
+    try {
+      fastWorker();
+      await fast.ready;
+    } catch (_) { return fallback("the fast verifier did not load"); }
+    const t0 = performance.now();
+    let base;
+    try { base = await fastCall("run", [ex.code, ex.tests], 8000); }
+    catch (_) { return fallback("the existing tests timed out in the fast verifier"); }
+    if (base.status !== "pass") return fallback("the existing tests don't run in the fast verifier (MicroPython)");
+    let live = 0, kept = 0, changed = [];
+    for (const m of pre.mutants) {
+      let status = null;
+      try {
+        const r = await fastCall("run", [m.code, ex.tests], 8000);
+        if (r.status === "pass") status = "missed";
+        else if (r.status === "fail") status = "caught";
+      } catch (e) { status = e.fastTimeout ? "timeout" : null; }
+      if (status === null) { kept++; tell({ type: "judge_mutant", id: m.id, status: m.status, source: "precomputed" }); continue; }
+      live++;
+      if (status !== m.status) changed.push({ id: m.id, precomputed: m.status, live: status });
+      tell({ type: "judge_mutant", id: m.id, status, source: "micropython" });
+    }
+    tell({ type: "judge_done", source: kept ? "mixed" : "micropython", live, kept, changed,
+           ms: Math.round(performance.now() - t0) });
   }
 
   async function runFlow(req, emit) {
@@ -778,6 +814,36 @@
       }
     }
 
+    // duplicates: two verified tests that are the same code (any name) or check the same inputs and
+    // outputs (e.g. two bugs on one line, one test catches both) -> keep the first, count it once
+    const verifiedRes = results.filter((r) => r.verified);
+    if (verifiedRes.length > 1) {
+      let dups = null;
+      if (pythonReadyFlag) {
+        try { dups = await py("duplicates", [verifiedRes.map((r) => ({ id: r.id, verified: true, test_code: r.test_code }))]); }
+        catch (_) { dups = null; }
+      }
+      if (!dups) {   // the full engine is not here: a plain-text fallback (same asserts, names ignored)
+        dups = {};
+        const key = (code) => String(code || "").split("\n").map((l) => l.trim())
+          .filter((l) => /^assert\b/.test(l)).map((l) => l.replace(/\s+/g, "").replace(/(isTrue|==True)$/, ""))
+          .sort().join("|");
+        const seen = {};
+        for (const r of verifiedRes) {
+          const k = key(r.test_code);
+          if (k && seen[k] !== undefined) dups[r.id] = seen[k]; else if (k) seen[k] = r.id;
+        }
+      }
+      for (const r of verifiedRes) {
+        const of = dups[r.id] ?? dups[String(r.id)];
+        if (of !== undefined && of !== null) {
+          r.duplicate = true;
+          r.duplicate_of = of;
+          emitResult(r);
+        }
+      }
+    }
+
     const tExplain = performance.now();
     for (const r of results.filter((x) => x.verified)) {
       try {
@@ -788,7 +854,7 @@
     const explainMs = Math.round(performance.now() - tExplain);
 
     const tRescore = performance.now();
-    const winners = results.filter((r) => r.verified).map((r) => r.test_code);
+    const winners = results.filter((r) => r.verified && !r.duplicate).map((r) => r.test_code);
     const allTests = await py("combine", [run.tests, winners]);
     let after = scoreBefore, secAfter = null;
     const sec = run.mutants.filter((m) => m.security);
@@ -806,10 +872,13 @@
     const swarmCalls = calls.filter((c) => c.group === "swarm");
     // recorded replies: their durations are from the recording, so no live fan-out / speed-up claim
     const sum = recorded ? 0 : swarmCalls.reduce((s, c) => s + c.ms, 0);
-    setProgress(`Done: ${scoreBefore}% → ${after}% · ${results.filter((r) => r.verified).length} test(s) verified in your browser` +
+    const nDup = results.filter((r) => r.verified && r.duplicate).length;
+    setProgress(`Done: ${scoreBefore}% → ${after}% · ${results.filter((r) => r.verified && !r.duplicate).length} test(s) verified in your browser` +
+      (nDup ? ` · ${nDup} duplicate${nDup === 1 ? "" : "s"} removed` : "") +
       (recorded ? " · AI replies from the recorded run (free demo AI busy)" : ""));
     emit({ type: "done",
       results: results.map(({ _reply, _fast, counted, ...r }) => r),
+      duplicates_removed: results.filter((r) => r.verified && r.duplicate).length,
       new_tests_text: allTests, score_before: scoreBefore, score_after: after,
       adjusted_score_before: null, adjusted_score_after: null, likely_equivalent: 0, total_mutants: run.mutants.length,
       total_ms: Math.round(performance.now() - tStart),

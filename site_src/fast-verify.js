@@ -56,6 +56,17 @@ self.onmessage = async (e) => {
       await (mp ||= init());
       return self.postMessage({ id, ok: true, result: true });
     }
+    if (fn === "run") {   // the existing tests against one version of the code (live mutation judging)
+      await (mp ||= init());
+      const [code, tests] = args;
+      const t0 = performance.now();
+      const r = runOnce(code, tests);
+      if (!r) return self.postMessage({ id, ok: true, result: { status: "unknown",
+        import_error: /BLITZ_IMPORT_ERROR/.test(out), ms: Math.round(performance.now() - t0) } });
+      return self.postMessage({ id, ok: true, result: {
+        status: r.total >= 1 && r.passed === r.total ? "pass" : "fail",
+        total: r.total, passed: r.passed, failed: r.failed, errors: r.errors, ms: Math.round(performance.now() - t0) } });
+    }
     if (fn === "verify") {
       await (mp ||= init());
       const [code, tests, testCode, mutantCode] = args;

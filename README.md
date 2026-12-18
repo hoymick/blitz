@@ -44,14 +44,33 @@ assertion. Per-case results, the misses and why, earlier runs and every replay:
 
 - **Tests are verified both ways:** every test Blitz keeps passes on your real code and fails on the
   planted bug it targets. Nothing else is kept.
-- **A parallel swarm on Ultra-fast models:** several agents write candidates at once through
-  Fireworks Nexus Auto; the simplest verified one wins (measured fan-out: 12 calls, 7.9 s wall-clock
-  vs 41.6 s summed call time — [docs/nexus-telemetry.json](docs/nexus-telemetry.json)). Same job on
-  the standard `firerouter` route: 17.6 s vs 12.8 s on Nexus Auto ([docs/nexus-compare.json](docs/nexus-compare.json)).
+- **The cheapest AI arm per bug caught, with parallel fan-out on Fireworks Nexus:** several agents
+  write candidates at once through Nexus Auto and the simplest verified one wins. What the data
+  supports is cost per bug caught and wall-clock fan-out (table below) — not that the swarm catches
+  more bugs.
 - **Python, TypeScript and Rust (beta)**, in the CLI and the local app; the hosted browser demo
   runs Python. Rust works end to end but is slower and weaker on real crates — hence beta.
 - **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,
   VS Code extension.
+
+## Fireworks Nexus: what the data supports
+
+| Measured | Blitz | One plain call | Plain, same tokens | Plain, same 6 calls | Source |
+|---|---|---|---|---|---|
+| Cost per bug caught (strict), held-out 9 | **$0.057** (4 bugs, $0.23) | $0.070 (3, $0.21) | $0.079 (5, $0.39) | $0.30–0.36 (6, $1.77–2.14) | [after_tables.md](benchmarks/after_tables.md) |
+| Cost per bug caught (strict), Python 10 | **$0.074** (4, $0.29) | $0.144 (2, $0.29) | $0.42 (1 of 9 valid, $0.42) | $0.77–1.28 (2, $1.55–2.56) | [after_tables.md](benchmarks/after_tables.md) |
+
+- **Wall-clock fan-out:** 12 calls finished in 7.9 s wall-clock vs 41.6 s summed call time
+  ([nexus-telemetry.json](docs/nexus-telemetry.json)); on the Password checker the swarm fixed 8 bugs
+  in 12.8 s vs 38.7 s one agent at a time — using 3× the calls (24 vs 8)
+  ([nexus-compare.json](docs/nexus-compare.json)). The `firerouter` route took 17.6 s for the same job.
+- **What it does not show:** the swarm does not catch more. In the same comparison a single agent,
+  one call at a time, verified the same 8/8 and 2/2 bugs, with a *faster* first verified test
+  (3.2 s vs 7.1 s; 10.3 s vs 11.2 s), and on the 2-bug job it also finished sooner (41.7 s vs
+  48.4 s). And plain AI given a matched budget caught more real bugs on the held-out set (above).
+- **Equal-token comparison (enforced budget, no arm can overshoot):** the protocol is frozen
+  ([budget_protocol.json](benchmarks/budget_protocol.json)); results pending — the Fireworks usage cap
+  blocked the run on Dec 18, and this line will be replaced with the measured table.
 
 ## Try it free — no key needed
 

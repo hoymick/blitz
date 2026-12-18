@@ -14,6 +14,10 @@
 import DATA from "./_demo_data.json" with { type: "json" };
 
 const FIREWORKS = "https://api.fireworks.ai/inference/v1/chat/completions";
+// The demo swarm asks for the Ultra-fast router first; if Fireworks refuses that model for this key
+// (403 / 404 / 400 — not a usage cap), it falls back to "auto" and remembers that for 6 hours.
+export const ULTRAFAST = "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast";
+const NO_ULTRA_KEY = "ultrafast_refused";
 export const LIMITS = { perIp: 5, windowSeconds: 600, perDay: 300, maxTokens: 900 };
 
 // one calm message for every refusal of the shared demo key (our caps, or Fireworks' 429 / quota)
@@ -130,15 +134,30 @@ export async function onRequestPost({ request, env }) {
     env.DEMO_KV.put(u.dayKey, String(u.day + 1), { expirationTtl: 2 * 86400 }),
   ]);
   const t0 = Date.now();
-  let res, data = {};
+  const call = (model) => fetch(FIREWORKS, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.FIREWORKS_DEMO_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens,
+      stream: true, stream_options: { include_usage: true } }),
+  });
+  let res, data = {}, requested = ULTRAFAST, fallbackNote = null;
   try {
-    res = await fetch(FIREWORKS, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.FIREWORKS_DEMO_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens,
-        stream: true, stream_options: { include_usage: true } }),
-    });
+    if (await env.DEMO_KV.get(NO_ULTRA_KEY)) {
+      requested = "auto";
+      fallbackNote = "Ultra-fast router refused for this key earlier → auto";
+    }
+    res = await call(requested);
     if (!res.ok) data = await res.json().catch(() => ({}));
+    const msg = (data.error && data.error.message) || "";
+    if (!res.ok && requested !== "auto" && [400, 403, 404].includes(res.status) && !refused(res.status, msg)) {
+      // the Ultra-fast router itself was refused (plan / model access): fall back to auto
+      await env.DEMO_KV.put(NO_ULTRA_KEY, `${res.status}: ${msg}`.slice(0, 200), { expirationTtl: 6 * 3600 });
+      fallbackNote = `Ultra-fast router refused (${res.status}) → auto`;
+      requested = "auto";
+      data = {};
+      res = await call(requested);
+      if (!res.ok) data = await res.json().catch(() => ({}));
+    }
   } catch {
     return json({ error: BUSY, busy: true, detail: "upstream unreachable" }, 503);
   }
@@ -161,7 +180,8 @@ export async function onRequestPost({ request, env }) {
     return json({ error: BUSY, busy: true, detail: "upstream stream interrupted" }, 503);
   }
   return json({
-    reply: out.reply, model: out.model || "auto", usage: out.usage || null, ms: Date.now() - t0,
+    reply: out.reply, model: out.model || requested, requested_model: requested, fallback_note: fallbackNote,
+    usage: out.usage || null, ms: Date.now() - t0,
     ttft_ms: out.ttft_ms, remaining_ip: Math.max(0, LIMITS.perIp - u.ip - 1),
   });
 }

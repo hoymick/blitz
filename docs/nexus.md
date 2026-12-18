@@ -80,7 +80,8 @@ candidate, with the runtime that ran them: MicroPython, Pyodide or pytest) · **
 (smart mutants + swarm 3, `model="auto"`): every call with the model that answered (response
 `model` field), latency, tokens and tokens/s. The app and the live page show the same data live
 in their Nexus panel: calls in flight, served model per call, latency, tokens/s, and wall-clock
-vs summed call time. Time to first token is not measured (the calls are non-streaming).
+vs summed call time. This recording predates streaming, so it has no time to first token; the
+stats bar (below) measures it on streamed calls now.
 
 | Calls | Models that answered | Wall-clock vs summed call time | Fan-out | p50 / p95 latency | Verified tests | Score |
 |---|---|---|---|---|---|---|
@@ -90,6 +91,12 @@ vs summed call time. Time to first token is not measured (the calls are non-stre
 answered by Ultra-fast DeepSeek) vs the standard `firerouter` route 17.6 s (p50 8.6 s, mostly the
 non-Ultra-fast DeepSeek). The explicit Ultra-fast router id returns 403 on this key's plan (probed),
 so `auto` is the way to reach Ultra-fast models here. Raw: [nexus-compare.json](nexus-compare.json).
+
+**Read this comparison for what it shows, not more:** the swarm's advantage here is wall-clock
+fan-out (Password: 12.8 s vs 38.7 s one at a time, for 3× the calls). It did **not** verify more
+bugs — the single agent verified the same 8/8 and 2/2 — and the single agent's first verified test
+came sooner on both jobs (3.2 s vs 7.1 s; 10.3 s vs 11.2 s); on the 2-bug hero job the single agent
+also finished sooner (41.7 s vs 48.4 s).
 
 ## Nexus Auto vs other routes: measured
 

@@ -180,3 +180,11 @@ def breaking(code, test_code, mutant_code):
 
 def combine(tests, test_codes):
     return fixer.SnippetTarget("", tests).combine(test_codes)
+
+
+def duplicates(results):
+    """[{id, verified, test_code}] -> {id: duplicate_of} for verified tests that repeat an earlier
+    one (same code under any name, or the same assertions on the same inputs)."""
+    rs = [dict(r) for r in results]
+    fixer.mark_duplicate_tests(rs)
+    return {str(r["id"]): r["duplicate_of"] for r in rs if r.get("duplicate")}

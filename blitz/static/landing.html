@@ -290,8 +290,8 @@
         <div class="nx-card reveal">
           <span class="nx-tag open">Runtime · open Ultra-fast</span>
           <div class="nx-big">0 closed calls</div>
-          <p>The product only calls Nexus Auto (<code>model="auto"</code>). Every response's <code>model</code> field in the benchmarks and replays is an open-weight model, mostly Ultra-fast DeepSeek.</p>
-          <span class="nx-src">Password checker, 8 missed bugs: Auto + swarm <strong>12.8 s</strong> · Auto one at a time 38.7 s · firerouter 17.6 s (8/8 each) · <a href="https://github.com/hoymick/blitz/blob/main/docs/nexus.md">details</a></span>
+          <p>The product calls Nexus Auto (<code>model="auto"</code>); the free demo asks for the open Ultra-fast DeepSeek router first and falls back to <code>auto</code> if it is refused. Every response's <code>model</code> field in the benchmarks and replays is an open-weight model, mostly Ultra-fast DeepSeek.</p>
+          <span class="nx-src">Password checker, 8 missed bugs: Auto + swarm <strong>12.8 s</strong> · Auto one at a time 38.7 s · firerouter 17.6 s (8/8 each — the swarm is faster, not more accurate; one at a time had the first verified test sooner, 3.2 s vs 7.1 s) · <a href="https://github.com/hoymick/blitz/blob/main/docs/nexus.md">details</a></span>
         </div>
       </div>
       <p class="nexus-note">Every call goes to Fireworks with <code>model="auto"</code>; Blitz shows the model that actually answered.

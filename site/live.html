@@ -1094,7 +1094,9 @@
           }
         } else if (f.status === "verified") {
           cls = "fixed";
-          badge = `<span class="badge fixed">fixed ✅</span>`;
+          badge = r && r.duplicate
+            ? `<span class="badge fixed" title="the same test as the one for #${esc(r.duplicate_of)}: kept once">fixed ✅ · same test as #${esc(r.duplicate_of)}</span>`
+            : `<span class="badge fixed">fixed ✅</span>`;
         } else if (f.status === "failed") {
           badge = `<span class="badge missed">couldn't verify</span>`;
         }
@@ -1108,7 +1110,7 @@
           const name = ((r.test_code || "").match(/def (test_blitz_\w+)/) || [])[1]
             || ((r.test_code || "").match(/\b(?:test|it)\(\s*["'`](blitz_[^"'`]*)/) || [])[1] || `test_blitz_${m.id}`;
           extra += `<div class="test-box">
-              <div class="bar"><span>${esc(name)}${r.runtime === "micropython" ? " · fast verifier (MicroPython), re-checking with the full engine" : r.runtime === "pyodide" ? " · verified by Pyodide + pytest" : ""}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
+              <div class="bar"><span>${esc(name)}${r.duplicate ? ` · duplicate of #${esc(r.duplicate_of)}'s test, kept once` : ""}${r.runtime === "micropython" ? " · fast verifier (MicroPython), re-checking with the full engine" : r.runtime === "pyodide" ? " · verified by Pyodide + pytest" : ""}</span><button class="btn sm" data-copy="${m.id}">Copy</button></div>
               <pre>${esc(r.test_code || "")}</pre>
             </div>`;
         } else if (f.status === "failed" && r && r.detail && !eq) {
@@ -1127,7 +1129,7 @@
       const anim = state.seen.has(m.id) ? "" : ` anim" style="animation-delay:${Math.min(i * 15, 360)}ms`;
       return `<div class="card ${cls}${m.security ? " security" : ""}${anim}" data-line="${m.line}">
           <div class="card-head">
-            <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}</span>
+            <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}${m.judged_by === "micropython" ? ' <span title="judged live in your browser by the fast verifier (MicroPython)">· live</span>' : m.judged_by === "precomputed" ? ' <span title="precomputed verdict (MicroPython could not load this bug)">· precomputed</span>' : ""}</span>
             ${m.security ? `<span class="sec-tag">Security · ${esc(({auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak"})[m.kind] || "security")}</span>` : ""}
             ${m.smart ? `<span class="ai-tag">AI</span>` : ""}${tags}
             <span class="sp"></span>${badge}
@@ -1418,7 +1420,7 @@
     function renderSaved() {
       const ev = state.fixSummary;
       if (!ev || !state.run) return;
-      const verified = (ev.results || []).filter((r) => r.verified).length;
+      const verified = (ev.results || []).filter((r) => r.verified && !r.duplicate).length;
       const mutants = (state.run.summary && state.run.summary.total) || state.run.mutants.length;
       const ms = (state.runMs || 0) + (ev.total_ms || 0);
       const per = Math.max(1, Number(svMin.value) || 5);
@@ -1430,6 +1432,37 @@
       $("saved").classList.add("visible");
     }
     svMin.addEventListener("input", () => { localStorage.setItem("blitz-min-per-test", svMin.value); renderSaved(); });
+
+    // ---------- live mutation judging (live demo, bundled example): the existing tests are run
+    // against every planted bug in the fast verifier; the precomputed verdicts are the fallback ----------
+    window.BlitzLiveJudge = (ev) => {
+      if (!state.run) return;
+      const total = state.run.mutants.length;
+      if (ev.type === "judge_start") {
+        timingEl.textContent = `Mutation run: precomputed result shown (deterministic) · running your tests against all ${total} planted bugs live in your browser (MicroPython)…`;
+        log("accent", "Judging every planted bug live in your browser (fast verifier, MicroPython)");
+      } else if (ev.type === "judge_mutant") {
+        const i = state.run.mutants.findIndex((m) => m.id === ev.id);
+        if (i === -1) return;
+        state.run.mutants[i] = { ...state.run.mutants[i], status: ev.status, judged_by: ev.source };
+        scheduleRender();
+      } else if (ev.type === "judge_done") {
+        const caught = state.run.mutants.filter((m) => m.status === "caught").length;
+        const score = total ? Math.round(caught / total * 100) : 0;
+        if (ev.source === "precomputed") {
+          timingEl.textContent = `Mutation run: precomputed result shown (deterministic, built with the same engine) — live check unavailable: ${ev.reason}.`;
+          log("timeout", `Live mutation check unavailable (${ev.reason}): showing the precomputed result`);
+          return;
+        }
+        const diff = (ev.changed || []).length;
+        timingEl.textContent = `Mutation run: judged live in your browser by the fast verifier (MicroPython) — ` +
+          `${ev.live} of ${total} planted bugs${ev.kept ? `, ${ev.kept} from the precomputed result (MicroPython couldn't load them)` : ""} · ` +
+          `${score}% caught in ${(ev.ms / 1000).toFixed(1)} s · ` +
+          (diff ? `differs from the precomputed result on ${diff} bug(s) (live verdicts shown)` : "same as the precomputed result");
+        log(diff ? "missed" : "caught", `Live mutation check: ${caught}/${total} caught (${score}%)` + (diff ? `, ${diff} differ from the precomputed result` : ", matches the precomputed result"));
+        if (state.run.summary && !diff) renderStats();
+      }
+    };
 
     // ---------- proof card (live demo): the first verified test, shown end to end ----------
     function renderProof(ev) {
@@ -1534,11 +1567,14 @@
             scheduleRender();
             renderStats();
           } else if (ev.type === "done") {
+            for (const r of ev.results || []) {
+              if (state.fix[r.id] && r.duplicate) state.fix[r.id] = { ...state.fix[r.id], result: { ...(state.fix[r.id].result || {}), ...r } };
+            }
             state.fixMs = ev.total_ms;
             state.scoreAfter = ev.score_after;
             state.newTestsText = ev.new_tests_text;
             if (ev.score_before != null && ev.score_after != null) animateScore(ev.score_before, ev.score_after);
-            const ok = (ev.results || []).filter((r) => r.verified).length;
+            const ok = (ev.results || []).filter((r) => r.verified && !r.duplicate).length;
             if (ok) copyAllBtn.style.display = "inline-flex";
             renderStats();
             renderCalls(ev.total_ms);

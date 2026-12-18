@@ -124,3 +124,19 @@ def test_nexus_stats_bar():
     assert "stream_options: { include_usage: true }" in js and "ttft_ms" in js
     fn = (ROOT / "functions" / "api" / "demo-ai.js").read_text()
     assert "stream: true" in fn and "ttft_ms" in fn
+
+
+def test_judge_fixes_wiring():
+    js = (ROOT / "site_src" / "live.js").read_text()
+    fv = (ROOT / "site_src" / "fast-verify.js").read_text()
+    fn = (ROOT / "functions" / "api" / "demo-ai.js").read_text()
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    # live mutation judging with the fast verifier, precomputed only as a labelled fallback
+    assert "liveJudge(ex, pre);" in js and 'fastCall("run", [m.code, ex.tests]' in js
+    assert 'fn === "run"' in fv
+    assert "window.BlitzLiveJudge" in html and "judged live in your browser by the fast verifier" in html
+    assert "precomputed result shown" in html
+    # duplicates removed in the live flow too
+    assert 'py("duplicates"' in js and "duplicates_removed" in js and "same test as #" in html
+    # the demo swarm asks for the Ultra-fast router first
+    assert "deepseek-v4p1-flash-1214-ultrafast" in fn and "fallback_note" in fn
