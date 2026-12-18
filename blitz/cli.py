@@ -140,6 +140,8 @@ def _summary(out, show_all=False):
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
     if fix.get("rescore_skipped"):
         detail += "\n⏱ re-score skipped (budget)"
+    if fix.get("first_verified_ms") is not None:
+        detail += f"\nfirst verified test at {fix['first_verified_ms'] / 1000:.1f}s (complete run: {out.get('total_ms', 0) / 1000:.1f}s)"
     if fix.get("swarm"):
         sw, ph = fix["swarm"], fix["phases"]
         detail += (f"\n🐝 swarm {sw['agents']} × {sw['bugs']} bugs = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s"

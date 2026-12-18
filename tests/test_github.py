@@ -216,3 +216,23 @@ def test_comment_shows_incomplete_run_with_counts_and_verified_tests():
     assert "Verified test for `src/p/m.py:3`" in body
     no_changes = github.render_comment(None)
     assert "no eligible changes" in no_changes and "No changed source lines" in no_changes
+
+
+def test_open_test_pr_is_a_draft_with_the_verified_tests(gh_env, monkeypatch):
+    jf, _, _ = gh_env
+    data = json.loads(jf.read_text())
+    posted = {}
+    monkeypatch.setattr(github, "_git", lambda *a, **k: "")
+    def fake_request(method, path, token, body=None):
+        if method == "POST":
+            posted.update(body)
+            return {"html_url": "https://github.com/o/r/pull/9"}
+        return []
+    monkeypatch.setattr(github, "_request", fake_request)
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        (github.Path(d) / "tests").mkdir()
+        (github.Path(d) / "tests" / "test_blitz_p_m.py").write_text("def test_blitz_0(): pass")
+        url = github.open_test_pr(data, "o/r", 1, "feat", ".", "t", workdir=d)
+    assert url == "https://github.com/o/r/pull/9"
+    assert posted["draft"] is True and posted["head"] == "blitz/tests-for-pr-1" and "verified" in posted["body"]

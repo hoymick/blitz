@@ -237,9 +237,11 @@ def open_test_pr(data, repo, pr, head_ref, path, token, workdir="."):
         return existing[0]["html_url"]
     body = (f"Blitz found mutants on the lines changed in #{pr} that the existing tests don't catch, "
             f"and wrote {n} tests for them. Each one was **verified**: it passes on the code in #{pr} "
-            "and fails on the planted bug it targets.\n\nMerge this into your branch to add them.")
+            "and fails on the planted bug it targets.\n\nDraft: review the tests, then merge this into your "
+            "branch to add them.")
     pr_obj = _request("POST", f"/repos/{repo}/pulls", token,
-                      {"title": f"Blitz: {n} verified tests for #{pr}", "head": branch, "base": head_ref, "body": body})
+                      {"title": f"Blitz: {n} verified tests for #{pr}", "head": branch, "base": head_ref, "body": body,
+                       "draft": True})   # a draft: a human reviews and merges it
     return pr_obj["html_url"]
 
 
