@@ -20,45 +20,32 @@
 
 ## Why Blitz
 
+**Measured on 9 unseen real bugs** (a held-out set of real bug-fix commits in 5 Python, 2 TypeScript
+and 2 Rust projects, frozen and committed before anything ran on it; 180 s per run). A bug counts
+as caught only if the generated test fails *with an assertion* on the buggy commit and passes on the
+fixed one:
+
+| | Bugs caught | Est. AI cost (9 bugs) |
+|---|---|---|
+| **Blitz** (up to 6 calls per bug) | **4/9** | **$0.23** |
+| Plain AI, one call per bug | 3/9 | $0.21 |
+| Plain AI, same 6 calls per bug as Blitz | 6/9 | ~$2 |
+| Plain AI, same tokens as Blitz | 5/9 | $0.39 |
+| Your existing tests | 0/9 | — |
+
+Plainly: Blitz beats a single plain AI call for about the same money. Plain AI given the same
+budget catches more (6/9 with the same calls, at 8–9× the cost; 5/9 with the same tokens, at
+about 1.7× the cost, since it overshoots the token budget by up to one call). Blitz's edge is that every
+test it hands you is already proven: it passes on your code and fails on a planted bug, by
+assertion. Per-case results, the misses and why, earlier runs and every replay:
+[docs/results.md](docs/results.md).
+
 - **Tests are verified both ways:** every test Blitz keeps passes on your real code and fails on the
   planted bug it targets. Nothing else is kept.
 - **A parallel swarm on Ultra-fast models:** several agents write candidates at once through
   Fireworks Nexus Auto; the simplest verified one wins (measured fan-out: 12 calls, 7.9 s wall-clock
   vs 41.6 s summed call time — [docs/nexus-telemetry.json](docs/nexus-telemetry.json)). Same job on
   the standard `firerouter` route: 17.6 s vs 12.8 s on Nexus Auto ([docs/nexus-compare.json](docs/nexus-compare.json)).
-- **Real bugs, measured with a strict rule** (a catch = the generated test fails *with an assertion*
-  on the buggy commit and passes on the fixed one; crashes, broken tests, zero-test runs and timeouts
-  don't count):
-
-  Earlier runs (before the verification change), audited:
-
-  | Language | Blitz | One-shot Nexus Auto | Matched calls | Before audit (Blitz vs one-shot) |
-  |---|---|---|---|---|
-  | Python, 10 historical regressions | **7/10** (16 tests) | 4/10 | — | 10/10 vs 8/10 |
-  | TypeScript, 4 cases | **2/4** (4 tests) | 2/4 | 2/4 | 3/4 vs 2/4 |
-  | Rust (beta), 3 cases, equal 6-call budget, 180 s cap | **0/3** | 1/3 | 1/3 | 1/3 vs 1/3 |
-
-  Counting tests where the buggy code itself crashed (and the same test passes on the fixed code)
-  as well: Python Blitz 8/10 vs one-shot 6/10, TypeScript Blitz 3/4 vs 2/4, Rust Blitz 0/3 vs 2/3.
-
-  **Held-out set, 9 unseen real bug fixes** (frozen and committed before any run; 180 s cap;
-  Blitz and the equal-call baseline both get 6 calls; the token-matched baseline gets Blitz's
-  actual token total, and overshoots it by up to one call because each call is at least one
-  full plain-AI request):
-
-  | Arm | Bugs caught (strict) | Tokens | Est. cost |
-  |---|---|---|---|
-  | Plain AI, equal calls (6) | **6/9** | 2,515,871 | $1.77–2.14 |
-  | Plain AI, token-matched | **5/9** | 522,636 | $0.39 |
-  | **Blitz** | **4/9** | 279,597 | $0.23 |
-  | Plain AI, one call | 3/9 | 317,073 | $0.21 |
-  | Existing tests | 0/9 | — | — |
-
-  Blitz loses on the held-out set to both matched plain-AI baselines. After the stricter
-  assertion-only verification, a rerun of the frozen cases went from 6 to 4 of 13 valid cases for
-  Blitz (one-shot also went 6 → 4). 4 of the Python cases are still being rerun: the Fireworks usage
-  cap refused their AI calls. Per-case tables, why each miss happened, the audit and every replay:
-  [docs/results.md](docs/results.md).
 - **Python, TypeScript and Rust (beta)**, in the CLI and the local app; the hosted browser demo
   runs Python. Rust works end to end but is slower and weaker on real crates — hence beta.
 - **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,

@@ -236,6 +236,7 @@
     .elapsed { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--muted-2); }
     .elapsed .live { color: var(--accent); }
 
+    .error.notice { border-color: #FDE68A; background: #FFFBEB; color: #92400E; }
     .error {
       display: none;
       margin: 14px 16px 0;
@@ -731,7 +732,9 @@
     function esc(s) {
       return String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     }
-    function showError(msg) { errorEl.textContent = msg; errorEl.style.display = "block"; }
+    function showError(msg) { errorEl.classList.remove("notice"); errorEl.textContent = msg; errorEl.style.display = "block"; }
+    // a calm notice (e.g. the shared demo AI key is busy): not an error, the check still ran
+    function showNotice(msg) { errorEl.classList.add("notice"); errorEl.textContent = msg; errorEl.style.display = "block"; }
     function clearError() { errorEl.style.display = "none"; errorEl.textContent = ""; }
     async function copyText(text) {
       try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -1264,6 +1267,9 @@
           if (ev.type === "error") {
             showError(ev.error);
             log("missed", ev.error);
+          } else if (ev.type === "notice") {
+            showNotice(ev.message);
+            log("timeout", ev.message);
           } else if (ev.type === "state") {
             const prev = state.fix[ev.id] || {};
             state.fix[ev.id] = { status: ev.state, result: prev.result || null };
@@ -1318,8 +1324,9 @@
               (sw.sum_call_ms ? ` · parallel fan-out: ${sw.attempts} calls in ${(sw.wall_ms / 1000).toFixed(1)}s wall-clock vs ${(sw.sum_call_ms / 1000).toFixed(1)}s summed call time` : "") +
               (swarmCalls.length ? ` · ${fast}/${swarmCalls.length} answered by an Ultra-fast model (Nexus Auto's choice, from each response's model field)` : "") +
               (sw.fallback_note ? ` · ⚡ ${esc(sw.fallback_note)}` : "");
-            $("swarm-line").classList.add("visible");
-            if (ev.ai_error) { showError(ev.ai_error); log("missed", ev.ai_error); }
+            if (sw.attempts) $("swarm-line").classList.add("visible");
+            if (ev.ai_notice) { showNotice(ev.ai_notice); log("timeout", ev.ai_notice); }
+            else if (ev.ai_error) { showError(ev.ai_error); log("missed", ev.ai_error); }
             if (ev.likely_equivalent > 0 && ev.adjusted_score_after != null) {
               $("adj").textContent = `adjusted ${ev.adjusted_score_after}% · ${ev.likely_equivalent} likely equivalent excluded ⓘ`;
               $("adj").style.display = "inline-block";

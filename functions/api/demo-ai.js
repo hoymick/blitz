@@ -16,6 +16,13 @@ import DATA from "./_demo_data.json" with { type: "json" };
 const FIREWORKS = "https://api.fireworks.ai/inference/v1/chat/completions";
 export const LIMITS = { perIp: 5, windowSeconds: 600, perDay: 300, maxTokens: 900 };
 
+// one calm message for every refusal of the shared demo key (our caps, or Fireworks' 429 / quota)
+export const BUSY = "Free demo AI is busy right now — the Python check still runs; try again later or use your own key.";
+
+function refused(status, message) {
+  return status === 429 || status === 402 || /quota|usage cap|rate.?limit|too many requests|insufficient|credit/i.test(message || "");
+}
+
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -57,23 +64,30 @@ export async function onRequestPost({ request, env }) {
   const now = Date.now();
   const u = await usage(env, ip, now);
   if (u.ip >= LIMITS.perIp || u.day >= LIMITS.perDay) {
-    return json({ error: u.day >= LIMITS.perDay
-      ? "The demo key's daily cap is used up. Try again tomorrow, paste your own Fireworks key, or run Blitz locally."
-      : "Demo key: 5 AI calls per 10 minutes. Wait a few minutes, paste your own Fireworks key, or run Blitz locally.",
-      capped: true }, 429);
+    return json({ error: BUSY, busy: true, capped: true,
+      detail: u.day >= LIMITS.perDay ? "daily demo cap reached" : "5 demo AI calls per 10 minutes per visitor" }, 429);
   }
   await Promise.all([
     env.DEMO_KV.put(u.ipKey, String(u.ip + 1), { expirationTtl: LIMITS.windowSeconds * 2 }),
     env.DEMO_KV.put(u.dayKey, String(u.day + 1), { expirationTtl: 2 * 86400 }),
   ]);
   const t0 = Date.now();
-  const res = await fetch(FIREWORKS, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.FIREWORKS_DEMO_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) return json({ error: `Fireworks ${res.status}: ${(data.error && data.error.message) || "error"}` }, 502);
+  let res, data;
+  try {
+    res = await fetch(FIREWORKS, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.FIREWORKS_DEMO_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens }),
+    });
+    data = await res.json().catch(() => ({}));
+  } catch {
+    return json({ error: BUSY, busy: true, detail: "upstream unreachable" }, 503);
+  }
+  if (!res.ok) {
+    const msg = (data.error && data.error.message) || "";
+    if (refused(res.status, msg)) return json({ error: BUSY, busy: true, detail: `upstream ${res.status}` }, 429);
+    return json({ error: `Fireworks ${res.status}: ${msg || "error"}` }, 502);
+  }
   return json({
     reply: ((data.choices || [])[0] || {}).message?.content || "",
     model: data.model || "auto", usage: data.usage || null, ms: Date.now() - t0,

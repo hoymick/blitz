@@ -47,8 +47,9 @@ verdicts) and replayed with no key
   Both cases then completed (both Blitz misses, shown below).
 - The Fireworks usage cap was reached during the Python-10 rerun. Every AI call for the 4 boltons
   cases (all arms, Blitz included) and the token-matched arm of `toolz-5a7e078c94` was refused.
-  Those arms are marked **INVALID**, excluded from their denominators, and are being rerun after the
-  cap resets (17:37 UTC). One one-shot call on `py-more-itertools-seekable-maxlen-zero` and the
+  Those arms are marked **INVALID** and excluded from their denominators. The 4 boltons cases are
+  rerun (all arms, same rules) once the cap resets. The token-matched arm of `toolz-5a7e078c94`
+  is not rerun (only the 4 boltons cases were); it stays INVALID. One one-shot call on `py-more-itertools-seekable-maxlen-zero` and the
   token-matched call on `ts-defu-3942bfbbca` hit a 120 s API timeout. Those are genuine failures of
   that arm and count as misses.
 
@@ -199,6 +200,24 @@ Before = the earlier runs, audited with the strict rule (Python: `regressions_re
 
 
 ---
+
+## History: the earlier README headline (before the held-out set)
+
+Until Dec 18 the README led with these numbers: the earlier runs, audited with the strict rule.
+They came from the frozen development cases (not held-out), under the earlier protocol (Python:
+Blitz without a call cap; one-shot 1 call). They are kept here as history; the README now leads
+with the held-out result.
+
+| Language | Blitz | One-shot Nexus Auto | Matched calls | Before audit (Blitz vs one-shot) |
+|---|---|---|---|---|
+| Python, 10 historical regressions | **7/10** (16 tests) | 4/10 | — | 10/10 vs 8/10 |
+| TypeScript, 4 cases | **2/4** (4 tests) | 2/4 | 2/4 | 3/4 vs 2/4 |
+| Rust (beta), 3 cases, equal 6-call budget, 180 s cap | **0/3** | 1/3 | 1/3 | 1/3 vs 1/3 |
+
+Counting tests where the buggy code itself crashed (and the same test passes on the fixed code)
+as well: Python Blitz 8/10 vs one-shot 6/10, TypeScript Blitz 3/4 vs 2/4, Rust Blitz 0/3 vs 2/3.
+
+Per-case tables: "Audited results (strict)" below.
 
 ## Audit (Dec 18): strict rule, zero-test runs, crashes
 

@@ -22,6 +22,15 @@
                                      demo: { enabled: false } });
   const LIVE_EXAMPLE = { python: "vote", typescript: "checkout", rust: "ratelimit" };   // bundled example per language
   const DEMO_URL = "/api/demo-ai";
+  const DEMO_BUSY = "Free demo AI is busy right now — the Python check still runs; try again later or use your own key.";
+  function markDemoBusy() {
+    live.demo.busy = true;
+    const badge = document.getElementById("live-demo-badge");
+    if (badge) {
+      badge.textContent = "Free demo AI: busy right now — the check still runs";
+      badge.style.color = "#92400E"; badge.style.borderColor = "#FDE68A"; badge.style.background = "#FFFBEB";
+    }
+  }
 
   // ---- worker with per-call timeouts ------------------------------------------------
   let worker = null, ready = null, seq = 0;
@@ -107,8 +116,10 @@
       body: JSON.stringify({ example, mutant_id: mutantId }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(data.error || `demo key: HTTP ${res.status}`);
+      const busy = !!data.busy || res.status === 429 || res.status === 402 || res.status === 503;
+      const err = new Error(busy ? DEMO_BUSY : (data.error || `demo key: HTTP ${res.status}`));
       err.capped = res.status === 429;
+      err.busy = busy;
       throw err;
     }
     if (typeof data.remaining_ip === "number") live.demo.remaining_ip = data.remaining_ip;
@@ -283,8 +294,15 @@
     if (useDemo) {   // capped: one agent per bug, no retries, at most the calls left in this window
       nLanes = 1;
       targets = targets.filter((m) => !m.smart).slice(0, Math.max(0, live.demo.remaining_ip ?? 5));
-      if (!targets.length) throw new Error("Demo key: 5 AI calls per 10 minutes are used up. Wait a few minutes, " +
-        "paste your own Fireworks key, or run Blitz locally (github.com/hoymick/blitz).");
+      if (!targets.length || live.demo.busy) {   // nothing left on the shared key: a calm notice, not an error
+        markDemoBusy();
+        emit({ type: "notice", message: DEMO_BUSY });
+        emit({ type: "done", results: [], new_tests_text: run.tests, score_before: req.score_before,
+          score_after: req.score_before, total_mutants: run.mutants.length, total_ms: 0,
+          swarm: { agents: 0, bugs: 0, attempts: 0, verified_candidates: 0, wall_ms: 0, sum_call_ms: 0 },
+          phases: { swarm_ms: 0, explain_ms: 0, rescore_ms: 0 }, ai_calls: [], ai_notice: DEMO_BUSY, ai_error: null });
+        return;
+      }
       emit({ type: "status", message: `Demo key, capped: writing tests for ${targets.length} bug(s), one agent each.` });
     }
     const scoreBefore = req.score_before;
@@ -310,6 +328,7 @@
           [reply, rec] = await ai(() => useDemo ? demoChat(run.example, m.id, step)
             : chat(lp.prompt + (feedback ? lp.retry.replace("{error}", feedback) : ""), step, lp.temperature, "swarm"));
         } catch (e) {
+          if (e.busy) { markDemoBusy(); cand.detail = DEMO_BUSY; cand.busy = true; break; }
           cand.detail = `AI call failed: ${e.message}`;
           break;
         }
@@ -397,6 +416,7 @@
       phases: { swarm_ms: swarmMs, explain_ms: explainMs, rescore_ms: rescoreMs }, ai_calls: calls,
       security: sec.length ? { total: sec.length, caught_before: secBefore, caught_after: secAfter ? secAfter.caught_after : secBefore,
         score_before: pct(secBefore, sec.length), score_after: secAfter ? secAfter.score_after : pct(secBefore, sec.length) } : null,
+      ai_notice: results.some((r) => r.lanes.some((l) => l.busy)) ? DEMO_BUSY : null,
       ai_error: swarmCalls.length ? null : (results.flatMap((r) => r.lanes).find((l) => (l.detail || "").startsWith("AI call failed")) || {}).detail || null });
   }
 

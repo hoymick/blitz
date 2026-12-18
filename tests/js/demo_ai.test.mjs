@@ -35,7 +35,7 @@ assert.equal((await r.json()).model, "deepseek-v4p1-flash-1214-ultrafast");
 for (let i = 1; i < LIMITS.perIp; i++) assert.equal((await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }), env })).status, 200);
 r = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }), env });
 assert.equal(r.status, 429);
-assert.match((await r.json()).error, /run Blitz locally/);
+{ const j = await r.json(); assert.equal(j.busy, true); assert.match(j.error, /Free demo AI is busy right now/); }
 assert.equal((await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "5.6.7.8"), env })).status, 200);
 const day = `day:${new Date().toISOString().slice(0, 10)}`;
 await env.DEMO_KV.put(day, String(LIMITS.perDay));
@@ -43,4 +43,30 @@ assert.equal((await onRequestPost({ request: req({ example: "vote", mutant_id: 0
 const g = await (await onRequestGet({ request: req(undefined, "9.9.9.9"), env })).json();
 assert.equal(g.enabled, true);
 assert.ok(g.examples.includes("wallet"));
+
+// 4) Fireworks refuses the demo key (usage cap / 429 / 402) -> the same calm "busy" answer, not a raw error
+for (const [status, message] of [[429, "rate limited"], [402, "insufficient credit"], [400, "Fireworks usage cap reached"]]) {
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { message } }), { status });
+  const e2 = { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" };
+  const x = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "7.7.7.7"), env: e2 });
+  assert.equal(x.status, 429);
+  const j = await x.json();
+  assert.equal(j.busy, true);
+  assert.match(j.error, /Python check still runs/);
+}
+// a plain upstream failure is still reported as an error (not hidden behind "busy")
+globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: "bad model" } }), { status: 500 });
+{
+  const x = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "8.8.8.8"),
+    env: { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" } });
+  assert.equal(x.status, 502);
+  assert.equal((await x.json()).busy, undefined);
+}
+// network failure reaching Fireworks -> busy
+globalThis.fetch = async () => { throw new Error("network down"); };
+{
+  const x = await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "6.6.6.6"),
+    env: { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" } });
+  assert.equal((await x.json()).busy, true);
+}
 console.log("demo-ai function: ok");
