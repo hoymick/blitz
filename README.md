@@ -30,6 +30,8 @@
   on the buggy commit and passes on the fixed one; crashes, broken tests, zero-test runs and timeouts
   don't count):
 
+  Earlier runs (before the verification change), audited:
+
   | Language | Blitz | One-shot Nexus Auto | Matched calls | Before audit (Blitz vs one-shot) |
   |---|---|---|---|---|
   | Python, 10 historical regressions | **7/10** (16 tests) | 4/10 | — | 10/10 vs 8/10 |
@@ -38,7 +40,25 @@
 
   Counting tests where the buggy code itself crashed (and the same test passes on the fixed code)
   as well: Python Blitz 8/10 vs one-shot 6/10, TypeScript Blitz 3/4 vs 2/4, Rust Blitz 0/3 vs 2/3.
-  Per-case tables, the audit and every replay: [docs/results.md](docs/results.md).
+
+  **Held-out set, 9 unseen real bug fixes** (frozen and committed before any run; 180 s cap;
+  Blitz and the equal-call baseline both get 6 calls; the token-matched baseline gets Blitz's
+  actual token total, and overshoots it by up to one call because each call is at least one
+  full plain-AI request):
+
+  | Arm | Bugs caught (strict) | Tokens | Est. cost |
+  |---|---|---|---|
+  | Plain AI, equal calls (6) | **6/9** | 2,515,871 | $1.77–2.14 |
+  | Plain AI, token-matched | **5/9** | 522,636 | $0.39 |
+  | **Blitz** | **4/9** | 279,597 | $0.23 |
+  | Plain AI, one call | 3/9 | 317,073 | $0.21 |
+  | Existing tests | 0/9 | — | — |
+
+  Blitz loses on the held-out set to both matched plain-AI baselines. After the stricter
+  assertion-only verification, a rerun of the frozen cases went from 6 to 4 of 13 valid cases for
+  Blitz (one-shot also went 6 → 4). 4 of the Python cases are still being rerun: the Fireworks usage
+  cap refused their AI calls. Per-case tables, why each miss happened, the audit and every replay:
+  [docs/results.md](docs/results.md).
 - **Python, TypeScript and Rust (beta)**, in the CLI and the local app; the hosted browser demo
   runs Python. Rust works end to end but is slower and weaker on real crates — hence beta.
 - **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,

@@ -1,0 +1,1496 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "heldout_results_v2.json \u00b7 python": {
+   "recorded_catches": 22,
+   "catch": 22
+  },
+  "heldout_results_v2.json \u00b7 typescript": {
+   "recorded_catches": 5,
+   "catch": 5
+  },
+  "heldout_results_v2.json \u00b7 rust": {
+   "recorded_catches": 6,
+   "catch": 6
+  },
+  "after_python10_v2.json \u00b7 python": {
+   "recorded_catches": 17,
+   "catch": 16,
+   "bug_crash": 1
+  }
+ },
+ "per_case": [
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-3942bfbbca",
+   "language": "typescript",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 5,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 8,
+     "failed": 2
+    },
+    "why": "E           Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 10,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 18,
+     "failed": 2
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 20,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 10,
+     "failed": 2
+    },
+    "why": "E       AssertionError: assert <[ValueError(...t 0x10779e0e0> == Bits('')"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 12,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 12,
+     "failed": 2
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 14,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 3
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-boltons-mathutils-bits",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE ValueError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 6,
+     "failed": 1
+    },
+    "why": "E       assert 1 not in <more_itertools.more.bucket object at 0x106fc9550>"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 7,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert 'b' not in <more_itertools.more.bucket object at 0x1076f5400>"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 23,
+     "failed": 1
+    },
+    "why": "E       assert 1 not in <more_itertools.more.bucket object at 0x10e7396a0>"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 24,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 13,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert 'b' not in <more_itertools.more.bucket object at 0x1091897f0>"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 14,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 11,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert ['b1'] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 12,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert [1] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 15,
+     "failed": 1
+    },
+    "why": "E       assert 2 not in <more_itertools.more.bucket object at 0x10e2a16a0>"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 16,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 23,
+     "failed": 1
+    },
+    "why": "E       assert [2, 3] == [1, 2, 3]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 24,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 10,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert ['b', 'c'] == ['a', 'b', 'c']"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 11,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 18,
+     "failed": 1
+    },
+    "why": "E       assert [2, 3] == [1, 2, 3]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 19,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 2 == 1"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 2 == 1"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 7,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert ['b', 'c'] == ['a', 'b', 'c']"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { nested: { own: 'own-value', \u2026(1) } } to deeply equal { nested: { own: 'own-value' } }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { \u2026(2) } to have property \"inheritedOnly\" with value 'default'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { nested: { \u2026(3) } } to deeply equal { nested: { own: 'own-value', \u2026(1) } }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { nested: { own: 'own', \u2026(1) } } to deeply equal { nested: { own: 'own' } }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "ts-defu-3942bfbbca",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected true to be undefined"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1982425) panicked at src/grapheme.rs:1061:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1984644) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1985020) panicked at src/grapheme.rs:1064:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1985383) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1985762) panicked at src/grapheme.rs:1060:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout_results_v2.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1986201) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 3
+    },
+    "why": ">       raise AssertionError(\"iterable should not have been consumed\")"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 3
+    },
+    "why": "E       AssertionError: assert ['consumed'] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 20,
+     "failed": 2
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 22,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 42,
+     "failed": 2
+    },
+    "why": "E       assert [1] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 44,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 2
+    },
+    "why": "E       assert [True] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 7,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       assert [True] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 12,
+     "failed": 2
+    },
+    "why": "E       assert True is False"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 14,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 6,
+     "failed": 2
+    },
+    "why": "E       assert [1] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       ValueError: Step for islice() must be a positive integer or None."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "except ValueError:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert 'unexpected StopIteration' == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

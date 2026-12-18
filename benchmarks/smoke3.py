@@ -39,6 +39,11 @@ sys.path.insert(0, str(ROOT / "benchmarks"))
 import regressions as R  # noqa: E402
 
 CASES_FILE = ROOT / "benchmarks" / "smoke3_cases.json"
+
+
+def cases_file():
+    """The manifest in use (--cases sets SMOKE3_CASES so arm worker processes see it too)."""
+    return Path(os.environ.get("SMOKE3_CASES") or CASES_FILE)
 OUT_JSON = ROOT / "benchmarks" / "smoke3_results.json"
 TREES = ROOT / "benchmarks" / ".work" / "smoke3"
 _lock = threading.Lock()
@@ -182,6 +187,10 @@ def prepare_trees(case):
     fixed = R.materialize(repo, case["fixed"], base / "fixed")
     if case["language"] == "python":
         R.strip_tests(fixed, case["test_files"], case["regression_tests"])
+        # same existing-test scope as the other arms: the test files the fix touched (kept when
+        # they still have tests after removing the upstream regression test)
+        if any("def test_" in (fixed / rel).read_text() for rel in case["test_files"]):
+            R.trim_tests(fixed, case["test_files"])
     elif case["language"] == "typescript":
         for rel in case["test_files"]:      # the buggy commit's test file = the existing tests
             (fixed / rel).write_text(R.git(repo, "show", f"{case['buggy']}:{rel}"))
@@ -496,7 +505,8 @@ def eval_test(case, buggy, fixed, rel, code, ctx=None, deadline=None):
 # frozen model-call allowance enforced at dispatch time (retries count).
 # ---------------------------------------------------------------------------------------------
 
-CALL_ALLOWANCE = {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6}
+CALL_ALLOWANCE = {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6,
+                  "oneshot_token_matched": 40}   # safety net; its real limit is the token budget
 
 
 class CallLedger:
@@ -638,6 +648,48 @@ def run_oneshot_matched(case, buggy, fixed, ctx, deadline, ledger):
 BLITZ_SCORING_RESERVE_S = 35   # of the arm's 180 s: kept for scoring Blitz's tests on both commits
 
 
+def run_token_matched(case, buggy, fixed, ctx, deadline, ledger, token_budget):
+    """Token-matched baseline: plain one-shot calls until the total tokens spent reach Blitz's
+    actual token total on this case (cut off when it reaches that budget)."""
+    t0 = time.monotonic()
+    prompt = build_prompt(case, fixed)
+    recs, tests_in, errs = [], [], []
+    budget = max(0, int(token_budget or 0))
+    used = 0
+    i = 0
+    while used < budget and i < 40 and _remaining(deadline) > 5:
+        i += 1
+        try:
+            reply, rec = _one_call(case, prompt, f"tokmatched{i}", deadline, temperature=0.5)
+        except Exception as exc:  # noqa: BLE001
+            errs.append(f"{type(exc).__name__}: {str(exc)[:100]}")
+            break
+        recs.append(rec)
+        t = rec.get("tokens") or {}
+        used += int(t.get("total") or ((t.get("prompt") or 0) + (t.get("completion") or 0)))
+        tests_in.append((f"tokmatched{i}", _test_file(case, f"tokmatched{i}"), fenced_code(reply)))
+    tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    out = _arm_summary("oneshot_token_matched", tests, recs, None, t0,
+                       {"error": None if recs else ("no calls: " + "; ".join(errs[:2]) if errs else None),
+                        "incomplete": bool(unscored),
+                        "token_budget": budget, "tokens_used": used,
+                        "tokens_by_model": _tokens_by_model(recs),
+                        "calls": len(recs), "call_allowance": None})
+    return out
+
+
+def _tokens_by_model(recs):
+    by = {}
+    for r in recs:
+        m = (r.get("model") or "?").rsplit("/", 1)[-1]
+        t = r.get("tokens") or {}
+        d = by.setdefault(m, {"prompt": 0, "completion": 0, "total": 0, "calls": 0})
+        d["prompt"] += int(t.get("prompt") or 0); d["completion"] += int(t.get("completion") or 0)
+        d["total"] += int(t.get("total") or ((t.get("prompt") or 0) + (t.get("completion") or 0)))
+        d["calls"] += 1
+    return by
+
+
 def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
     from blitz.project import run_project
     t0 = time.monotonic()
@@ -665,15 +717,23 @@ def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
         else:
             tests_in.append((r["id"], r.get("file") or case["scope"][0], r["test_code"]))
     tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    detail = [{"id": m.get("id"), "line": m.get("line"), "status": m.get("status"), "smart": bool(m.get("smart"))}
+              for m in out.get("mutants", [])]
     return _arm_summary("blitz", tests, recs, ledger, t0, {
         "verified": len(verified), "status": out.get("status"),
         "incomplete": out.get("status") == "incomplete" or bool(unscored),
         "run_s": round(out.get("total_ms", 0) / 1000, 1),
-        "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "smart", "score")},
-        "first_verified_ms": out.get("first_verified_ms")})
+        "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "timeouts", "skipped", "deferred", "smart", "score")},
+        "mutants_detail": detail,
+        "fix_status": (fix or {}).get("status"), "fix_deferred": (fix or {}).get("deferred"),
+        "rescore_skipped": (fix or {}).get("rescore_skipped"),
+        "budget_stage": (out.get("budget") or {}).get("stage"),
+        "first_verified_ms": out.get("first_verified_ms"),
+        "tokens_by_model": _tokens_by_model(recs)})
 
 
-ARMS = {"existing": run_existing, "oneshot": run_oneshot, "oneshot_matched": run_oneshot_matched, "blitz": run_blitz}
+ARMS = {"existing": run_existing, "oneshot": run_oneshot, "oneshot_matched": run_oneshot_matched, "blitz": run_blitz,
+        "oneshot_token_matched": None}   # token-matched runs with a per-case token budget (see arm_worker)
 
 
 def open_trees(case):
@@ -682,17 +742,24 @@ def open_trees(case):
     return R.WORK / case["repo"], base / "buggy", base / "fixed"
 
 
-def arm_worker(case_id, arm, deadline, out_file):
+def arm_worker(case_id, arm, deadline, out_file, token_budget=None):
     """Run one arm in this (separate) process with a hard deadline (an absolute time.monotonic()
     value set by the parent at arm start, so process start-up counts) and a frozen call allowance."""
     from blitz import ai
-    spec = json.loads(CASES_FILE.read_text())
+    spec = json.loads(cases_file().read_text())
     case = next(c for c in spec["cases"] if c["id"] == case_id)
     ledger = CallLedger(CALL_ALLOWANCE[arm])
     ai.CALL_GUARD = ledger.reserve        # every dispatched request (incl. retries) reserves a slot
     _repo, buggy, fixed = open_trees(case)
     ctx = _ts_runner(fixed) if case["language"] == "typescript" else None
     try:
+        if arm == "oneshot_token_matched":
+            ledger = CallLedger(40)          # safety net only; the token budget is the real limit
+            ai.CALL_GUARD = ledger.reserve
+            res = run_token_matched(case, buggy, fixed, ctx, deadline, ledger, token_budget or 0)
+            res["calls_refused"] = ledger.refused
+            Path(out_file).write_text(json.dumps(res))
+            return
         res = ARMS[arm](case, buggy, fixed, ctx, deadline, ledger)
     except Exception as exc:  # noqa: BLE001
         res = {"arm": arm, "catch": False, "catches": 0, "error": f"{type(exc).__name__}: {str(exc)[:200]}",
@@ -726,11 +793,16 @@ def run_case(case, budget):
            "buggy": case["buggy"], "fixed": case["fixed"], "scope": case["scope"],
            "runner": case["runner"], "shared_preparation": prep, "arms": {}}
     import tempfile
-    for arm in ("existing", "oneshot", "oneshot_matched", "blitz"):
+    for arm in ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"):
         tmp = Path(tempfile.mkstemp(prefix=f"smoke3-{arm}-", suffix=".json")[1])
         start = time.monotonic()
-        proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--arm-worker", case["id"], arm,
-                                 repr(start + budget), str(tmp)], cwd=ROOT, start_new_session=True)
+        argv = [sys.executable, str(Path(__file__).resolve()), "--arm-worker", case["id"], arm,
+                repr(start + budget), str(tmp)]
+        if arm == "oneshot_token_matched":
+            # the plain-AI baseline gets the token budget Blitz actually used on this case
+            bl = res["arms"].get("blitz", {})
+            argv.append(repr(float((bl.get("tokens") or {}).get("total") or 0)))
+        proc = subprocess.Popen(argv, cwd=ROOT, start_new_session=True)
         try:
             proc.wait(timeout=budget + 5)        # the worker enforces the deadline itself; this is the backstop
             arm_res = json.loads(tmp.read_text()) if tmp.stat().st_size else None
@@ -756,9 +828,12 @@ def run_case(case, budget):
     return res
 
 
+ARMS_ORDER = ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
+
+
 def summary_rows(results):
     rows = []
-    for arm in ("existing", "oneshot", "oneshot_matched", "blitz"):
+    for arm in ARMS_ORDER:
         arms = [r.get("arms", {}).get(arm, {}) for r in results]
         rows.append({
             "arm": arm, "cases": len(arms),
@@ -766,6 +841,7 @@ def summary_rows(results):
             "catches": sum(a.get("catches", 1 if a.get("catch") else 0) for a in arms),
             "calls": sum(a.get("calls", 0) or 0 for a in arms),
             "call_allowance": sum(a.get("call_allowance", 0) or 0 for a in arms),
+            "token_budget": sum(a.get("token_budget", 0) or 0 for a in arms),
             "tokens_total": sum((a.get("tokens") or {}).get("total") or 0 for a in arms),
             "incomplete": sum(1 for a in arms if a.get("incomplete")),
             "errors": sum(1 for a in arms if a.get("error")),
@@ -804,8 +880,8 @@ def write_outputs(results, meta, out_path=None):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--arm-worker":
-        _, _, case_id, arm, deadline, out_file = sys.argv[:6]
-        arm_worker(case_id, arm, float(deadline), out_file)
+        _, _, case_id, arm, deadline, out_file, *rest = sys.argv[:7]
+        arm_worker(case_id, arm, float(deadline), out_file, float(rest[0]) if rest else None)
         return
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
@@ -814,9 +890,12 @@ def main():
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--out", default=None, help="results JSON to write (default benchmarks/smoke3_results.json); "
                                                 "use a new file to keep the published results unchanged")
+    ap.add_argument("--cases", default=None, help="case manifest (default benchmarks/smoke3_cases.json)")
     args = ap.parse_args()
+    if args.cases:
+        os.environ["SMOKE3_CASES"] = str(Path(args.cases).resolve())
     out_path = Path(args.out) if args.out else OUT_JSON
-    spec = json.loads(CASES_FILE.read_text())
+    spec = json.loads(cases_file().read_text())
     if args.summary:
         saved = json.loads(out_path.read_text())
         write_outputs(saved["cases"], saved["meta"])

@@ -348,6 +348,7 @@ Write ONE new Rust test: a `#[test]` function named `blitz_{id}` or `blitz_{id}_
 - {import_hint}
 - PASSES when run against the original code above
 - FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
+- must fail on the mutant because of an explicit `assert!`, `assert_eq!` or `assert_ne!` (or `#[should_panic]` when the correct behaviour is a panic). Never rely on an accidental panic (unwrap on Err, index out of bounds, overflow): it is rejected
 - is deterministic: no randomness, system time, sleeping, threads, files or network
 - tests observable BEHAVIOUR only: call the code and check results with `assert!`, `assert_eq!` or `assert_ne!` (or `#[should_panic]`); never read source files (`include_str!`, `std::fs`), never use `unsafe`, `std::any::type_name` or `std::env`; never modify the module's own code
 
@@ -535,6 +536,9 @@ class RustSnippetTarget:
         if status != "pass":
             return False, ("The new test does not pass on the ORIGINAL code (cargo test status: "
                            f"{status}). Output:\n{out[-1200:].strip()}")
+        from blitz import assertions
+        if assertions.passed_count("rust", out) < 1:
+            return False, "No test ran on the ORIGINAL code (0 tests passed)."
         status_mut, out_mut = run_snippet_tests(mutant["code"], self.tests,
                                                 extra_append=wrap_tests(test_code, "blitz_candidate"))
         if status_mut == "compile_error":
@@ -542,6 +546,9 @@ class RustSnippetTarget:
         if status_mut != "fail":
             return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it "
                            "checks a value where the original and the mutated line behave differently.")
+        kind = assertions.classify_failure("rust", out_mut)
+        if kind != "assertion":
+            return False, assertions.rejection("rust", kind)
         return True, ""
 
     def combine(self, test_codes):

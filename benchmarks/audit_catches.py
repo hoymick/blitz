@@ -66,15 +66,15 @@ def audit_regressions():
     return rows
 
 
-def audit_smoke3(path, langs):
-    spec = {c["id"]: c for c in json.loads(S.CASES_FILE.read_text())["cases"]}
+def audit_smoke3(path, langs, cases_file=None):
+    spec = {c["id"]: c for c in json.loads(Path(cases_file or S.CASES_FILE).read_text())["cases"]}
     data = json.loads(Path(path).read_text())
     rows = []
     for res in data["cases"]:
         case = spec.get(res["id"])
         if case is None or case["language"] not in langs:
             continue
-        tests = [(arm, t) for arm in ("oneshot", "oneshot_matched", "blitz")
+        tests = [(arm, t) for arm in ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
                  for t in (res["arms"].get(arm) or {}).get("tests") or []
                  if t.get("catch") or t.get("verdict") in ("failure_not_assertion", "bug_crash", "broken_test")]
         if not tests:
@@ -96,17 +96,26 @@ def audit_smoke3(path, langs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--langs", default="python,typescript,rust")
-    ap.add_argument("--smoke3-file", action="append", default=[])
+    ap.add_argument("--smoke3-file", action="append", default=[],
+                    help="results.json or results.json=manifest.json (smoke3 format) to audit")
+    ap.add_argument("--out", default=None, help="audit JSON to write (default benchmarks/audit_catches.json)")
+    ap.add_argument("--only-files", action="store_true",
+                    help="audit only the --smoke3-file results (skip regressions_results.json and smoke3_results.json)")
     args = ap.parse_args()
+    global OUT
+    if args.out:
+        OUT = Path(args.out)
     langs = set(args.langs.split(","))
-    rows = json.loads(OUT.read_text())["rows"] if OUT.exists() else []
+    rows = json.loads(OUT.read_text())["rows"] if OUT.exists() and not args.only_files else []
     keep = [r for r in rows if r["language"] not in langs]
     # per case: strict (assertion) and strict + bug_crash, per arm — written with the rows
     new = []
-    if "python" in langs:
+    if "python" in langs and not args.only_files:
         new += audit_regressions()
-    for f in [str(ROOT / "benchmarks" / "smoke3_results.json"), *args.smoke3_file]:
-        new += audit_smoke3(f, langs)
+    defaults = [] if args.only_files else [str(ROOT / "benchmarks" / "smoke3_results.json")]
+    for f in [*defaults, *args.smoke3_file]:
+        path, _, cases = f.partition("=")
+        new += audit_smoke3(path, langs, cases or None)
     rows = keep + new
     summary = {}
     for r in rows:

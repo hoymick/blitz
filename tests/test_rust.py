@@ -210,3 +210,31 @@ def test_cargo_run_with_no_matching_test_is_zero_tests_not_pass(rsproj):
         assert status == "zero_tests" and passed in (0, None)
     finally:
         p.cleanup()
+
+
+def test_fast_plan_spends_no_call_on_smart_mutants_and_keeps_the_nearest(rsproj, monkeypatch):
+    """Small call budget (fast mode): no smart-mutant generation, at most 6 mutants per file, all
+    on the changed lines, nearest first."""
+    import subprocess
+
+    from blitz import ai
+    from blitz.rust_project import RustProject
+    subprocess.run(["git", "init", "-q"], cwd=rsproj, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=rsproj, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base"], cwd=rsproj, check=True)
+    lib = rsproj / "src" / "lib.rs"
+    text = lib.read_text()
+    changed = [i + 1 for i, l in enumerate(text.splitlines()) if ">=" in l or "<" in l or "+" in l][:3]
+    assert changed
+    lines = text.splitlines()
+    for n in changed:
+        lines[n - 1] += "  // changed"
+    lib.write_text("\n".join(lines) + "\n")
+    calls = []
+    monkeypatch.setattr(ai, "is_enabled", lambda: True)
+    monkeypatch.setattr(ai, "chat", lambda *a, **k: calls.append(1) or ("", {}))
+    p = RustProject(rsproj, diff_ref="HEAD")
+    p.plan(smart=True, fast=True)
+    assert calls == []                                   # no smart-mutant call in fast mode
+    assert 0 < len(p.mutants) <= 6
+    assert all(m["line"] in changed for m in p.mutants)

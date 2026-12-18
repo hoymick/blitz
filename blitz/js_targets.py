@@ -35,10 +35,16 @@ class JsSnippetTarget:
         if status != "pass":
             return False, ("The new test does not pass on the ORIGINAL code "
                            f"(vitest status: {status}). Output:\n{(output or '')[-1200:].strip()}")
-        status_mut, _ = js_runtime.run_snippet_tests(mutant["code"], test_code, self.language)
+        from blitz import assertions
+        if assertions.passed_count("typescript", output) < 1:
+            return False, "No test ran on the ORIGINAL code (0 tests passed)."
+        status_mut, out_mut = js_runtime.run_snippet_tests(mutant["code"], test_code, self.language)
         if status_mut != "fail":
             return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                            "Make sure it checks a value where the original and the mutated line behave differently.")
+        kind = assertions.classify_failure("typescript", out_mut)
+        if kind != "assertion":
+            return False, assertions.rejection("typescript", kind)
         return True, ""
 
     def combine(self, test_codes):

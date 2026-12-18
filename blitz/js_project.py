@@ -470,16 +470,22 @@ class JsProjectTarget(ProjectTarget):
             path.write_text(test_code + "\n")
             try:
                 timeout = max(js_runtime.JS_TEST_TIMEOUT_SECONDS, self.p.file_timeout.get(mutant["file"], 60))
-                status, out, _ = self.p.pytest(w, [rel], timeout)
+                status, out, passed = self.p.pytest(w, [rel], timeout)
                 if status != "pass":
                     return False, ("The new test does not pass on the ORIGINAL code "
                                    f"({self.p.framework} status: {status}). Output:\n{out[-1200:].strip()}")
+                from blitz import assertions
+                if (passed or 0) < 1:
+                    return False, "No test ran on the ORIGINAL code (0 tests passed)."
                 with swapped(w, mutant["file"], mutant["code"]):
-                    status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                    status_mut, out_mut, _ = self.p.pytest(w, [rel], timeout)
                 if status_mut != "fail":
                     return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                                    "Make sure it checks a value where the original and the mutated line behave "
                                    "differently.")
+                kind = assertions.classify_failure("typescript", out_mut)
+                if kind != "assertion":
+                    return False, assertions.rejection("typescript", kind)
                 return True, ""
             finally:
                 path.unlink(missing_ok=True)

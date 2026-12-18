@@ -1125,19 +1125,25 @@ class ProjectTarget:
                     timeout = self._deadline_timeout(self.p.file_timeout.get(mutant["file"], 60))
                     if timeout <= 0:
                         return False, "Budget expired before verification."
-                    status, out, _ = self.p.pytest(w, [rel], timeout)
+                    from blitz import assertions
+                    status, out, passed = self.p.pytest(w, [rel], timeout)
                     if status != "pass":
                         return False, ("The new test does not pass on the ORIGINAL code "
                                        f"(pytest status: {status}). pytest output:\n{out[-1200:].strip()}")
+                    if (passed or 0) < 1:
+                        return False, "No test ran on the ORIGINAL code (0 tests passed)."
                     timeout = self._deadline_timeout(timeout)
                     if timeout <= 0:
                         return False, "Budget expired before the mutant check."
                     with swapped(w, mutant["file"], mutant["code"]):
-                        status_mut, _, _ = self.p.pytest(w, [rel], timeout)
+                        status_mut, out_mut, _ = self.p.pytest(w, [rel], timeout)
                     if status_mut != "fail":
                         return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                                        "Make sure it checks a value where the original and the mutated line behave "
                                        "differently.")
+                    kind = assertions.classify_failure("python", out_mut)
+                    if kind != "assertion":
+                        return False, assertions.rejection("python", kind)
                     return True, ""
                 finally:
                     path.unlink(missing_ok=True)
@@ -1151,7 +1157,8 @@ class ProjectTarget:
                 # global) can otherwise pass alone but stop catching the bug in the full suite.
                 suite = list(self.p.file_tests.get(mutant["file"], [])) + [rel]
                 timeout = self._deadline_timeout(self.p.file_timeout.get(mutant["file"], 60))
-                status, out, _ = self.p.pytest(w, suite, timeout)
+                from blitz import assertions
+                status, out, passed = self.p.pytest(w, suite, timeout)
                 if status != "pass":
                     return False, ("The new test does not pass on the ORIGINAL code when it runs after the "
                                    f"existing tests (pytest status: {status}). Tests may share state (e.g. an "
@@ -1161,12 +1168,15 @@ class ProjectTarget:
                 if timeout <= 0:
                     return False, "Budget expired before the mutant check."
                 with swapped(w, mutant["file"], mutant["code"]):
-                    status_mut, _, _ = self.p.pytest(w, suite, timeout)
+                    status_mut, out_mut, _ = self.p.pytest(w, suite, timeout)
                 if status_mut != "fail":
                     return False, ("The new test still passes on the MUTANT code when it runs after the existing "
                                    "tests, so it does not catch the bug. Make sure it checks a value where the "
                                    "original and the mutated line behave differently, and doesn't depend on state "
                                    "other tests change (set up its own data).")
+                kind = assertions.classify_failure("python", out_mut)
+                if kind != "assertion":
+                    return False, assertions.rejection("python", kind)
                 return True, ""
             finally:
                 path.unlink(missing_ok=True)

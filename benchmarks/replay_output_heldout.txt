@@ -1,0 +1,458 @@
+##############################################################################
+# py-boltons-mathutils-bits (python, pytest)  buggy f387b64c4b -> fixed 59bd0fbc60
+##############################################################################
+  PASS  py-boltons-mathutils-bits oneshot test-id oneshot
+        buggy: fail — 8 passed, 2 failed (assertion) — E           AssertionError: assert <[ValueError(...t 0x1068b31f0> == Bits('')
+        fixed: pass — 10 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-boltons-mathutils-bits oneshot_matched test-id matched2
+        buggy: fail — 8 passed, 3 failed (assertion) — E       AssertionError: assert Bits('11') == Bits('10')
+        fixed: fail — 10 passed, 1 failed — E       AssertionError: assert Bits('11') == Bits('10')
+        recorded: MISS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_matched test-id matched3
+        buggy: fail — 18 passed, 2 failed (assertion) — E       AssertionError: assert <[ValueError(...t 0x10c8b76d0> == Bits('')
+        fixed: pass — 20 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-boltons-mathutils-bits oneshot_matched test-id matched4
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_matched test-id matched5
+        buggy: fail — 10 passed, 2 failed (assertion) — atched5.py:7: AssertionError
+        fixed: pass — 12 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_matched test-id matched6
+        buggy: fail — 12 passed, 2 failed (assertion) — E       AssertionError: assert <[ValueError(...t 0x10fa7c370> == Bits('')
+        fixed: pass — 14 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-boltons-mathutils-bits blitz test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits blitz test-id 4
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched1
+        buggy: fail — 1 passed, 3 failed (assertion)
+        fixed: pass — 4 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched2
+        buggy: fail — 0 passed, 2 failed (assertion) — E       AssertionError: assert <[ValueError(...t 0x1106a08e0> == Bits('')
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched3
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-one-falsy-exception (python, pytest)  buggy 9ed3dbb0ae -> fixed def2dabea8
+##############################################################################
+  MISS  py-more-itertools-one-falsy-exception oneshot test-id oneshot
+        buggy: pass — 18 passed, 0 failed
+        fixed: pass — 18 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched1
+        buggy: pass — 47 passed, 0 failed
+        fixed: pass — 47 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched2
+        buggy: pass — 13 passed, 0 failed
+        fixed: pass — 13 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched3
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched4
+        buggy: fail — 9 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched4.py:57: AssertionError
+        fixed: fail — 9 passed, 1 failed — tests/test_blitz_smoke_matched4.py:57: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched5
+        buggy: pass — 5 passed, 0 failed
+        fixed: pass — 5 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_matched test-id matched6
+        buggy: pass — 5 passed, 0 failed
+        fixed: pass — 5 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception blitz test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-one-falsy-exception oneshot_token_matched test-id tokmatched1
+        buggy: pass — 16 passed, 0 failed
+        fixed: pass — 16 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-bucket-falsey-validator (python, pytest)  buggy 1ea82a711c -> fixed 67fcf64047
+##############################################################################
+  PASS  py-more-itertools-bucket-falsey-validator oneshot test-id oneshot
+        buggy: fail — 6 passed, 1 failed (assertion) — tests/test_blitz_smoke_oneshot.py:19: AssertionError
+        fixed: pass — 7 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched1
+        buggy: fail — 5 passed, 1 failed (assertion) — E       AssertionError: assert 'b' not in <more_itertools.more.bucket object at 0x1120a1400>
+        fixed: pass — 6 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched2
+        buggy: fail — 23 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched2.py:19: AssertionError
+        fixed: pass — 24 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched3
+        buggy: fail — 27 passed, 2 failed (assertion) — tests/test_blitz_smoke_matched3.py:251: AssertionError
+        fixed: fail — 28 passed, 1 failed — tests/test_blitz_smoke_matched3.py:251: AssertionError
+        recorded: MISS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched4
+        buggy: fail — 13 passed, 1 failed (assertion) — E       AssertionError: assert 'b' not in <more_itertools.more.bucket object at 0x10f3217f0>
+        fixed: pass — 14 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched5
+        buggy: fail — 9 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched5.py:13: AssertionError
+        fixed: fail — 9 passed, 1 failed — tests/test_blitz_smoke_matched5.py:14: AssertionError
+        recorded: MISS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched6
+        buggy: fail — 11 passed, 1 failed (assertion) — E       AssertionError: assert ['b1'] == []
+        fixed: pass — 12 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_0.py:18: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-bucket-falsey-validator oneshot_token_matched test-id tokmatched1
+        buggy: fail — 15 passed, 1 failed (assertion) — tests/test_blitz_smoke_tokmatched1.py:14: AssertionError
+        fixed: pass — 16 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-more-itertools-bucket-falsey-validator oneshot_token_matched test-id tokmatched2
+        buggy: fail — 14 passed, 2 failed (assertion) — tests/test_blitz_smoke_tokmatched2.py:110: AssertionError
+        fixed: fail — 15 passed, 1 failed — tests/test_blitz_smoke_tokmatched2.py:110: AssertionError
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-seekable-maxlen-zero (python, pytest)  buggy ca711220a6 -> fixed 6b1907de29
+##############################################################################
+  MISSING  py-more-itertools-seekable-maxlen-zero oneshot: no saved test — AI call failed: APITimeoutError: Request timed out.
+  ZERO_TESTS py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched2
+        buggy: fail — 23 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched2.py:49: AssertionError
+        fixed: pass — 24 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched4
+        buggy: fail — 10 passed, 1 failed (assertion) — E       AssertionError: assert ['b', 'c'] == ['a', 'b', 'c']
+        fixed: pass — 11 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched5
+        buggy: fail — 3 passed, 2 failed (assertion) — E       AssertionError: assert [(1, 'ab', 0), (2, 'ab', 0)] == [(1, 'a', 0), (2, 'b', 0)]
+        fixed: fail — 4 passed, 1 failed — E       AssertionError: assert [(1, 'ab', 0), (2, 'ab', 0)] == [(1, 'a', 0), (2, 'b', 0)]
+        recorded: MISS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched6
+        buggy: fail — 18 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched6.py:50: AssertionError
+        fixed: pass — 19 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_0.py:12: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_1.py:12: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-more-itertools-seekable-maxlen-zero oneshot_token_matched test-id tokmatched1
+        buggy: fail — 7 passed, 1 failed (assertion) — E       AssertionError: assert ['b', 'c'] == ['a', 'b', 'c']
+        fixed: pass — 8 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-ichunked-zero-negative (python, pytest)  buggy 790bb0bb2c -> fixed f89d7a3331
+##############################################################################
+  MISS  py-more-itertools-ichunked-zero-negative oneshot test-id oneshot
+        buggy: pass — 11 passed, 0 failed
+        fixed: pass — 11 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched1
+        buggy: fail — 19 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched1.py:151: AssertionError
+        fixed: fail — 19 passed, 1 failed — tests/test_blitz_smoke_matched1.py:151: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched2
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched3
+        buggy: pass — 29 passed, 0 failed
+        fixed: pass — 29 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched4
+        buggy: fail — 7 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched4.py:54: AssertionError
+        fixed: fail — 7 passed, 1 failed — tests/test_blitz_smoke_matched4.py:54: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched5
+        buggy: pass — 20 passed, 0 failed
+        fixed: pass — 20 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative blitz test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-more-itertools-ichunked-zero-negative oneshot_token_matched test-id tokmatched1
+        buggy: pass — 41 passed, 0 failed
+        fixed: pass — 41 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# ts-defu-11ba02213d (typescript, vitest)  buggy 3942bfbbca -> fixed 11ba02213d
+##############################################################################
+  ERROR ts-defu-11ba02213d oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  PASS  ts-defu-11ba02213d oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { nested: { own: 'own-value', …(1) } } to deeply equal { nested: { own: 'own-value' }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-defu-11ba02213d oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { …(2) } to have property "inheritedOnly" with value 'default'
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  ts-defu-11ba02213d oneshot_matched test-id matched6
+        buggy: pass — 2 passed, 0 failed
+        fixed: pass — 2 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  ts-defu-11ba02213d blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { nested: { …(3) } } to deeply equal { nested: { own: 'own-value', …(1) } }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  ts-defu-11ba02213d blitz test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d oneshot_token_matched test-id tokmatched1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  PASS  ts-defu-11ba02213d oneshot_token_matched test-id tokmatched2
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { nested: { own: 'own', …(1) } } to deeply equal { nested: { own: 'own' } }
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# ts-defu-3942bfbbca (typescript, vitest)  buggy d3ef16dabe -> fixed 3942bfbbca
+##############################################################################
+  ERROR ts-defu-3942bfbbca oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  PASS  ts-defu-3942bfbbca oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected true to be undefined
+        fixed: pass — 6 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  MISS  ts-defu-3942bfbbca blitz test-id 0
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  ts-defu-3942bfbbca oneshot_token_matched: no saved test — no calls: APITimeoutError: Request timed out.
+##############################################################################
+# rs-unicode-048d51fe (rust, cargo test)  buggy 68c127e521 -> fixed 048d51fe1d
+##############################################################################
+  PASS  rs-unicode-048d51fe oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1991850) panicked at src/grapheme.rs:1061:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1994171) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1994549) panicked at src/grapheme.rs:1064:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1994910) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR rs-unicode-048d51fe oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0599]: no method named `len_utf8` found for reference `&'static str` in the current scope
+        fixed: error — 0 passed, 0 failed — error[E0599]: no method named `len_utf8` found for reference `&'static str` in the current scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-048d51fe oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1995567) panicked at src/grapheme.rs:1060:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-unicode-048d51fe blitz test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_token_matched test-id tokmatched1
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (1996300) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# rs-unicode-2ff73ccf (rust, cargo test)  buggy e445e101b1 -> fixed 2ff73ccf19
+##############################################################################
+  ERROR rs-unicode-2ff73ccf oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  MISSING  rs-unicode-2ff73ccf blitz: no saved test — recorded completed, no verified tests saved
+  ERROR rs-unicode-2ff73ccf oneshot_token_matched test-id tokmatched1
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  MISS  rs-unicode-2ff73ccf oneshot_token_matched test-id tokmatched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  PASS    py-boltons-mathutils-bits oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    py-boltons-mathutils-bits oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  MISS    py-boltons-mathutils-bits oneshot_matched test-id matched2 — buggy fail / fixed fail · recorded MISS
+  PASS    py-boltons-mathutils-bits oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  MISS    py-boltons-mathutils-bits oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  PASS    py-boltons-mathutils-bits oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  PASS    py-boltons-mathutils-bits oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  MISS    py-boltons-mathutils-bits blitz test-id 2 — buggy pass / fixed pass · recorded MISS
+  PASS    py-boltons-mathutils-bits blitz test-id 4 — buggy fail / fixed pass · recorded PASS
+  PASS    py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded PASS
+  PASS    py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched2 — buggy fail / fixed pass · recorded PASS
+  PASS    py-boltons-mathutils-bits oneshot_token_matched test-id tokmatched3 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-one-falsy-exception oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception blitz test-id 2 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-one-falsy-exception oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched3 — buggy fail / fixed fail · recorded MISS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched5 — buggy fail / fixed fail · recorded MISS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-bucket-falsey-validator blitz test-id 1 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-bucket-falsey-validator oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-bucket-falsey-validator oneshot_token_matched test-id tokmatched2 — buggy fail / fixed fail · recorded MISS
+  MISSING py-more-itertools-seekable-maxlen-zero oneshot test-id - — AI call failed: APITimeoutError: Request timed out.
+  ZERO_TESTS py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  PASS    py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched5 — buggy fail / fixed fail · recorded MISS
+  PASS    py-more-itertools-seekable-maxlen-zero oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-seekable-maxlen-zero blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-seekable-maxlen-zero blitz test-id 1 — buggy fail / fixed pass · recorded PASS
+  PASS    py-more-itertools-seekable-maxlen-zero oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded PASS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched1 — buggy fail / fixed fail · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-more-itertools-ichunked-zero-negative oneshot_matched test-id matched6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-more-itertools-ichunked-zero-negative blitz test-id 2 — buggy pass / fixed pass · recorded MISS
+  MISS    py-more-itertools-ichunked-zero-negative oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  ERROR   ts-defu-11ba02213d oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  PASS    ts-defu-11ba02213d oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-defu-11ba02213d oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-defu-11ba02213d oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    ts-defu-11ba02213d blitz test-id 1 — buggy fail / fixed pass · recorded PASS
+  MISS    ts-defu-11ba02213d blitz test-id 3 — buggy pass / fixed pass · recorded MISS
+  ERROR   ts-defu-11ba02213d oneshot_token_matched test-id tokmatched1 — buggy error / fixed error · recorded ERROR
+  PASS    ts-defu-11ba02213d oneshot_token_matched test-id tokmatched2 — buggy fail / fixed pass · recorded PASS
+  ERROR   ts-defu-3942bfbbca oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  PASS    ts-defu-3942bfbbca oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  ERROR   ts-defu-3942bfbbca oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  MISS    ts-defu-3942bfbbca blitz test-id 0 — buggy pass / fixed pass · recorded MISS
+  MISSING ts-defu-3942bfbbca oneshot_token_matched test-id - — no calls: APITimeoutError: Request timed out.
+  PASS    rs-unicode-048d51fe oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-unicode-048d51fe oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-048d51fe oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  MISS    rs-unicode-048d51fe blitz test-id 3 — buggy pass / fixed pass · recorded MISS
+  PASS    rs-unicode-048d51fe oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-unicode-2ff73ccf oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  MISSING rs-unicode-2ff73ccf blitz test-id - — recorded completed, no verified tests saved
+  ERROR   rs-unicode-2ff73ccf oneshot_token_matched test-id tokmatched1 — buggy error / fixed error · recorded ERROR
+  MISS    rs-unicode-2ff73ccf oneshot_token_matched test-id tokmatched2 — buggy pass / fixed pass · recorded MISS
+33/87 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0

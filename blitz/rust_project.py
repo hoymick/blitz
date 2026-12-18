@@ -250,6 +250,18 @@ class RustProject(Project):
         return muts
 
     def plan(self, smart=False, emit_calls=None, security=False, deadline=None, fast=False):
+        """Fast mode (small call budget): no smart-mutant generation — every AI call goes to writing
+        tests — and the mutant pool is small and made of the mutants nearest the changed lines."""
+        if fast:
+            smart = False
+        cap = min(self.max_mutants_per_file, 6) if fast else self.max_mutants_per_file
+
+        def nearest(muts, lines):
+            """The `cap` mutants closest to the changed lines (ties: lower line, lower id)."""
+            def dist(m):
+                return min(abs(m["line"] - ln) for ln in lines) if lines else 0
+            return sorted(muts, key=lambda m: (dist(m), m["line"], m["id"]))[:cap]
+
         next_id = 0
         smart_jobs = []
         for rel in self.info["sources"]:
@@ -264,8 +276,10 @@ class RustProject(Project):
             whole = self._sample(muts)
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
-                muts = [m for m in muts if m["line"] in lines]
-            muts = self._sample(muts)
+                on_lines = [m for m in muts if m["line"] in lines]
+                muts = nearest(on_lines, lines) if fast else self._sample(on_lines)
+            else:
+                muts = self._sample(muts)
             self._whole = getattr(self, "_whole", {})
             self._whole[rel] = whole
             for m in muts:
@@ -314,12 +328,17 @@ class RustProject(Project):
                         self.mutants.append({**m, "id": next_id, "file": rel, "module": crate})
                         next_id += 1
         if self.diff and not self.mutants:
-            # the changed lines produced no mutants (rule-based or AI): mutate the whole changed files
+            # the changed lines produced no mutants: mutate the whole changed files, nearest the
+            # changed lines first (in fast mode: only the nearest few)
             self.diff_fallback = True
             self.emit({"type": "status", "message": "No mutants on the changed lines — falling back to the whole "
                                                     "changed files."})
             for rel, muts in getattr(self, "_whole", {}).items():
                 crate = self.crate_for(rel)
+                if fast:
+                    lines = set(self.diff["lines"].get(rel, []))
+                    allm = rust_lang.generate_mutants(self.sources_text[rel])
+                    muts = nearest(allm, lines)
                 for m in muts:
                     self.mutants.append({**m, "id": next_id, "file": rel, "module": crate})
                     next_id += 1
@@ -426,6 +445,10 @@ class RustProjectTarget(ProjectTarget):
                     return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                                    "Make sure it checks a value where the original and the mutated line behave "
                                    "differently.")
+                from blitz import assertions
+                kind = assertions.classify_failure("rust", out_mut)
+                if kind != "assertion":
+                    return False, assertions.rejection("rust", kind)
                 return True, ""
             finally:
                 path.write_text(original)

@@ -90,7 +90,11 @@ def test_call_guard_counts_every_dispatched_request_including_retries(monkeypatc
 
 
 def test_frozen_call_allowances():
-    assert S.CALL_ALLOWANCE == {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6}
+    # the four frozen allowances; the token-matched arm is limited by its token budget and only has
+    # a call safety net
+    assert {k: S.CALL_ALLOWANCE[k] for k in ("existing", "oneshot", "oneshot_matched", "blitz")} == \
+        {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6}
+    assert S.CALL_ALLOWANCE["oneshot_token_matched"] == 40
 
 
 def test_verdict_zero_tests_and_non_assertion_failures_are_not_catches():

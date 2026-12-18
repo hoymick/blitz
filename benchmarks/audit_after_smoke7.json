@@ -1,0 +1,707 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "after_smoke7_results.json \u00b7 typescript": {
+   "recorded_catches": 17,
+   "catch": 17
+  },
+  "after_smoke7_results.json \u00b7 rust": {
+   "recorded_catches": 7,
+   "catch": 1,
+   "bug_crash": 6
+  }
+ },
+ "per_case": [
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 6,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 6,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arms": {
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 5,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/admin-dashboard' to be '/admin/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-eb29945",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "14",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/-dashboard' to be '/admin-dashboard' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '//evil.com' to be '/evil.com' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { \u2026(12) } not to be { \u2026(12) } // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "ts-ufo-4d024df",
+   "language": "typescript",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected [ [Function toString], 'value' ] to be 'value' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'error::blitz_smoke_eval::blitz_smoke_oneshot' (2007475) panicked at src/error.rs:217:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2010366) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2012898) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2013366) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2013764) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2014129) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_smoke7_results.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2014500) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

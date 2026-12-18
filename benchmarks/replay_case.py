@@ -199,19 +199,20 @@ def _lang_status(cases):
         lang = c["language"]
         d = out.setdefault(lang, {"cases": 0, "caught": 0, "tests": 0, "catches": 0})
         d["cases"] += 1
-        if (c["arms"].get("blitz") or {}).get("catch") or (c["arms"].get("oneshot") or {}).get("catch"):
+        arms = ("oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
+        if any((c["arms"].get(a) or {}).get("catch") for a in arms):
             d["caught"] += 1
-        for arm in ("oneshot", "blitz"):
+        for arm in arms:
             for t in (c["arms"].get(arm) or {}).get("tests") or []:
                 d["tests"] += 1
                 d["catches"] += 1 if t.get("catch") else 0
     return out
 
 
-def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
-    """Replay the saved tests of the smoke3 benchmark (no model calls) for one language or all."""
+def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None, cases_file=None):
+    """Replay the saved tests of a smoke3-format benchmark (no model calls) for one language or all."""
     import smoke3 as S3
-    spec = json.loads((ROOT / "benchmarks" / "smoke3_cases.json").read_text())
+    spec = json.loads((Path(cases_file) if cases_file else ROOT / "benchmarks" / "smoke3_cases.json").read_text())
     rpath = Path(results_file) if results_file else (ROOT / "benchmarks" / "smoke3_results.json")
     if not rpath.is_absolute():
         rpath = ROOT / rpath
@@ -243,7 +244,7 @@ def smoke3_replay(case_id=None, arm="all", lang=None, results_file=None):
         print("#" * 78)
         repo, buggy, fixed = S3.prepare_trees(case)
         ctx = S3._ts_runner(fixed) if case["language"] == "typescript" else None
-        arms = ["oneshot", "oneshot_matched", "blitz"] if arm == "all" else [arm]
+        arms = ["oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"] if arm == "all" else [arm]
         for a in arms:
             tests = saved["arms"].get(a, {}).get("tests") or []
             if not tests:
@@ -326,9 +327,12 @@ def main():
     ap.add_argument("--smoke3", action="store_true", help="replay the smoke benchmark (all languages)")
     ap.add_argument("--lang", choices=["python", "typescript", "rust"], default=None,
                     help="one command per language: replay its saved tests (no API key, zero model calls)")
-    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "oneshot_matched", "blitz"])
+    ap.add_argument("--arm", default="all", choices=["all", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--cases", default=None,
+                    help="case manifest for --lang/--smoke3 (default benchmarks/smoke3_cases.json), "
+                         "e.g. benchmarks/heldout_cases.json")
     ap.add_argument("--results", default=None,
                     help="smoke3 results JSON to replay from (default benchmarks/smoke3_results.json), "
                          "e.g. benchmarks/rust_timeout_rerun.json")
@@ -340,9 +344,11 @@ def main():
     if args.lang == "python":
         return python_lang_replay(None if args.case == "boltons-76e92098de" else args.case)
     if args.lang:
-        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, args.lang, args.results)
+        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, args.lang, args.results,
+                             args.cases)
     if args.smoke3:
-        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, None, args.results)
+        return smoke3_replay(None if args.case == "boltons-76e92098de" else args.case, args.arm, None, args.results,
+                             args.cases)
     if args.batch:
         cases = batch_cases()
         results = []
