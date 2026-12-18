@@ -57,6 +57,23 @@ Other runtime facts:
 - **Usage caps.** If the plan's usage cap is hit, Blitz stops retrying and shows "Fireworks usage cap
   reached (resets …)". Mutation testing keeps working without AI.
 
+## Nexus stats bar (live, replay and the local app)
+
+Every Blitz page that makes or replays AI calls shows one bar above the results:
+**tokens** · **time to first token** (median, ms) · **decode speed** (median tok/s after the first
+token) · **est. cost** ($, from published per-token rates: GLM 5.3 $1.40 / $4.40, DeepSeek V4.1 Flash
+$0.30 / $1.20 per M in / out; other models counted as unpriced) · **swarm wall-clock vs summed call
+time** ("8 calls · 9.4 s together vs 41.2 s one-by-one") · **verify time** (both test runs of every
+candidate, with the runtime that ran them: MicroPython, Pyodide or pytest) · **served model(s)** (the
+`model` field of each response, i.e. what Nexus actually served).
+
+- Live values update as each call finishes. Time to first token comes from streamed replies: the
+  local app streams (`ai.STREAM`, on when the server starts), the live page streams with your own
+  key in the browser, and the demo-key edge function streams and measures it next to Fireworks.
+- The replay page shows the recorded run's values, labelled "recorded run"; those recordings
+  predate streaming, so time to first token, decode speed and verify time show "–" there rather
+  than an estimate.
+
 ## Live telemetry from one real run
 
 [docs/nexus-telemetry.json](nexus-telemetry.json) is one real run of the Voting age example

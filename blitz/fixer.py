@@ -402,8 +402,12 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
             cand["deferred"], cand["detail"] = True, "budget expired before verification"
             break
         state("verifying")
+        v0 = time.perf_counter()
         with VERIFY_SLOTS:
             ok, feedback = target.verify(test_code, mutant)
+        if emit:   # the Nexus stats bar sums verification time (both test runs of this candidate)
+            emit({"type": "verify_time", "id": mid, "lane": lane, "ms": int((time.perf_counter() - v0) * 1000),
+                  "runtime": "pytest"})
         if ok:
             cand["verified"], cand["detail"] = True, None
             cand["metrics"] = lang.metrics(test_code, mid)
@@ -424,7 +428,7 @@ def fix_mutant(code, tests, mutant, chat_fn, on_state=None):
         return chat_fn(prompt, step=step)
 
     def emit(ev):
-        if on_state and ev["state"] in ("writing", "verifying"):
+        if on_state and ev.get("state") in ("writing", "verifying"):
             on_state(ev["state"])
 
     cand = run_lane(target, mutant, 0, 1, chat, emit=emit)
@@ -553,7 +557,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
 
     def lane_emit(ev):
         emit(ev)
-        if ev["state"] == "verifying":  # mutant-level state (Level 2 UI compatible)
+        if ev.get("state") == "verifying":  # mutant-level state (Level 2 UI compatible)
             with verifying_lock:
                 if ev["id"] in verifying_sent:
                     return

@@ -108,3 +108,19 @@ def test_verify_detail_returns_both_pytest_outputs(tmp_path):
     assert ok and fb == ""
     assert detail["fixed"]["status"] == "pass" and detail["buggy"]["status"] == "fail"
     assert "AssertionError" in detail["buggy"]["output"]
+
+
+def test_nexus_stats_bar():
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    js = (ROOT / "site_src" / "live.js").read_text()
+    fixer = (ROOT / "blitz" / "fixer.py").read_text()
+    assert 'id="nexus-bar"' in html and "function renderNexusBar" in html
+    for label in ("tokens", "time to 1st token, median", "decode speed, median", "est. cost",
+                  "swarm wall-clock vs summed", "verify time", "served model(s)", "recorded run"):
+        assert label in html, label
+    assert "together vs" in html and "one-by-one" in html
+    assert '"verify_time"' in html and '"verify_time"' in js and '"verify_time"' in fixer
+    # ttft + decode rate come from streamed calls (browser key, demo edge function, local app)
+    assert "stream_options: { include_usage: true }" in js and "ttft_ms" in js
+    fn = (ROOT / "functions" / "api" / "demo-ai.js").read_text()
+    assert "stream: true" in fn and "ttft_ms" in fn

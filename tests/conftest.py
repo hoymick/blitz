@@ -11,3 +11,4 @@ os.environ["BLITZ_STATS_PATH"] = str(Path(tempfile.mkdtemp(prefix="blitz-stats-"
 
 # Tests run unsandboxed unless a test asks for Docker explicitly.
 os.environ.setdefault("BLITZ_SANDBOX", "off")
+os.environ.setdefault("BLITZ_STREAM", "0")   # test fakes return plain (non-streamed) completions

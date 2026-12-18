@@ -27,6 +27,13 @@ from blitz.smart_mutants import generate_smart_mutants
 
 app = FastAPI(title="Blitz")
 
+
+@app.on_event("startup")
+def _stream_for_stats():
+    # the served app streams replies so the Nexus stats bar can show time to first token;
+    # BLITZ_STREAM=0 turns it off (tests set it via conftest)
+    ai.STREAM = os.environ.get("BLITZ_STREAM", "1") != "0"
+
 # The web server sandboxes test runs automatically when Docker is available
 # (BLITZ_SANDBOX=off|docker|auto, default auto). Without Docker the UI shows "not sandboxed".
 try:

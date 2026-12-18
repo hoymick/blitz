@@ -202,26 +202,67 @@
   if (typeof Worker === "function") { try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; } }
 
   // ---- Fireworks (user's own key) -----------------------------------------------------
+  // read a streamed (SSE) chat completion: text, served model, usage (last chunk) and time to first token
+  async function readSSE(res, t0) {
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "", reply = "", model = null, usage = null, ttft = null;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) !== -1) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line.startsWith("data:")) continue;
+        const d = line.slice(5).trim();
+        if (!d || d === "[DONE]") continue;
+        let c;
+        try { c = JSON.parse(d); } catch (_) { continue; }
+        if (c.model) model = c.model;
+        if (c.usage) usage = c.usage;
+        for (const ch of c.choices || []) {
+          const delta = ch.delta || {};
+          if ((delta.content || delta.reasoning_content) && ttft == null) ttft = Math.round(performance.now() - t0);
+          if (delta.content) reply += delta.content;
+        }
+      }
+    }
+    return { reply, model, usage, ttft };
+  }
+
   async function chat(prompt, step, temperature, group) {
     const t0 = performance.now();
-    const body = { model: live.model || "auto", messages: [{ role: "user", content: prompt }] };
+    const body = { model: live.model || "auto", messages: [{ role: "user", content: prompt }],
+                   stream: true, stream_options: { include_usage: true } };
     if (temperature != null) body.temperature = temperature;
     const res = await realFetch(FIREWORKS, {
       method: "POST",
       headers: { Authorization: `Bearer ${live.key}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Fireworks ${res.status}: ${(data.error && data.error.message) || data.message || res.statusText}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(`Fireworks ${res.status}: ${(data.error && data.error.message) || data.message || res.statusText}`);
+    }
+    let out;
+    if (/event-stream/.test(res.headers.get("Content-Type") || "")) out = await readSSE(res, t0);
+    else {
+      const data = await res.json().catch(() => ({}));
+      out = { reply: ((data.choices || [])[0] || {}).message?.content || "", model: data.model, usage: data.usage, ttft: null };
+    }
     const ms = Math.round(performance.now() - t0);
-    const u = data.usage || {};
+    const u = out.usage || {};
     const record = {
-      step, group: group || step, requested_model: body.model, model: data.model || body.model, ms,
+      step, group: group || step, requested_model: body.model, model: out.model || body.model, ms,
       tokens: { prompt: u.prompt_tokens ?? null, completion: u.completion_tokens ?? null, total: u.total_tokens ?? null },
       tokens_per_second: u.completion_tokens && ms ? Math.round((u.completion_tokens / (ms / 1000)) * 10) / 10 : null,
+      ttft_ms: out.ttft,
+      decode_tps: out.ttft != null && u.completion_tokens && ms > out.ttft
+        ? Math.round((u.completion_tokens / ((ms - out.ttft) / 1000)) * 10) / 10 : null,
       temperature: temperature ?? null, note: null,
     };
-    return [((data.choices || [])[0] || {}).message?.content || "", record];
+    return [out.reply, record];
   }
   // the capped demo key: the server looks the prompt up by example + mutant id (no text is sent)
   async function demoChat(example, mutantId, step) {
@@ -251,10 +292,16 @@
     }
     if (typeof data.remaining_ip === "number") live.demo.remaining_ip = data.remaining_ip;
     const u = data.usage || {}, ms = Math.round(performance.now() - t0);
-    return [data.reply || "", { step, group: "swarm", requested_model: "auto", model: data.model || "auto", ms,
+    // ttft and decode rate are measured at the edge function (server-side), around the Fireworks call
+    const ttft = typeof data.ttft_ms === "number" ? data.ttft_ms : null;
+    const upMs = typeof data.ms === "number" ? data.ms : null;
+    return [data.reply || "", { step, group: "swarm", requested_model: data.requested_model || "auto", model: data.model || "auto", ms,
       tokens: { prompt: u.prompt_tokens ?? null, completion: u.completion_tokens ?? null, total: u.total_tokens ?? null },
       tokens_per_second: u.completion_tokens && ms ? Math.round((u.completion_tokens / (ms / 1000)) * 10) / 10 : null,
-      temperature: null, note: "demo key, capped" }];
+      ttft_ms: ttft,
+      decode_tps: ttft != null && upMs && u.completion_tokens && upMs > ttft
+        ? Math.round((u.completion_tokens / ((upMs - ttft) / 1000)) * 10) / 10 : null,
+      temperature: null, note: data.fallback_note || "demo key, capped" }];
   }
   // resolves once the full engine (Pyodide) is ready; restarts it once if the first load failed.
   // Returns false if it never comes up (very slow link): the fast verifier's verdicts then stand.
@@ -609,7 +656,11 @@
         if (!pythonReadyFlag && early.test_code) {
           if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
           st("verifying");
+          const fv0 = performance.now();
           const fv = await fastVerify(run.code, run.tests, early.test_code, m.code);
+          if (fv.verdict === "pass" || fv.verdict === "reject") {
+            emit({ type: "verify_time", id: m.id, ms: Math.round(performance.now() - fv0), runtime: "micropython" });
+          }
           if (fv.verdict === "pass") {
             cand.verified = true; cand.detail = null; cand._detail = fv.detail;
             cand.ms = Math.round(performance.now() - t0);
@@ -639,8 +690,10 @@
         if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
         st("verifying");
         let ok, fb, detail = null;
+        const pv0 = performance.now();
         try { [ok, fb, detail] = await py("verify_detail", [run.code, run.tests, chk.test_code, m.code], RUN_TIMEOUT_MS * 2); }
         catch (e) { ok = false; fb = e.message === "timeout" ? "The test timed out." : e.message; }
+        emit({ type: "verify_time", id: m.id, ms: Math.round(performance.now() - pv0), runtime: "pyodide" });
         if (ok) {
           cand.verified = true; cand.detail = null; cand.metrics = chk.metrics; cand._detail = detail;
           res.verified = true; res.runtime = "pyodide"; res.detail = null;

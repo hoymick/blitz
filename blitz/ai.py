@@ -89,6 +89,42 @@ TOKEN_GUARD = None
 # handled the error, so a capped run is never mistaken for a plain miss)
 QUOTA_REFUSALS = 0
 
+# Stream replies to measure time to first token (the local app's Nexus stats bar). Off by default
+# (CLI, MCP, benchmarks keep the plain request); blitz.web turns it on. If the endpoint rejects a
+# streaming request, Blitz falls back to the plain request for the rest of the process.
+STREAM = False
+_stream_ok = True
+
+
+def _create(client, kwargs):
+    """One completion. Returns (response-like object, ttft_ms or None)."""
+    global _stream_ok
+    if not (STREAM and _stream_ok):
+        return client.chat.completions.create(**kwargs), None
+    import openai
+    from types import SimpleNamespace
+    try:
+        t0 = time.perf_counter()
+        stream = client.chat.completions.create(**kwargs, stream=True, stream_options={"include_usage": True})
+        parts, ttft, model, usage = [], None, None, None
+        for chunk in stream:
+            model = getattr(chunk, "model", None) or model
+            if getattr(chunk, "usage", None):
+                usage = chunk.usage
+            for ch in getattr(chunk, "choices", None) or []:
+                delta = getattr(ch, "delta", None)
+                piece = getattr(delta, "content", None) if delta else None
+                thinking = getattr(delta, "reasoning_content", None) if delta else None
+                if (piece or thinking) and ttft is None:
+                    ttft = int((time.perf_counter() - t0) * 1000)   # first generated token (incl. reasoning)
+                if piece:
+                    parts.append(piece)
+        msg = SimpleNamespace(content="".join(parts))
+        return SimpleNamespace(model=model, usage=usage, choices=[SimpleNamespace(message=msg)]), ttft
+    except (openai.BadRequestError, TypeError):
+        _stream_ok = False            # streaming not accepted here: plain requests from now on
+        return client.chat.completions.create(**kwargs), None
+
 
 def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
     """Send one chat completion. `timeout` (seconds) caps this call (no retry on a timeout).
@@ -123,7 +159,7 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
                 with _semaphore:
                     started = time.perf_counter()
                     client = _get_client().with_options(timeout=timeout) if timeout else _get_client()
-                    response = client.chat.completions.create(**kwargs)
+                    response, ttft_ms = _create(client, kwargs)
                     ms = int((time.perf_counter() - started) * 1000)
             except BaseException as exc:
                 if reservation is not None:
@@ -169,6 +205,10 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
             "total": getattr(usage, "total_tokens", None),
         },
         "tokens_per_second": round(completion_tokens / (ms / 1000), 1) if completion_tokens and ms else None,
+        # streaming only: time to the first generated token, and the decode rate after it
+        "ttft_ms": ttft_ms,
+        "decode_tps": (round(completion_tokens / ((ms - ttft_ms) / 1000), 1)
+                       if ttft_ms is not None and completion_tokens and ms > ttft_ms else None),
         "temperature": temperature,
         "note": note,
     }

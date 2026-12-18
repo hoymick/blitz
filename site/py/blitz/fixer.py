@@ -402,8 +402,12 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
             cand["deferred"], cand["detail"] = True, "budget expired before verification"
             break
         state("verifying")
+        v0 = time.perf_counter()
         with VERIFY_SLOTS:
             ok, feedback = target.verify(test_code, mutant)
+        if emit:   # the Nexus stats bar sums verification time (both test runs of this candidate)
+            emit({"type": "verify_time", "id": mid, "lane": lane, "ms": int((time.perf_counter() - v0) * 1000),
+                  "runtime": "pytest"})
         if ok:
             cand["verified"], cand["detail"] = True, None
             cand["metrics"] = lang.metrics(test_code, mid)

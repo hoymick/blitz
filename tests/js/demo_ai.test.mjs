@@ -96,4 +96,36 @@ globalThis.fetch = async () => { throw new Error("network down"); };
   assert.equal(new Date(st2.paused_until).getUTCHours(), 0);   // next UTC midnight
   assert.equal(resetTime("no time here", "45", 1000), 1000 + 45000);
 }
+
+// 6) streamed replies: the reply is assembled from SSE chunks, the served model and usage come
+//    from the stream, and the time to first token is measured; the request asks for a stream
+{
+  const e5 = { DEMO_KV: kv(), FIREWORKS_DEMO_KEY: "fw_demo", DEMO_AI_ENABLED: "true" };
+  let body = null;
+  globalThis.fetch = async (url, init) => {
+    body = JSON.parse(init.body);
+    const enc = new TextEncoder();
+    const chunks = [
+      { model: "accounts/fireworks/models/deepseek-v4p1-flash-1214-ultrafast", choices: [{ delta: { content: "REASON: x\n" } }] },
+      { model: "accounts/fireworks/models/deepseek-v4p1-flash-1214-ultrafast", choices: [{ delta: { content: "```python\nassert 1\n```" } }] },
+      { choices: [], usage: { prompt_tokens: 50, completion_tokens: 12, total_tokens: 62 } },
+    ];
+    const stream = new ReadableStream({
+      async start(c) {
+        await new Promise((r) => setTimeout(r, 30));
+        for (const ch of chunks) c.enqueue(enc.encode(`data: ${JSON.stringify(ch)}\n\n`));
+        c.enqueue(enc.encode("data: [DONE]\n\n"));
+        c.close();
+      },
+    });
+    return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  };
+  const x = await (await onRequestPost({ request: req({ example: "vote", mutant_id: 0 }, "5.5.5.5"), env: e5 })).json();
+  assert.equal(body.stream, true);
+  assert.deepEqual(body.stream_options, { include_usage: true });
+  assert.equal(x.reply, "REASON: x\n```python\nassert 1\n```");
+  assert.match(x.model, /1214-ultrafast$/);
+  assert.equal(x.usage.total_tokens, 62);
+  assert.ok(x.ttft_ms >= 25 && x.ttft_ms <= x.ms, `ttft ${x.ttft_ms} ms of ${x.ms} ms`);
+}
 console.log("demo-ai function: ok");

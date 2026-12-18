@@ -275,6 +275,17 @@
     .proof-run.pass .verdict { color: var(--caught); }
     .proof-run code { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--text-2);
       white-space: pre-wrap; word-break: break-word; }
+    /* ---------- Nexus stats bar ---------- */
+    .nexus-bar { display: none; grid-template-columns: 0.8fr 1fr 1fr 0.9fr 1.9fr 1fr 1.5fr; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+    .nexus-bar.visible { display: grid; }
+    .nexus-bar > * + * { border-left: 1px solid var(--line); }
+    .nb-cell { padding: 9px 10px; min-width: 0; }
+    .nb-cell .v { font: 700 14px var(--mono); color: var(--text); word-break: break-word; }
+    .nb-cell .v.small { font-size: 11.5px; font-weight: 600; white-space: normal; line-height: 1.35; word-break: break-word; }
+    .nb-cell .k { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .nb-cell .k .rec { color: var(--timeout); text-transform: none; letter-spacing: 0; margin-left: 4px; }
+    @media (max-width: 1100px) { .nexus-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } .nexus-bar > * + * { border-left: 0; } }
+    @media (max-width: 560px) { .nexus-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .test-box.candidate { border-style: dashed; }
     .test-box.candidate .bar { color: var(--accent-hover); }
 
@@ -600,6 +611,7 @@
 
         <section class="results" id="results">
           <section class="proof-card" id="proof-card"></section>
+          <section class="nexus-bar" id="nexus-bar" aria-label="Nexus stats"></section>
           <div class="score-head">
             <div class="score-cell">
               <div class="score-big" id="score">—</div>
@@ -1150,7 +1162,62 @@
       if (/^equivalence/.test(c.step)) return "equivalence";
       return "swarm";
     }
+    // ---------- Nexus stats bar: tokens, time to first token, decode speed, est. cost, swarm
+    // wall-clock vs summed call time, verify time, served model(s). Live values update as calls
+    // finish; replays show the recorded values (labelled); anything not measured shows "–". ----------
+    const RATES = [[/glm/i, 1.40, 4.40], [/deepseek/i, 0.30, 1.20]];   // $ per M tokens in / out (published; est.)
+    function median(v) {
+      const s = v.filter((x) => typeof x === "number" && isFinite(x)).sort((a, b) => a - b);
+      if (!s.length) return null;
+      const k = (s.length - 1) / 2;
+      return (s[Math.floor(k)] + s[Math.ceil(k)]) / 2;
+    }
+    function renderNexusBar() {
+      const el = $("nexus-bar");
+      if (!el) return;
+      const calls = state.calls || [], ver = state.verify || [];
+      if (!calls.length && !ver.length) { el.classList.remove("visible"); el.innerHTML = ""; return; }
+      const recorded = window.BLITZ_MODE === "replay" || calls.some((c) => /\(recorded\)/.test(c.model || ""));
+      const dash = "–";
+      const tok = calls.reduce((a, c) => a + ((c.tokens || {}).total || ((c.tokens || {}).prompt || 0) + ((c.tokens || {}).completion || 0)), 0);
+      const ttft = median(calls.map((c) => c.ttft_ms));
+      const decode = median(calls.map((c) => c.decode_tps));
+      let cost = 0, unpriced = 0;
+      for (const c of calls) {
+        const t = c.tokens || {}, r = RATES.find(([re]) => re.test(c.model || ""));
+        if (!r || t.prompt == null || t.completion == null) { unpriced++; continue; }
+        cost += t.prompt / 1e6 * r[1] + t.completion / 1e6 * r[2];
+      }
+      const sw = calls.filter((c) => (c.group || "swarm") === "swarm" && c._end != null && c.ms != null);
+      const summed = sw.reduce((a, c) => a + c.ms, 0);
+      const wall = sw.length ? Math.max(...sw.map((c) => c._end)) - Math.min(...sw.map((c) => c._end - c.ms)) : 0;
+      const vms = ver.reduce((a, v) => a + (v.ms || 0), 0);
+      const runtimes = [...new Set(ver.map((v) => ({ micropython: "MicroPython", pyodide: "Pyodide", pytest: "pytest" })[v.runtime] || v.runtime))];
+      const models = [...new Set(calls.map((c) => shortModel(String(c.model || "").replace(/ \(recorded\)$/, ""))).filter(Boolean))];
+      const cell = (v, k, title, small) => `<div class="nb-cell" title="${esc(title || "")}"><div class="v${small ? " small" : ""}">${v}</div><div class="k">${k}</div></div>`;
+      const fmtTok = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : String(n);
+      const priced = calls.length - unpriced;
+      el.innerHTML =
+        cell(tok ? fmtTok(tok) : dash, "tokens" + (recorded ? ' <span class="rec">· recorded run</span>' : ""),
+          "prompt + completion tokens over all AI calls" + (recorded ? " (values recorded with the run, not measured now)" : "")) +
+        cell(ttft != null ? Math.round(ttft) + " ms" : dash, "time to 1st token, median",
+          ttft != null ? "median time from request to the first generated token (streamed)" : "not measured for these calls (no streaming data)") +
+        cell(decode != null ? Math.round(decode) + " tok/s" : dash, "decode speed, median",
+          "output tokens per second after the first token (streamed calls only)") +
+        cell(priced ? "$" + (cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)) : dash,
+          "est. cost" + (unpriced && priced ? ` · ${unpriced} unpriced` : ""),
+          "estimate from published per-token rates: GLM 5.3 $1.40/$4.40, DeepSeek V4.1 Flash $0.30/$1.20 per M in/out; other models unpriced") +
+        cell(sw.length ? `${sw.length} call${sw.length === 1 ? "" : "s"} · ${(wall / 1000).toFixed(1)} s together vs ${(summed / 1000).toFixed(1)} s one-by-one` : dash,
+          "swarm wall-clock vs summed", "wall-clock from the first swarm request to the last reply, vs the sum of every call's own duration", true) +
+        cell(ver.length ? `${(vms / 1000).toFixed(1)} s` : dash,
+          "verify time" + (ver.length ? ` · ${ver.length} run${ver.length === 1 ? "" : "s"}${runtimes.length ? " · " + esc(runtimes.join(", ")) : ""}` : ""),
+          "time spent running each candidate test on the original and on the planted bug") +
+        cell(models.length ? esc(models.join(", ")) : dash, "served model(s)", "the model field of each response (what Nexus actually served)", true);
+      el.classList.add("visible");
+    }
+
     function renderCalls(totalMs) {
+      renderNexusBar();
       const inFlightNow = Object.values(state.lanes || {}).reduce((n, lanes) =>
         n + Object.values(lanes).filter((l) => l && (l.state === "writing" || l.state === "verifying")).length, 0);
       if (!state.calls.length) {
@@ -1198,7 +1265,7 @@
     runBtn.addEventListener("click", async () => {
       runBtn.disabled = true;
       clearError();
-      Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
+      Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], verify: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
       $("swarm-line").classList.remove("visible");
       $("adj").style.display = "none";
       if ($("proof-card")) { $("proof-card").classList.remove("visible"); $("proof-card").innerHTML = ""; }
@@ -1242,7 +1309,7 @@
             timingEl.textContent = ev.message;
             log("ai", ev.message);
           } else if (ev.type === "ai_call") {
-            state.calls.push(ev.call);
+            state.calls.push({ ...ev.call, _end: performance.now() });
             renderCalls(null);
             log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "project") {
@@ -1396,6 +1463,9 @@
                 `#${ev.id} lane ${ev.lane + 1} ${ev.state === "verified" ? "verified ✅" : "failed ❌"} · ${shortModel(ev.model) || "—"} · ${ev.ms} ms`);
             }
             scheduleRender();
+          } else if (ev.type === "verify_time") {
+            (state.verify ||= []).push({ ms: ev.ms, runtime: ev.runtime });
+            renderNexusBar();
           } else if (ev.type === "candidate") {
             const prev = state.fix[ev.id] || {};
             state.fix[ev.id] = { ...prev, status: prev.status || "writing", candidate: ev };
@@ -1420,7 +1490,7 @@
               `#${ev.id}: ${ev.verdict === "likely_equivalent" ? "≡ likely equivalent" : ev.verdict === "uncovered" ? "uncovered — needs a test" : "unresolved"}`);
             scheduleRender();
           } else if (ev.type === "ai_call") {
-            state.calls.push(ev.call);
+            state.calls.push({ ...ev.call, _end: performance.now() });
             renderCalls(null);
             log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "result") {
@@ -1528,6 +1598,7 @@
       clearError();
       copyAllBtn.style.display = "none";
       state.calls = state.calls.filter((c) => c.step === "smart mutants");
+      state.verify = [];
       state.fixMs = null;
       const missed = state.run.mutants.filter((m) => m.status === "missed");
       state.fix = {};

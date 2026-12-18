@@ -42,6 +42,37 @@ async function pausedUntil(env, now) {
   return v > now ? v : 0;
 }
 
+// Read a streamed (SSE) chat completion: the reply text, the served model, the usage (last chunk,
+// include_usage) and the time to the first generated token, measured here at the edge.
+export async function readStream(res, t0) {
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", reply = "", model = null, usage = null, ttft = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) !== -1) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      let c;
+      try { c = JSON.parse(data); } catch { continue; }
+      if (c.model) model = c.model;
+      if (c.usage) usage = c.usage;
+      for (const ch of c.choices || []) {
+        const d = ch.delta || {};
+        if ((d.content || d.reasoning_content) && ttft == null) ttft = Date.now() - t0;
+        if (d.content) reply += d.content;
+      }
+    }
+  }
+  return { reply, model, usage, ttft_ms: ttft };
+}
+
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -99,14 +130,15 @@ export async function onRequestPost({ request, env }) {
     env.DEMO_KV.put(u.dayKey, String(u.day + 1), { expirationTtl: 2 * 86400 }),
   ]);
   const t0 = Date.now();
-  let res, data;
+  let res, data = {};
   try {
     res = await fetch(FIREWORKS, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.FIREWORKS_DEMO_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens }),
+      body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: prompt }], max_tokens: LIMITS.maxTokens,
+        stream: true, stream_options: { include_usage: true } }),
     });
-    data = await res.json().catch(() => ({}));
+    if (!res.ok) data = await res.json().catch(() => ({}));
   } catch {
     return json({ error: BUSY, busy: true, detail: "upstream unreachable" }, 503);
   }
@@ -119,9 +151,17 @@ export async function onRequestPost({ request, env }) {
     }
     return json({ error: `Fireworks ${res.status}: ${msg || "error"}` }, 502);
   }
+  let out;
+  try {
+    out = /event-stream/.test(res.headers.get("Content-Type") || "")
+      ? await readStream(res, t0)
+      : await res.json().then((d) => ({ reply: ((d.choices || [])[0] || {}).message?.content || "", model: d.model,
+          usage: d.usage || null, ttft_ms: null }));
+  } catch {
+    return json({ error: BUSY, busy: true, detail: "upstream stream interrupted" }, 503);
+  }
   return json({
-    reply: ((data.choices || [])[0] || {}).message?.content || "",
-    model: data.model || "auto", usage: data.usage || null, ms: Date.now() - t0,
-    remaining_ip: Math.max(0, LIMITS.perIp - u.ip - 1),
+    reply: out.reply, model: out.model || "auto", usage: out.usage || null, ms: Date.now() - t0,
+    ttft_ms: out.ttft_ms, remaining_ip: Math.max(0, LIMITS.perIp - u.ip - 1),
   });
 }

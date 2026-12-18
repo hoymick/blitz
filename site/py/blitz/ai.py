@@ -79,6 +79,52 @@ def _short(model):
 # an atomic call-allowance ledger; it raises to refuse a request. None in normal use.
 CALL_GUARD = None
 
+# Optional token budget (benchmarks): an object with reserve(prompt) -> max_tokens (raises to
+# refuse the call) and settle(prompt, reservation, prompt_tokens, completion_tokens). The reserved
+# prompt estimate + max_tokens is held under a lock until the call returns, so parallel calls can't
+# jointly overshoot; the API's max_tokens caps each reply. None in normal use.
+TOKEN_GUARD = None
+
+# usage-cap refusals seen by this process (benchmarks report them per arm, however the caller
+# handled the error, so a capped run is never mistaken for a plain miss)
+QUOTA_REFUSALS = 0
+
+# Stream replies to measure time to first token (the local app's Nexus stats bar). Off by default
+# (CLI, MCP, benchmarks keep the plain request); blitz.web turns it on. If the endpoint rejects a
+# streaming request, Blitz falls back to the plain request for the rest of the process.
+STREAM = False
+_stream_ok = True
+
+
+def _create(client, kwargs):
+    """One completion. Returns (response-like object, ttft_ms or None)."""
+    global _stream_ok
+    if not (STREAM and _stream_ok):
+        return client.chat.completions.create(**kwargs), None
+    import openai
+    from types import SimpleNamespace
+    try:
+        t0 = time.perf_counter()
+        stream = client.chat.completions.create(**kwargs, stream=True, stream_options={"include_usage": True})
+        parts, ttft, model, usage = [], None, None, None
+        for chunk in stream:
+            model = getattr(chunk, "model", None) or model
+            if getattr(chunk, "usage", None):
+                usage = chunk.usage
+            for ch in getattr(chunk, "choices", None) or []:
+                delta = getattr(ch, "delta", None)
+                piece = getattr(delta, "content", None) if delta else None
+                thinking = getattr(delta, "reasoning_content", None) if delta else None
+                if (piece or thinking) and ttft is None:
+                    ttft = int((time.perf_counter() - t0) * 1000)   # first generated token (incl. reasoning)
+                if piece:
+                    parts.append(piece)
+        msg = SimpleNamespace(content="".join(parts))
+        return SimpleNamespace(model=model, usage=usage, choices=[SimpleNamespace(message=msg)]), ttft
+    except (openai.BadRequestError, TypeError):
+        _stream_ok = False            # streaming not accepted here: plain requests from now on
+        return client.chat.completions.create(**kwargs), None
+
 
 def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
     """Send one chat completion. `timeout` (seconds) caps this call (no retry on a timeout).
@@ -97,18 +143,33 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
 
     kwargs = {"model": requested, "messages": [{"role": "user", "content": prompt}]}
     attempt = 0
+    guard = TOKEN_GUARD
     while True:
         kwargs["model"] = requested
         if temperature is not None:
             kwargs["temperature"] = temperature
+        reservation = None
         try:
             if CALL_GUARD is not None:
                 CALL_GUARD()     # benchmarks: reserve one slot of a frozen call allowance (retries count)
-            with _semaphore:
-                started = time.perf_counter()
-                client = _get_client().with_options(timeout=timeout) if timeout else _get_client()
-                response = client.chat.completions.create(**kwargs)
-                ms = int((time.perf_counter() - started) * 1000)
+            if guard is not None:
+                reservation = guard.reserve(prompt)      # raises when the budget can't fit this call
+                kwargs["max_tokens"] = reservation["max_tokens"]
+            try:
+                with _semaphore:
+                    started = time.perf_counter()
+                    client = _get_client().with_options(timeout=timeout) if timeout else _get_client()
+                    response, ttft_ms = _create(client, kwargs)
+                    ms = int((time.perf_counter() - started) * 1000)
+            except BaseException as exc:
+                if reservation is not None:
+                    # usage of a timed-out call is unknown: charge the whole reservation (never undercount);
+                    # a refused / failed request released nothing to the model: free it
+                    guard.abort(reservation, charge=isinstance(exc, openai.APITimeoutError))
+                raise
+            if guard is not None:
+                u = getattr(response, "usage", None)
+                guard.settle(prompt, reservation, getattr(u, "prompt_tokens", None), getattr(u, "completion_tokens", None))
             break
         except (openai.NotFoundError, openai.PermissionDeniedError, openai.BadRequestError):
             if requested != MODEL:  # explicit model not allowed → fall back to auto
@@ -120,6 +181,8 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
         except (openai.RateLimitError, openai.APIConnectionError, openai.APITimeoutError,
                 openai.InternalServerError) as exc:
             if isinstance(exc, openai.RateLimitError) and _is_quota_error(exc):
+                global QUOTA_REFUSALS
+                QUOTA_REFUSALS += 1
                 raise AIQuotaError(_quota_message(exc)) from exc
             if timeout is not None and isinstance(exc, openai.APITimeoutError):
                 raise            # a deadline-bounded call is not retried
@@ -142,6 +205,10 @@ def chat(prompt, step, temperature=None, model=None, group=None, timeout=None):
             "total": getattr(usage, "total_tokens", None),
         },
         "tokens_per_second": round(completion_tokens / (ms / 1000), 1) if completion_tokens and ms else None,
+        # streaming only: time to the first generated token, and the decode rate after it
+        "ttft_ms": ttft_ms,
+        "decode_tps": (round(completion_tokens / ((ms - ttft_ms) / 1000), 1)
+                       if ttft_ms is not None and completion_tokens and ms > ttft_ms else None),
         "temperature": temperature,
         "note": note,
     }
