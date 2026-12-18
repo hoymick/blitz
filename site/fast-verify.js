@@ -10,7 +10,7 @@
  * and restarts this worker on a timeout and falls back to the full engine for that test.
  */
 import { loadMicroPython } from "./micropython/micropython.mjs";
-import { PYTEST_SHIM, DRIVER } from "./fast_verify_harness.js";
+import { PYTEST_SHIM, DRIVER, PREP_FILES, ABC_STUB } from "./fast_verify_harness.js";
 
 let mp = null;
 let out = "";
@@ -29,6 +29,7 @@ async function init() {
   });
   mp.FS.writeFile("/pytest.py", PYTEST_SHIM);
   mp.FS.writeFile("/blitz_driver.py", DRIVER);
+  mp.FS.writeFile("/blitz_abc_stub.py", ABC_STUB);
   return true;
 }
 
@@ -44,6 +45,27 @@ function runOnce(code, tests) {
   out = "";
   mp.FS.writeFile("/code_under_test.py", code);
   mp.FS.writeFile("/blitz_tests.py", tests);
+  mp.runPython(DRIVER);
+  return parseResult(out);
+}
+
+// a package's files (e.g. {"boltons/tableutils.py": "..."}) + one test file. The package's
+// modules are dropped from sys.modules first, so each version is imported fresh.
+function runFiles(files, tests) {
+  out = "";
+  const tops = new Set();
+  for (const [rel, text] of Object.entries(files)) {
+    const parts = rel.split("/");
+    tops.add(parts[0].replace(/\.py$/, ""));
+    let dir = "";
+    for (const p of parts.slice(0, -1)) {
+      dir += "/" + p;
+      try { mp.FS.mkdir(dir); } catch (_) { /* exists */ }
+    }
+    mp.FS.writeFile("/" + rel, text);
+  }
+  mp.FS.writeFile("/blitz_tests.py", tests);
+  mp.runPython(PREP_FILES(Array.from(tops)));
   mp.runPython(DRIVER);
   return parseResult(out);
 }
@@ -66,6 +88,20 @@ self.onmessage = async (e) => {
       return self.postMessage({ id, ok: true, result: {
         status: r.total >= 1 && r.passed === r.total ? "pass" : "fail",
         total: r.total, passed: r.passed, failed: r.failed, errors: r.errors, ms: Math.round(performance.now() - t0) } });
+    }
+    if (fn === "files") {   // a small real project: package files + one test file (the Real bug example)
+      await (mp ||= init());
+      const [files, tests] = args;
+      const t0 = performance.now();
+      const r = runFiles(files, tests);
+      if (!r) return self.postMessage({ id, ok: true, result: { status: "unknown", output: out.trim().slice(-1500),
+        ms: Math.round(performance.now() - t0) } });
+      return self.postMessage({ id, ok: true, result: {
+        status: r.errors ? "error" : r.failed ? "fail" : r.total >= 1 ? "pass" : "zero_tests",
+        total: r.total, passed: r.passed, failed: r.failed, errors: r.errors, fails: r.fails,
+        output: r.output.split("\n").filter((l) => !/^BLITZ_/.test(l)).concat(
+          `${r.failed ? r.failed + " failed, " : ""}${r.errors ? r.errors + " errors, " : ""}${r.passed} passed (MicroPython)`).join("\n"),
+        ms: Math.round(performance.now() - t0) } });
     }
     if (fn === "verify") {
       await (mp ||= init());

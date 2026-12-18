@@ -9,9 +9,13 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - Open-source mutation benchmarks: [results.md](../benchmarks/results.md)
 - Held-out set (frozen Dec 18 before any run) and after-change reruns: [heldout_cases.json](../benchmarks/heldout_cases.json), [heldout_results_v2.json](../benchmarks/heldout_results_v2.json), [after_python10_v2.json](../benchmarks/after_python10_v2.json), [after_python10_v2_capfix.json](../benchmarks/after_python10_v2_capfix.json) (the 4 boltons cases rerun after the cap cleared), [after_python10_v2_merged.json](../benchmarks/after_python10_v2_merged.json) (the 10 Python cases with that rerun merged in), [after_smoke7_results.json](../benchmarks/after_smoke7_results.json), [after_tables.md](../benchmarks/after_tables.md)
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
-- Equal-token comparison (enforced budget): [budget_protocol.json](../benchmarks/budget_protocol.json) (frozen before the run), [budget_heldout_results.json](../benchmarks/budget_heldout_results.json), [budget_heldout_audit.json](../benchmarks/budget_heldout_audit.json)
+- Equal-token comparison (enforced budget): [budget_protocol.json](../benchmarks/budget_protocol.json) (frozen before the run), [budget_heldout_results.json](../benchmarks/budget_heldout_results.json), raw run log [budget_heldout_run.log](../benchmarks/budget_heldout_run.log), audit [budget_heldout_audit.json](../benchmarks/budget_heldout_audit.json) + [budget_heldout_audit.log](../benchmarks/budget_heldout_audit.log), no-key replay [budget_heldout_replay.log](../benchmarks/budget_heldout_replay.log)
 
 ## Equal-token comparison: Blitz vs plain AI, same enforced token budget (run Dec 18, 22:48 UTC)
+
+At an enforced equal token budget on 9 frozen unseen bugs, Blitz caught about the same (2/9 vs 1/9 — within noise) using half the tokens (343k vs 688k) and produced a verified test sooner (5/9 cases vs 2/9).
+
+For reference, the earlier plain-AI six-call baseline (not token-capped) caught **6/9** on the same frozen cases ([after_tables.md](../benchmarks/after_tables.md)) — more than either budget arm. The swarm does not catch more.
 
 Protocol frozen before the run ([budget_protocol.json](../benchmarks/budget_protocol.json)): the 9 held-out
 bugs, **100,000 tokens per case for each arm, enforced** (every request reserves its prompt estimate +

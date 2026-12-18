@@ -882,6 +882,10 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
         "new_tests_text": target.combine(winners),
         "score_before": score_before,
         "score_after": score_after,
+        # unique verified tests (deduplicated) counted apart from the planted bugs they catch
+        "unique_tests": len(set(winners)),
+        "caught_before": caught_before,
+        "caught_after": caught_after,
         "adjusted_score_before": adjusted_before,
         "adjusted_score_after": adjusted_after,
         "likely_equivalent": likely_eq,

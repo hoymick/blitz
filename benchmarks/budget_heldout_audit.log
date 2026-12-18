@@ -1,0 +1,20 @@
+py-more-itertools-ichunked-zero-negative blitz_budget     2          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+ts-defu-11ba02213d           blitz_budget     1          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          plain_budget     plain1     -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          plain_budget     plain3     -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          plain_budget     plain5     -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          plain_budget     plain6     -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+{
+ "budget_heldout_results.json \u00b7 python": {
+  "recorded_catches": 1,
+  "catch": 1
+ },
+ "budget_heldout_results.json \u00b7 typescript": {
+  "recorded_catches": 1,
+  "catch": 1
+ },
+ "budget_heldout_results.json \u00b7 rust": {
+  "recorded_catches": 4,
+  "catch": 4
+ }
+}

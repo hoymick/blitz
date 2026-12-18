@@ -134,5 +134,35 @@ mocked, then production with the real demo key):
 still on the landing page / watching the replay). A repeat visit in the same profile serves
 Pyodide from the service-worker cache: proof card 8.2 s after navigation instead of 14.8 s.
 
+## Real bug example (no key, no AI call): `live.html?example=realbug`
+
+One real open-source regression from Blitz's Python-10 set: `boltons-76e92098de` (tableutils: iterator
+`headers` were not materialized, `extend()` on a headerless table did not widen it, and
+`to_html(with_metadata='bottom')` closed the table too early). Chosen by a fixed
+rule, stated on the page: the only one of the 10 where the project's own tests and **every
+plain-AI baseline missed the bug in every run** (existing tests, one-shot, six-call, token-matched)
+and Blitz caught it in both runs. The page shows the buggy and fixed commits (links + diff), the
+project's tests passing on the buggy commit (7 passed — the bug ships), Blitz's saved test with a
+Download button, and that exact test run twice on each commit:
+
+- **fast check** (MicroPython, ~0.5 MB): fails by assertion on the buggy commit, passes on the
+  fixed one, in about 1 s; it runs Blitz's test only (MicroPython can't run boltons' whole test
+  file, has no `collections.abc` — mapped to the built-in types for `isinstance` — and no
+  `sys._getframe`, so `typeutils.py` is left out and tableutils uses its own fallback sentinel);
+- **full pytest** (Pyodide + real CPython): the unmodified files, both test files; "Confirmed by
+  pytest: the exact same test fails on the buggy commit and passes on the fixed one" — 11.7 s
+  after page load on a warm cache in the local check.
+
+**Control:** the same check on the fixed commit (existing tests 7 passed, Blitz's test 1 passed)
+ends in "No verified finding — nothing to fix." It shows the check does not cry wolf on correct
+code; it is not a fresh AI run on the fixed commit (that would need AI calls).
+
+Bundled by `scripts/build_realbug.py` into `blitz/static/realbug.json` from files that already
+exist (no AI call, no new benchmark run): the benchmark's checkouts, Blitz's saved test and every
+arm's recorded verdict. boltons files are bundled unmodified (BSD 3-clause). Playwright (local,
+`?example=realbug`): fast verdict 1.3 s, pytest verdict 11.7 s, 0 AI calls, 0 page errors, download
+`test_blitz_tableutils.py`. `node tests/js/realbug.test.mjs` runs the shipped MicroPython harness
+on the bundled files (buggy fails by assertion, fixed passes, twice each, fresh import).
+
 ---
 [← Back to the README](../README.md)

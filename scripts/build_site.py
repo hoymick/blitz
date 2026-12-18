@@ -85,6 +85,7 @@ def build_demo():
 LIVE_HEAD = (
     '<script>window.BLITZ_MODE = "live";</script>\n'
     '  <script src="live.js"></script>\n'
+    '  <script src="realbug.js"></script>\n'
     '  <script src="prefetch.js" defer></script>\n'
     '  <link rel="stylesheet" href="blitz.css" />'
 )
@@ -95,7 +96,8 @@ LIVE_BANNER = f"""
       <span><strong style="color:var(--text)">Live demo.</strong> Python runs in your browser (Pyodide + pytest);
         your code never leaves this page. TypeScript (Vitest) and Rust (cargo test) run the bundled example
         on the Blitz server.
-        <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a></span>
+        <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a>
+        · <a href="live.html?example=realbug" style="color:var(--accent);font-weight:600">Real bug from boltons (no key) →</a></span>
       <span id="live-langs" style="display:flex;gap:6px;align-items:center" role="group" aria-label="Language">
         <button class="btn sm" data-lang="python" type="button">Python</button>
         <button class="btn sm" data-lang="typescript" type="button">TypeScript</button>
@@ -174,6 +176,9 @@ def main():
     (SITE / "live.html").write_text(build_live())
     shutil.copy(SRC / "live.js", SITE / "live.js")
     shutil.copy(SRC / "live-worker.js", SITE / "live-worker.js")
+    # the Real bug example (live.html?example=realbug): bundled by scripts/build_realbug.py
+    shutil.copy(SRC / "realbug.js", SITE / "realbug.js")
+    shutil.copy(STATIC / "realbug.json", SITE / "realbug.json")
     shutil.copy(SRC / "sw.js", SITE / "sw.js")
     shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")
     # the fast verifier: MicroPython (WebAssembly, ~0.5 MB), self-hosted, verifies fresh AI

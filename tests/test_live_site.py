@@ -140,3 +140,44 @@ def test_judge_fixes_wiring():
     assert 'py("duplicates"' in js and "duplicates_removed" in js and "same test as #" in html
     # the demo swarm asks for the Ultra-fast router first
     assert "deepseek-v4p1-flash-1214-ultrafast" in fn and "fallback_note" in fn
+
+
+def test_realbug_bundle_and_page():
+    import json
+    d = json.loads((ROOT / "blitz" / "static" / "realbug.json").read_text())
+    assert d["id"] == "boltons-76e92098de" and "Python-10" in d["set"]
+    assert d["buggy"] in d["buggy_url"] and d["fixed"] in d["fixed_url"]
+    assert set(d["files"]) == {"buggy", "fixed"}
+    for v in ("buggy", "fixed"):
+        assert 'class Table' in d["files"][v]["boltons/tableutils.py"] and 'Copyright (c) 2013, Mahmoud Hashemi' in d["files"][v]["boltons/tableutils.py"]
+    assert "test_blitz_0_extend_no_headers_expands_width" in d["blitz_test"]["code"]
+    # the selection rule: every baseline missed in both runs, Blitz caught in both
+    rec = d["recorded"]
+    assert rec["after"]["Blitz"] and rec["before"]["Blitz"]
+    assert not any(v for k, v in rec["after"].items() if k != "Blitz")
+    assert not any(v for k, v in rec["before"].items() if k != "Blitz")
+    assert "Plain AI, 6 calls" in rec["after"] and "Plain AI, same tokens as Blitz" in rec["after"]
+    js = (ROOT / "site_src" / "realbug.js").read_text()
+    for needle in ("Download test", "Confirmed by pytest", "No verified finding — nothing to fix",
+                   "fast check", "full pytest", "The verdict follows pytest", "how it was chosen"):
+        assert needle.lower() in js.lower(), needle
+    live = (ROOT / "site_src" / "live.js").read_text()
+    assert 'example") === "realbug"' in live and "live.runFast" in live and "live.runPytest" in live
+    b = (ROOT / "scripts" / "build_site.py").read_text()
+    assert "realbug.js" in b and "realbug.json" in b
+
+
+def test_proof_card_both_verdicts_and_consistent_score():
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    js = (ROOT / "site_src" / "live.js").read_text()
+    fixer = (ROOT / "blitz" / "fixer.py").read_text()
+    # proof card: both verdicts, pytest decides if they differ
+    assert "fast check ${mk(P.fast)} · full pytest ${mk(P.pytest)}" in html
+    assert "the verdict follows pytest" in html and 'emit({ type: "proof", ok: false' in js
+    # score: one rounding rule (Python's round), provisional scores labelled, final from the re-score
+    assert "const pyRound = " in js and "const pct = (a, b) => (b ? pyRound(" in js
+    assert "provisional: true" in js and "so far</span>" in html
+    assert "unique_tests" in js and "unique_tests" in fixer and "unique_test_bugs" in js
+    assert "unique tests verified" in html and "more planted bug(s) caught" in html
+    # AI replies labelled live or recorded
+    assert "AI reply (recorded)" in html and "AI reply (live)" in html

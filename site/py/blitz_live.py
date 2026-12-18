@@ -64,6 +64,57 @@ def run_tests(code, tests):
     return ["pass" if rc == 0 else "fail", out.getvalue()[-2000:]]
 
 
+def run_project(files, tests):
+    """Real pytest on a small real project (the Real bug example): `files` maps package paths
+    (e.g. "boltons/tableutils.py") to source, `tests` maps test paths to source. Each call gets a
+    fresh folder and a fresh import of the package. Returns {status, output, passed, failed, errors, per_file}."""
+    import re
+
+    import pytest
+
+    _seq[0] += 1
+    d = f"{WORK}/p{_seq[0]}"
+    tops = set()
+    for rel, text in {**files, **tests}.items():
+        os.makedirs(os.path.dirname(f"{d}/{rel}"), exist_ok=True)
+        with open(f"{d}/{rel}", "w") as fh:
+            fh.write(text)
+    for rel in files:
+        tops.add(rel.split("/")[0].removesuffix(".py"))
+    for rel in tests:   # --import-mode=importlib names a test module after its path ("tests.test_x")
+        tops.add(rel.split("/")[0].removesuffix(".py"))
+        tops.add(rel.split("/")[-1].removesuffix(".py"))
+
+    def purge():
+        for name in list(sys.modules):
+            if name.split(".")[0] in tops:
+                del sys.modules[name]
+
+    purge()
+    sys.path.insert(0, d)
+    out = io.StringIO()
+    per_file = {}
+    try:
+        for rel in tests:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                rc = pytest.main([f"{d}/{rel}", "-q", "--no-header", "-p", "no:cacheprovider", "--rootdir", d,
+                                  "--import-mode=importlib", "-rN"])
+            text = buf.getvalue()
+            counts = {k: int(n) for n, k in re.findall(r"(\d+) (passed|failed|error|errors)\b", text)}
+            per_file[rel] = {"rc": int(rc), "passed": counts.get("passed", 0), "failed": counts.get("failed", 0),
+                             "errors": counts.get("error", 0) + counts.get("errors", 0),
+                             # the strict rule: a failure counts only if it is an assertion failure
+                             "exc_kinds": sorted(set(re.findall(r"^E\s+(\w+(?:Error|Exception|Exit))\b", text, re.M))),
+                             "output": text.replace(d + "/", "")[-1500:]}
+            out.write(text)
+    finally:
+        if d in sys.path:
+            sys.path.remove(d)
+        purge()
+    return {"per_file": per_file, "output": out.getvalue().replace(d + "/", "")[-3000:]}
+
+
 def syntax_error(code, tests):
     import ast
     for label, text in (("code", code), ("tests", tests)):

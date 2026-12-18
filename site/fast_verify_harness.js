@@ -54,6 +54,29 @@ def skip(reason=""):
     raise KeyboardInterrupt
 `;
 
+// Before running a small real project's tests: drop its packages from sys.modules (fresh import
+// of each version), and give MicroPython a collections.abc if it has none. The stand-in maps each
+// ABC to the built-in types it covers (isinstance only; subclassing an ABC is not supported).
+export const PREP_FILES = (tops) => `
+import sys
+for _n in list(sys.modules):
+    if _n.split(".")[0] in ${JSON.stringify(tops)}:
+        del sys.modules[_n]
+try:
+    import collections.abc
+except ImportError:
+    import blitz_abc_stub
+    sys.modules["collections.abc"] = blitz_abc_stub
+`;
+
+export const ABC_STUB = `
+Sequence = (list, tuple, str, bytes, range)
+MutableSequence = (list,)
+Mapping = (dict,)
+MutableMapping = (dict,)
+Iterable = (list, tuple, str, bytes, range, dict, set, frozenset)
+`;
+
 export const DRIVER = `
 import sys
 if "" not in sys.path:

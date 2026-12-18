@@ -1,0 +1,420 @@
+##############################################################################
+# py-boltons-mathutils-bits (python, pytest)  buggy f387b64c4b -> fixed 59bd0fbc60
+##############################################################################
+  MISS  py-boltons-mathutils-bits blitz_budget test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain8
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain10
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain11
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain12
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-one-falsy-exception (python, pytest)  buggy 9ed3dbb0ae -> fixed def2dabea8
+##############################################################################
+  MISS  py-more-itertools-one-falsy-exception blitz_budget test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-more-itertools-one-falsy-exception plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-bucket-falsey-validator (python, pytest)  buggy 1ea82a711c -> fixed 67fcf64047
+##############################################################################
+  MISSING  py-more-itertools-bucket-falsey-validator blitz_budget: no saved test — recorded completed, no verified tests saved
+  ZERO_TESTS py-more-itertools-bucket-falsey-validator plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-seekable-maxlen-zero (python, pytest)  buggy ca711220a6 -> fixed 6b1907de29
+##############################################################################
+  MISSING  py-more-itertools-seekable-maxlen-zero blitz_budget: no saved test — recorded completed, no verified tests saved
+  ZERO_TESTS py-more-itertools-seekable-maxlen-zero plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-more-itertools-ichunked-zero-negative (python, pytest)  buggy 790bb0bb2c -> fixed f89d7a3331
+##############################################################################
+  PASS  py-more-itertools-ichunked-zero-negative blitz_budget test-id 2
+        buggy: fail — 0 passed, 1 failed (assertion) — E       AssertionError: assert ValueError('Stop argument for islice() must be None or an integer: 0 <= x <= sy
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ZERO_TESTS py-more-itertools-ichunked-zero-negative plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# ts-defu-11ba02213d (typescript, vitest)  buggy 3942bfbbca -> fixed 11ba02213d
+##############################################################################
+  PASS  ts-defu-11ba02213d blitz_budget test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { a: { fallback: true, …(2) } } to strictly equal { a: { fallback: true, own: 'own' }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain2
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain3
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain4
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain6
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain7
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain8
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain9
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain10
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain11
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain12
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain13
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain14
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  MISS  ts-defu-11ba02213d plain_budget test-id plain15
+        buggy: fail — 1 passed, 1 failed (assertion)
+        fixed: fail — 1 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain16
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain17
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain18
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain19
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain20
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain21
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-11ba02213d plain_budget test-id plain22
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain23
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# ts-defu-3942bfbbca (typescript, vitest)  buggy d3ef16dabe -> fixed 3942bfbbca
+##############################################################################
+  MISS  ts-defu-3942bfbbca blitz_budget test-id 5
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain2
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain3
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain4
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain5
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain6
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain7
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain8
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain10
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain11
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain12
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain13
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  MISS  ts-defu-3942bfbbca plain_budget test-id plain14
+        buggy: pass — 2 passed, 0 failed
+        fixed: pass — 2 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain15
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-defu-3942bfbbca plain_budget test-id plain16
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain17
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain18
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain19
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain20
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain21
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# rs-unicode-048d51fe (rust, cargo test)  buggy 68c127e521 -> fixed 048d51fe1d
+##############################################################################
+  MISSING  rs-unicode-048d51fe blitz_budget: no saved test — recorded completed, no verified tests saved
+  PASS  rs-unicode-048d51fe plain_budget test-id plain1
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2693026) panicked at src/grapheme.rs:1064:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR rs-unicode-048d51fe plain_budget test-id plain2
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-048d51fe plain_budget test-id plain3
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2695708) panicked at src/grapheme.rs:1064:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR rs-unicode-048d51fe plain_budget test-id plain4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-048d51fe plain_budget test-id plain5
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2696209) panicked at src/grapheme.rs:1062:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe plain_budget test-id plain6
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2696572) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# rs-unicode-2ff73ccf (rust, cargo test)  buggy e445e101b1 -> fixed 2ff73ccf19
+##############################################################################
+  MISSING  rs-unicode-2ff73ccf blitz_budget: no saved test — recorded completed, no verified tests saved
+  ERROR rs-unicode-2ff73ccf plain_budget test-id plain1
+        buggy: error — 0 passed, 0 failed — error[E0765]: unterminated double quote string
+        fixed: error — 0 passed, 0 failed — error[E0765]: unterminated double quote string
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf plain_budget test-id plain2
+        buggy: error — 
+        fixed: error — 
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf plain_budget test-id plain3
+        buggy: error — 
+        fixed: error — 
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf plain_budget test-id plain4
+        buggy: error — 
+        fixed: error — 
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf plain_budget test-id plain5
+        buggy: error — 
+        fixed: error — 
+        recorded: ERROR · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    py-boltons-mathutils-bits blitz_budget test-id 2 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain8 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain10 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain11 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-boltons-mathutils-bits plain_budget test-id plain12 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-more-itertools-one-falsy-exception blitz_budget test-id 2 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-more-itertools-one-falsy-exception plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISSING py-more-itertools-bucket-falsey-validator blitz_budget test-id - — recorded completed, no verified tests saved
+  ZERO_TESTS py-more-itertools-bucket-falsey-validator plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISSING py-more-itertools-seekable-maxlen-zero blitz_budget test-id - — recorded completed, no verified tests saved
+  ZERO_TESTS py-more-itertools-seekable-maxlen-zero plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  PASS    py-more-itertools-ichunked-zero-negative blitz_budget test-id 2 — buggy fail / fixed pass · recorded PASS
+  ZERO_TESTS py-more-itertools-ichunked-zero-negative plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  PASS    ts-defu-11ba02213d blitz_budget test-id 1 — buggy fail / fixed pass · recorded PASS
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain1 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain2 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain3 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain4 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain6 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain7 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain8 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain9 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain10 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain11 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain12 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain13 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain14 — buggy error / fixed error · recorded ERROR
+  MISS    ts-defu-11ba02213d plain_budget test-id plain15 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain16 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain17 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain18 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain19 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain20 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain21 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-11ba02213d plain_budget test-id plain22 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-11ba02213d plain_budget test-id plain23 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    ts-defu-3942bfbbca blitz_budget test-id 5 — buggy pass / fixed pass · recorded MISS
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain1 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain2 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain3 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain4 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain5 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain6 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain7 — buggy error / fixed error · recorded ERROR
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain8 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain10 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain11 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain12 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain13 — buggy error / fixed error · recorded ERROR
+  MISS    ts-defu-3942bfbbca plain_budget test-id plain14 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain15 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-defu-3942bfbbca plain_budget test-id plain16 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain17 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain18 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain19 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain20 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-defu-3942bfbbca plain_budget test-id plain21 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISSING rs-unicode-048d51fe blitz_budget test-id - — recorded completed, no verified tests saved
+  PASS    rs-unicode-048d51fe plain_budget test-id plain1 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-unicode-048d51fe plain_budget test-id plain2 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-048d51fe plain_budget test-id plain3 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-unicode-048d51fe plain_budget test-id plain4 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-048d51fe plain_budget test-id plain5 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe plain_budget test-id plain6 — buggy fail / fixed pass · recorded PASS
+  MISSING rs-unicode-2ff73ccf blitz_budget test-id - — recorded completed, no verified tests saved
+  ERROR   rs-unicode-2ff73ccf plain_budget test-id plain1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf plain_budget test-id plain2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf plain_budget test-id plain3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf plain_budget test-id plain4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf plain_budget test-id plain5 — buggy error / fixed error · recorded ERROR
+6/80 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0

@@ -608,7 +608,7 @@
             </div>
             <div class="stat"><div class="v caught" id="s-caught">0</div><div class="k">caught</div></div>
             <div class="stat"><div class="v missed" id="s-missed">0</div><div class="k">missed</div></div>
-            <div class="stat"><div class="v fixed" id="s-fixed">0</div><div class="k">fixed</div></div>
+            <div class="stat" title="Unique tests that passed verification (a test that catches more than one planted bug is counted once; duplicates are removed) — counted apart from the planted bugs caught, which is the score."><div class="v fixed" id="s-fixed">0</div><div class="k">unique tests verified</div></div>
             <div class="stat"><div class="v ai" id="s-ai">0</div><div class="k">AI mutants</div></div>
             <div class="stat" id="s-sec-cell" style="display:none" title="Security score: the share of planted security bugs (authorization, validation, money rules, idempotency, lockout, secret leaks) your tests catch — counted separately from the mutation score."><div class="v sec" id="s-sec">—</div><div class="k">security</div></div>
             <div class="stat"><div class="v time" id="s-time">—</div><div class="k">wall-clock</div></div>
@@ -685,7 +685,11 @@
     const activityEl = $("activity"), callsEl = $("calls"), nexusTotal = $("nexus-total");
     const elapsedEl = $("elapsed");
 
+    // Python's round(): half to even — so a % shown here is the same number the run log gives
+    const pyRound = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
+    const isRecordedCall = (c) => window.BLITZ_MODE === "replay" || /\(recorded\)/.test((c && c.model) || "") || /recorded/.test((c && c.note) || "");
     const state = {
+      proof: null,
       aiEnabled: false,
       language: "python",
       run: null,           // { code, tests, mutants, summary }
@@ -981,16 +985,18 @@
     function renderStats() {
       if (!state.run || !state.run.summary) return;
       const s = state.run.summary;
-      const fixed = Object.values(state.fix).filter((f) => f.status === "verified").length;
+      const ver = Object.values(state.fix).filter((f) => f.status === "verified" && !(f.result && f.result.duplicate));
+      const fixed = new Set(ver.map((f) => (f.result && f.result.test_code) || f)).size;
+      const bugsFixed = ver.length;
       $("s-caught").textContent = s.caught;
-      $("s-missed").textContent = Math.max(0, s.missed - fixed);
+      $("s-missed").textContent = Math.max(0, s.missed - bugsFixed);
       $("s-fixed").textContent = fixed;
       $("s-ai").textContent = s.smart || 0;
       const sec = state.run.mutants.filter((m) => m.security && m.status !== "pending");
       $("s-sec-cell").style.display = sec.length ? "" : "none";
       if (sec.length) {
         const ok = sec.filter((m) => m.status === "caught" || isFixed(m.id)).length;
-        $("s-sec").textContent = Math.round(ok / sec.length * 100) + "%";
+        $("s-sec").textContent = pyRound(ok / sec.length * 100) + "%";
         $("s-sec-cell").title = `Security score: ${ok}/${sec.length} planted security bugs caught` +
           " (authorization, validation, money rules, idempotency, lockout, secret leaks).";
       }
@@ -1284,6 +1290,7 @@
       Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], verify: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
       $("swarm-line").classList.remove("visible");
       $("adj").style.display = "none";
+      state.proof = null;
       if ($("proof-card")) { $("proof-card").classList.remove("visible"); $("proof-card").innerHTML = ""; }
       fixBtn.style.display = copyAllBtn.style.display = downloadBtn.style.display = "none";
       resultsEl.classList.remove("visible");
@@ -1327,7 +1334,7 @@
           } else if (ev.type === "ai_call") {
             state.calls.push({ ...ev.call, _end: performance.now() });
             renderCalls(null);
-            log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
+            log("ai", `${isRecordedCall(ev.call) ? "AI reply (recorded)" : "AI reply (live)"} · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "project") {
             const i = ev.info;
             const inc = i.include_matches ? Object.entries(i.include_matches).map(([pat, files]) =>
@@ -1432,7 +1439,7 @@
         scheduleRender();
       } else if (ev.type === "judge_done") {
         const caught = state.run.mutants.filter((m) => m.status === "caught").length;
-        const score = total ? Math.round(caught / total * 100) : 0;
+        const score = total ? pyRound(caught / total * 100) : 0;
         if (ev.source === "precomputed") {
           timingEl.textContent = `Mutation run: precomputed result shown (deterministic, built with the same engine) — live check unavailable: ${ev.reason}.`;
           log("timeout", `Live mutation check unavailable (${ev.reason}): showing the precomputed result`);
@@ -1452,6 +1459,15 @@
     function renderProof(ev) {
       const el = $("proof-card");
       if (!el || !ev) return;
+      // both verdicts on the same card: the fast check (MicroPython) and full pytest; pytest wins
+      let P = state.proof;
+      if (!P || P.id !== ev.id) P = state.proof = { id: ev.id, fast: null, pytest: null, detail: null, ev: {} };
+      const runtime = ev.runtime === "micropython" ? "fast" : ev.runtime === "pyodide" ? "pytest" : null;
+      if (runtime === "fast") P.fast = ev.ok !== false;
+      if (runtime === "pytest") { P.pytest = ev.ok !== false; P.detail = ev.detail || null; }
+      Object.assign(P.ev, Object.fromEntries(Object.entries(ev).filter(([, v]) => v != null)));
+      ev = P.ev;
+      const finalOk = P.pytest != null ? P.pytest : P.fast;
       const lines = (s) => String(s || "").split("\n").map((l) => l.trimEnd()).filter(Boolean);
       const buggyLines = lines(ev.buggy && ev.buggy.output);
       const failLine = ev.fail_line
@@ -1461,13 +1477,24 @@
       const passLine = fixedLines[fixedLines.length - 1] || "passed";
       const secTag = ev.security
         ? `<span class="sec-tag">Security · ${esc(({ auth: "authorization", validation: "validation", money: "money", idempotency: "lockout", lockout: "secret leak" })[ev.kind] || "security")}</span>` : "";
-      const runtime = ev.runtime === "micropython" ? "MicroPython (fast verifier, ~0.5 MB)"
+      const rt = ev.runtime === "micropython" ? "MicroPython (fast verifier, ~0.5 MB)"
         : ev.runtime === "pyodide" ? "Pyodide + pytest (full engine)" : "your browser";
+      const mk = (v) => (v == null ? '<span style="color:var(--muted)">…</span>' : v ? "✓" : "✗");
+      const disagree = P.fast != null && P.pytest != null && P.fast !== P.pytest;
+      const verdicts = `<div class="proof-verdicts" style="font-family:var(--mono);font-size:12px;margin:0 0 10px;color:var(--text-2)">
+        fast check ${mk(P.fast)} · full pytest ${mk(P.pytest)}${P.pytest == null && P.fast != null ? ' <span style="color:var(--muted)">(re-check with pytest pending — Python still loading)</span>' : ""}
+        ${disagree ? ` · <strong style="color:var(--missed)">they disagree — the verdict follows pytest</strong>` : ""}</div>`;
+      const head = P.pytest === false
+        ? `❌ Not verified — the fast check passed, but full pytest rejected the test (verdict follows pytest)`
+        : P.pytest === true ? `✅ Verified live in your browser — full pytest confirmed the test catches the planted bug`
+        : `✅ Verified live in your browser — fast check passed, pytest re-check pending`;
+      const aiRec = isRecordedCall({ model: ev.model || "" });
       el.innerHTML = `
         <div class="proof-head">
-          <span class="t">✅ Verified live in your browser — one planted bug, caught by a test Blitz just wrote</span>
-          <span class="sub">mutant #${ev.id} · line ${ev.line} · verified by ${runtime}${ev.model ? " · Nexus Auto: " + esc(shortModel(ev.model)) : ""}${ev.call_ms != null ? " · " + ev.call_ms + " ms" : ""}</span>
+          <span class="t">${head}</span>
+          <span class="sub">mutant #${ev.id} · line ${ev.line} · verified by ${rt}${ev.model ? ` · AI reply ${aiRec ? "(recorded)" : "(live)"} · ${esc(shortModel(ev.model))}` : ""}${ev.call_ms != null ? " · " + ev.call_ms + " ms" : ""}</span>
         </div>
+        ${verdicts}
         <div class="proof-steps">
           <div class="proof-step">
             <div class="proof-step-h"><span class="num">①</span> Your tests missed this bug</div>
@@ -1475,7 +1502,7 @@
             <div class="diff plus"><span class="sign">+</span>${esc(String(ev.after).trim())}</div>
             <div class="proof-note">Blitz planted this change on line ${ev.line} of your code. Your existing tests still passed on it, so this bug would have shipped unnoticed. ${secTag}</div>
             ${(() => { const w = whyMatters({ id: ev.id, line: ev.line, before: ev.before, after: ev.after }) || (ev.why_matters ? { text: ev.why_matters, source: "ai" } : null);
-              return w ? `<div class="why-matters"><b>Why it matters:</b> ${esc(w.text)}${w.source === "ai" ? ' <span class="wm-src">(AI)</span>' : ""}</div>` : ""; })()}
+              return w ? `<div class="why-matters"><b>Why it matters:</b> ${esc(w.text)}${w.source === "ai" ? ` <span class="wm-src">(AI, ${aiRec ? "recorded reply" : "live reply"})</span>` : ""}</div>` : ""; })()}
           </div>
           <div class="proof-step">
             <div class="proof-step-h"><span class="num">②</span> Blitz wrote this test</div>
@@ -1486,7 +1513,11 @@
             <div class="proof-step-h"><span class="num">③</span> Watch it catch the bug</div>
             <div class="proof-run fail"><span class="verdict">❌ FAILED</span> on the buggy version (the planted bug)<code>${esc(failLine)}</code></div>
             <div class="proof-run pass"><span class="verdict">✅ PASSED</span> on your real code<code>${esc(passLine)}</code></div>
-            <div class="proof-note">Both runs just executed ${ev.runtime === "micropython" ? "here in your browser (MicroPython fast verifier; re-checked with Pyodide + pytest once it has downloaded)" : ev.runtime === "pyodide" ? "here in your browser (Pyodide + pytest)" : "with pytest"}: the test fails on the mutant and passes on the original code.</div>
+            <div class="proof-note">${P.pytest === false
+              ? `Full pytest (Pyodide) rejected this test: ${esc(P.detail || "verification failed")}`
+              : P.pytest === true
+                ? "Both verdicts above are from real runs here in your browser: the fast check (MicroPython) and then the same test re-run with full pytest (Pyodide)."
+                : `Run here in your browser by the fast verifier (MicroPython); the same test is re-run with Pyodide + pytest once it has downloaded, and pytest decides the verdict if they differ.`}</div>
           </div>
         </div>`;
       el.classList.add("visible");
@@ -1522,13 +1553,23 @@
               (ev.waiting_python ? " — verifying when Python is ready" : " — verifying…"));
             scheduleRender();
           } else if (ev.type === "score") {
-            const from = state.scoreAfter != null ? state.scoreAfter : state.scoreBefore;
-            state.scoreAfter = ev.score_after;
-            if (from != null) animateScore(from, ev.score_after);
+            // provisional ("so far"): the final score is the re-score in the "done" event, which
+            // is the same number the run log prints (a test can catch more than its own bug)
+            if (ev.provisional) {
+              scoreEl.innerHTML = `<span style="color:var(--muted)">${ev.score_after}%<span style="font-size:0.42em;font-weight:600;vertical-align:middle"> so far</span></span>`;
+              scorebar.style.width = ev.score_after + "%";
+              scorebar.style.background = "var(--muted)";
+            } else {
+              const from = state.scoreAfter != null ? state.scoreAfter : state.scoreBefore;
+              state.scoreAfter = ev.score_after;
+              if (from != null) animateScore(from, ev.score_after);
+            }
             renderStats();
           } else if (ev.type === "proof") {
             renderProof(ev);
-            log("caught", `Proof: the test for #${ev.id} fails on the buggy version and passes on the real code — verified in your browser`);
+            log(ev.ok === false ? "missed" : "caught", ev.ok === false
+              ? `Proof card: full pytest rejected the test for #${ev.id} (the fast check had passed it) — verdict follows pytest`
+              : `Proof: the test for #${ev.id} fails on the buggy version and passes on the real code — ${ev.runtime === "pyodide" ? "confirmed by pytest" : "fast check passed, pytest re-check pending"}`);
             scheduleRender();
           } else if (ev.type === "breaking") {
             state.breaking[ev.id] = ev.breaking;
@@ -1541,7 +1582,7 @@
           } else if (ev.type === "ai_call") {
             state.calls.push({ ...ev.call, _end: performance.now() });
             renderCalls(null);
-            log("ai", `Nexus · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
+            log("ai", `${isRecordedCall(ev.call) ? "AI reply (recorded)" : "AI reply (live)"} · ${ev.call.model} · ${ev.call.tokens_per_second != null ? ev.call.tokens_per_second.toFixed(0) + " tok/s" : ev.call.ms + " ms"}`);
           } else if (ev.type === "result") {
             const r = ev.result;
             state.fix[r.id] = { status: r.verified ? "verified" : "failed", result: r };
@@ -1559,6 +1600,8 @@
             state.newTestsText = ev.new_tests_text;
             if (ev.score_before != null && ev.score_after != null) animateScore(ev.score_before, ev.score_after);
             const ok = (ev.results || []).filter((r) => r.verified && !r.duplicate).length;
+            const uniq = ev.unique_tests != null ? ev.unique_tests : ok;
+            const moreBugs = ev.unique_test_bugs != null ? ev.unique_test_bugs : null;
             if (ok) copyAllBtn.style.display = "inline-flex";
             renderStats();
             renderCalls(ev.total_ms);
@@ -1582,7 +1625,8 @@
               $("adj").style.display = "inline-block";
             }
             renderGrid();
-            log("fixed", `Score ${ev.score_before}% → ${ev.score_after}% · ${ok}/${ev.results.length} tests verified`);
+            log("fixed", `Score ${ev.score_before}% → ${ev.score_after}% · ${uniq} unique test(s) verified` +
+              (moreBugs != null ? ` · ${moreBugs} more planted bug(s) caught (${ev.caught_before} → ${ev.caught_after})` : ` · ${ok}/${ev.results.length} tests verified`));
           }
     }
 

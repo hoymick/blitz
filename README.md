@@ -68,19 +68,24 @@ assertion. Per-case results, the misses and why, earlier runs and every replay:
   one call at a time, verified the same 8/8 and 2/2 bugs, with a *faster* first verified test
   (3.2 s vs 7.1 s; 10.3 s vs 11.2 s), and on the 2-bug job it also finished sooner (41.7 s vs
   48.4 s). And plain AI given a matched budget caught more real bugs on the held-out set (above).
-- **Equal-token comparison (enforced 100k tokens per case, overshoot 0, protocol frozen first in
+- **Equal-token comparison (enforced 100k tokens per case, overshoot 0; protocol frozen first in
   [budget_protocol.json](benchmarks/budget_protocol.json)), held-out 9:**
+  At an enforced equal token budget on 9 frozen unseen bugs, Blitz caught about the same (2/9 vs 1/9 — within noise) using half the tokens (343k vs 688k) and produced a verified test sooner (5/9 cases vs 2/9).
 
-  | Arm | Bugs caught (strict) | Valid tests | First valid test (median) | Calls | Tokens | Est. cost |
+  | Arm | Bugs caught (strict) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost |
   |---|---|---|---|---|---|---|
-  | Blitz | **2 / 9** | 5 (5 cases) | 44.4 s | 31 | 343k | $0.23 |
-  | Plain AI, same budget | 1 / 9 | 5 (2 cases) | 31.1 s | 71 | 688k | $0.55 |
+  | Blitz | **2 / 9** | 5 / 9 | 44.4 s | 31 | 343k | $0.23 |
+  | Plain AI, same enforced budget | 1 / 9 | 2 / 9 | 31.1 s | 71 | 688k | $0.55 |
+  | Plain AI, 6 calls (earlier run, no token cap) | **6 / 9** | — | — | 6 per case | — | $1.77–2.14 total |
 
-  Blitz used half the tokens. **Loss:** plain AI caught a Rust bug Blitz missed (4 tests, first in
-  9.1 s), and its catch came sooner. The frozen 4,096-token cap per reply cut off every plain
-  Python reply (the more-itertools prompts are ~48k tokens, so only one call fit), so the Python half
-  mostly measures that cap. 2 vs 1 on 9 cases is not a significant difference. Audit 6/6 catches
-  confirmed, no-key replay 0 mismatches; details in [docs/results.md](docs/results.md).
+  **Losses, published:** plain AI caught a Rust bug Blitz missed (`rs-unicode-048d51fe`, 4 tests,
+  first in 9.1 s), and its one catch came sooner than either of Blitz's. The earlier six-call
+  plain-AI baseline caught 6/9, more than either budget arm. The frozen 4,096-token cap per reply
+  cut off every plain Python reply (the more-itertools prompts are ~48k tokens, so one call fit),
+  so the Python half mostly measures that cap. Audit 6/6 catches confirmed, no-key replay 0
+  mismatches. Raw run log, audit and replay: [benchmarks/budget_heldout_run.log](benchmarks/budget_heldout_run.log),
+  [budget_heldout_audit.log](benchmarks/budget_heldout_audit.log), [budget_heldout_replay.log](benchmarks/budget_heldout_replay.log);
+  full table in [docs/results.md](docs/results.md).
 
 ## Try it free — no key needed
 

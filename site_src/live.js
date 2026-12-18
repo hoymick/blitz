@@ -198,6 +198,16 @@
       return { verdict: "fallback", feedback: "fast verifier unavailable: " + e.message };
     }
   }
+  // the Real bug example (realbug.js) runs a bundled real project in both verifiers; no AI
+  live.realbug = new URLSearchParams(location.search).get("example") === "realbug";
+  live.runFast = async (files, tests) => {
+    if (fast.broken) throw new Error("fast verifier unavailable in this browser");
+    fastWorker();
+    await fast.ready;
+    return fastCall("files", [files, tests], 15000);
+  };
+  live.runPytest = (files, tests) => py("run_project", [files, tests], INIT_TIMEOUT_MS);
+  live.pythonReady = () => pythonReadyFlag;
   // start both now (live.js runs in <head>): the wasm download and the worker
   if (typeof Worker === "function") { try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; } }
 
@@ -339,7 +349,10 @@
     return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
   }
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
-  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  // Python's round(): half to even, so a score computed here is the same number the server's
+  // Python round() gives for the same caught/total (e.g. 1/8 = 12.5% -> 12, not 13)
+  const pyRound = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
+  const pct = (a, b) => (b ? pyRound((a / b) * 100) : 0);
   const percentile = (v, p) => {
     if (!v.length) return null;
     const s = [...v].sort((a, b) => a - b), k = (s.length - 1) * p / 100, lo = Math.floor(k), hi = Math.min(lo + 1, s.length - 1);
@@ -620,13 +633,17 @@
     const emitResult = (res, proof) => {
       emit({ type: "result", result: { ...res, lanes: res.lanes.map(({ calls: _c, reason: _r, _detail: _d, ...l }) => l) } });
       if (res.verified && !res.counted) {
+        // provisional: one more distinct bug's test is verified. The final score is the re-score
+        // in "done" (a test can catch more than its own bug, duplicates count once).
         res.counted = true;
-        emit({ type: "score", score_after: pct(caughtBefore + ++verifiedCount, run.mutants.length) });
+        emit({ type: "score", provisional: true, score_after: pct(caughtBefore + ++verifiedCount, run.mutants.length),
+               verified_tests: verifiedCount });
       }
       if (proof && res.verified && (!proofShown || proofId === res.id)) {
         proofShown = true;
         proofId = res.id;
-        emit({ type: "proof", id: res.id, line: res.line, before: res.before, after: res.after,
+        res._proofShown = true;
+        emit({ type: "proof", ok: true, id: res.id, line: res.line, before: res.before, after: res.after,
                security: res.security, kind: res.kind || null, impact: res.impact || null,
                test_code: res.test_code, reason: res.reason, why_matters: res.why_matters || null,
                model: proof.model, call_ms: proof.call_ms,
@@ -804,11 +821,17 @@
           res.reason = chk.reason;
           if (ok) {
             res.verified = true; res.runtime = "pyodide"; res.detail = null;
+            res._recheck = true;
             emitResult(res, { model: res.model_used, call_ms: null, buggy: detail.buggy, fixed: detail.fixed });
           } else {
             res.verified = false; res.runtime = null;
             res.detail = (fb || "failed verification").split("\n")[0];
             emitResult(res);
+            if (res._proofShown) {   // the proof card's test: the full engine rejected it
+              emit({ type: "proof", ok: false, id: res.id, line: res.line, before: res.before, after: res.after,
+                     security: res.security, kind: res.kind || null, test_code: res.test_code, reason: res.reason,
+                     why_matters: res.why_matters || null, runtime: "pyodide", detail: res.detail });
+            }
           }
         } catch (_) { /* the fast verdict stands, labelled MicroPython */ }
       }
@@ -856,7 +879,7 @@
     const tRescore = performance.now();
     const winners = results.filter((r) => r.verified && !r.duplicate).map((r) => r.test_code);
     const allTests = await py("combine", [run.tests, winners]);
-    let after = scoreBefore, secAfter = null;
+    let after = scoreBefore, secAfter = null, caughtAfter = caughtBefore;
     const sec = run.mutants.filter((m) => m.security);
     if (winners.length) {
       let caught = 0, secCaught = 0;
@@ -864,6 +887,7 @@
         const c = (await judge(m.code, allTests)) === "fail";
         caught += c; if (m.security) secCaught += c;
       }
+      caughtAfter = caught;
       after = pct(caught, run.mutants.length);
       secAfter = sec.length ? { caught_after: secCaught, score_after: pct(secCaught, sec.length) } : null;
     }
@@ -873,13 +897,16 @@
     // recorded replies: their durations are from the recording, so no live fan-out / speed-up claim
     const sum = recorded ? 0 : swarmCalls.reduce((s, c) => s + c.ms, 0);
     const nDup = results.filter((r) => r.verified && r.duplicate).length;
-    setProgress(`Done: ${scoreBefore}% → ${after}% · ${results.filter((r) => r.verified && !r.duplicate).length} test(s) verified in your browser` +
+    setProgress(`Done: ${scoreBefore}% → ${after}% · ${new Set(winners).size} unique test(s) verified in your browser` +
       (nDup ? ` · ${nDup} duplicate${nDup === 1 ? "" : "s"} removed` : "") +
       (recorded ? " · AI replies from the recorded run (free demo AI busy)" : ""));
+    const uniqueTests = new Set(winners).size;
     emit({ type: "done",
-      results: results.map(({ _reply, _fast, counted, ...r }) => r),
+      results: results.map(({ _reply, _fast, counted, _proofShown, _recheck, ...r }) => r),
       duplicates_removed: results.filter((r) => r.verified && r.duplicate).length,
       new_tests_text: allTests, score_before: scoreBefore, score_after: after,
+      caught_before: caughtBefore, caught_after: caughtAfter,
+      unique_tests: uniqueTests, unique_test_bugs: caughtAfter - caughtBefore,
       adjusted_score_before: null, adjusted_score_after: null, likely_equivalent: 0, total_mutants: run.mutants.length,
       total_ms: Math.round(performance.now() - tStart),
       swarm: { agents: nLanes, bugs: targets.length, attempts: swarmCalls.length,
@@ -963,7 +990,7 @@
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
     startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
     if (!fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
-    autoStart();                     // bundled example: precomputed results at once, AI swarm right away
+    if (!live.realbug) autoStart();  // bundled example: precomputed results at once, AI swarm right away
     demoStatusP.then((d) => {
       const badge = document.getElementById("live-demo-badge");
       if (live.demo.enabled && live.demo.paused) {
