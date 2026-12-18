@@ -7,7 +7,7 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - Hero run on an AI-written change: [hero-run.md](hero-run.md)
 - Nexus usage, comparison and live telemetry: [nexus.md](nexus.md), [nexus-usage.txt](nexus-usage.txt), [nexus-compare.json](nexus-compare.json), [nexus-telemetry.json](nexus-telemetry.json)
 - Open-source mutation benchmarks: [results.md](../benchmarks/results.md)
-- Held-out set (frozen Dec 18 before any run) and after-change reruns: [heldout_cases.json](../benchmarks/heldout_cases.json), [heldout_results_v2.json](../benchmarks/heldout_results_v2.json), [after_python10_v2.json](../benchmarks/after_python10_v2.json), [after_smoke7_results.json](../benchmarks/after_smoke7_results.json), [after_tables.md](../benchmarks/after_tables.md)
+- Held-out set (frozen Dec 18 before any run) and after-change reruns: [heldout_cases.json](../benchmarks/heldout_cases.json), [heldout_results_v2.json](../benchmarks/heldout_results_v2.json), [after_python10_v2.json](../benchmarks/after_python10_v2.json), [after_python10_v2_capfix.json](../benchmarks/after_python10_v2_capfix.json) (the 4 boltons cases rerun after the cap cleared), [after_python10_v2_merged.json](../benchmarks/after_python10_v2_merged.json) (the 10 Python cases with that rerun merged in), [after_smoke7_results.json](../benchmarks/after_smoke7_results.json), [after_tables.md](../benchmarks/after_tables.md)
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
 
 ## After the "make Blitz stronger" change (Dec 18): held-out set, before → after, losses included
@@ -33,7 +33,8 @@ calls ([audit_after.json](../benchmarks/audit_after.json),
 [audit_after_smoke7.json](../benchmarks/audit_after_smoke7.json); 0 disagreements with the recorded
 verdicts) and replayed with no key
 ([replay_output_heldout.txt](../benchmarks/replay_output_heldout.txt),
-[replay_output_after_python10.txt](../benchmarks/replay_output_after_python10.txt),
+[replay_output_after_python10.txt](../benchmarks/replay_output_after_python10.txt) and, for the
+boltons rerun merged in, [replay_output_after_python10_merged.txt](../benchmarks/replay_output_after_python10_merged.txt),
 [replay_output_after_smoke7.txt](../benchmarks/replay_output_after_smoke7.txt); 0 mismatches).
 
 **Two fixes to the benchmark itself (applied before the rerun reported here):**
@@ -47,8 +48,18 @@ verdicts) and replayed with no key
   Both cases then completed (both Blitz misses, shown below).
 - The Fireworks usage cap was reached during the Python-10 rerun. Every AI call for the 4 boltons
   cases (all arms, Blitz included) and the token-matched arm of `toolz-5a7e078c94` was refused.
-  Those arms are marked **INVALID** and excluded from their denominators. The 4 boltons cases are
-  rerun (all arms, same rules) once the cap resets. The token-matched arm of `toolz-5a7e078c94`
+  Those arms were marked **INVALID** and excluded from their denominators. After the cap cleared
+  (17:42 UTC, Dec 18) **only the 4 boltons cases were rerun** (all 5 arms, same 180 s cap and call
+  allowances; [after_python10_v2_capfix.json](../benchmarks/after_python10_v2_capfix.json)); the
+  tables below show the 10 Python cases with that rerun merged in
+  ([after_python10_v2_merged.json](../benchmarks/after_python10_v2_merged.json)), re-audited
+  ([audit_after_py10_merged.json](../benchmarks/audit_after_py10_merged.json)) and replayed with no
+  key ([replay_output_after_python10_merged.txt](../benchmarks/replay_output_after_python10_merged.txt):
+  18/99 replayed tests pass strict, 0 mismatches). The rerun added 2 strict Blitz catches
+  (boltons-76e92098de, boltons-8a49b74eb9) and 1 bug_crash case for all four AI arms
+  (boltons-1c2db4664d). On the rerun, one one-shot call on boltons-76e92098de hit a Fireworks API
+  timeout and the token-matched arm ran out of time on the same case at the 180 s cap; both are
+  genuine failures of that arm and count as misses. The token-matched arm of `toolz-5a7e078c94`
   is not rerun (only the 4 boltons cases were); it stays INVALID. One one-shot call on `py-more-itertools-seekable-maxlen-zero` and the
   token-matched call on `ts-defu-3942bfbbca` hit a 120 s API timeout. Those are genuine failures of
   that arm and count as misses.
@@ -72,9 +83,11 @@ The harness fix came from the Python-10 failures. The difference between runs (2
   3/9 > existing 0/9. Blitz is the cheapest AI arm per case run ($0.23 for all 9 vs $1.77–2.14
   equal-call, $0.39 token-matched, $0.21 one-shot), but it loses on bugs caught to both matched
   baselines.
-- **Same frozen cases, before → after:** Blitz **6 → 4** of 13 valid cases (lost
-  more-itertools-1f0053e0d9, more-itertools-7807902599 and toolz-5a7e078c94; gained
-  toolz-d2eba0374a). One-shot also went 6 → 4. Equal-call stayed 3 → 3 where it was measured before.
+- **Same frozen cases, before → after (all 17 cases valid after the boltons rerun):** Blitz
+  **9 → 6** of 17 (lost more-itertools-1f0053e0d9, more-itertools-7807902599, toolz-5a7e078c94
+  and boltons-1c2db4664d; gained toolz-d2eba0374a). One-shot went **7 → 4**. Equal-call stayed
+  3 → 3 where it was measured before. On Python 10 alone, Blitz is **7 → 4** of 10 and one-shot
+  4 → 2.
 - **Why Blitz misses** (tables below): in most misses Blitz wrote a verified test that kills a mutant
   on the changed lines, but no mutant reproduced the real bug's behaviour. In others, all its mutants
   were already caught, or no candidate survived the stricter assertion-only verification.
@@ -111,7 +124,7 @@ The harness fix came from the Python-10 failures. The difference between runs (2
 | `rs-unicode-048d51fe` | 4 (1) | 1 | 3 | wrote verified test(s) that kill the surviving mutant(s), but those tests pass on the buggy commit: the mutants did not reproduce the real bug's behaviour |
 | `rs-unicode-2ff73ccf` | 6 (1) | 0 | 3 | surviving mutant(s), but no candidate passed verification (rejected: failed on the original, did not fail on the mutant, or failed without an assertion) |
 
-### Python 10 historical regressions — after
+### Python 10 historical regressions — after (boltons cases rerun after the cap cleared)
 
 | Case | Existing | One-shot (1 call) | Equal-call (6) | Token-matched | Blitz (6) |
 |---|---|---|---|---|---|
@@ -121,16 +134,16 @@ The harness fix came from the Python-10 failures. The difference between runs (2
 | `more-itertools-fbd55137fe` | — · 21.0 s | — 0 · 1 calls · 74,721 tok · 27.3 s | — 0 · 6 calls · 452,711 tok · 40.7 s | — 0 · 1 calls · 84,839 tok, budget 79,122 · 33.6 s | ✅ 2 · 6 calls · 79,122 tok · 52.7 s |
 | `toolz-d2eba0374a` | — · 1.6 s | — 0 · 1 calls · 24,862 tok · 19.3 s | — 0 · 6 calls · 109,012 tok · 38.6 s | — 0 · 3 calls · 49,303 tok, budget 48,177 · 22.8 s | ✅ 1 +1 crash · 6 calls · 48,177 tok · 36.4 s |
 | `toolz-5a7e078c94` | — · 1.5 s | ✅ 1 · 1 calls · 26,976 tok · 20.5 s | ✅ 4 · 6 calls · 104,527 tok · 53.9 s | INVALID (AI cap) | — 0 · 6 calls · 27,639 tok · 22.2 s |
-| `boltons-76e92098de` | — · 1.6 s | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) |
-| `boltons-8a49b74eb9` | — · 1.5 s | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) |
-| `boltons-1c2db4664d` | — · 1.2 s | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) |
-| `boltons-2ecf547be0` | — · 1.1 s | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) | INVALID (AI cap) |
-| **Bugs caught (strict) / valid cases** | **0/10** | **2/6** | **2/6** | **1/5** | **2/6** |
-| Strict + bug_crash | 0/10 | 2/6 | 2/6 | 1/5 | 2/6 |
-| Generated tests that catch (strict) | 0 | 2 | 9 | 2 | 3 |
-| Calls · tokens | 0 · 0 | 6 · 267,065 | 36 · 1,583,036 | 9 · 364,225 | 31 · 267,100 |
-| Est. cost (all valid cases) | $0.000 | $0.180 | $1.060–1.430 | $0.259 | $0.198 |
-| Wall time, summed | 89 s | 145 s | 358 s | 188 s | 367 s |
+| `boltons-76e92098de` | — · 1.4 s | — 0 · 1 calls · 0 tok · 123.1 s · error: API timeout | — 0 · 6 calls · 138,123 tok · 119.3 s | — 0 · 1 calls · 20,112 tok, budget 33,044 · 180.3 s | ✅ 1 · 6 calls · 33,044 tok · 81.1 s |
+| `boltons-8a49b74eb9` | — · 1.8 s | — 0 · 1 calls · 51,057 tok · 40.2 s | — 0 · 6 calls · 174,546 tok · 36.5 s | — 0 · 3 calls · 74,033 tok, budget 49,124 · 46.3 s | ✅ 1 · 6 calls · 49,124 tok · 41.6 s |
+| `boltons-1c2db4664d` | — · 2.4 s | 💥 0 +1 crash · 1 calls · 18,873 tok · 21.9 s | 💥 0 +4 crash · 6 calls · 125,179 tok · 39.0 s | 💥 0 +1 crash · 1 calls · 20,692 tok, budget 17,215 · 17.3 s | 💥 0 +2 crash · 6 calls · 17,215 tok · 35.6 s |
+| `boltons-2ecf547be0` | — · 2.1 s | — 0 · 1 calls · 11,053 tok · 52.5 s | — 0 · 6 calls · 95,079 tok · 108.6 s | — 0 · 1 calls · 18,039 tok, budget 9,734 · 20.9 s | — 0 · 1 calls · 9,734 tok · 14.1 s |
+| **Bugs caught (strict) / valid cases** | **0/10** | **2/10** | **2/10** | **1/9** | **4/10** |
+| Strict + bug_crash | 0/10 | 3/10 | 3/10 | 2/9 | 5/10 |
+| Generated tests that catch (strict) | 0 | 2 | 9 | 2 | 5 |
+| Calls · tokens | 0 · 0 | 10 · 348,048 | 60 · 2,115,963 | 15 · 497,101 | 50 · 376,217 |
+| Est. cost (all valid cases) | $0.000 | $0.288 | $1.547–2.562 | $0.422 | $0.294 |
+| Wall time, summed | 91 s | 383 s | 661 s | 453 s | 539 s |
 
 ### Why Blitz missed — Python 10
 
@@ -140,10 +153,8 @@ The harness fix came from the Python-10 failures. The difference between runs (2
 | `more-itertools-7807902599` | 15 (8) | 0 | 6 | surviving mutant(s), but no candidate passed verification (rejected: failed on the original, did not fail on the mutant, or failed without an assertion) |
 | `more-itertools-9b2f584333` | 10 (2) | 1 | 6 | wrote verified test(s) that kill the surviving mutant(s), but those tests pass on the buggy commit: the mutants did not reproduce the real bug's behaviour |
 | `toolz-5a7e078c94` | 8 (8) | 0 | 6 | surviving mutant(s), but no candidate passed verification (rejected: failed on the original, did not fail on the mutant, or failed without an assertion) |
-| `boltons-76e92098de` | 2 (2) | 0 | 6 | invalid: AI calls refused by the Fireworks usage cap (rerun pending) |
-| `boltons-8a49b74eb9` | 2 (2) | 0 | 6 | invalid: AI calls refused by the Fireworks usage cap (rerun pending) |
-| `boltons-1c2db4664d` | 2 (2) | 0 | 6 | invalid: AI calls refused by the Fireworks usage cap (rerun pending) |
-| `boltons-2ecf547be0` | 10 (0) | 0 | 1 | invalid: AI calls refused by the Fireworks usage cap (rerun pending) |
+| `boltons-1c2db4664d` | 2 (2) | 2 | 6 | wrote verified test(s) that kill the surviving mutant(s), but those tests pass on the buggy commit: the mutants did not reproduce the real bug's behaviour |
+| `boltons-2ecf547be0` | 6 (0) | 0 | 1 | no surviving mutant: the existing tests already caught every mutant Blitz planted, so it had nothing to write a test for (the real bug is a change no mutant reproduced) |
 
 ### TypeScript 4 + Rust 3 smoke cases — after (no token-matched arm in this run)
 
@@ -185,10 +196,10 @@ Before = the earlier runs, audited with the strict rule (Python: `regressions_re
 | `more-itertools-fbd55137fe` | ✅ → — | n/a → — | ✅ → ✅ |
 | `toolz-d2eba0374a` | — → — | n/a → — | — → ✅ |
 | `toolz-5a7e078c94` | ✅ → ✅ | n/a → ✅ | ✅ → — |
-| `boltons-76e92098de` | invalid (AI cap) — rerun pending | | |
-| `boltons-8a49b74eb9` | invalid (AI cap) — rerun pending | | |
-| `boltons-1c2db4664d` | invalid (AI cap) — rerun pending | | |
-| `boltons-2ecf547be0` | invalid (AI cap) — rerun pending | | |
+| `boltons-76e92098de` | — → — | n/a → — | ✅ → ✅ |
+| `boltons-8a49b74eb9` | ✅ → — | n/a → — | ✅ → ✅ |
+| `boltons-1c2db4664d` | — → — | n/a → — | ✅ → — |
+| `boltons-2ecf547be0` | — → — | n/a → — | — → — |
 | `ts-ufo-eb29945` | ✅ → ✅ | ✅ → ✅ | ✅ → ✅ |
 | `ts-ufo-5cd9e67` | ✅ → ✅ | ✅ → ✅ | — → — |
 | `ts-ufo-4d024df` | — → — | — → — | ✅ → ✅ |
@@ -196,7 +207,7 @@ Before = the earlier runs, audited with the strict rule (Python: `regressions_re
 | `rs-semver-d92a4d8` | — → — | ✅ → ✅ | — → — |
 | `rs-useg-afe6c8e6` | ✅ → — | — → — | — → — |
 | `rs-useg-68c127e5` | — → — | — → — | — → — |
-| **Cases caught, before → after** | **6 → 4** (of 13) | **3 → 3** (of 7) | **6 → 4** (of 13) |
+| **Cases caught, before → after** | **7 → 4** (of 17) | **3 → 3** (of 7) | **9 → 6** (of 17) |
 
 
 ---

@@ -1,0 +1,321 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "after_python10_v2_capfix.json \u00b7 python": {
+   "recorded_catches": 10,
+   "catch": 2,
+   "bug_crash": 8
+  }
+ },
+ "per_case": [
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 4,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 2,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert '<td>None</td>' in '<table>\\n<tbody>\\n<tr><td>1</td><td>2</td></tr>\\n<tr><td>3</td><td>4</td><td>5</td></tr>\\n</tbody>\\n</table>'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert [1, 2, 2] == [1, 2, 1, 2]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-642/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-644/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 1,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-646/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-648/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-650/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "except Exception as exc:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-654/test_blitz_1"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_capfix.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-656/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

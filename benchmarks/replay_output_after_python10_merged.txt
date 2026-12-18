@@ -1,0 +1,509 @@
+##############################################################################
+# more-itertools-1f0053e0d9 (python, pytest)  buggy c3bad73b83 -> fixed 1f0053e0d9
+##############################################################################
+  MISS  more-itertools-1f0053e0d9 oneshot test-id oneshot
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched1
+        buggy: pass — 11 passed, 0 failed
+        fixed: pass — 11 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched2
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched3
+        buggy: pass — 3 passed, 0 failed
+        fixed: pass — 3 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched4
+        buggy: pass — 14 passed, 0 failed
+        fixed: pass — 14 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched5
+        buggy: pass — 7 passed, 0 failed
+        fixed: pass — 7 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_matched test-id matched6
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  more-itertools-1f0053e0d9 blitz: no saved test — recorded completed, no verified tests saved
+  MISS  more-itertools-1f0053e0d9 oneshot_token_matched test-id tokmatched1
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-1f0053e0d9 oneshot_token_matched test-id tokmatched2
+        buggy: pass — 10 passed, 0 failed
+        fixed: pass — 10 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# more-itertools-7807902599 (python, pytest)  buggy e3f79f4fde -> fixed 7807902599
+##############################################################################
+  PASS  more-itertools-7807902599 oneshot test-id oneshot
+        buggy: fail — 5 passed, 3 failed (assertion) — >       raise AssertionError("iterable should not have been consumed")
+        fixed: pass — 8 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_matched test-id matched1
+        buggy: fail — 3 passed, 3 failed (assertion) — tests/test_blitz_smoke_matched1.py:29: AssertionError
+        fixed: pass — 6 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_matched test-id matched2
+        buggy: fail — 20 passed, 2 failed (assertion)
+        fixed: pass — 22 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_matched test-id matched3
+        buggy: fail — 42 passed, 2 failed (assertion)
+        fixed: pass — 44 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_matched test-id matched4
+        buggy: fail — 5 passed, 2 failed (assertion)
+        fixed: pass — 7 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 2 failed (assertion)
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  more-itertools-7807902599 oneshot_matched test-id matched6
+        buggy: pass — 39 passed, 0 failed
+        fixed: pass — 39 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  more-itertools-7807902599 blitz: no saved test — recorded completed, no verified tests saved
+  PASS  more-itertools-7807902599 oneshot_token_matched test-id tokmatched1
+        buggy: fail — 12 passed, 2 failed (assertion)
+        fixed: pass — 14 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-7807902599 oneshot_token_matched test-id tokmatched2
+        buggy: fail — 6 passed, 2 failed (assertion)
+        fixed: pass — 8 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# more-itertools-9b2f584333 (python, pytest)  buggy b891e1ff2f -> fixed 9b2f584333
+##############################################################################
+  MISS  more-itertools-9b2f584333 oneshot test-id oneshot
+        buggy: pass — 25 passed, 0 failed
+        fixed: pass — 25 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_matched test-id matched1
+        buggy: fail — 29 passed, 1 failed (assertion) — tests/test_blitz_smoke_matched1.py:94: AssertionError
+        fixed: fail — 29 passed, 1 failed — tests/test_blitz_smoke_matched1.py:94: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_matched test-id matched2
+        buggy: pass — 42 passed, 0 failed
+        fixed: pass — 42 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_matched test-id matched3
+        buggy: pass — 29 passed, 0 failed
+        fixed: pass — 29 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_matched test-id matched4
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_matched test-id matched5
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS more-itertools-9b2f584333 oneshot_matched test-id matched6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 blitz test-id 6
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-9b2f584333 oneshot_token_matched test-id tokmatched1
+        buggy: pass — 20 passed, 0 failed
+        fixed: pass — 20 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# more-itertools-fbd55137fe (python, pytest)  buggy 4aeb4338ae -> fixed fbd55137fe
+##############################################################################
+  MISS  more-itertools-fbd55137fe oneshot test-id oneshot
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched1
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched2
+        buggy: pass — 24 passed, 0 failed
+        fixed: pass — 24 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched3
+        buggy: pass — 21 passed, 0 failed
+        fixed: pass — 21 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched4
+        buggy: pass — 13 passed, 0 failed
+        fixed: pass — 13 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched5
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_matched test-id matched6
+        buggy: pass — 7 passed, 0 failed
+        fixed: pass — 7 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  more-itertools-fbd55137fe blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  more-itertools-fbd55137fe blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — E       AssertionError: assert 'raised ValueError' == []
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  more-itertools-fbd55137fe oneshot_token_matched test-id tokmatched1
+        buggy: pass — 13 passed, 0 failed
+        fixed: pass — 13 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# toolz-d2eba0374a (python, pytest)  buggy 55ce42dc3b -> fixed d2eba0374a
+##############################################################################
+  MISS  toolz-d2eba0374a oneshot test-id oneshot
+        buggy: pass — 10 passed, 0 failed
+        fixed: pass — 10 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched4
+        buggy: pass — 5 passed, 0 failed
+        fixed: pass — 5 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched5
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_matched test-id matched6
+        buggy: pass — 2 passed, 0 failed
+        fixed: pass — 2 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  toolz-d2eba0374a blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — E       AssertionError: assert 'unexpected StopIteration' == []
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  BUG_CRASH toolz-d2eba0374a blitz test-id 2
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_token_matched test-id tokmatched1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_token_matched test-id tokmatched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-d2eba0374a oneshot_token_matched test-id tokmatched3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# toolz-5a7e078c94 (python, pytest)  buggy 1fb2b9f1b6 -> fixed 5a7e078c94
+##############################################################################
+  PASS  toolz-5a7e078c94 oneshot test-id oneshot
+        buggy: fail — 5 passed, 1 failed (assertion)
+        fixed: pass — 6 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  toolz-5a7e078c94 oneshot_matched test-id matched1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  toolz-5a7e078c94 oneshot_matched test-id matched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  toolz-5a7e078c94 oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  toolz-5a7e078c94 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  toolz-5a7e078c94 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  toolz-5a7e078c94 oneshot_matched test-id matched6
+        buggy: fail — 1 passed, 1 failed (assertion)
+        fixed: pass — 2 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISSING  toolz-5a7e078c94 blitz: no saved test — recorded completed, no verified tests saved
+  MISSING  toolz-5a7e078c94 oneshot_token_matched: no saved test — no calls: AIQuotaError: Fireworks usage cap reached (resets December 18, 2026 at 5:37 PM UTC) — AI calls are paused; mutatio
+##############################################################################
+# boltons-76e92098de (python, pytest)  buggy 2873144dc5 -> fixed 76e92098de
+##############################################################################
+  MISSING  boltons-76e92098de oneshot: no saved test — AI call failed: APITimeoutError: Request timed out.
+  MISS  boltons-76e92098de oneshot_matched test-id matched1
+        buggy: pass — 8 passed, 0 failed
+        fixed: pass — 8 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-76e92098de oneshot_matched test-id matched2
+        buggy: fail — 3 passed, 2 failed (assertion) — E       AssertionError: assert '---|-------------' == '--|------------'
+        fixed: fail — 3 passed, 2 failed — E       AssertionError: assert '---|-------------' == '--|------------'
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-76e92098de oneshot_matched test-id matched3
+        buggy: pass — 3 passed, 0 failed
+        fixed: pass — 3 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-76e92098de oneshot_matched test-id matched4
+        buggy: fail — 5 passed, 2 failed (assertion)
+        fixed: fail — 5 passed, 2 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-76e92098de oneshot_matched test-id matched5
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-76e92098de oneshot_matched test-id matched6
+        buggy: pass — 7 passed, 0 failed
+        fixed: pass — 7 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  boltons-76e92098de blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — E       AssertionError: assert '<td>None</td>' in '<table>\n<tbody>\n<tr><td>1</td><td>2</td></tr>\n<tr><td>3<
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  SKIP  boltons-76e92098de oneshot_token_matched test-id tokmatched1 — not scored in the benchmark (arm deadline)
+##############################################################################
+# boltons-8a49b74eb9 (python, pytest)  buggy 1c2db4664d -> fixed 8a49b74eb9
+##############################################################################
+  MISS  boltons-8a49b74eb9 oneshot test-id oneshot
+        buggy: pass — 10 passed, 0 failed
+        fixed: pass — 10 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched1
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched2
+        buggy: pass — 10 passed, 0 failed
+        fixed: pass — 10 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched3
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched4
+        buggy: pass — 13 passed, 0 failed
+        fixed: pass — 13 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched5
+        buggy: pass — 9 passed, 0 failed
+        fixed: pass — 9 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_matched test-id matched6
+        buggy: pass — 4 passed, 0 failed
+        fixed: pass — 4 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  boltons-8a49b74eb9 blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_0.py:13: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched1
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched2
+        buggy: pass — 3 passed, 0 failed
+        fixed: pass — 3 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched3
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# boltons-1c2db4664d (python, pytest)  buggy fe1ce8bcc4 -> fixed 1c2db4664d
+##############################################################################
+  BUG_CRASH boltons-1c2db4664d oneshot test-id oneshot
+        buggy: fail — 2 passed, 1 failed (bug_crash)
+        fixed: pass — 3 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  MISS  boltons-1c2db4664d oneshot_matched test-id matched1
+        buggy: pass — 14 passed, 0 failed
+        fixed: pass — 14 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched2
+        buggy: fail — 2 passed, 1 failed (bug_crash)
+        fixed: pass — 3 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  MISS  boltons-1c2db4664d oneshot_matched test-id matched3
+        buggy: pass — 5 passed, 0 failed
+        fixed: pass — 5 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched4
+        buggy: fail — 1 passed, 1 failed (bug_crash)
+        fixed: pass — 2 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched5
+        buggy: fail — 5 passed, 1 failed (bug_crash)
+        fixed: pass — 6 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched6
+        buggy: fail — 5 passed, 1 failed (bug_crash)
+        fixed: pass — 6 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d blitz test-id 1
+        buggy: fail — 0 passed, 1 failed (bug_crash)
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH boltons-1c2db4664d oneshot_token_matched test-id tokmatched1
+        buggy: fail — 4 passed, 1 failed (bug_crash)
+        fixed: pass — 5 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+##############################################################################
+# boltons-2ecf547be0 (python, pytest)  buggy 69a1214879 -> fixed 2ecf547be0
+##############################################################################
+  MISS  boltons-2ecf547be0 oneshot test-id oneshot
+        buggy: fail — 5 passed, 10 failed (assertion)
+        fixed: fail — 7 passed, 8 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched1
+        buggy: fail — 8 passed, 9 failed (assertion)
+        fixed: fail — 9 passed, 8 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched2
+        buggy: fail — 6 passed, 11 failed (assertion)
+        fixed: fail — 8 passed, 9 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched3
+        buggy: fail — 2 passed, 6 failed (broken_test)
+        fixed: fail — 5 passed, 3 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched5
+        buggy: fail — 7 passed, 7 failed (assertion)
+        fixed: fail — 8 passed, 6 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  boltons-2ecf547be0 oneshot_matched test-id matched6
+        buggy: fail — 4 passed, 9 failed (broken_test)
+        fixed: fail — 6 passed, 7 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  boltons-2ecf547be0 blitz: no saved test — recorded completed, no verified tests saved
+  MISS  boltons-2ecf547be0 oneshot_token_matched test-id tokmatched1
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    more-itertools-1f0053e0d9 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  MISSING more-itertools-1f0053e0d9 blitz test-id - — recorded completed, no verified tests saved
+  MISS    more-itertools-1f0053e0d9 oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-1f0053e0d9 oneshot_token_matched test-id tokmatched2 — buggy pass / fixed pass · recorded MISS
+  PASS    more-itertools-7807902599 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  MISS    more-itertools-7807902599 oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  MISSING more-itertools-7807902599 blitz test-id - — recorded completed, no verified tests saved
+  PASS    more-itertools-7807902599 oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-7807902599 oneshot_token_matched test-id tokmatched2 — buggy fail / fixed pass · recorded PASS
+  MISS    more-itertools-9b2f584333 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_matched test-id matched1 — buggy fail / fixed fail · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS more-itertools-9b2f584333 oneshot_matched test-id matched6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    more-itertools-9b2f584333 blitz test-id 6 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-9b2f584333 oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    more-itertools-fbd55137fe oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    more-itertools-fbd55137fe blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  PASS    more-itertools-fbd55137fe blitz test-id 1 — buggy fail / fixed pass · recorded PASS
+  MISS    more-itertools-fbd55137fe oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    toolz-d2eba0374a blitz test-id 1 — buggy fail / fixed pass · recorded PASS
+  BUG_CRASH toolz-d2eba0374a blitz test-id 2 — buggy fail / fixed pass · recorded BUG_CRASH
+  MISS    toolz-d2eba0374a oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_token_matched test-id tokmatched2 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-d2eba0374a oneshot_token_matched test-id tokmatched3 — buggy pass / fixed pass · recorded MISS
+  PASS    toolz-5a7e078c94 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  MISS    toolz-5a7e078c94 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    toolz-5a7e078c94 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  PASS    toolz-5a7e078c94 oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  PASS    toolz-5a7e078c94 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  PASS    toolz-5a7e078c94 oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  PASS    toolz-5a7e078c94 oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  MISSING toolz-5a7e078c94 blitz test-id - — recorded completed, no verified tests saved
+  MISSING toolz-5a7e078c94 oneshot_token_matched test-id - — no calls: AIQuotaError: Fireworks usage cap reached (resets December 18, 2026 at
+  MISSING boltons-76e92098de oneshot test-id - — AI call failed: APITimeoutError: Request timed out.
+  MISS    boltons-76e92098de oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-76e92098de oneshot_matched test-id matched2 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-76e92098de oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-76e92098de oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-76e92098de oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-76e92098de oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    boltons-76e92098de blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  NOT_SCORED boltons-76e92098de oneshot_token_matched test-id tokmatched1 — not scored within the arm's cap
+  MISS    boltons-8a49b74eb9 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    boltons-8a49b74eb9 blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  MISS    boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched1 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched2 — buggy pass / fixed pass · recorded MISS
+  MISS    boltons-8a49b74eb9 oneshot_token_matched test-id tokmatched3 — buggy pass / fixed pass · recorded MISS
+  BUG_CRASH boltons-1c2db4664d oneshot test-id oneshot — buggy fail / fixed pass · recorded BUG_CRASH
+  MISS    boltons-1c2db4664d oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded BUG_CRASH
+  MISS    boltons-1c2db4664d oneshot_matched test-id matched3 — buggy pass / fixed pass · recorded MISS
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH boltons-1c2db4664d oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH boltons-1c2db4664d blitz test-id 0 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH boltons-1c2db4664d blitz test-id 1 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH boltons-1c2db4664d oneshot_token_matched test-id tokmatched1 — buggy fail / fixed pass · recorded BUG_CRASH
+  MISS    boltons-2ecf547be0 oneshot test-id oneshot — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched1 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched2 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched3 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched4 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched5 — buggy fail / fixed fail · recorded MISS
+  MISS    boltons-2ecf547be0 oneshot_matched test-id matched6 — buggy fail / fixed fail · recorded MISS
+  MISSING boltons-2ecf547be0 blitz test-id - — recorded completed, no verified tests saved
+  MISS    boltons-2ecf547be0 oneshot_token_matched test-id tokmatched1 — buggy fail / fixed fail · recorded MISS
+18/99 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0

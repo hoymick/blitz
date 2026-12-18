@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 B = ROOT / "benchmarks"
 AUDIT = json.loads((B / "audit_after.json").read_text())
 AUDIT["rows"] += json.loads((B / "audit_after_smoke7.json").read_text())["rows"]
+AUDIT["rows"] += json.loads((B / "audit_after_py10_merged.json").read_text())["rows"]   # boltons rerun merged in
 BEFORE = json.loads((B / "audit_catches.json").read_text())          # the Dec 18 strict audit of the earlier runs
 RATES = {"glm": (1.40, 4.40), "deepseek": (0.30, 1.20)}
 ARMS = [("existing", "Existing"), ("oneshot", "One-shot (1 call)"), ("oneshot_matched", "Equal-call (6)"),
@@ -147,7 +148,7 @@ def miss_reasons(results_file, title, invalid_cases=()):
 
 def before_after(py10_invalid):
     """Strict cases caught per arm, earlier runs (audited) vs these reruns, case by case."""
-    py = json.loads((B / "after_python10_v2.json").read_text())
+    py = json.loads((B / "after_python10_v2_merged.json").read_text())
     s7 = json.loads((B / "after_smoke7_results.json").read_text())
     out = ["### Before → after, same frozen cases (strict catches; ✅ = caught)", "",
            "Before = the earlier runs, audited with the strict rule (Python: `regressions_results.json`, "
@@ -178,7 +179,7 @@ def before_after(py10_invalid):
         if c["id"] in py10_invalid:
             out.append(f"| `{c['id']}` | invalid (AI cap) — rerun pending | | |")
             continue
-        row(c["id"], "regressions_results.json", "after_python10_v2.json", matched_before=False)
+        row(c["id"], "regressions_results.json", "after_python10_v2_merged.json", matched_before=False)
     for c in s7["cases"]:
         src = "smoke3_results.json" if c["language"] == "typescript" else "rust_capped_matched_rerun.json"
         row(c["id"], src, "after_smoke7_results.json")
@@ -188,15 +189,17 @@ def before_after(py10_invalid):
 
 
 def main():
-    py10_invalid = ("boltons-76e92098de", "boltons-8a49b74eb9", "boltons-1c2db4664d", "boltons-2ecf547be0")
+    # the 4 boltons cases were rerun after the Fireworks usage cap cleared (17:42 UTC, all 5 arms,
+    # same rules) and merged into after_python10_v2_merged.json; the toolz-5a7e078c94 token-matched
+    # arm stays INVALID (cap hit during the earlier run; not rerun)
     md = ["## After: assertion-only verification, Rust call budget, token-matched baseline (Dec 18)", ""]
     t, _ = table("heldout_results_v2.json", "Held-out set — 9 unseen real bug fixes (frozen before any run)")
     md += [t, "", miss_reasons("heldout_results_v2.json", "held-out"), ""]
-    t, _ = table("after_python10_v2.json", "Python 10 historical regressions — after", py10_invalid)
-    md += [t, "", miss_reasons("after_python10_v2.json", "Python 10", py10_invalid), ""]
+    t, _ = table("after_python10_v2_merged.json", "Python 10 historical regressions — after (boltons cases rerun after the cap cleared)")
+    md += [t, "", miss_reasons("after_python10_v2_merged.json", "Python 10"), ""]
     t, _ = table("after_smoke7_results.json", "TypeScript 4 + Rust 3 smoke cases — after (no token-matched arm in this run)")
     md += [t, "", miss_reasons("after_smoke7_results.json", "TypeScript + Rust"), ""]
-    md += [before_after(py10_invalid), ""]
+    md += [before_after(()), ""]
     text = "\n".join(md) + "\n"
     (B / "after_tables.md").write_text(text)
     print(text)

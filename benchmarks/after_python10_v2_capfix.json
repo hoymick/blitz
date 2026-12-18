@@ -1,0 +1,1854 @@
+{
+ "meta": {
+  "measured_at": "2026-12-18T17:42:19+00:00",
+  "model": "auto",
+  "budget_seconds": 180,
+  "workers": 3,
+  "cases": 4,
+  "frozen": "2026-12-16"
+ },
+ "summary": [
+  {
+   "arm": "existing",
+   "cases": 4,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 0,
+   "call_allowance": 0,
+   "token_budget": 0,
+   "tokens_total": 0,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    1.4,
+    1.8,
+    2.4,
+    2.1
+   ]
+  },
+  {
+   "arm": "oneshot",
+   "cases": 4,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 4,
+   "call_allowance": 4,
+   "token_budget": 0,
+   "tokens_total": 80983,
+   "incomplete": 0,
+   "errors": 1,
+   "elapsed_s": [
+    123.1,
+    40.2,
+    21.9,
+    52.5
+   ]
+  },
+  {
+   "arm": "oneshot_matched",
+   "cases": 4,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 24,
+   "call_allowance": 24,
+   "token_budget": 0,
+   "tokens_total": 532927,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    119.3,
+    36.5,
+    39.0,
+    108.6
+   ]
+  },
+  {
+   "arm": "blitz",
+   "cases": 4,
+   "cases_caught": 2,
+   "catches": 2,
+   "calls": 19,
+   "call_allowance": 24,
+   "token_budget": 0,
+   "tokens_total": 109117,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    81.1,
+    41.6,
+    35.6,
+    14.1
+   ]
+  },
+  {
+   "arm": "oneshot_token_matched",
+   "cases": 4,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 6,
+   "call_allowance": 0,
+   "token_budget": 109117,
+   "tokens_total": 132876,
+   "incomplete": 1,
+   "errors": 0,
+   "elapsed_s": [
+    180.3,
+    46.3,
+    17.3,
+    20.9
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "boltons-76e92098de",
+   "language": "python",
+   "repo": "boltons",
+   "url": "https://github.com/mahmoud/boltons",
+   "buggy": "2873144dc5646331e9466893424fd7b42334d25e",
+   "fixed": "76e92098de2f87d0c44e6a68a329d71f12fd51f5",
+   "scope": [
+    "boltons/tableutils.py"
+   ],
+   "runner": "pytest",
+   "shared_preparation": {
+    "checkout_s": 0.7,
+    "dependency_and_build_s": 0.0
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 1.4,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [],
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 123.1,
+     "error": "AI call failed: APITimeoutError: Request timed out.",
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "tests/test_blitz_smoke_matched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "from boltons.tableutils import Table, to_text, escape_html\n\n\ndef test_dict_headers_are_sorted():\n    t = Table.from_dict({'b': 2, 'a': 1})\n    assert t.headers == ['a', 'b']\n    assert t[0] == [1, 2]\n\n    t2 = Table.from_data([{'b': 2, 'a': 1}])\n    assert t2.headers == ['a', 'b']\n    assert t2[0] == [1, 2]\n\n\ndef test_to_text_falls_back_when_str_and_repr_fail():\n    class Bad:\n        def __str__(self):\n            raise RuntimeError('no str')\n\n        def __repr__(self):\n            raise RuntimeError('no repr')\n\n    text = to_text(Bad())\n    assert text.startswith('<')\n    assert 'Bad object at' in text\n\n\ndef test_to_text_uses_repr_when_str_fails():\n    class BadStr:\n        def __str__(self):\n            raise RuntimeError('no str')\n\n        def __repr__(self):\n            return 'repr-value'\n\n    assert to_text(BadStr()) == 'repr-value'\n\n\ndef test_object_input_skips_raising_attributes():\n    class Obj:\n        good = 1\n\n        @property\n        def bad(self):\n            raise RuntimeError('no bad')\n\n        def method(self):\n            pass\n\n    t = Table.from_object(Obj())\n    assert 'good' in t.headers\n    assert 'bad' not in t.headers\n    assert 'method' not in t.headers\n\n\ndef test_object_input_get_entry_handles_raising_headers():\n    class Obj:\n        good = 1\n\n        @property\n        def bad(self):\n            raise RuntimeError('no bad')\n\n    t = Table.from_object(Obj(), headers=['bad', 'good'])\n    assert t[0] == [None, 1]\n\n\ndef test_from_data_max_depth_zero_returns_empty_table():\n    t = Table.from_data([[1, 2]], max_depth=0)\n    assert len(t) == 0\n    assert t.headers == []\n\n\ndef test_nested_table_html_respects_max_depth():\n    inner = Table([[1]], headers=['a'])\n    outer = Table([[inner]], headers=['x'])\n\n    shallow = outer.to_html(max_depth=1)\n    deep = outer.to_html(max_depth=2)\n\n    assert shallow.count('<table>') == 1\n    assert deep.count('<table>') == 2\n\n\ndef test_escape_html_quotes():\n    assert escape_html('\"\\'<&') == '&quot;&#x27;&lt;&amp;'\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 8,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "........                                                                 [100%]\n8 passed in 0.04s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 8,
+         "failed": 0
+        },
+        "tail": "........                                                                 [100%]\n8 passed in 0.02s\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "tests/test_blitz_smoke_matched2.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_tableutils_to_text.py\n#\n# Pins the robust header-handling behavior of Table.to_text():\n# headers are rendered through the same to_text() conversion as data\n# cells (so non-string/None headers work), headers shorter than the\n# table width are padded, and with_headers=False suppresses the header\n# row and separator rule entirely.\n\nfrom boltons.tableutils import Table\n\n\ndef test_to_text_with_headers_false_omits_header_row():\n    # Even when headers are present, with_headers=False must produce\n    # only the data rows: no header line and no '-|-' separator rule.\n    t = Table([[1, 'John Doe'], [2, 'Dale Simmons']], headers=['id', 'name'])\n    out = t.to_text(with_headers=False)\n    lines = out.splitlines()\n    assert len(lines) == 2\n    assert '-|-' not in out\n    assert 'id' not in out\n    assert 'name' not in out\n    assert [c.strip() for c in lines[0].split(' | ')] == ['1', 'John Doe']\n    assert [c.strip() for c in lines[1].split(' | ')] == ['2', 'Dale Simmons']\n\n\ndef test_to_text_with_headers_false_and_short_headers():\n    # Short headers plus with_headers=False: no padding artifacts, no\n    # header row, just the data.\n    t = Table([[1, 2]], headers=[])\n    t.headers = ['a']\n    assert t.to_text(with_headers=False).splitlines() == ['1 | 2']\n\n\ndef test_to_text_non_string_headers():\n    # Headers go through to_text() just like data cells, so\n    # non-string headers (e.g. ints) render instead of raising\n    # AttributeError on .center().\n    t = Table([[1, 2]], headers=[3, 4])\n    lines = t.to_text().splitlines()\n    assert len(lines) == 3\n    assert [c.strip() for c in lines[0].split(' | ')] == ['3', '4']\n    assert [c.strip() for c in lines[1].split(' | ')] == ['1', '2']\n\n\ndef test_to_text_maxlen_truncates_headers_and_data():\n    # maxlen applies to header cells as well as data cells, truncating\n    # to maxlen - 3 characters plus an ellipsis.\n    t = Table([['abcdefghij']], headers=['klmnopqrst'])\n    out = t.to_text(maxlen=5)\n    assert 'ab...' in out\n    assert 'kl...' in out\n    assert 'abcdefghij' not in out\n    assert 'klmnopqrst' not in out\n\n\ndef test_to_text_exact_format():\n    # Deterministic layout: ' | ' cell separator, header row, a\n    # '-|-' dashed rule sized to the column widths, then centered rows.\n    t = Table([[1, 'John Doe'], [2, 'Dale Simmons']], headers=['id', 'name'])\n    lines = t.to_text().splitlines()\n    assert len(lines) == 4\n    assert [c.strip() for c in lines[0].split(' | ')] == ['id', 'name']\n    assert lines[1] == '--|------------'\n    assert [c.strip() for c in lines[2].split(' | ')] == ['1', 'John Doe']\n    assert [c.strip() for c in lines[3].split(' | ')] == ['2', 'Dale Simmons']\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 3,
+         "failed": 2
+        },
+        "why": "E       AssertionError: assert ['--|--'] == ['1', '2']",
+        "tail": "strip() for c in lines[0].split(' | ')] == ['id', 'name']\n>       assert lines[1] == '--|------------'\nE       AssertionError: assert '---|-------------' == '--|------------'\nE         \nE         - --|------------\nE         + ---|-------------\nE         ? +               +\n\ntests/test_blitz_smoke_matched2.py:63: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched2.py::test_to_text_non_string_headers - ...\nFAILED tests/test_blitz_smoke_matched2.py::test_to_text_exact_format - Assert...\n2 failed, 3 passed in 0.05s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 3,
+         "failed": 2
+        },
+        "tail": "strip() for c in lines[0].split(' | ')] == ['id', 'name']\n>       assert lines[1] == '--|------------'\nE       AssertionError: assert '---|-------------' == '--|------------'\nE         \nE         - --|------------\nE         + ---|-------------\nE         ? +               +\n\ntests/test_blitz_smoke_matched2.py:63: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched2.py::test_to_text_non_string_headers - ...\nFAILED tests/test_blitz_smoke_matched2.py::test_to_text_exact_format - Assert...\n2 failed, 3 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "tests/test_blitz_smoke_matched3.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_tableutils_html_escape.py\nfrom boltons.tableutils import Table, escape_html\n\n\ndef test_escape_html_escapes_quotes():\n    # escape_html is now based on html.escape(..., quote=True), so\n    # double quotes and single quotes are escaped as well\n    assert escape_html('say \"hi\"') == 'say &quot;hi&quot;'\n    assert escape_html(\"it's fine\") == 'it&#x27;s fine'\n    # the classic entity escapes are still applied\n    assert escape_html('<&>') == '&lt;&amp;&gt;'\n\n\ndef test_to_html_escapes_quotes_in_cells_and_headers():\n    t = Table([[\"O'Brien\", 'say \"hi\"'], ['<x>&', \"it's\"]],\n              headers=[\"quote'd\", 'quote\"d'])\n    html = t.to_html()\n    # data cells\n    assert 'O&#x27;Brien' in html\n    assert 'say &quot;hi&quot;' in html\n    assert 'it&#x27;s' in html\n    assert '&lt;x&gt;&amp;' in html\n    # headers are escaped with the same rules\n    assert 'quote&#x27;d' in html\n    assert 'quote&quot;d' in html\n    # raw quote characters from the data must not leak into the HTML\n    assert \"O'Brien\" not in html\n    assert 'say \"hi\"' not in html\n\n\ndef test_to_html_vertical_escapes_quotes():\n    t = Table.from_dict({\"O'Brien\": 'say \"hi\"'})\n    html = t.to_html(orientation='vertical')\n    assert 'O&#x27;Brien' in html\n    assert 'say &quot;hi&quot;' in html\n    assert \"O'Brien\" not in html\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "...                                                                      [100%]\n3 passed in 0.02s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "tail": "...                                                                      [100%]\n3 passed in 0.02s\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "tests/test_blitz_smoke_matched4.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_tableutils_change.py\nfrom boltons.tableutils import Table\n\n\ndef test_to_text_empty_table_is_blank():\n    # used to raise ValueError from max() over an empty sequence\n    t = Table([[]])\n    assert len(t) == 0\n    assert t.to_text() == ''\n\n\ndef test_to_html_empty_table():\n    # simply constructing/renderring this Table used to raise ValueError\n    # from max() over an empty sequence\n    assert Table([[]]).to_html() == '<table>\\n</table>'\n\n\ndef test_to_text_no_headers():\n    # used to raise IndexError; empty headers mean no header row and\n    # no separator rule, mirroring to_html's behavior\n    t = Table([[], [1]])\n    assert t.headers == []\n    assert t.to_text() == '1'\n\n\ndef test_to_text_none_headers():\n    # used to raise AttributeError calling .center() on a None header;\n    # None headers render the same as None data cells\n    t = Table([[None, 'b'], [1, 2]])\n    assert t.headers == [None, 'b']\n    lines = t.to_text().splitlines()\n    assert len(lines) == 4\n    assert lines[0] == 'None | b'\n    assert lines[1] == '----|-'\n    assert lines[2] == 'None | b'\n    assert lines[3] == ' 1   | 2'\n\n\ndef test_to_text_short_headers_padded():\n    # used to raise IndexError; non-empty headers shorter than the\n    # table width get padded with None cells, mirroring to_html\n    t = Table([[1, 2]], headers=['a'])\n    assert len(t) == 1\n    lines = t.to_text().splitlines()\n    assert lines[0] == 'a | None'\n    assert lines[1] == '--|----'\n    assert lines[2] == '1 |  2  '\n\n\ndef test_to_text_with_headers_false():\n    # with_headers=False omits the header row and separator rule\n    t = Table([[1, 'hi']], headers=['a', 'b'])\n    assert t.to_text(with_headers=False) == '1 | hi'\n    # full output, including centering of headers and cells\n    assert t.to_text() == 'a | b \\n--|---\\n1 | hi'\n\n\ndef test_to_html_escapes_single_quotes():\n    # cell/header HTML escaping covers single quotes, too\n    t = Table([[\"it's\"]], headers=[\"h'1\"])\n    html = t.to_html()\n    assert \"it&#x27;s\" in html\n    assert \"h&#x27;1\" in html\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 5,
+         "failed": 2
+        },
+        "why": "E       AssertionError: assert 3 == 4",
+        "tail": "'-' * w for w in widths]))\n        for row in text_data:\n>           lines.append(' | '.join([cell.center(widths[j])\n                                                 ^^^^^^^^^\n                                     for j, cell in enumerate(row)]))\nE           IndexError: list index out of range\n\nboltons/tableutils.py:586: IndexError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched4.py::test_to_text_none_headers - Assert...\nFAILED tests/test_blitz_smoke_matched4.py::test_to_text_short_headers_padded\n2 failed, 5 passed in 0.06s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 5,
+         "failed": 2
+        },
+        "tail": "'-' * w for w in widths]))\n        for row in text_data:\n>           lines.append(' | '.join([cell.center(widths[j])\n                                                 ^^^^^^^^^\n                                     for j, cell in enumerate(row)]))\nE           IndexError: list index out of range\n\nboltons/tableutils.py:588: IndexError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched4.py::test_to_text_none_headers - Assert...\nFAILED tests/test_blitz_smoke_matched4.py::test_to_text_short_headers_padded\n2 failed, 5 passed in 0.06s\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "tests/test_blitz_smoke_matched5.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_tableutils_nested_html.py\nimport pytest\n\nfrom boltons.tableutils import Table\n\n\ndef _inner_table():\n    return Table([[1, 2]], headers=['a', 'b'])\n\n\ndef test_nested_table_html_vertical():\n    # a nested Table cell must be rendered as a real nested HTML table\n    # when using vertical orientation and max_depth > 1\n    inner = _inner_table()\n    outer = Table([[inner, 'x']], headers=['t', 'v'])\n    html = outer.to_html(orientation='vertical', max_depth=2)\n    assert html.count('<table>') == 2\n    assert '<th>t</th>' in html\n    assert '<th>v</th>' in html\n    # the nested table must live inside a <td> cell, with its own headers\n    assert '<td><table>' in html\n    assert '<th>a</th>' in html\n    assert '<th>b</th>' in html\n\n\ndef test_nested_table_html_horizontal():\n    # same behavior for horizontal orientation\n    inner = _inner_table()\n    outer = Table([[inner, 'x'], [inner, 'y']], headers=['t', 'v'])\n    html = outer.to_html(orientation='horizontal', max_depth=2)\n    assert html.count('<table>') == 3  # outer wrapper + two nested tables\n    assert '<td><table>' in html\n    assert '<th>t</th>' in html\n    assert '<th>v</th>' in html\n\n\ndef test_nested_table_html_max_depth_limit():\n    # with the default max_depth=1, nested Tables are not rendered as\n    # HTML tables, but as escaped textual reprs\n    inner = _inner_table()\n    outer = Table([[inner, 'x']], headers=['t', 'v'])\n    html = outer.to_html(orientation='vertical')\n    assert html.count('<table>') == 1\n    assert 'Table(' in html  # repr of the nested table, escaped\n\n    html = outer.to_html(orientation='horizontal')\n    assert html.count('<table>') == 1\n    assert 'Table(' in html\n\n\ndef test_from_data_nested_tables():\n    data = [{'name': 'x', 'attrs': {'a': 1, 'b': 2}},\n            {'name': 'y', 'attrs': {'a': 3, 'b': 4}}]\n    t = Table.from_data(data, max_depth=2)\n    assert t.headers == ['attrs', 'name']\n    # dict cells become nested Tables, in column order\n    assert isinstance(t[0][0], Table)\n    assert t[0][0].headers == ['a', 'b']\n    assert t[0][1] == 'x'\n    assert isinstance(t[1][0], Table)\n    # and they render as nested HTML tables\n    html = t.to_html(max_depth=2)\n    assert html.count('<table>') == 3\n    assert '<td><table>' in html\n\n\ndef test_html_escapes_single_quotes():\n    # html.escape() escapes single quotes as &#x27; (unlike cgi.escape)\n    t = Table([[\"it's\"]], headers=[\"q'q\"])\n    html = t.to_html()\n    assert \"it&#x27;s\" in html\n    assert \"q&#x27;q\" in html\n\n    t2 = Table([['<&>']], headers=['h'])\n    html2 = t2.to_html()\n    assert '&lt;&amp;&gt;' in html2\n\n\ndef test_get_cell_html_hook():\n    # subclasses can override get_cell_html to customize cell rendering;\n    # it is used for data cells\n    class UpperTable(Table):\n        def get_cell_html(self, value):\n            return str(value).upper()\n\n    t = UpperTable([[1, 'a']], headers=['x', 'y'])\n    html = t.to_html()\n    assert '<th>X</th>' in html\n    assert '<td>A</td>' in html\n\n\ndef test_to_html_flags():\n    t = Table([[1, 2], [3, 4]], headers=['a', 'b'])\n    html = t.to_html(wrapped=False, with_headers=False, with_newlines=False)\n    assert '<table>' not in html\n    assert '<th>' not in html\n    assert '\\n' not in html\n    assert '<td>1</td>' in html\n    assert '<td>4</td>' in html\n\n\ndef test_to_html_metadata_placement():\n    t = Table([[1]], headers=['a'], metadata={'b': 2})\n    top = t.to_html(with_metadata=True)\n    assert '<br />' in top\n    assert top.index('<th>b</th>') < top.index('<th>a</th>')\n\n    bottom = t.to_html(with_metadata='bottom')\n    assert '<br />' in bottom\n    assert bottom.index('<th>a</th>') < bottom.index('<th>b</th>')\n\n\ndef test_to_html_orientation_validation():\n    t = Table([[1]], headers=['a'])\n    with pytest.raises(ValueError):\n        t.to_html(orientation='diagonal')\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 9,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ".........                                                                [100%]\n9 passed in 0.03s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 9,
+         "failed": 0
+        },
+        "tail": ".........                                                                [100%]\n9 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "tests/test_blitz_smoke_matched6.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_tableutils_change.py\nfrom boltons.tableutils import Table\n\n\ndef test_to_text_non_string_headers():\n    # Headers are rendered through to_text() just like data cells.\n    # Before the change, non-str headers raised AttributeError from\n    # calling .center() on the raw header object.\n    t = Table([[1, 2]], headers=[10, 20])\n    lines = t.to_text().splitlines()\n    header_cells = [c.strip() for c in lines[0].split(' | ')]\n    assert header_cells == ['10', '20']\n\n\ndef test_to_text_none_header_value():\n    # An explicit None header renders as 'None' instead of raising\n    # AttributeError from None.center().\n    t = Table([[1]], headers=[None])\n    lines = t.to_text().splitlines()\n    assert lines[0].strip() == 'None'\n\n\ndef test_to_text_maxlen_truncates_headers():\n    # maxlen now applies to header cells as well as data cells.\n    t = Table([[1]], headers=['averylongheader'])\n    out = t.to_text(maxlen=6)\n    assert 'averylongheader' not in out\n    assert out.splitlines()[0].strip() == 'ave...'\n\n\ndef test_to_text_with_headers_false_omits_header_row():\n    # with_headers=False must omit both the header row and the\n    # separator rule, yielding only the data rows.\n    t = Table([[1, 2]], headers=['a', 'b'])\n    assert t.to_text(with_headers=False) == '1 | 2'\n\n\ndef test_to_text_empty_first_row_multiple_data_rows():\n    # An empty first row means no inferred headers; the remaining rows\n    # render alone, with no header row or '-|-' separator rule.\n    t = Table([[], [1, 2], [3, 4]])\n    assert t.headers == []\n    assert t.to_text() == '1 | 2\\n3 | 4'\n\n\ndef test_to_text_headers_padded_to_width():\n    # A non-empty header list shorter than the table width is padded\n    # with None header cells, which render like None data cells.\n    t = Table([[1, 2, 3]], headers=[])\n    t.headers = ['h1', 'h2']\n    lines = t.to_text().splitlines()\n    header_cells = [c.strip() for c in lines[0].split(' | ')]\n    assert header_cells == ['h1', 'h2', 'None']\n\n\ndef test_extend_empty_iterable():\n    # Extending a headerless Table with a truthy iterable that yields\n    # no rows no longer raises ValueError from max() over an empty\n    # sequence when recomputing the width.\n    t = Table()\n    t.extend(row for row in [])\n    assert len(t) == 0\n    assert t.to_text() == ''\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 7,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ".......                                                                  [100%]\n7 passed in 0.02s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 7,
+         "failed": 0
+        },
+        "tail": ".......                                                                  [100%]\n7 passed in 0.02s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 34433,
+      "completion": 103690,
+      "total": 138123
+     },
+     "elapsed_s": 119.3,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "tests/test_blitz_smoke_0.py",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_0_extend_no_headers_expands_width():\n    from boltons.tableutils import Table\n\n    t = Table([[1, 2]], headers=None)\n    t.extend([[3, 4, 5]])\n\n    html = t.to_html()\n    assert '<td>None</td>' in html\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "E       AssertionError: assert '<td>None</td>' in '<table>\\n<tbody>\\n<tr><td>1</td><td>2</td></tr>\\n<tr><td>3</td><td>4</td><td>5</td></tr>\\n</tbody>\\n</table>'",
+        "tail": "_expands_width():\n        from boltons.tableutils import Table\n    \n        t = Table([[1, 2]], headers=None)\n        t.extend([[3, 4, 5]])\n    \n        html = t.to_html()\n>       assert '<td>None</td>' in html\nE       AssertionError: assert '<td>None</td>' in '<table>\\n<tbody>\\n<tr><td>1</td><td>2</td></tr>\\n<tr><td>3</td><td>4</td><td>5</td></tr>\\n</tbody>\\n</table>'\n\ntests/test_blitz_smoke_0.py:14: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_0.py::test_blitz_0_extend_no_headers_expands_width\n1 failed in 0.03s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 13,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 13658,
+      "completion": 19386,
+      "total": 33044
+     },
+     "elapsed_s": 81.1,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 79.6,
+     "mutants": {
+      "total": 8,
+      "caught": 2,
+      "missed": 6,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 6,
+      "score": 25
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 282,
+       "status": "missed",
+       "smart": false
+      },
+      {
+       "id": 1,
+       "line": 363,
+       "status": "missed",
+       "smart": false
+      },
+      {
+       "id": 2,
+       "line": 268,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 3,
+       "line": 282,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 4,
+       "line": 362,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 5,
+       "line": 363,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 6,
+       "line": 491,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 7,
+       "line": 492,
+       "status": "caught",
+       "smart": true
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 4475,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 10991,
+       "completion": 18552,
+       "total": 29543,
+       "calls": 3
+      },
+      "glm-5p3": {
+       "prompt": 2667,
+       "completion": 834,
+       "total": 3501,
+       "calls": 1
+      }
+     }
+    },
+    "oneshot_token_matched": {
+     "arm": "oneshot_token_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "tokmatched1",
+       "file": "tests/test_blitz_smoke_tokmatched1.py",
+       "catch": false,
+       "verdict": "timeout",
+       "error": "not scored: arm deadline reached",
+       "test_code": "// or # tests/test_tableutils_totext_behavior.py\nfrom boltons.tableutils import Table\n\n\ndef test_to_text_no_headers_multiple_rows_aligned():\n    # With no headers, only data rows are rendered (no header row, no\n    # separator rule), and columns are still width-aligned.\n    t = Table([[10, 2], [3, 4]], headers=None)\n    assert t.headers == []\n    assert t.to_text() == '10 | 2\\n3  | 4'\n\n\ndef test_to_text_empty_headers_argument():\n    # An explicitly empty headers iterable behaves like no headers at\n    # all: data rows only, no IndexError.\n    t = Table([[1, 2], [3, 4]], headers=[])\n    assert t.to_text() == '1 | 2\\n3 | 4'\n\n\ndef test_to_text_none_header_renders_as_none():\n    # A None entry in headers is rendered via to_text() just like a\n    # None data cell, instead of raising AttributeError on .center().\n    t = Table([[1, 2]], headers=['a', None])\n    lines = t.to_text().splitlines()\n    assert lines[0].split(' | ') == ['a', 'None']\n    assert lines[1] == '---|----'\n    assert lines[2].split(' | ')[0] == '1'\n\n\ndef test_to_text_short_headers_padded_with_data_rows():\n    # Headers shorter than the table width are padded with None cells,\n    # and the data rows are still rendered below the separator rule.\n    t = Table([[1, 2, 3]], headers=['a'])\n    lines = t.to_text().splitlines()\n    assert len(lines) == 3  # header row, rule, one data row\n    header_cells = [c.strip() for c in lines[0].split(' | ')]\n    assert header_cells == ['a', 'None', 'None']\n    data_cells = [c.strip() for c in lines[2].split(' | ')]\n    assert data_cells == ['1', '2', '3']\n\n\ndef test_to_text_with_headers_false_omits_header_row():\n    # with_headers=False suppresses the header row and rule even when\n    # the Table has headers.\n    t = Table([[1, 2]], headers=['a', 'b'])\n    assert t.to_text(with_headers=False) == '1 | 2'\n    assert t.to_text(with_headers=True) == 'a | b\\n-|-\\n1 | 2'\n\n\ndef test_to_text_empty_table_multiple_empty_rows():\n    # A table of empty rows renders as an empty string rather than\n    # raising ValueError from max() over an empty sequence.\n    assert Table([[], []]).to_text() == ''\n",
+       "buggy": {
+        "status": "timeout",
+        "tail": ""
+       },
+       "fixed": {
+        "status": "timeout",
+        "tail": ""
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": null,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 5683,
+      "completion": 14429,
+      "total": 20112
+     },
+     "elapsed_s": 180.3,
+     "error": null,
+     "incomplete": true,
+     "token_budget": 33044,
+     "tokens_used": 20112,
+     "tokens_by_model": {
+      "glm-5p3": {
+       "prompt": 5683,
+       "completion": 14429,
+       "total": 20112,
+       "calls": 1
+      }
+     },
+     "overrun_s": 0.3
+    }
+   },
+   "wall_s": 506.0
+  },
+  {
+   "id": "boltons-8a49b74eb9",
+   "language": "python",
+   "repo": "boltons",
+   "url": "https://github.com/mahmoud/boltons",
+   "buggy": "1c2db4664d24cea0f3f466772c730a5f78919b36",
+   "fixed": "8a49b74eb9854f781f64d3a5d55f82482fe49685",
+   "scope": [
+    "boltons/dictutils.py",
+    "boltons/urlutils.py"
+   ],
+   "runner": "pytest",
+   "shared_preparation": {
+    "checkout_s": 0.7,
+    "dependency_and_build_s": 0.0
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 1.8,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "tests/test_blitz_smoke_oneshot.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\nfrom collections import OrderedDict\n\nimport pytest\n\nfrom boltons.dictutils import (\n    OMD,\n    OneToOne,\n    ManyToMany,\n    FrozenDict,\n    FrozenHashError,\n    FastIterOrderedMultiDict,\n    subdict,\n)\n\n\ndef test_omd_pickle_and_copy_preserve_multiple_values():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    expected = [('a', 1), ('a', 2), ('b', 3)]\n\n    clones = [\n        pickle.loads(pickle.dumps(omd)),\n        copy.copy(omd),\n        copy.deepcopy(omd),\n    ]\n\n    for clone in clones:\n        assert clone == omd\n        assert clone.getlist('a') == [1, 2]\n        assert clone.items(multi=True) == expected\n\n\ndef test_omd_addlist_accepts_one_shot_iterators_and_ignores_empty():\n    omd = OMD()\n    omd.addlist('a', iter([1, 2, 3]))\n    omd.addlist('b', (x for x in [4, 5]))\n\n    assert omd.getlist('a') == [1, 2, 3]\n    assert omd['a'] == 3\n    assert omd.getlist('b') == [4, 5]\n    assert omd.items(multi=True) == [\n        ('a', 1), ('a', 2), ('a', 3), ('b', 4), ('b', 5)\n    ]\n\n    empty = OMD()\n    empty.addlist('x', (x for x in []))\n    assert len(empty) == 0\n    assert empty.keys() == []\n    assert empty.get('x') is None\n    assert empty.getlist('x') == []\n\n    fast = FastIterOrderedMultiDict()\n    fast.addlist('a', iter([1, 2, 3]))\n    assert fast.getlist('a') == [1, 2, 3]\n    assert fast.items(multi=True) == [('a', 1), ('a', 2), ('a', 3)]\n\n    fast_empty = FastIterOrderedMultiDict()\n    fast_empty.addlist('x', iter(()))\n    assert len(fast_empty) == 0\n    assert fast_empty.get('x') is None\n\n\ndef test_omd_equality_with_plain_mapping_compares_values():\n    omd = OMD([('a', 1), ('b', 2)])\n    assert omd == {'a': 1, 'b': 2}\n    assert omd != {'a': 1, 'b': 999}\n    assert omd != {'a': 1, 'c': 2}\n\n\ndef test_omd_update_extend_from_self_uses_a_snapshot():\n    class GuardedOMD(OMD):\n        def add(self, k, v):\n            if len(self.items(multi=True)) >= 5:\n                raise AssertionError('iterated into values added during update')\n            super().add(k, v)\n\n    omd = GuardedOMD([('a', 1), ('b', 2)])\n    omd.update_extend(omd)\n    assert omd.items(multi=True) == [\n        ('a', 1), ('b', 2), ('a', 1), ('b', 2)\n    ]\n\n\ndef test_omd_poplast_defaults():\n    omd = OMD()\n    assert omd.poplast(default='empty') == 'empty'\n\n    omd.add('a', 1)\n    assert omd.poplast('missing', default='missing') == 'missing'\n    assert omd['a'] == 1\n    assert omd.poplast('a') == 1\n    assert 'a' not in omd\n\n\ndef test_inplace_union_preserves_invariants():\n    omd = OMD([('a', 1), ('a', 2)])\n    omd |= {'a': 3, 'b': 4}\n    assert omd.getlist('a') == [3]\n    assert omd.getlist('b') == [4]\n    assert omd.items(multi=True) == [('a', 3), ('b', 4)]\n\n    oto = OneToOne({'a': 1})\n    oto |= {'b': 2}\n    assert oto['b'] == 2\n    assert oto.inv[2] == 'b'\n\n    oto |= {'a': 3}\n    assert oto['a'] == 3\n    assert 1 not in oto.inv\n    assert oto.inv[3] == 'a'\n\n\ndef test_one_to_one_hash_failures_do_not_corrupt_state():\n    oto = OneToOne({'a': 1})\n\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n    with pytest.raises(TypeError):\n        oto.update([('d', 4), ([], 5)])\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n\ndef test_many_to_many_hash_failures_do_not_corrupt_state():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add('a', [])\n    assert 'a' not in m\n    assert len(m) == 0\n    assert m.data == {}\n    assert m.inv.data == {}\n\n    m = ManyToMany([('a', 1), ('b', 2)])\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n    assert m['a'] == frozenset({1})\n    assert m['b'] == frozenset({2})\n    assert m.inv[1] == frozenset({'a'})\n    assert m.inv[2] == frozenset({'b'})\n\n    with pytest.raises(TypeError):\n        m['a'] = [3, []]\n    assert m['a'] == frozenset({1})\n    assert m.inv[1] == frozenset({'a'})\n\n\ndef test_subdict_preserves_mapping_type_and_order():\n    od = OrderedDict([('a', 1), ('b', 2), ('c', 3)])\n    sd = subdict(od, keep=['a', 'c'], drop=['b'])\n    assert isinstance(sd, OrderedDict)\n    assert list(sd.items()) == [('a', 1), ('c', 3)]\n\n\ndef test_frozendict_roundtrip_and_union_blocking():\n    fd = FrozenDict({'a': 1})\n\n    roundtripped = pickle.loads(pickle.dumps(fd))\n    assert isinstance(roundtripped, FrozenDict)\n    assert dict(roundtripped) == {'a': 1}\n\n    assert copy.copy(fd) is fd\n    deep = copy.deepcopy(fd)\n    assert isinstance(deep, FrozenDict)\n    assert dict(deep) == {'a': 1}\n    assert deep is not fd\n\n    updated = fd.updated({'b': 2})\n    assert isinstance(updated, FrozenDict)\n    assert dict(updated) == {'a': 1, 'b': 2}\n\n    fromkeys = FrozenDict.fromkeys(['x'], 0)\n    assert isinstance(fromkeys, FrozenDict)\n    assert dict(fromkeys) == {'x': 0}\n\n    with pytest.raises(TypeError):\n        fd |= {'b': 2}\n    assert dict(fd) == {'a': 1}\n\n    bad = FrozenDict({'a': []})\n    with pytest.raises(FrozenHashError):\n        hash(bad)\n    with pytest.raises(FrozenHashError):\n        hash(bad)\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 10,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "..........                                                               [100%]\n10 passed in 0.11s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 10,
+         "failed": 0
+        },
+        "tail": "..........                                                               [100%]\n10 passed in 0.10s\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 12683,
+      "completion": 38374,
+      "total": 51057
+     },
+     "elapsed_s": 40.2,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "tests/test_blitz_smoke_matched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\n\nimport pytest\n\nfrom boltons.dictutils import (\n    OMD,\n    OneToOne,\n    ManyToMany,\n    FrozenDict,\n    FrozenHashError,\n    subdict,\n)\n\n\ndef test_many_to_many_add_unhashable_value_is_atomic():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add(\"a\", [])\n    assert \"a\" not in m\n    assert len(m) == 0\n    assert list(m.iteritems()) == []\n\n\ndef test_many_to_many_replace_unhashable_key_is_atomic():\n    m = ManyToMany([(\"a\", 1)])\n    with pytest.raises(TypeError):\n        m.replace(\"a\", [])\n    assert \"a\" in m\n    assert m[\"a\"] == frozenset([1])\n    assert m.inv[1] == frozenset([\"a\"])\n\n\ndef test_one_to_one_setitem_unhashable_value_preserves_state():\n    oto = OneToOne({\"a\": 1})\n    with pytest.raises(TypeError):\n        oto[\"a\"] = []\n    assert oto[\"a\"] == 1\n    assert oto.inv[1] == \"a\"\n    assert len(oto) == 1\n    assert len(oto.inv) == 1\n\n\ndef test_one_to_one_update_validates_before_mutating():\n    oto = OneToOne({\"a\": 1})\n    with pytest.raises(TypeError):\n        oto.update([(\"b\", 2), (\"c\", [])])\n    assert \"b\" not in oto\n    assert \"c\" not in oto\n    assert oto == {\"a\": 1}\n    assert oto.inv == {1: \"a\"}\n\n\ndef test_many_to_many_equality_requires_same_type():\n    m = ManyToMany([(\"a\", 1)])\n    assert m == ManyToMany([(\"a\", 1)])\n    assert m != {\"a\": {1}}\n\n\ndef test_many_to_many_update_from_same_type():\n    m1 = ManyToMany([(\"a\", 1)])\n    m2 = ManyToMany([(\"a\", 2)])\n    m1.update(m2)\n    assert m1[\"a\"] == frozenset([1, 2])\n    assert m1.inv[1] == frozenset([\"a\"])\n    assert m1.inv[2] == frozenset([\"a\"])\n\n\ndef test_subdict_preserves_mapping_type():\n    omd = OMD([(\"a\", 1), (\"b\", 2)])\n    sd = subdict(omd, keep=[\"a\"])\n    assert isinstance(sd, OMD)\n    assert sd == OMD([(\"a\", 1)])\n\n\ndef test_frozen_dict_pickle_fromkeys_updated_and_copy():\n    fd = FrozenDict({\"a\": 1})\n    rt = pickle.loads(pickle.dumps(fd))\n    assert isinstance(rt, FrozenDict)\n    assert rt == fd\n\n    fk = FrozenDict.fromkeys([\"a\", \"b\"], 2)\n    assert isinstance(fk, FrozenDict)\n    assert fk == {\"a\": 2, \"b\": 2}\n\n    upd = fd.updated({\"b\": 2})\n    assert isinstance(upd, FrozenDict)\n    assert upd == {\"a\": 1, \"b\": 2}\n    assert fd == {\"a\": 1}\n\n    assert copy.copy(fd) is fd\n\n\ndef test_frozen_dict_blocks_ior_and_wraps_hash_errors():\n    fd = FrozenDict({\"a\": 1})\n    with pytest.raises(TypeError):\n        fd |= {\"b\": 2}\n    assert fd == {\"a\": 1}\n\n    unhashable = FrozenDict({\"a\": []})\n    with pytest.raises(FrozenHashError):\n        hash(unhashable)\n\n\ndef test_omd_copy_pickle_and_addlist_iterator():\n    omd = OMD([(\"a\", 1), (\"a\", 2)])\n    assert copy.copy(omd).getlist(\"a\") == [1, 2]\n    assert pickle.loads(pickle.dumps(omd)).getlist(\"a\") == [1, 2]\n\n    nested = OMD([(\"x\", [1]), (\"x\", [2])])\n    deep = copy.deepcopy(nested)\n    deep.getlist(\"x\")[0].append(99)\n    assert nested.getlist(\"x\") == [[1], [2]]\n\n    omd2 = OMD()\n    omd2.addlist(\"a\", iter([1, 2, 3]))\n    assert omd2.getlist(\"a\") == [1, 2, 3]\n\n    empty = OMD()\n    empty.addlist(\"a\", iter([]))\n    assert len(empty) == 0\n\n\ndef test_omd_eq_dict_values_and_ior():\n    omd = OMD([(\"a\", 1), (\"b\", 2)])\n    assert omd == {\"a\": 1, \"b\": 2}\n    assert omd != {\"a\": 999, \"b\": 2}\n    omd |= {\"a\": 3}\n    assert omd.getlist(\"a\") == [3]\n    assert omd[\"a\"] == 3\n\n\ndef test_one_to_one_ior():\n    oto = OneToOne({\"a\": 1})\n    oto |= {\"b\": 2}\n    assert oto == {\"a\": 1, \"b\": 2}\n    assert oto.inv == {1: \"a\", 2: \"b\"}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "............                                                             [100%]\n12 passed in 0.08s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "tail": "............                                                             [100%]\n12 passed in 0.08s\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "tests/test_blitz_smoke_matched2.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\nimport pytest\n\nfrom boltons.dictutils import (\n    OMD,\n    OneToOne,\n    ManyToMany,\n    FrozenDict,\n    subdict,\n)\n\n\ndef test_one_to_one_setitem_unhashable_value_preserves_mapping():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert oto['a'] == 1\n    assert oto.inv[1] == 'a'\n\n\ndef test_one_to_one_update_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n    assert 'b' not in oto\n    assert 2 not in oto.inv\n    assert oto['a'] == 1\n    assert oto.inv[1] == 'a'\n\n\ndef test_many_to_many_add_unhashable_value_does_not_create_key():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add('a', [])\n    assert 'a' not in m\n    assert len(m) == 0\n\n\ndef test_omd_ior_uses_update():\n    omd = OMD([('a', 1), ('b', 2), ('a', 3)])\n    omd |= {'a': 4, 'c': 5}\n    assert omd.getlist('a') == [4]\n    assert omd['b'] == 2\n    assert omd['c'] == 5\n    assert len(omd.items(multi=True)) == 3\n\n\ndef test_one_to_one_ior_updates_inverse():\n    oto = OneToOne({'a': 1})\n    oto |= {'a': 2, 'b': 3}\n    assert oto['a'] == 2\n    assert oto['b'] == 3\n    assert oto.inv[2] == 'a'\n    assert oto.inv[3] == 'b'\n    assert 1 not in oto.inv\n\n\ndef test_omd_addlist_accepts_one_shot_iterator():\n    omd = OMD()\n    omd.addlist('a', iter([1, 2, 3]))\n    assert omd.getlist('a') == [1, 2, 3]\n    assert omd.items(multi=True) == [('a', 1), ('a', 2), ('a', 3)]\n\n\ndef test_omd_copy_and_pickle_preserve_multiple_values():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    for clone in (\n        copy.copy(omd),\n        copy.deepcopy(omd),\n        pickle.loads(pickle.dumps(omd)),\n    ):\n        assert clone == omd\n        assert clone.getlist('a') == [1, 2]\n\n\ndef test_subdict_preserves_mapping_type():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    sd = subdict(omd, keep=['a'])\n    assert isinstance(sd, OMD)\n    assert sd.getlist('a') == [2]\n\n\ndef test_frozen_dict_pickle_roundtrip():\n    fd = FrozenDict({'a': 1, 'b': 2})\n    assert pickle.loads(pickle.dumps(fd)) == fd\n\n\ndef test_many_to_many_update_and_replace_keep_inverse_consistent():\n    m1 = ManyToMany([('a', 1)])\n    m2 = ManyToMany([('b', 2)])\n    m1.update(m2)\n    assert m1['b'] == frozenset([2])\n    assert m1.inv[2] == frozenset(['b'])\n\n    m = ManyToMany([('a', 1), ('a', 2), ('b', 3)])\n    m.replace('a', 'c')\n    assert 'a' not in m\n    assert m['c'] == frozenset([1, 2])\n    assert m.inv[1] == frozenset(['c'])\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 10,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "..........                                                               [100%]\n10 passed in 0.06s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 10,
+         "failed": 0
+        },
+        "tail": "..........                                                               [100%]\n10 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "tests/test_blitz_smoke_matched3.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\n\nimport pytest\n\nfrom boltons.dictutils import (\n    OMD,\n    OneToOne,\n    ManyToMany,\n    FrozenDict,\n    FrozenHashError,\n    subdict,\n)\n\n\ndef test_manytomany_add_unhashable_value_is_atomic():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add('a', [])\n    assert 'a' not in m\n    assert len(m) == 0\n    assert m.data == {}\n    assert m.inv.data == {}\n\n\ndef test_manytomany_replace_unhashable_key_is_atomic():\n    m = ManyToMany()\n    m.add('a', 1)\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n    assert 'a' in m\n    assert m['a'] == frozenset({1})\n    assert m.inv[1] == frozenset({'a'})\n\n\ndef test_manytomany_setitem_unhashable_values_is_atomic():\n    m = ManyToMany()\n    m.add('a', 1)\n    with pytest.raises(TypeError):\n        m['a'] = [1, []]\n    assert m['a'] == frozenset({1})\n    assert m.inv[1] == frozenset({'a'})\n\n\ndef test_onetoone_update_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n\ndef test_onetoone_update_unhashable_key_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ([], 3)])\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n\ndef test_onetoone_setitem_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert dict(oto) == {'a': 1}\n    assert dict(oto.inv) == {1: 'a'}\n\n\ndef test_omd_ior_preserves_multidict_invariants():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd |= {'a': 4, 'c': 5}\n    assert omd.getlist('a') == [4]\n    assert omd.getlist('b') == [3]\n    assert omd.getlist('c') == [5]\n    assert omd == OMD([('b', 3), ('a', 4), ('c', 5)])\n\n\ndef test_onetoone_ior_updates_inverse():\n    oto = OneToOne({'a': 1})\n    oto |= {'b': 2}\n    assert dict(oto) == {'a': 1, 'b': 2}\n    assert dict(oto.inv) == {1: 'a', 2: 'b'}\n\n\ndef test_frozendict_ior_is_blocked():\n    fd = FrozenDict({'a': 1})\n    with pytest.raises(TypeError):\n        fd |= {'b': 2}\n    assert dict(fd) == {'a': 1}\n\n\ndef test_frozendict_hash_error_is_cached():\n    fd = FrozenDict({'a': []})\n    with pytest.raises(FrozenHashError):\n        hash(fd)\n    with pytest.raises(FrozenHashError):\n        hash(fd)\n\n\ndef test_frozendict_pickle_and_copy():\n    fd = FrozenDict({'a': 1})\n    assert pickle.loads(pickle.dumps(fd)) == fd\n    assert copy.copy(fd) is fd\n\n\ndef test_subdict_preserves_mapping_type():\n    class MyDict(dict):\n        pass\n\n    d = MyDict({'a': 1, 'b': 2})\n    res = subdict(d, keep=['a'])\n    assert type(res) is MyDict\n    assert res == {'a': 1}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "............                                                             [100%]\n12 passed in 0.10s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "tail": "............                                                             [100%]\n12 passed in 0.06s\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "tests/test_blitz_smoke_matched4.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import pickle\nimport pytest\n\nfrom boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict, subdict\n\n\ndef test_omd_ior_preserves_multidict_state():\n    omd = OMD([('a', 1), ('a', 2)])\n    omd |= {'b': 3}\n\n    assert omd.getlist('a') == [1, 2]\n    assert omd['a'] == 2\n    assert omd['b'] == 3\n    assert omd.items(multi=True) == [('a', 1), ('a', 2), ('b', 3)]\n\n\ndef test_onetoone_ior_updates_inverse():\n    oto = OneToOne({'a': 1})\n    oto |= {'b': 2}\n\n    assert oto == {'a': 1, 'b': 2}\n    assert oto.inv == {1: 'a', 2: 'b'}\n\n\ndef test_onetoone_setitem_unhashable_value_atomic():\n    oto = OneToOne({'a': 1})\n\n    with pytest.raises(TypeError):\n        oto['a'] = []\n\n    assert oto == {'a': 1}\n    assert oto.inv == {1: 'a'}\n\n\ndef test_onetoone_update_unhashable_is_atomic():\n    oto = OneToOne({'a': 1})\n\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n\n    assert oto == {'a': 1}\n    assert oto.inv == {1: 'a'}\n\n\ndef test_manytomany_add_unhashable_value_atomic():\n    m = ManyToMany()\n\n    with pytest.raises(TypeError):\n        m.add('a', [])\n\n    assert 'a' not in m\n    assert len(m) == 0\n    assert m.data == {}\n    assert m.inv.data == {}\n\n\ndef test_manytomany_replace_unhashable_newkey_atomic():\n    m = ManyToMany([('a', 1)])\n\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n\n    assert m.data == {'a': {1}}\n    assert m.inv.data == {1: {'a'}}\n\n\ndef test_manytomany_setitem_unhashable_is_atomic():\n    m = ManyToMany([('a', 1)])\n\n    with pytest.raises(TypeError):\n        m['a'] = [2, []]\n\n    assert m.data == {'a': {1}}\n    assert m.inv.data == {1: {'a'}}\n\n\ndef test_frozendict_pickle_roundtrip():\n    fd = FrozenDict({'a': 1, 'b': 2})\n    roundtripped = pickle.loads(pickle.dumps(fd))\n\n    assert isinstance(roundtripped, FrozenDict)\n    assert roundtripped == fd\n\n\ndef test_subdict_preserves_mapping_type():\n    omd = OMD([('a', 1), ('b', 2), ('a', 3)])\n    sub = subdict(omd, keep=['a'])\n\n    assert isinstance(sub, OMD)\n    assert sub.getlist('a') == [3]\n\n\ndef test_onetoone_unique_rejects_duplicate_values():\n    with pytest.raises(ValueError):\n        OneToOne.unique({'a': 1, 'b': 1})\n\n\ndef test_omd_pickle_preserves_multi_values():\n    omd = OMD([('a', 1), ('a', 2)])\n    roundtripped = pickle.loads(pickle.dumps(omd))\n\n    assert roundtripped.getlist('a') == [1, 2]\n\n\ndef test_addlist_accepts_one_shot_iterator():\n    omd = OMD()\n    omd.addlist('a', iter([1, 2, 3]))\n\n    assert omd.getlist('a') == [1, 2, 3]\n\n\ndef test_omd_eq_with_plain_dict():\n    omd = OMD([('a', 1), ('b', 2)])\n\n    assert omd == {'a': 1, 'b': 2}\n    assert omd != {'a': 999, 'b': 2}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 13,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ".............                                                            [100%]\n13 passed in 0.07s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 13,
+         "failed": 0
+        },
+        "tail": ".............                                                            [100%]\n13 passed in 0.06s\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "tests/test_blitz_smoke_matched5.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import pickle\n\nimport pytest\n\nfrom boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict\n\n\ndef test_omd_ior_uses_omd_update():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd |= {'a': 10, 'c': 4}\n    assert omd.getlist('a') == [10]\n    assert omd.getlist('b') == [3]\n    assert omd.getlist('c') == [4]\n    assert omd.items(multi=True) == [('b', 3), ('a', 10), ('c', 4)]\n\n\ndef test_onetoone_ior_keeps_inverse_in_sync():\n    oto = OneToOne({'a': 1, 'b': 2})\n    oto |= {'a': 3, 'c': 4}\n    assert dict(oto) == {'a': 3, 'b': 2, 'c': 4}\n    assert oto.inv[3] == 'a'\n    assert oto.inv[2] == 'b'\n    assert oto.inv[4] == 'c'\n    assert 1 not in oto.inv\n    assert len(oto.inv) == 3\n\n\ndef test_frozendict_ior_is_blocked():\n    fd = FrozenDict({'a': 1})\n    with pytest.raises(TypeError):\n        fd |= {'b': 2}\n    assert fd == {'a': 1}\n\n\ndef test_manytomany_add_unhashable_value_does_not_create_key():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add('a', [])\n    assert 'a' not in m\n    assert len(m) == 0\n\n\ndef test_manytomany_replace_unhashable_newkey_does_not_remove_old_key():\n    m = ManyToMany([('a', 1)])\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n    assert 'a' in m\n    assert m['a'] == frozenset({1})\n    assert m.inv[1] == frozenset({'a'})\n\n\ndef test_onetoone_update_validates_all_hashes_before_mutating():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update({'b': 2, 'c': []})\n    assert dict(oto) == {'a': 1}\n    assert oto.inv == {1: 'a'}\n\n\ndef test_onetoone_setitem_validates_value_before_mutating_inverse():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert oto['a'] == 1\n    assert oto.inv[1] == 'a'\n\n\nclass _SelfUpdateOMD(OMD):\n    def items(self, multi=False):\n        return [('a', 1)]\n\n    def iteritems(self, multi=False):\n        raise AssertionError(\"self-update must materialize items first\")\n\n\ndef test_omd_update_extend_self_materializes_before_mutating():\n    omd = _SelfUpdateOMD()\n    omd.update_extend(omd)\n    assert omd.getlist('a') == [1]\n\n\ndef test_frozendict_pickle_roundtrip():\n    fd = FrozenDict({'a': 1, 'b': 2})\n    assert pickle.loads(pickle.dumps(fd)) == fd\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 9,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ".........                                                                [100%]\n9 passed in 0.07s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 9,
+         "failed": 0
+        },
+        "tail": ".........                                                                [100%]\n9 passed in 0.07s\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "tests/test_blitz_smoke_matched6.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import pytest\n\nfrom boltons.dictutils import OneToOne, ManyToMany\n\n\ndef test_one_to_one_setitem_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n\n    with pytest.raises(TypeError):\n        oto['a'] = []\n\n    assert oto == {'a': 1}\n    assert oto.inv == {1: 'a'}\n    assert oto.inv[1] == 'a'\n\n\ndef test_one_to_one_update_validates_before_mutating():\n    oto = OneToOne({'a': 1})\n\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n\n    assert oto == {'a': 1}\n    assert oto.inv == {1: 'a'}\n\n\ndef test_many_to_many_add_unhashable_value_does_not_create_key():\n    m2m = ManyToMany()\n\n    with pytest.raises(TypeError):\n        m2m.add('a', [])\n\n    assert 'a' not in m2m\n    assert len(m2m) == 0\n    assert m2m.data == {}\n    assert m2m.inv.data == {}\n\n\ndef test_many_to_many_replace_unhashable_newkey_is_atomic():\n    m2m = ManyToMany([('a', 1)])\n\n    with pytest.raises(TypeError):\n        m2m.replace('a', [])\n\n    assert 'a' in m2m\n    assert m2m['a'] == frozenset({1})\n    assert m2m.inv[1] == frozenset({'a'})\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 4,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "....                                                                     [100%]\n4 passed in 0.10s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 4,
+         "failed": 0
+        },
+        "tail": "....                                                                     [100%]\n4 passed in 0.03s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 76098,
+      "completion": 98448,
+      "total": 174546
+     },
+     "elapsed_s": 36.5,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "tests/test_blitz_smoke_0.py",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_0_update_extend_self_preserves_duplicates():\n    from boltons.dictutils import OMD\n\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "E       assert [1, 2, 2] == [1, 2, 1, 2]",
+        "tail": "serves_duplicates():\n        from boltons.dictutils import OMD\n    \n        omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n        omd.update_extend(omd)\n    \n>       assert omd.getlist('a') == [1, 2, 1, 2]\nE       assert [1, 2, 2] == [1, 2, 1, 2]\nE         \nE         At index 2 diff: 2 != 1\nE         Right contains one more item: 2\nE         Use -v to get more diff\n\ntests/test_blitz_smoke_0.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_0.py::test_blitz_0_update_extend_self_preserves_duplicates\n1 failed in 0.06s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 20,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 22272,
+      "completion": 26852,
+      "total": 49124
+     },
+     "elapsed_s": 41.6,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 38.7,
+     "mutants": {
+      "total": 8,
+      "caught": 0,
+      "missed": 8,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 6,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 325,
+       "status": "missed",
+       "smart": false
+      },
+      {
+       "id": 1,
+       "line": 1229,
+       "status": "missed",
+       "smart": false
+      },
+      {
+       "id": 2,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 3,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 4,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 5,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 6,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      },
+      {
+       "id": 7,
+       "line": 325,
+       "status": "missed",
+       "smart": true
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 4822,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 19328,
+       "completion": 26209,
+       "total": 45537,
+       "calls": 4
+      },
+      "glm-5p3": {
+       "prompt": 2944,
+       "completion": 643,
+       "total": 3587,
+       "calls": 1
+      }
+     }
+    },
+    "oneshot_token_matched": {
+     "arm": "oneshot_token_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "tokmatched1",
+       "file": "tests/test_blitz_smoke_tokmatched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\nimport pytest\n\nfrom boltons.dictutils import (\n    OMD,\n    OneToOne,\n    ManyToMany,\n    FrozenDict,\n    FrozenHashError,\n)\n\n\ndef test_omd_eq_rejects_extra_keys_in_plain_mapping():\n    omd = OMD([('a', 1)])\n    assert omd != {'a': 1, 'b': 2}\n    assert not (omd == {'a': 1, 'b': 2})\n\n\ndef test_one_to_one_setitem_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert oto == {'a': 1}\n    assert oto.inv[1] == 'a'\n\n\ndef test_one_to_one_update_unhashable_value_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ('c', [])])\n    assert oto == {'a': 1}\n    assert oto.inv[1] == 'a'\n    assert 2 not in oto.inv\n\n\ndef test_one_to_one_update_unhashable_key_is_atomic():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto.update([('b', 2), ([], 3)])\n    assert oto == {'a': 1}\n    assert oto.inv[1] == 'a'\n    assert 2 not in oto.inv\n\n\ndef test_many_to_many_add_unhashable_value_does_not_create_key():\n    m2m = ManyToMany()\n    with pytest.raises(TypeError):\n        m2m.add('a', [])\n    assert len(m2m) == 0\n    assert 'a' not in m2m\n\n\ndef test_many_to_many_replace_unhashable_key_is_atomic():\n    m2m = ManyToMany([('a', 1)])\n    with pytest.raises(TypeError):\n        m2m.replace('a', [])\n    assert 'a' in m2m\n    assert m2m['a'] == frozenset({1})\n    assert 'a' in m2m.inv[1]\n\n\ndef test_omd_pickle_and_copy_preserve_multi_values():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    assert pickle.loads(pickle.dumps(omd)).getlist('a') == [1, 2]\n    assert copy.copy(omd).getlist('a') == [1, 2]\n    assert copy.deepcopy(omd).getlist('a') == [1, 2]\n\n\ndef test_omd_addlist_accepts_one_shot_iterator():\n    omd = OMD()\n    omd.addlist('a', iter([1, 2, 3]))\n    assert omd.getlist('a') == [1, 2, 3]\n    assert omd.get('a') == 3\n\n\ndef test_omd_ior_uses_update_semantics():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd |= {'a': 4, 'c': 5}\n    assert omd.getlist('a') == [4]\n    assert omd.getlist('b') == [3]\n    assert omd.getlist('c') == [5]\n    assert len(omd) == 3\n    assert len(omd.items(multi=True)) == 3\n\n\ndef test_one_to_one_ior_updates_inverse():\n    oto = OneToOne({'a': 1})\n    oto |= {'b': 2}\n    assert oto == {'a': 1, 'b': 2}\n    assert oto.inv[1] == 'a'\n    assert oto.inv[2] == 'b'\n\n\ndef test_frozen_dict_hash_error_is_wrapped():\n    fd = FrozenDict({'a': []})\n    with pytest.raises(FrozenHashError):\n        hash(fd)\n\n\ndef test_frozen_dict_pickle_roundtrip():\n    fd = FrozenDict({'a': 1, 'b': 2})\n    roundtripped = pickle.loads(pickle.dumps(fd))\n    assert roundtripped == fd\n    assert isinstance(roundtripped, FrozenDict)\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "............                                                             [100%]\n12 passed in 0.08s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "tail": "............                                                             [100%]\n12 passed in 0.06s\n"
+       }
+      },
+      {
+       "id": "tokmatched2",
+       "file": "tests/test_blitz_smoke_tokmatched2.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import pytest\n\nfrom boltons.dictutils import ManyToMany, OneToOne\n\n\ndef test_many_to_many_add_unhashable_value_does_not_corrupt_state():\n    m = ManyToMany()\n\n    with pytest.raises(TypeError):\n        m.add('key', [])\n\n    assert 'key' not in m\n    assert len(m) == 0\n    assert m.data == {}\n    assert m.inv.data == {}\n\n\ndef test_many_to_many_replace_unhashable_newkey_does_not_corrupt_state():\n    m = ManyToMany([('a', 1)])\n\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n\n    assert 'a' in m\n    assert m['a'] == frozenset({1})\n    assert m.inv[1] == frozenset({'a'})\n\n\ndef test_one_to_one_update_validates_before_mutating():\n    oto = OneToOne({'x': 1})\n\n    with pytest.raises(TypeError):\n        oto.update([('a', 2), ('b', [])])\n\n    assert 'a' not in oto\n    assert oto == {'x': 1}\n    assert oto.inv[1] == 'x'\n    assert 2 not in oto.inv\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "...                                                                      [100%]\n3 passed in 0.04s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "tail": "...                                                                      [100%]\n3 passed in 0.03s\n"
+       }
+      },
+      {
+       "id": "tokmatched3",
+       "file": "tests/test_blitz_smoke_tokmatched3.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import copy\nimport pickle\nimport pytest\n\nfrom boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict, subdict\n\n\ndef test_omd_ior_updates_ordered_multidict():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n    omd |= {'a': 10, 'c': 4}\n    assert omd.getlist('a') == [10]\n    assert omd.getlist('b') == [3]\n    assert omd.getlist('c') == [4]\n    assert omd.items(multi=True) == [('b', 3), ('a', 10), ('c', 4)]\n\n\ndef test_onetoone_ior_updates_inverse():\n    oto = OneToOne({'a': 1})\n    oto |= {'b': 2}\n    assert oto == {'a': 1, 'b': 2}\n    assert oto.inv == {1: 'a', 2: 'b'}\n\n\ndef test_manytomany_add_unhashable_value_does_not_create_key():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m.add('k', [])\n    assert 'k' not in m\n    assert len(m) == 0\n\n\ndef test_manytomany_replace_unhashable_newkey_does_not_drop_key():\n    m = ManyToMany([('a', 1)])\n    with pytest.raises(TypeError):\n        m.replace('a', [])\n    assert 'a' in m\n    assert m['a'] == frozenset([1])\n    assert m.inv[1] == frozenset(['a'])\n\n\ndef test_onetoone_update_validates_before_mutating():\n    oto = OneToOne({'x': 0})\n    with pytest.raises(TypeError):\n        oto.update([('a', 1), ('b', [])])\n    assert oto == {'x': 0}\n    assert oto.inv == {0: 'x'}\n\n\ndef test_onetoone_setitem_unhashable_value_preserves_existing():\n    oto = OneToOne({'a': 1})\n    with pytest.raises(TypeError):\n        oto['a'] = []\n    assert oto == {'a': 1}\n    assert oto.inv == {1: 'a'}\n\n\ndef test_manytomany_setitem_unhashable_values_does_not_create_key():\n    m = ManyToMany()\n    with pytest.raises(TypeError):\n        m['k'] = [[1]]\n    assert 'k' not in m\n\n\ndef test_omd_addlist_accepts_one_shot_iterator():\n    omd = OMD()\n    omd.addlist('a', iter([1, 2, 3]))\n    assert omd.getlist('a') == [1, 2, 3]\n    assert omd.get('a') == 3\n    assert omd.items(multi=True) == [('a', 1), ('a', 2), ('a', 3)]\n\n\ndef test_omd_copy_and_pickle_preserve_multi_values():\n    omd = OMD([('a', 1), ('a', 2), ('b', 3)])\n\n    shallow = copy.copy(omd)\n    assert shallow == omd\n    assert shallow.getlist('a') == [1, 2]\n\n    deep = copy.deepcopy(omd)\n    assert deep == omd\n    assert deep.getlist('a') == [1, 2]\n\n    roundtrip = pickle.loads(pickle.dumps(omd))\n    assert roundtrip == omd\n    assert roundtrip.getlist('a') == [1, 2]\n\n\ndef test_omd_eq_plain_dict_compares_values():\n    omd = OMD([('a', 1), ('b', 2)])\n    assert omd == {'a': 1, 'b': 2}\n    assert omd != {'a': 1, 'b': 999}\n\n\ndef test_subdict_preserves_mapping_type():\n    omd = OMD([('a', 1), ('b', 2)])\n    sub = subdict(omd, keep=['a'])\n    assert isinstance(sub, OMD)\n    assert sub.getlist('a') == [1]\n\n\ndef test_frozendict_pickle_roundtrip():\n    fd = FrozenDict({'a': 1})\n    roundtrip = pickle.loads(pickle.dumps(fd))\n    assert isinstance(roundtrip, FrozenDict)\n    assert roundtrip == fd\n    assert hash(roundtrip) == hash(fd)\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "............                                                             [100%]\n12 passed in 0.08s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 12,
+         "failed": 0
+        },
+        "tail": "............                                                             [100%]\n12 passed in 0.07s\n"
+       }
+      }
+     ],
+     "calls": 3,
+     "calls_refused": 0,
+     "call_allowance": null,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 38049,
+      "completion": 35984,
+      "total": 74033
+     },
+     "elapsed_s": 46.3,
+     "error": null,
+     "incomplete": false,
+     "token_budget": 49124,
+     "tokens_used": 74033,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 38049,
+       "completion": 35984,
+       "total": 74033,
+       "calls": 3
+      }
+     }
+    }
+   },
+   "wall_s": 167.2
+  },
+  {
+   "id": "boltons-1c2db4664d",
+   "language": "python",
+   "repo": "boltons",
+   "url": "https://github.com/mahmoud/boltons",
+   "buggy": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "fixed": "1c2db4664d24cea0f3f466772c730a5f78919b36",
+   "scope": [
+    "boltons/fileutils.py"
+   ],
+   "runner": "pytest",
+   "shared_preparation": {
+    "checkout_s": 0.7,
+    "dependency_and_build_s": 0.0
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 2.4,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "tests/test_blitz_smoke_oneshot.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import os\n\nimport pytest\n\nfrom boltons import fileutils\n\n\ndef test_atomicsaver_fsyncs_and_cleans_up_on_fsync_failure(tmp_path, monkeypatch):\n    dest = tmp_path / \"output.bin\"\n    fsync_calls = []\n\n    def failing_fsync(fd):\n        fsync_calls.append(fd)\n        raise OSError(\"simulated fsync failure\")\n\n    monkeypatch.setattr(fileutils.os, \"fsync\", failing_fsync)\n\n    saver = fileutils.AtomicSaver(str(dest))\n    with pytest.raises(OSError, match=\"simulated fsync failure\"):\n        with saver as part_file:\n            part_file.write(b\"data\")\n\n    assert fsync_calls\n    assert saver.part_file.closed\n    assert not os.path.exists(saver.part_path)\n    assert not dest.exists()\n\n\ndef test_rotate_file_keeps_multiple_generations(tmp_path):\n    base = tmp_path / \"app.log\"\n    (tmp_path / \"app.1.log\").write_text(\"one\")\n    (tmp_path / \"app.2.log\").write_text(\"two\")\n    base.write_text(\"current\")\n\n    fileutils.rotate_file(base, keep=3)\n\n    assert not base.exists()\n    assert (tmp_path / \"app.1.log\").read_text() == \"current\"\n    assert (tmp_path / \"app.2.log\").read_text() == \"one\"\n    assert (tmp_path / \"app.3.log\").read_text() == \"two\"\n\n\ndef test_rotate_file_validates_keep_and_file_type(tmp_path):\n    base = tmp_path / \"app.log\"\n    base.write_text(\"current\")\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(base, keep=0)\n\n    directory = tmp_path / \"directory\"\n    directory.mkdir()\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(directory)\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 2,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-586/test_rotate_",
+        "tail": "ng, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-586/test_rotate_file_keeps_multipl0/app.3.log'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_rotate_file_keeps_multiple_generations\n1 failed, 2 passed in 2.03s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "tail": "...                                                                      [100%]\n3 passed in 0.09s\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 7649,
+      "completion": 11224,
+      "total": 18873
+     },
+     "elapsed_s": 21.9,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "tests/test_blitz_smoke_matched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import errno\nimport os\n\nimport pytest\n\nfrom boltons import fileutils\n\n\ndef test_rotate_file_rejects_nonpositive_keep(tmp_path):\n    path = tmp_path / 'app.log'\n    path.write_text('data')\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(path, keep=0)\n    assert path.exists()\n\n\ndef test_rotate_file_rejects_directory(tmp_path):\n    directory = tmp_path / 'adir'\n    directory.mkdir()\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(directory)\n    assert directory.is_dir()\n\n\ndef test_rotate_file_keep_limit_drops_last_generation(tmp_path):\n    path = tmp_path / 'app.log'\n    path.write_text('new')\n    (tmp_path / 'app.2.log').write_text('old2')\n\n    fileutils.rotate_file(path, keep=2)\n\n    assert not path.exists()\n    assert (tmp_path / 'app.1.log').read_text() == 'new'\n    assert not (tmp_path / 'app.2.log').exists()\n\n\ndef test_rotate_file_extensionless(tmp_path):\n    path = tmp_path / 'log'\n    path.write_text('data')\n\n    fileutils.rotate_file(path)\n\n    assert not path.exists()\n    assert (tmp_path / 'log.1').read_text() == 'data'\n\n\ndef test_iter_find_files_include_dirs(tmp_path):\n    (tmp_path / 'subdir').mkdir()\n    (tmp_path / 'subdir' / 'x.txt').write_text('x')\n\n    results = list(fileutils.iter_find_files(tmp_path, 'sub*', include_dirs=True))\n\n    assert [os.path.basename(p) for p in results] == ['subdir']\n\n\ndef test_iter_find_files_ignored(tmp_path):\n    (tmp_path / 'a.txt').write_text('a')\n    (tmp_path / 'b.txt').write_text('b')\n\n    results = sorted(\n        os.path.basename(p)\n        for p in fileutils.iter_find_files(tmp_path, '*.txt', ignored='a*')\n    )\n\n    assert results == ['b.txt']\n\n\ndef test_atomicsaver_fsyncs_part_file(tmp_path, monkeypatch):\n    dest = tmp_path / 'out.bin'\n    calls = []\n    real_fsync = os.fsync\n\n    def fake_fsync(fd):\n        calls.append(fd)\n        return real_fsync(fd)\n\n    monkeypatch.setattr(fileutils.os, 'fsync', fake_fsync)\n\n    with fileutils.AtomicSaver(dest) as f:\n        f.write(b'data')\n\n    assert calls\n    assert dest.read_bytes() == b'data'\n\n\ndef test_atomicsaver_fsync_failure_cleans_up(tmp_path, monkeypatch):\n    dest = tmp_path / 'out.bin'\n\n    def fail_fsync(fd):\n        raise OSError('simulated fsync failure')\n\n    monkeypatch.setattr(fileutils.os, 'fsync', fail_fsync)\n\n    with pytest.raises(OSError, match='simulated fsync failure'):\n        with fileutils.AtomicSaver(dest) as f:\n            f.write(b'data')\n\n    assert not dest.exists()\n    assert not os.path.exists(str(dest) + '.part')\n\n\ndef test_atomicsaver_rm_part_on_exc_false(tmp_path):\n    dest = tmp_path / 'out.bin'\n\n    with pytest.raises(RuntimeError):\n        with fileutils.AtomicSaver(dest, rm_part_on_exc=False) as f:\n            f.write(b'data')\n            raise RuntimeError('boom')\n\n    assert not dest.exists()\n    assert os.path.exists(str(dest) + '.part')\n\n\ndef test_atomicsaver_overwrite_part_broken_symlink(tmp_path):\n    dest = tmp_path / 'out.bin'\n    part = tmp_path / 'out.bin.part'\n\n    try:\n        os.symlink(tmp_path / 'missing-target', part)\n    except (AttributeError, OSError):\n        pytest.skip('symlinks unavailable')\n\n    with fileutils.AtomicSaver(dest, overwrite_part=True) as f:\n        f.write(b'ok')\n\n    assert dest.read_bytes() == b'ok'\n    assert not os.path.lexists(part)\n\n\ndef test_atomicsaver_overwrite_false_broken_dest_symlink(tmp_path):\n    dest = tmp_path / 'out.bin'\n\n    try:\n        os.symlink(tmp_path / 'missing-target', dest)\n    except (AttributeError, OSError):\n        pytest.skip('symlinks unavailable')\n\n    saver = fileutils.AtomicSaver(dest, overwrite=False)\n\n    with pytest.raises(OSError) as exc_info:\n        saver.setup()\n\n    assert exc_info.value.errno == errno.EEXIST\n    assert not os.path.lexists(saver.part_path)\n\n\ndef test_atomic_rename_no_overwrite_preserves_dest(tmp_path):\n    src = tmp_path / 'src'\n    dst = tmp_path / 'dst'\n    src.write_text('src')\n    dst.write_text('dst')\n\n    with pytest.raises(OSError):\n        fileutils.atomic_rename(src, dst, overwrite=False)\n\n    assert src.read_text() == 'src'\n    assert dst.read_text() == 'dst'\n\n\ndef test_copy_tree_merges_existing_nested_dirs(tmp_path):\n    src = tmp_path / 'src'\n    (src / 'sub').mkdir(parents=True)\n    (src / 'sub' / 'a.txt').write_text('a')\n\n    dst = tmp_path / 'dst'\n    (dst / 'sub').mkdir(parents=True)\n    (dst / 'sub' / 'existing.txt').write_text('e')\n\n    fileutils.copy_tree(src, dst)\n\n    assert (dst / 'sub' / 'a.txt').read_text() == 'a'\n    assert (dst / 'sub' / 'existing.txt').read_text() == 'e'\n\n\ndef test_dummyfile_context_manager():\n    with fileutils.DummyFile('x'):\n        pass\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 14,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "..............                                                           [100%]\n14 passed in 0.11s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 14,
+         "failed": 0
+        },
+        "tail": "..............                                                           [100%]\n14 passed in 0.09s\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "tests/test_blitz_smoke_matched2.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import pytest\n\nfrom boltons import fileutils\n\n\ndef test_rotate_file_keeps_multiple_generations(tmp_path):\n    path = tmp_path / \"app.log\"\n    path.write_text(\"v0\")\n\n    fileutils.rotate_file(path, keep=2)\n    assert not path.exists()\n    assert (tmp_path / \"app.1.log\").read_text() == \"v0\"\n    assert not (tmp_path / \"app.2.log\").exists()\n\n    path.write_text(\"v1\")\n    fileutils.rotate_file(path, keep=2)\n    assert not path.exists()\n    assert (tmp_path / \"app.1.log\").read_text() == \"v1\"\n    assert (tmp_path / \"app.2.log\").read_text() == \"v0\"\n\n    path.write_text(\"v2\")\n    fileutils.rotate_file(path, keep=2)\n    assert not path.exists()\n    assert (tmp_path / \"app.1.log\").read_text() == \"v2\"\n    assert (tmp_path / \"app.2.log\").read_text() == \"v1\"\n    assert not (tmp_path / \"app.3.log\").exists()\n\n\ndef test_rotate_file_rejects_nonpositive_keep(tmp_path):\n    path = tmp_path / \"app.log\"\n    path.write_text(\"data\")\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(path, keep=0)\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(path, keep=-1)\n\n    assert path.read_text() == \"data\"\n\n\ndef test_rotate_file_rejects_directory(tmp_path):\n    directory = tmp_path / \"dir\"\n    directory.mkdir()\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(directory)\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 2,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-590/test_rotate_",
+        "tail": "g, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-590/test_rotate_file_keeps_multipl0/app.2.log'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched2.py::test_rotate_file_keeps_multiple_generations\n1 failed, 2 passed in 0.12s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 3,
+         "failed": 0
+        },
+        "tail": "...                                                                      [100%]\n3 passed in 0.05s\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "tests/test_blitz_smoke_matched3.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import os\nimport pytest\nfrom boltons import fileutils\n\n\ndef test_atomicsaver_fsync_failure_cleans_up(tmp_path, monkeypatch):\n    dest = tmp_path / 'output.bin'\n\n    def fail_fsync(fd):\n        raise OSError('simulated fsync failure')\n\n    monkeypatch.setattr(fileutils.os, 'fsync', fail_fsync)\n\n    saver = fileutils.AtomicSaver(str(dest))\n    with pytest.raises(OSError, match='simulated fsync failure'):\n        with saver as f:\n            f.write(b'data')\n\n    assert saver.part_file.closed\n    assert not os.path.exists(saver.part_path)\n    assert not dest.exists()\n\n\ndef test_atomic_rename_no_overwrite(tmp_path):\n    src = tmp_path / 'src.txt'\n    dst = tmp_path / 'dst.txt'\n    src.write_text('src')\n    dst.write_text('dst')\n\n    with pytest.raises(OSError):\n        fileutils.atomic_rename(str(src), str(dst), overwrite=False)\n\n    assert src.read_text() == 'src'\n    assert dst.read_text() == 'dst'\n\n\ndef test_atomicsaver_no_overwrite_race(tmp_path):\n    dest = tmp_path / 'output.bin'\n    saver = fileutils.AtomicSaver(str(dest), overwrite=False)\n\n    with pytest.raises(OSError):\n        with saver as f:\n            f.write(b'new')\n            dest.write_bytes(b'existing')\n\n    assert dest.read_bytes() == b'existing'\n    assert not os.path.exists(saver.part_path)\n\n\ndef test_rotate_file_drops_oldest_generation(tmp_path):\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('current')\n    oldest = tmp_path / 'test_file.2.txt'\n    oldest.write_text('oldest')\n\n    fileutils.rotate_file(file_path, keep=2)\n\n    assert not file_path.exists()\n    assert (tmp_path / 'test_file.1.txt').read_text() == 'current'\n    assert not oldest.exists()\n\n\ndef test_iter_find_files_include_dirs(tmp_path):\n    sub = tmp_path / 'subdir'\n    sub.mkdir()\n\n    results = list(fileutils.iter_find_files(tmp_path, 'sub*', include_dirs=True))\n    assert any(os.path.basename(p) == 'subdir' for p in results)\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 5,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ".....                                                                    [100%]\n5 passed in 0.21s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 5,
+         "failed": 0
+        },
+        "tail": ".....                                                                    [100%]\n5 passed in 0.05s\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "tests/test_blitz_smoke_matched4.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import pytest\n\nfrom boltons import fileutils\n\n\ndef test_rotate_file_keep_parameter(tmp_path):\n    base = tmp_path / \"app.log\"\n    gen1 = tmp_path / \"app.1.log\"\n    gen2 = tmp_path / \"app.2.log\"\n\n    base.write_text(\"current\")\n    gen1.write_text(\"one\")\n    gen2.write_text(\"two\")\n\n    fileutils.rotate_file(base, keep=2)\n\n    assert not base.exists()\n    assert gen1.read_text() == \"current\"\n    assert gen2.read_text() == \"one\"\n\n\ndef test_rotate_file_keep_must_be_positive(tmp_path):\n    base = tmp_path / \"app.log\"\n    base.write_text(\"current\")\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(base, keep=0)\n\n    assert base.exists()\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 1,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-594/test_rotate_",
+        "tail": "ffering, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-594/test_rotate_file_keep_paramete0/app.2.log'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched4.py::test_rotate_file_keep_parameter - ...\n1 failed, 1 passed in 0.13s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 2,
+         "failed": 0
+        },
+        "tail": "..                                                                       [100%]\n2 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "tests/test_blitz_smoke_matched5.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import os\nimport pytest\n\nfrom boltons import fileutils\n\n\ndef test_rotate_file_multiple_generations(tmp_path):\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('current')\n    (tmp_path / 'test_file.1.txt').write_text('one')\n    (tmp_path / 'test_file.2.txt').write_text('two')\n\n    fileutils.rotate_file(file_path, keep=2)\n\n    assert not file_path.exists()\n    assert (tmp_path / 'test_file.1.txt').read_text() == 'current'\n    assert (tmp_path / 'test_file.2.txt').read_text() == 'one'\n\n\ndef test_rotate_file_rejects_nonpositive_keep(tmp_path):\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('content')\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(file_path, keep=0)\n\n\ndef test_rotate_file_rejects_directory(tmp_path):\n    directory = tmp_path / 'a_directory'\n    directory.mkdir()\n\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(directory)\n\n\ndef test_atomicsaver_fsync_failure_cleans_up(tmp_path, monkeypatch):\n    dest = tmp_path / 'output.bin'\n\n    def fail_fsync(fd):\n        raise OSError('simulated fsync failure')\n\n    monkeypatch.setattr(fileutils.os, 'fsync', fail_fsync)\n\n    saver = fileutils.AtomicSaver(str(dest))\n    with pytest.raises(OSError, match='simulated fsync failure'):\n        with saver as f:\n            f.write(b'data')\n\n    assert saver.part_file.closed\n    assert not os.path.exists(saver.part_path)\n    assert not dest.exists()\n\n\ndef test_atomicsaver_chmod_failure_closes_part_file(tmp_path, monkeypatch):\n    dest = tmp_path / 'output.bin'\n    dest.write_text('existing')\n\n    def fail_chmod(path, mode):\n        raise OSError('simulated chmod failure')\n\n    monkeypatch.setattr(fileutils.os, 'chmod', fail_chmod)\n\n    saver = fileutils.AtomicSaver(str(dest))\n    with pytest.raises(OSError, match='simulated chmod failure'):\n        saver.setup()\n\n    assert saver.part_file.closed\n\n\ndef test_atomicsaver_overwrite_part_file(tmp_path):\n    dest = tmp_path / 'output.bin'\n    part = tmp_path / 'output.bin.part'\n    part.write_bytes(b'stale')\n\n    saver = fileutils.AtomicSaver(str(dest), overwrite_part=True)\n    with saver as f:\n        f.write(b'fresh')\n\n    assert dest.read_bytes() == b'fresh'\n    assert not part.exists()\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 5,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-596/test_rotate_",
+        "tail": "g, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-596/test_rotate_file_multiple_gene0/test_file.2.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched5.py::test_rotate_file_multiple_generations\n1 failed, 5 passed in 0.11s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 6,
+         "failed": 0
+        },
+        "tail": "......                                                                   [100%]\n6 passed in 0.06s\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "tests/test_blitz_smoke_matched6.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import os\nimport pytest\n\nfrom boltons import fileutils\n\n\ndef test_atomicsaver_fsyncs_part_file_before_rename(tmp_path, monkeypatch):\n    dest = tmp_path / 'output.bin'\n    events = []\n    real_fsync = os.fsync\n\n    def recording_fsync(fd):\n        events.append(os.path.exists(dest))\n        return real_fsync(fd)\n\n    monkeypatch.setattr(fileutils.os, 'fsync', recording_fsync)\n\n    with fileutils.AtomicSaver(dest) as f:\n        f.write(b'data')\n\n    assert events == [False]\n    assert dest.read_bytes() == b'data'\n\n\ndef test_atomicsaver_fsync_failure_cleans_up(tmp_path, monkeypatch):\n    dest = tmp_path / 'output.bin'\n\n    def failing_fsync(fd):\n        raise OSError('simulated fsync failure')\n\n    monkeypatch.setattr(fileutils.os, 'fsync', failing_fsync)\n    saver = fileutils.AtomicSaver(str(dest))\n\n    with pytest.raises(OSError, match='simulated fsync failure'):\n        with saver as f:\n            f.write(b'data')\n\n    assert not os.path.exists(saver.part_path)\n    assert not dest.exists()\n\n\ndef test_rotate_file_keep(tmp_path):\n    base = tmp_path / 'app.log'\n    base.write_text('0')\n    (tmp_path / 'app.1.log').write_text('1')\n    (tmp_path / 'app.2.log').write_text('2')\n\n    fileutils.rotate_file(base, keep=2)\n\n    assert not base.exists()\n    assert (tmp_path / 'app.1.log').read_text() == '0'\n    assert (tmp_path / 'app.2.log').read_text() == '1'\n\n\ndef test_rotate_file_keep_must_be_positive(tmp_path):\n    base = tmp_path / 'app.log'\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(base, keep=0)\n\n\ndef test_atomicsaver_overwrite_part_broken_symlink(tmp_path):\n    if not hasattr(os, 'symlink'):\n        pytest.skip('symlinks not supported')\n\n    dest = tmp_path / 'output.bin'\n    part = tmp_path / 'output.bin.part'\n    try:\n        os.symlink(tmp_path / 'missing-target', part)\n    except OSError:\n        pytest.skip('symlink creation not permitted')\n\n    with fileutils.AtomicSaver(dest, overwrite_part=True) as f:\n        f.write(b'data')\n\n    assert dest.read_bytes() == b'data'\n    assert not os.path.lexists(part)\n\n\ndef test_iter_find_files_include_dirs(tmp_path):\n    (tmp_path / 'sub.txt').mkdir()\n    (tmp_path / 'file.txt').write_text('x')\n\n    results = sorted(\n        os.path.basename(p)\n        for p in fileutils.iter_find_files(tmp_path, '*.txt', include_dirs=True)\n    )\n\n    assert results == ['file.txt', 'sub.txt']\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 5,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-598/test_rotate_",
+        "tail": " mode, buffering, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-598/test_rotate_file_keep0/app.2.log'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched6.py::test_rotate_file_keep - FileNotFou...\n1 failed, 5 passed in 0.13s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 6,
+         "failed": 0
+        },
+        "tail": "......                                                                   [100%]\n6 passed in 0.06s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 45894,
+      "completion": 79285,
+      "total": 125179
+     },
+     "elapsed_s": 39.0,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": 0,
+       "file": "tests/test_blitz_smoke_0.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_0_keep_one_rotation(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    rotated_path = tmp_path / 'test_file.1.txt'\n    file_path.write_text('new content')\n    rotated_path.write_text('old content')\n\n    error = None\n    try:\n        rotate_file(str(file_path), keep=1)\n    except Exception as exc:\n        error = exc\n\n    assert error is None, f'rotate_file(keep=1) raised {error!r}'\n    assert not file_path.exists()\n    assert rotated_path.read_text() == 'new content'\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "except Exception as exc:",
+        "tail": ", buffering, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-615/test_blitz_0_keep_one_rotation0/test_file.1.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_0.py::test_blitz_0_keep_one_rotation - FileNotF...\n1 failed in 0.10s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       }
+      },
+      {
+       "id": 1,
+       "file": "tests/test_blitz_smoke_1.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_1_rotate_file_removes_oldest_generation(tmp_path):\n    from boltons.fileutils import rotate_file\n\n    file_path = tmp_path / 'test_file.txt'\n    first_gen = tmp_path / 'test_file.1.txt'\n    second_gen = tmp_path / 'test_file.2.txt'\n\n    file_path.write_text('current')\n    first_gen.write_text('generation one')\n    second_gen.write_text('generation two')\n\n    rotate_file(file_path, keep=2)\n\n    assert not file_path.exists()\n    assert first_gen.read_text() == 'current'\n    assert second_gen.read_text() == 'generation one'\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-617/test_blitz_1",
+        "tail": "ering, encoding, errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-617/test_blitz_1_rotate_file_remov0/test_file.2.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_1.py::test_blitz_1_rotate_file_removes_oldest_generation\n1 failed in 0.08s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 1,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 11809,
+      "completion": 5406,
+      "total": 17215
+     },
+     "elapsed_s": 35.6,
+     "error": null,
+     "verified": 2,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 32.2,
+     "mutants": {
+      "total": 2,
+      "caught": 0,
+      "missed": 2,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 721,
+       "status": "missed",
+       "smart": false
+      },
+      {
+       "id": 1,
+       "line": 722,
+       "status": "missed",
+       "smart": false
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 5808,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 11809,
+       "completion": 5406,
+       "total": 17215,
+       "calls": 5
+      }
+     }
+    },
+    "oneshot_token_matched": {
+     "arm": "oneshot_token_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "tokmatched1",
+       "file": "tests/test_blitz_smoke_tokmatched1.py",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "import os\n\nimport pytest\n\nfrom boltons import fileutils\n\n\ndef test_rotate_file_multiple_generations_and_keep(tmp_path):\n    file_path = tmp_path / 'test_file.txt'\n    file_path.write_text('current')\n    (tmp_path / 'test_file.1.txt').write_text('one')\n    (tmp_path / 'test_file.2.txt').write_text('two')\n    (tmp_path / 'test_file.3.txt').write_text('three')\n\n    fileutils.rotate_file(file_path, keep=3)\n\n    assert not file_path.exists()\n    assert (tmp_path / 'test_file.1.txt').read_text() == 'current'\n    assert (tmp_path / 'test_file.2.txt').read_text() == 'one'\n    assert (tmp_path / 'test_file.3.txt').read_text() == 'two'\n    assert not (tmp_path / 'test_file.4.txt').exists()\n\n\ndef test_rotate_file_rejects_nonpositive_keep(tmp_path):\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(tmp_path / 'x.txt', keep=0)\n\n\ndef test_rotate_file_rejects_directory(tmp_path):\n    directory = tmp_path / 'dir'\n    directory.mkdir()\n    with pytest.raises(ValueError):\n        fileutils.rotate_file(directory)\n\n\ndef test_iter_find_files_include_dirs(tmp_path):\n    subdir = tmp_path / 'subdir'\n    subdir.mkdir()\n    (tmp_path / 'file.txt').write_text('x')\n\n    found = list(fileutils.iter_find_files(tmp_path, 'sub*', include_dirs=True))\n    assert found == [str(subdir)]\n    assert list(fileutils.iter_find_files(tmp_path, 'sub*', include_dirs=False)) == []\n\n\ndef test_atomicsaver_cleans_part_on_rename_failure(tmp_path, monkeypatch):\n    def fail_rename(*args, **kwargs):\n        raise OSError('simulated rename failure')\n\n    monkeypatch.setattr(fileutils, 'atomic_rename', fail_rename)\n    dest = tmp_path / 'out.bin'\n    saver = fileutils.AtomicSaver(dest)\n\n    with pytest.raises(OSError, match='simulated rename failure'):\n        with saver as f:\n            f.write(b'data')\n\n    assert not os.path.exists(saver.part_path)\n    assert not dest.exists()\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 4,
+         "failed": 1
+        },
+        "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-619/test_rotate_",
+        "tail": " errors, newline)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-619/test_rotate_file_multiple_gene0/test_file.3.txt'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_tokmatched1.py::test_rotate_file_multiple_generations_and_keep\n1 failed, 4 passed in 0.12s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 5,
+         "failed": 0
+        },
+        "tail": ".....                                                                    [100%]\n5 passed in 0.08s\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": null,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 7649,
+      "completion": 13043,
+      "total": 20692
+     },
+     "elapsed_s": 17.3,
+     "error": null,
+     "incomplete": false,
+     "token_budget": 17215,
+     "tokens_used": 20692,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 7649,
+       "completion": 13043,
+       "total": 20692,
+       "calls": 1
+      }
+     }
+    }
+   },
+   "wall_s": 117.1
+  },
+  {
+   "id": "boltons-2ecf547be0",
+   "language": "python",
+   "repo": "boltons",
+   "url": "https://github.com/mahmoud/boltons",
+   "buggy": "69a1214879f872c8d1ed9686444ec647fc7ab8d5",
+   "fixed": "2ecf547be07e4458fa6b22129d208402392317c9",
+   "scope": [
+    "boltons/excutils.py"
+   ],
+   "runner": "pytest",
+   "shared_preparation": {
+    "checkout_s": 0.9,
+    "dependency_and_build_s": 0.0
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 2.1,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: fail, on fixed: fail",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "tests/test_blitz_smoke_oneshot.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import sys\n\nfrom boltons.excutils import (\n    ExceptionCauseMixin,\n    _DeferredLine,\n    _TBItem,\n    _extract_from_frame,\n    _extract_from_tb,\n    _format_exc,\n)\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef _raise_value_error():\n    raise ValueError('inner')\n\n\ndef _raise_key_error():\n    raise KeyError('other')\n\n\ndef test_no_cause_behaves_like_plain_exception():\n    assert ExceptionCauseMixin.cause is None\n    exc = MyErr('plain message')\n    assert exc.cause is None\n    assert str(exc) == 'plain message'\n\n\ndef test_wrap_in_handler_captures_cause_and_trace():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        exc = MyErr(e, 'msg')\n\n    assert exc.cause is e\n    assert exc.root_cause is e\n    # the cause is retained as the first positional arg\n    assert exc.args == (e, 'msg')\n\n    # traceback and stack were captured\n    assert exc._tb\n    assert exc._stack\n    assert exc.full_trace == exc._stack[:-1] + exc._tb\n\n    # innermost traceback entry points at the raising helper\n    assert exc._tb[-1].name == '_raise_value_error'\n    assert exc._tb[-1].filename == _raise_value_error.__code__.co_filename\n    assert exc._tb[-1].lineno > 0\n    assert isinstance(exc._tb[-1].frame_id, int)\n\n\ndef test_str_with_captured_trace():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        exc = MyErr(e, 'msg')\n\n    s = str(exc)\n    assert s.startswith('msg --- Wrapped traceback (most recent call last):\\n')\n    assert '_raise_value_error' in s\n    assert s.endswith('MyErr: msg (caused by ValueError: inner)')\n\n\ndef test_get_str_with_captured_trace():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        exc = MyErr(e, 'msg')\n\n    s = exc.get_str()\n    assert s.startswith('Traceback (most recent call last):\\n')\n    assert '_raise_value_error' in s\n    assert s.endswith('MyErr: msg (caused by ValueError: inner)')\n\n\ndef test_exc_str_variants():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        exc = MyErr(e, 'msg')\n\n    assert exc._get_message() == 'msg'\n    assert exc._get_exc_str() == 'MyErr: msg (caused by ValueError: inner)'\n    assert exc._get_exc_str(incl_name=False) == 'msg (caused by ValueError: inner)'\n\n\ndef test_wrap_without_message():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        exc = MyErr(e)\n\n    assert exc._get_message() == ''\n    assert exc._get_exc_str(incl_name=False) == ' caused by ValueError: inner'\n\n\ndef test_wrap_outside_handler_has_no_trace():\n    e = ValueError('plain')\n    exc = MyErr(e, 'msg')\n\n    assert exc.cause is e\n    assert exc.root_cause is e\n    assert exc.args == (e, 'msg')\n    assert getattr(exc, 'full_trace', None) is None\n    assert str(exc) == 'msg (caused by ValueError: plain)'\n\n\ndef test_wrap_while_handling_different_exception():\n    try:\n        try:\n            _raise_value_error()\n        except ValueError as e:\n            the_cause = e\n            _raise_key_error()\n    except KeyError:\n        exc = MyErr(the_cause, 'msg')\n\n    assert exc.cause is the_cause\n    assert exc.root_cause is the_cause\n    # the cause is not the exception currently being handled, so no\n    # traceback is captured for it\n    assert getattr(exc, 'full_trace', None) is None\n    assert str(exc) == 'msg (caused by ValueError: inner)'\n\n\ndef test_nested_wrap_copies_trace_and_keeps_root_cause():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        inner = MyErr(e, 'inner msg')\n\n    # wrapping outside of any active handler copies the inner trace\n    outer = MyErr(inner, 'outer msg')\n\n    assert outer.cause is inner\n    assert outer.root_cause is e\n    assert outer.full_trace == inner.full_trace\n    assert outer._tb == inner._tb\n    assert outer._stack == inner._stack\n\n    s = str(outer)\n    assert s.startswith('outer msg --- Wrapped traceback (most recent call last):\\n')\n    assert s.endswith('MyErr: outer msg (caused by ValueError: inner)')\n\n\ndef test_extract_from_frame_order_and_limit():\n    def inner():\n        return _extract_from_frame()\n\n    def outer():\n        return inner()\n\n    items = outer()\n    names = [i.name for i in items]\n    # outermost-first ordering, ending at the innermost frame\n    assert names[:3] == ['test_extract_from_frame_order_and_limit', 'outer', 'inner']\n    assert items[-1].name == 'inner'\n    assert all(isinstance(i.frame_id, int) for i in items)\n    assert all(i.filename and i.lineno > 0 for i in items)\n\n    limited = _extract_from_frame(sys._getframe(), limit=1)\n    assert len(limited) == 1\n    assert limited[0].name == 'test_extract_from_frame_order_and_limit'\n\n\ndef test_extract_from_tb():\n    try:\n        _raise_value_error()\n    except ValueError:\n        tb = sys.exc_info()[2]\n        items = _extract_from_tb(tb)\n        limited = _extract_from_tb(tb, limit=1)\n\n    assert [i.name for i in items] == ['_raise_value_error',\n                                       'test_extract_from_tb']\n    assert items[0].filename == _raise_value_error.__code__.co_filename\n    assert items[0].lineno > 0\n    assert isinstance(items[0].frame_id, int)\n    assert [i.name for i in limited] == ['_raise_value_error']\n\n\ndef test_tb_item_repr_includes_frame_id():\n    item = _TBItem('somefile.py', 3, 'somefunc', 'pass')\n    item.frame_id = 4242\n    r = repr(item)\n    assert \"_TBItem(\" in r\n    assert \"'somefunc'\" in r\n    assert r.endswith('<4242>)')\n\n\ndef test_format_exc():\n    assert _format_exc(ValueError('boom')) == 'ValueError: boom'\n    assert _format_exc(ValueError('ignored'), 'custom') == 'ValueError: custom'\n\n\ndef test_deferred_line(tmp_path):\n    path = tmp_path / 'lines.txt'\n    path.write_text('alpha\\nbeta\\ngamma\\n')\n\n    dl = _DeferredLine(str(path), 2)\n    assert str(dl) == 'beta'\n    # the looked-up line is cached on the instance\n    assert dl._line == 'beta'\n    assert len(dl) == 4\n    assert repr(dl) == repr('beta')\n    assert dl.strip() == 'beta'\n\n    # equality is based on (lineno, filename) only\n    dl2 = _DeferredLine(str(path), 2)\n    dl3 = _DeferredLine(str(path), 3)\n    assert dl == dl2\n    assert not dl != dl2\n    assert dl != dl3\n    assert not dl == dl3\n\n    # a missing/blank line yields None\n    missing = _DeferredLine(str(path), 99)\n    assert str(missing) is None\n\n\ndef test_deferred_line_module_globals_filtered():\n    dl = _DeferredLine('x.py', 1)\n    assert dl.module_globals == {}\n\n    dl2 = _DeferredLine('x.py', 1, {'__name__': 'mod',\n                                    '__loader__': 'loader',\n                                    'junk': 'dropped'})\n    assert dl2.module_globals == {'__name__': 'mod', '__loader__': 'loader'}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 5,
+         "failed": 10
+        },
+        "why": "E       UnboundLocalError: cannot access local variable 'e' where it is not associated with a value",
+        "tail": "/test_blitz_smoke_oneshot.py::test_wrap_outside_handler_has_no_trace\nFAILED tests/test_blitz_smoke_oneshot.py::test_wrap_while_handling_different_exception\nFAILED tests/test_blitz_smoke_oneshot.py::test_nested_wrap_copies_trace_and_keeps_root_cause\nFAILED tests/test_blitz_smoke_oneshot.py::test_extract_from_frame_order_and_limit\nFAILED tests/test_blitz_smoke_oneshot.py::test_extract_from_tb - AssertionErr...\nFAILED tests/test_blitz_smoke_oneshot.py::test_tb_item_repr_includes_frame_id\nFAILED tests/test_blitz_smoke_oneshot.py::test_deferred_line - TypeError: __s...\n10 failed, 5 passed in 0.38s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 7,
+         "failed": 8
+        },
+        "tail": "D tests/test_blitz_smoke_oneshot.py::test_str_with_captured_trace - Attr...\nFAILED tests/test_blitz_smoke_oneshot.py::test_get_str_with_captured_trace - ...\nFAILED tests/test_blitz_smoke_oneshot.py::test_nested_wrap_copies_trace_and_keeps_root_cause\nFAILED tests/test_blitz_smoke_oneshot.py::test_extract_from_frame_order_and_limit\nFAILED tests/test_blitz_smoke_oneshot.py::test_extract_from_tb - AssertionErr...\nFAILED tests/test_blitz_smoke_oneshot.py::test_tb_item_repr_includes_frame_id\nFAILED tests/test_blitz_smoke_oneshot.py::test_deferred_line - TypeError: __s...\n8 failed, 7 passed in 0.33s\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 2201,
+      "completion": 8852,
+      "total": 11053
+     },
+     "elapsed_s": 52.5,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "tests/test_blitz_smoke_matched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import os\nimport sys\nimport linecache\n\nimport pytest\n\nfrom boltons import excutils\nfrom boltons.excutils import ExceptionCauseMixin\n\n\nclass OriginalError(ValueError):\n    pass\n\n\nclass WrappedError(ExceptionCauseMixin, ValueError):\n    pass\n\n\ndef _raise_inner():\n    raise OriginalError('inner failure')\n\n\ndef _wrap_inner():\n    try:\n        _raise_inner()\n    except OriginalError as orig:\n        return WrappedError(orig, 'wrapped once')\n\n\ndef _same_file(filename):\n    return os.path.abspath(filename) == os.path.abspath(__file__)\n\n\ndef test_exports_and_default_cause():\n    assert 'ExceptionCauseMixin' in excutils.__all__\n    assert ExceptionCauseMixin.cause is None\n\n\ndef test_cause_and_root_cause_set():\n    wrapped = _wrap_inner()\n    assert isinstance(wrapped.cause, OriginalError)\n    assert wrapped.root_cause is wrapped.cause\n\n\ndef test_full_trace_captured_when_wrapping_in_except():\n    wrapped = _wrap_inner()\n    assert isinstance(wrapped.full_trace, list)\n    assert len(wrapped.full_trace) > 0\n    names = [item.name for item in wrapped.full_trace]\n    assert '_raise_inner' in names\n    assert '_wrap_inner' in names\n    assert all(hasattr(item, 'frame_id') for item in wrapped.full_trace)\n    assert _same_file(wrapped.full_trace[0].filename)\n\n\ndef test_str_includes_wrapped_traceback_and_cause():\n    wrapped = _wrap_inner()\n    s = str(wrapped)\n    assert 'Wrapped traceback (most recent call last):' in s\n    assert '_raise_inner' in s\n    assert 'wrapped once' in s\n    assert '(caused by OriginalError: inner failure)' in s\n\n\ndef test_get_str_format():\n    wrapped = _wrap_inner()\n    s = wrapped.get_str()\n    assert s.startswith('Traceback (most recent call last):\\n')\n    assert '_raise_inner' in s\n    assert 'WrappedError: wrapped once (caused by OriginalError: inner failure)' in s\n\n\ndef test_message_extraction():\n    wrapped = _wrap_inner()\n    assert wrapped._get_message() == 'wrapped once'\n    try:\n        raise OriginalError('boom')\n    except OriginalError as orig:\n        no_msg = WrappedError(orig)\n    assert no_msg._get_message() == ''\n\n\ndef test_str_without_cause():\n    err = WrappedError('just a message')\n    assert err.cause is None\n    assert str(err) == 'just a message'\n\n\ndef test_str_cause_without_message():\n    try:\n        _raise_inner()\n    except OriginalError as orig:\n        wrapped = WrappedError(orig)\n    s = str(wrapped)\n    assert 'caused by OriginalError: inner failure' in s\n\n\ndef test_str_without_captured_trace():\n    try:\n        _raise_inner()\n    except OriginalError as orig:\n        saved = orig\n    wrapped = WrappedError(saved, 'no trace')\n    s = str(wrapped)\n    assert s == 'no trace (caused by OriginalError: inner failure)'\n\n\ndef test_rewrap_preserves_root_cause_and_trace():\n    wrapped = _wrap_inner()\n    rewrapped = WrappedError(wrapped, 'second')\n    assert rewrapped.cause is wrapped\n    assert rewrapped.root_cause is wrapped.root_cause\n    assert rewrapped.root_cause is wrapped.cause\n    assert rewrapped.full_trace == wrapped.full_trace\n    assert rewrapped._tb == wrapped._tb\n    assert rewrapped._stack == wrapped._stack\n    s = str(rewrapped)\n    assert 'second' in s\n    assert 'OriginalError: inner failure' in s\n\n\ndef test_wrap_while_handling_root_cause():\n    # A wrapper created outside an except block has no captured trace,\n    # but wrapping it while handling its root cause must capture the\n    # currently-available traceback and keep the original root cause.\n    try:\n        _raise_inner()\n    except OriginalError as orig:\n        saved = orig\n    pre = WrappedError(saved, 'pre')\n    assert pre.root_cause is saved\n    assert not getattr(pre, 'full_trace', None)\n    try:\n        raise saved\n    except OriginalError:\n        wrapped2 = WrappedError(pre, 'second')\n    assert wrapped2.cause is pre\n    assert wrapped2.root_cause is saved\n    assert wrapped2.full_trace\n    assert isinstance(wrapped2.full_trace, list)\n\n\ndef test_raised_and_caught_end_to_end():\n    with pytest.raises(WrappedError) as exc_info:\n        try:\n            _raise_inner()\n        except OriginalError as orig:\n            raise WrappedError(orig, 'end to end')\n    caught = exc_info.value\n    assert isinstance(caught.cause, OriginalError)\n    assert caught.root_cause is caught.cause\n    s = str(caught)\n    assert 'end to end (caused by OriginalError: inner failure)' in s\n    assert 'Wrapped traceback (most recent call last):' in s\n\n\ndef test_deferred_line_str_and_cache():\n    dl = excutils._DeferredLine(__file__, 1)\n    expected = linecache.getline(__file__, 1).strip()\n    assert str(dl) == expected\n    # the line is cached after first access\n    assert dl._line == expected\n    assert dl.strip() == expected\n    assert len(dl) == len(expected)\n    assert repr(dl) == repr(expected)\n\n\ndef test_deferred_line_equality():\n    a = excutils._DeferredLine(__file__, 1)\n    b = excutils._DeferredLine(__file__, 1)\n    c = excutils._DeferredLine(__file__, 2)\n    assert a == b\n    assert not a == c\n    assert a != c\n\n\ndef test_deferred_line_filters_module_globals():\n    gl = {'__name__': 'mod', '__loader__': None, 'junk': 1}\n    dl = excutils._DeferredLine('no_such_file.py', 3, gl)\n    assert dl.module_globals == {'__name__': 'mod', '__loader__': None}\n\n\ndef test_extract_from_frame():\n    def inner():\n        return excutils._extract_from_frame()\n    items = inner()\n    assert items[0].name == 'inner'\n    assert _same_file(items[0].filename)\n    assert hasattr(items[0], 'frame_id')\n\n\ndef test_extract_from_tb():\n    try:\n        _raise_inner()\n    except OriginalError:\n        _, _, tb = sys.exc_info()\n        items = excutils._extract_from_tb(tb)\n    assert [i.name for i in items[:2]] == ['_raise_inner',\n                                           'test_extract_from_tb']\n    assert _same_file(items[0].filename)\n    assert all(hasattr(i, 'frame_id') for i in items)\n    # _TBItem repr is augmented with the frame id\n    assert repr(items[0].frame_id) in repr(items[0])\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 8,
+         "failed": 9
+        },
+        "why": "E       AssertionError: assert False",
+        "tail": "use\nFAILED tests/test_blitz_smoke_matched1.py::test_get_str_format - AttributeErr...\nFAILED tests/test_blitz_smoke_matched1.py::test_str_cause_without_message - A...\nFAILED tests/test_blitz_smoke_matched1.py::test_str_without_captured_trace - ...\nFAILED tests/test_blitz_smoke_matched1.py::test_rewrap_preserves_root_cause_and_trace\nFAILED tests/test_blitz_smoke_matched1.py::test_raised_and_caught_end_to_end\nFAILED tests/test_blitz_smoke_matched1.py::test_extract_from_frame - Assertio...\nFAILED tests/test_blitz_smoke_matched1.py::test_extract_from_tb - AssertionEr...\n9 failed, 8 passed in 0.28s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 9,
+         "failed": 8
+        },
+        "tail": "ED tests/test_blitz_smoke_matched1.py::test_str_includes_wrapped_traceback_and_cause\nFAILED tests/test_blitz_smoke_matched1.py::test_get_str_format - AttributeErr...\nFAILED tests/test_blitz_smoke_matched1.py::test_str_cause_without_message - A...\nFAILED tests/test_blitz_smoke_matched1.py::test_rewrap_preserves_root_cause_and_trace\nFAILED tests/test_blitz_smoke_matched1.py::test_raised_and_caught_end_to_end\nFAILED tests/test_blitz_smoke_matched1.py::test_extract_from_frame - Assertio...\nFAILED tests/test_blitz_smoke_matched1.py::test_extract_from_tb - AssertionEr...\n8 failed, 9 passed in 0.27s\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "tests/test_blitz_smoke_matched2.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import os\nimport sys\n\nimport pytest\n\nfrom boltons.excutils import (\n    ExceptionCauseMixin,\n    _DeferredLine,\n    _extract_from_frame,\n    _extract_from_tb,\n)\n\n\nclass MathError(ExceptionCauseMixin, ValueError):\n    pass\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef _raise_zde():\n    return 1 / 0\n\n\ndef _make_wrapped():\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        return MathError(zde, 'ya done messed up')\n\n\ndef test_default_cause_is_none():\n    assert ExceptionCauseMixin.cause is None\n    exc = MyErr('plain')\n    assert exc.cause is None\n    assert str(exc) == 'plain'\n    assert exc._get_message() == 'plain'\n\n\ndef test_wrap_records_cause_and_root_cause():\n    zde = ZeroDivisionError('boom')\n    exc = MathError(zde, 'wrapped')\n    assert exc.cause is zde\n    assert exc.root_cause is zde\n    # __init__ is called with the original args, so the cause stays in args\n    assert exc.args == (zde, 'wrapped')\n    assert exc._get_message() == 'wrapped'\n\n\ndef test_root_cause_chained_through_multiple_wraps():\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        inner = MathError(zde, 'inner')\n    outer = MathError(inner, 'outer')\n    assert inner.cause is zde\n    assert inner.root_cause is zde\n    assert outer.cause is inner\n    assert outer.root_cause is zde\n    # the full trace of the cause is copied (as new list objects)\n    assert outer.full_trace == inner.full_trace\n    assert outer.full_trace is not inner.full_trace\n    assert outer._tb == inner._tb\n    assert outer._tb is not inner._tb\n    assert outer._stack == inner._stack\n    assert outer._stack is not inner._stack\n\n\ndef test_full_trace_captured_when_wrapping_in_handler():\n    exc = _make_wrapped()\n    assert exc.full_trace\n    names = [item.name for item in exc.full_trace]\n    assert '_raise_zde' in names\n    assert '_make_wrapped' in names\n    lines = [str(item.line) for item in exc.full_trace\n             if item.name == '_raise_zde']\n    assert lines\n    assert all(line == 'return 1 / 0' for line in lines)\n\n\ndef test_full_trace_when_root_cause_is_being_handled():\n    zde = ZeroDivisionError('boom')\n    inner = MathError(zde, 'inner')\n    assert getattr(inner, 'full_trace', None) is None\n    try:\n        raise zde\n    except ZeroDivisionError:\n        outer = MathError(inner, 'outer')\n    assert outer.cause is inner\n    assert outer.root_cause is zde\n    assert getattr(outer, 'full_trace', None) is not None\n    names = [item.name for item in outer.full_trace]\n    assert 'test_full_trace_when_root_cause_is_being_handled' in names\n\n\ndef test_str_with_captured_traceback():\n    exc = _make_wrapped()\n    s = str(exc)\n    assert s.startswith(\n        'ya done messed up --- Wrapped traceback (most recent call last):\\n')\n    assert ('MathError: ya done messed up '\n            '(caused by ZeroDivisionError: division by zero)') in s\n    assert 'return 1 / 0' in s\n\n\ndef test_get_str_with_captured_traceback():\n    exc = _make_wrapped()\n    s = exc.get_str()\n    assert s.startswith('Traceback (most recent call last):\\n')\n    assert 'return 1 / 0' in s\n    assert s.rstrip().endswith(\n        'MathError: ya done messed up '\n        '(caused by ZeroDivisionError: division by zero)')\n\n\ndef test_str_without_traceback():\n    zde = ZeroDivisionError('boom')\n    exc = MathError(zde, 'wrapped')\n    assert getattr(exc, 'full_trace', None) is None\n    assert str(exc) == 'wrapped (caused by ZeroDivisionError: boom)'\n    assert exc.get_str() == 'MathError: wrapped (caused by ZeroDivisionError: boom)'\n\n\ndef test_str_without_message():\n    zde = ZeroDivisionError('boom')\n    exc = MathError(zde)\n    assert exc._get_message() == ''\n    assert str(exc) == ' caused by ZeroDivisionError: boom'\n\n\ndef test_str_of_double_wrap_shows_root_cause():\n    inner = _make_wrapped()\n    outer = MathError(inner, 'outer message')\n    s = str(outer)\n    assert 'outer message --- Wrapped traceback (most recent call last):' in s\n    assert ('MathError: outer message '\n            '(caused by ZeroDivisionError: division by zero)') in s\n    # only the root cause is described, not the intermediate wrap\n    assert 'ya done messed up' not in s\n\n\ndef test_raised_wrapped_exception_is_catchable_and_preserves_str():\n    exc = _make_wrapped()\n    expected = str(exc)\n    with pytest.raises(ValueError) as excinfo:\n        raise exc\n    assert excinfo.value is exc\n    assert str(excinfo.value) == expected\n\n\ndef test_extract_from_tb():\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        items = _extract_from_tb(zde.__traceback__)\n        assert [i.name for i in items] == ['_raise_zde',\n                                           'test_extract_from_tb']\n        assert items[0].frame_id == id(zde.__traceback__.tb_frame)\n        assert repr(items[0]).endswith(' <%r>' % items[0].frame_id)\n\n\ndef test_extract_from_frame():\n    items = _extract_from_frame()\n    assert items[0].name == 'test_extract_from_frame'\n    assert os.path.realpath(items[0].filename) == os.path.realpath(__file__)\n\n\ndef test_extract_from_frame_limit():\n    items = _extract_from_frame(limit=2)\n    assert len(items) == 2\n    assert items[0].name == 'test_extract_from_frame_limit'\n\n\ndef test_deferred_line():\n    frame = sys._getframe()\n    lineno = frame.f_lineno  # MARKER: deferred line target\n    dl = _DeferredLine(frame.f_code.co_filename, lineno)\n    assert 'MARKER: deferred line target' in str(dl)\n    # the resolved line is cached\n    assert dl._line == str(dl)\n    assert len(dl) == len(str(dl))\n    assert repr(dl) == repr(str(dl))\n\n\ndef test_deferred_line_equality():\n    a = _DeferredLine('somefile.py', 1)\n    b = _DeferredLine('somefile.py', 1)\n    c = _DeferredLine('somefile.py', 2)\n    d = _DeferredLine('otherfile.py', 1)\n    assert a == b\n    assert not a != b\n    assert a != c\n    assert not a == c\n    assert a != d\n\n\ndef test_deferred_line_missing_file():\n    dl = _DeferredLine('definitely_missing_file_xyz_12345.py', 1)\n    assert str(dl) is None\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 6,
+         "failed": 11
+        },
+        "why": "E       UnboundLocalError: cannot access local variable 'zde' where it is not associated with a value",
+        "tail": "z_smoke_matched2.py::test_str_without_message - Attribu...\nFAILED tests/test_blitz_smoke_matched2.py::test_str_of_double_wrap_shows_root_cause\nFAILED tests/test_blitz_smoke_matched2.py::test_raised_wrapped_exception_is_catchable_and_preserves_str\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_tb - AssertionEr...\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_frame - Assertio...\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_frame_limit - As...\nFAILED tests/test_blitz_smoke_matched2.py::test_deferred_line_missing_file - ...\n11 failed, 6 passed in 0.26s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 8,
+         "failed": 9
+        },
+        "tail": "itz_smoke_matched2.py::test_get_str_with_captured_traceback\nFAILED tests/test_blitz_smoke_matched2.py::test_str_of_double_wrap_shows_root_cause\nFAILED tests/test_blitz_smoke_matched2.py::test_raised_wrapped_exception_is_catchable_and_preserves_str\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_tb - AssertionEr...\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_frame - Assertio...\nFAILED tests/test_blitz_smoke_matched2.py::test_extract_from_frame_limit - As...\nFAILED tests/test_blitz_smoke_matched2.py::test_deferred_line_missing_file - ...\n9 failed, 8 passed in 0.24s\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "tests/test_blitz_smoke_matched3.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_excutils.py\nfrom boltons.excutils import ExceptionCauseMixin\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef _raise_zde():\n    return 1 / 0\n\n\ndef _wrap_zde(message='ya done messed up'):\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        return MyErr(zde, message)\n\n\ndef test_plain_exception_without_cause():\n    exc = MyErr('plain and simple')\n    assert exc.cause is None\n    assert str(exc) == 'plain and simple'\n\n\ndef test_wrap_captures_cause_root_cause_and_trace():\n    exc = _wrap_zde()\n    assert isinstance(exc.cause, ZeroDivisionError)\n    assert exc.root_cause is exc.cause\n\n    full_trace = getattr(exc, 'full_trace', None)\n    assert full_trace, 'expected full_trace to be captured while handling the cause'\n    assert exc._tb\n    assert exc._stack\n    assert exc.full_trace == exc._stack[:-1] + exc._tb\n\n    # innermost entries point at the wrapping frame and the raising frame\n    assert exc.full_trace[-2].name == '_wrap_zde'\n    assert exc.full_trace[-1].name == '_raise_zde'\n    assert '1 / 0' in str(exc.full_trace[-1].line)\n\n\ndef test_str_includes_message_and_wrapped_traceback():\n    exc = _wrap_zde('ya done messed up')\n    s = str(exc)\n    assert 'ya done messed up' in s\n    assert ' --- ' in s\n    assert 'Wrapped traceback (most recent call last):' in s\n    assert '_raise_zde' in s\n    assert 'caused by ZeroDivisionError: division by zero' in s\n\n\ndef test_get_str_formats_traceback():\n    exc = _wrap_zde()\n    s = exc.get_str()\n    assert s.startswith('Traceback (most recent call last):')\n    assert '_raise_zde' in s\n    assert 'caused by ZeroDivisionError' in s\n\n\ndef test_double_wrap_chains_root_cause_and_copies_trace():\n    first = _wrap_zde('first wrap')\n    second = MyErr(first, 'second wrap')\n\n    assert second.cause is first\n    assert second.root_cause is first.root_cause\n    assert isinstance(second.root_cause, ZeroDivisionError)\n    assert second.root_cause is not first\n\n    # the original trace is carried over (as a copy, not a shared object)\n    assert second.full_trace == first.full_trace\n    assert second.full_trace is not first.full_trace\n    assert second._tb == first._tb\n    assert second._stack == first._stack\n    assert second.full_trace[-1].name == '_raise_zde'\n\n    s = str(second)\n    assert 'second wrap' in s\n    assert 'caused by ZeroDivisionError: division by zero' in s\n\n\ndef test_wrap_outside_handler_has_no_trace():\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        cause = zde\n    exc = MyErr(cause, 'after the fact')\n\n    assert exc.cause is cause\n    assert exc.root_cause is cause\n    assert getattr(exc, 'full_trace', None) is None\n\n    s = str(exc)\n    assert 'Wrapped traceback' not in s\n    assert not s.startswith('MyErr')\n    assert s == 'after the fact (caused by ZeroDivisionError: division by zero)'\n\n\ndef test_wrap_with_cause_only_and_no_message():\n    exc = MyErr(ValueError('bare'))\n    assert exc.cause is not None\n    assert isinstance(exc.root_cause, ValueError)\n    assert getattr(exc, 'full_trace', None) is None\n    assert str(exc).strip() == 'caused by ValueError: bare'\n\n\ndef test_wrap_unrelated_exception_during_handler():\n    try:\n        _raise_zde()\n    except ZeroDivisionError as zde:\n        other = ValueError('unrelated')\n        exc = MyErr(other, 'not the active exception')\n\n        assert exc.cause is other\n        assert exc.root_cause is other\n        # the *active* exception's trace must not leak into the wrapper\n        assert getattr(exc, 'full_trace', None) is None\n\n        s = str(exc)\n        assert 'Wrapped traceback' not in s\n        assert 'not the active exception' in s\n        assert 'caused by ValueError: unrelated' in s\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "broken_test",
+        "counts": {
+         "passed": 2,
+         "failed": 6
+        },
+        "why": "E       AttributeError: '_DeferredLine' object has no attribute 'partition'",
+        "tail": "ort test summary info ============================\nFAILED tests/test_blitz_smoke_matched3.py::test_str_includes_message_and_wrapped_traceback\nFAILED tests/test_blitz_smoke_matched3.py::test_get_str_formats_traceback - A...\nFAILED tests/test_blitz_smoke_matched3.py::test_double_wrap_chains_root_cause_and_copies_trace\nFAILED tests/test_blitz_smoke_matched3.py::test_wrap_outside_handler_has_no_trace\nFAILED tests/test_blitz_smoke_matched3.py::test_wrap_with_cause_only_and_no_message\nFAILED tests/test_blitz_smoke_matched3.py::test_wrap_unrelated_exception_during_handler\n6 failed, 2 passed in 0.19s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 5,
+         "failed": 3
+        },
+        "tail": "0].strip()\n               ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: '_DeferredLine' object has no attribute 'partition'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/traceback.py:379: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched3.py::test_str_includes_message_and_wrapped_traceback\nFAILED tests/test_blitz_smoke_matched3.py::test_get_str_formats_traceback - A...\nFAILED tests/test_blitz_smoke_matched3.py::test_double_wrap_chains_root_cause_and_copies_trace\n3 failed, 5 passed in 0.16s\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "tests/test_blitz_smoke_matched4.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "import pytest\n\nfrom boltons.excutils import ExceptionCauseMixin\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef _raise_root():\n    raise ValueError(\"root boom\")\n\n\ndef _wrap_once():\n    try:\n        _raise_root()\n    except ValueError as exc:\n        raise MyErr(exc, \"inner boom\")\n\n\ndef _wrap_twice():\n    try:\n        _wrap_once()\n    except MyErr as exc:\n        raise MyErr(exc, \"top boom\")\n\n\ndef test_exception_cause_mixin_preserves_nested_traceback_and_root_cause():\n    with pytest.raises(MyErr) as excinfo:\n        _wrap_twice()\n\n    top = excinfo.value\n\n    assert isinstance(top.cause, MyErr)\n    assert isinstance(top.root_cause, ValueError)\n    assert str(top.root_cause) == \"root boom\"\n\n    frame_names = [frame.name for frame in top.full_trace]\n    assert \"_raise_root\" in frame_names\n    assert \"_wrap_once\" in frame_names\n    assert \"_wrap_twice\" in frame_names\n\n    rendered = str(top)\n    assert \"top boom\" in rendered\n    assert \"ValueError: root boom\" in rendered\n    assert \"Wrapped traceback (most recent call last):\" in rendered\n\n    full = top.get_str()\n    assert \"Traceback (most recent call last):\" in full\n    assert \"MyErr: top boom (caused by ValueError: root boom)\" in full\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "broken_test",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "E       AttributeError: '_DeferredLine' object has no attribute 'partition'",
+        "tail": " self._set_lines()\n        if self._lines is None:\n            return None\n        # return only the first line, stripped\n>       return self._lines.partition(\"\\n\")[0].strip()\n               ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: '_DeferredLine' object has no attribute 'partition'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/traceback.py:379: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched4.py::test_exception_cause_mixin_preserves_nested_traceback_and_root_cause\n1 failed in 0.07s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "tail": " self._set_lines()\n        if self._lines is None:\n            return None\n        # return only the first line, stripped\n>       return self._lines.partition(\"\\n\")[0].strip()\n               ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: '_DeferredLine' object has no attribute 'partition'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/traceback.py:379: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched4.py::test_exception_cause_mixin_preserves_nested_traceback_and_root_cause\n1 failed in 0.07s\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "tests/test_blitz_smoke_matched5.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_excutils.py\nimport inspect\nimport sys\n\nimport pytest\n\nfrom boltons.excutils import (\n    ExceptionCauseMixin,\n    _DeferredLine,\n    _extract_from_frame,\n    _extract_from_tb,\n)\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\nclass Inner(Exception):\n    pass\n\n\ndef _raise_inner():\n    raise Inner('inner message')\n\n\ndef _marker_func():\n    return \"the expected source line\"\n\n\ndef test_cause_is_stripped_from_args():\n    inner = Inner('inner message')\n    exc = MyErr(inner, 'outer message')\n    assert exc.cause is inner\n    assert exc.args == ('outer message',)\n    assert exc.root_cause is inner\n\n\ndef test_root_cause_chained_through_multiple_wraps():\n    inner = Inner('inner message')\n    mid = MyErr(inner, 'mid message')\n    outer = MyErr(mid, 'outer message')\n    assert mid.cause is inner\n    assert mid.root_cause is inner\n    assert outer.cause is mid\n    assert outer.root_cause is inner\n\n\ndef test_str_without_active_exception():\n    inner = Inner('inner message')\n    exc = MyErr(inner, 'outer message')\n    # no exception is currently being handled, so no trace is captured\n    assert getattr(exc, 'full_trace', None) is None\n    s = str(exc)\n    assert 'caused by Inner: inner message' in s\n    assert 'MyErr' not in s  # incl_name=False path\n\n\ndef test_plain_exception_behaves_normally():\n    exc = MyErr('plain message')\n    assert exc.cause is None\n    assert getattr(exc, 'root_cause', None) is None\n    assert str(exc) == 'plain message'\n    assert exc._get_message() == 'plain message'\n\n\ndef test_full_trace_captured_when_wrapping_handled_exception():\n    try:\n        _raise_inner()\n    except Inner as inner:\n        exc = MyErr(inner, 'wrapped')\n    assert exc.full_trace\n    assert exc._tb\n    assert exc._stack\n    assert exc.full_trace[-1].name == '_raise_inner'\n    assert str(exc.full_trace[-1].line) == \"raise Inner('inner message')\"\n    s = str(exc)\n    assert 'Wrapped traceback (most recent call last):' in s\n    assert '_raise_inner' in s\n    assert 'caused by Inner: inner message' in s\n\n\ndef test_get_str_formats_traceback():\n    try:\n        _raise_inner()\n    except Inner as inner:\n        exc = MyErr(inner, 'wrapped')\n    s = exc.get_str()\n    assert s.startswith('Traceback (most recent call last):')\n    assert '_raise_inner' in s\n    assert 'Inner: inner message' in s\n\n\ndef test_rewrap_copies_full_trace():\n    try:\n        _raise_inner()\n    except Inner as inner:\n        mid = MyErr(inner, 'mid')\n    outer = MyErr(mid, 'outer')\n    assert outer.root_cause is inner\n    assert outer.full_trace == mid.full_trace\n    assert outer.full_trace is not mid.full_trace\n    assert outer._tb == mid._tb\n    assert outer._tb is not mid._tb\n    assert outer._stack == mid._stack\n    assert outer._stack is not mid._stack\n\n\ndef test_raise_and_catch_wrapped_exception():\n    try:\n        _raise_inner()\n    except Inner as inner:\n        with pytest.raises(MyErr) as excinfo:\n            raise MyErr(inner, 'done goofed')\n    assert excinfo.value.cause is inner\n    assert excinfo.value.root_cause is inner\n    assert excinfo.value.full_trace\n\n\ndef test_deferred_line_reads_and_strips_source():\n    _, start_lineno = inspect.getsourcelines(_marker_func)\n    dl = _DeferredLine(__file__, start_lineno + 1, globals())\n    expected = 'return \"the expected source line\"'\n    assert str(dl) == expected\n    # result is cached after first access\n    assert dl._line == expected\n    assert len(dl) == len(expected)\n    assert dl.strip() == expected\n    assert repr(dl) == repr(expected)\n    assert dl == _DeferredLine(__file__, start_lineno + 1)\n\n\ndef test_deferred_line_equality():\n    a = _DeferredLine('somefile.py', 1)\n    b = _DeferredLine('somefile.py', 1)\n    c = _DeferredLine('somefile.py', 2)\n    d = _DeferredLine('otherfile.py', 1)\n    assert a == b\n    assert not a != b\n    assert a != c\n    assert a != d\n\n\ndef test_deferred_line_filters_module_globals():\n    dl = _DeferredLine('somefile.py', 1,\n                       {'__name__': 'm', '__loader__': None, 'junk': 1})\n    assert set(dl.module_globals) == {'__name__', '__loader__'}\n\n\ndef test_extract_from_frame():\n    def innermost():\n        return _extract_from_frame()\n\n    items = innermost()\n    assert items[0].name == 'innermost'\n    assert str(items[0].line) == 'return _extract_from_frame()'\n    assert items[1].name == 'test_extract_from_frame'\n    # repr of items includes the frame id\n    assert ' <' in repr(items[0]) and repr(items[0]).endswith('>')\n\n\ndef test_extract_from_frame_limit():\n    def innermost():\n        return _extract_from_frame(limit=1)\n\n    items = innermost()\n    assert len(items) == 1\n    assert items[0].name == 'innermost'\n\n\ndef test_extract_from_tb():\n    try:\n        _raise_inner()\n    except Inner:\n        tb = sys.exc_info()[2]\n        items = _extract_from_tb(tb)\n    assert items[0].name == 'test_extract_from_tb'\n    assert items[-1].name == '_raise_inner'\n    assert str(items[-1].line) == \"raise Inner('inner message')\"\n    assert ' <' in repr(items[-1]) and repr(items[-1]).endswith('>')\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 7,
+         "failed": 7
+        },
+        "why": "E       AssertionError: assert (Inner('inner...uter message') == ('outer message',)",
+        "tail": " tests/test_blitz_smoke_matched5.py::test_cause_is_stripped_from_args\nFAILED tests/test_blitz_smoke_matched5.py::test_str_without_active_exception\nFAILED tests/test_blitz_smoke_matched5.py::test_full_trace_captured_when_wrapping_handled_exception\nFAILED tests/test_blitz_smoke_matched5.py::test_get_str_formats_traceback - A...\nFAILED tests/test_blitz_smoke_matched5.py::test_rewrap_copies_full_trace - Un...\nFAILED tests/test_blitz_smoke_matched5.py::test_raise_and_catch_wrapped_exception\nFAILED tests/test_blitz_smoke_matched5.py::test_extract_from_frame - Assertio...\n7 failed, 7 passed in 0.17s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 8,
+         "failed": 6
+        },
+        "tail": "================= short test summary info ============================\nFAILED tests/test_blitz_smoke_matched5.py::test_cause_is_stripped_from_args\nFAILED tests/test_blitz_smoke_matched5.py::test_full_trace_captured_when_wrapping_handled_exception\nFAILED tests/test_blitz_smoke_matched5.py::test_get_str_formats_traceback - A...\nFAILED tests/test_blitz_smoke_matched5.py::test_rewrap_copies_full_trace - Un...\nFAILED tests/test_blitz_smoke_matched5.py::test_raise_and_catch_wrapped_exception\nFAILED tests/test_blitz_smoke_matched5.py::test_extract_from_frame - Assertio...\n6 failed, 8 passed in 0.16s\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "tests/test_blitz_smoke_matched6.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "# tests/test_excutils.py\nimport sys\n\nfrom boltons.excutils import (\n    ExceptionCauseMixin,\n    _DeferredLine,\n    _TBItem,\n    _extract_from_frame,\n    _extract_from_tb,\n)\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\nclass MathError(ExceptionCauseMixin, ValueError):\n    pass\n\n\ndef _raise_value_error():\n    raise ValueError(\"inner\")\n\n\ndef test_cause_and_root_cause_single_wrap():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        wrapped = MyErr(e, \"wrapper message\")\n    assert wrapped.cause is e\n    assert wrapped.root_cause is e\n    # full trace captured because we're handling the cause right now\n    assert wrapped.full_trace\n    assert wrapped._tb\n    assert wrapped._stack\n    assert all(isinstance(item, _TBItem) for item in wrapped.full_trace)\n    assert wrapped.full_trace[-1].name == \"_raise_value_error\"\n    assert str(wrapped.full_trace[-1].line) == 'raise ValueError(\"inner\")'\n\n\ndef test_str_includes_wrapped_traceback():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        wrapped = MyErr(e, \"wrapper message\")\n    s = str(wrapped)\n    assert s.startswith(\n        \"wrapper message --- Wrapped traceback (most recent call last):\"\n    )\n    assert 'raise ValueError(\"inner\")' in s\n    assert \"MyErr: wrapper message (caused by ValueError: inner)\" in s\n\n\ndef test_get_str():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        wrapped = MyErr(e, \"wrapper message\")\n    s = wrapped.get_str()\n    assert s.startswith(\"Traceback (most recent call last):\")\n    assert 'raise ValueError(\"inner\")' in s\n    assert s.endswith(\"MyErr: wrapper message (caused by ValueError: inner)\")\n\n\ndef test_str_without_active_exception():\n    inner = ValueError(\"plain\")\n    wrapped = MyErr(inner, \"outer message\")\n    assert wrapped.cause is inner\n    assert wrapped.root_cause is inner\n    # no exception is currently being handled, so no trace is captured\n    assert not getattr(wrapped, \"full_trace\", None)\n    assert str(wrapped) == \"outer message (caused by ValueError: plain)\"\n\n\ndef test_str_without_message():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        wrapped = MyErr(e)\n    s = str(wrapped)\n    assert \"caused by ValueError: inner\" in s\n    assert s.rstrip().endswith(\")\")\n\n\ndef test_root_cause_without_trace():\n    inner = ValueError(\"plain\")\n    first = MyErr(inner, \"first\")\n    second = MyErr(first, \"second\")\n    assert second.cause is first\n    assert second.root_cause is inner\n    assert not getattr(second, \"full_trace\", None)\n    assert str(second) == \"second (caused by ValueError: plain)\"\n\n\ndef test_root_cause_and_trace_chaining_on_double_wrap():\n    inner_exc = None\n    first_exc = None\n    second = None\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        inner_exc = e\n        try:\n            raise MyErr(e, \"first\")\n        except MyErr as e2:\n            first_exc = e2\n            second = MyErr(e2, \"second\")\n    assert second.cause is first_exc\n    assert second.root_cause is inner_exc\n    # the trace is copied (by value, not shared) from the wrapped exception\n    assert second.full_trace == first_exc.full_trace\n    assert second.full_trace is not first_exc.full_trace\n    assert second._tb == first_exc._tb\n    assert second._tb is not first_exc._tb\n    s = str(second)\n    assert \"second\" in s\n    assert \"caused by ValueError: inner\" in s\n\n\ndef test_plain_exception_without_cause():\n    exc = MyErr(\"just a message\")\n    assert exc.cause is None\n    assert getattr(exc, \"root_cause\", None) is None\n    assert str(exc) == \"just a message\"\n\n\ndef test_mixin_with_builtin_exception_type():\n    try:\n        raise ValueError(\"boom\")\n    except ValueError as e:\n        exc = MathError(e, \"wrapped\")\n    assert isinstance(exc, ValueError)\n    assert exc.cause is e\n    assert exc.root_cause is e\n    assert \"caused by ValueError: boom\" in str(exc)\n\n\ndef test_tbitem_frame_id():\n    try:\n        _raise_value_error()\n    except ValueError as e:\n        wrapped = MyErr(e, \"msg\")\n    item = wrapped.full_trace[-1]\n    assert isinstance(item.frame_id, int)\n    assert \"<%d>\" % item.frame_id in repr(item)\n\n\ndef test_extract_from_tb():\n    try:\n        _raise_value_error()\n    except ValueError:\n        tb = sys.exc_info()[2]\n        items = _extract_from_tb(tb)\n    assert len(items) == 2\n    assert items[0].name == \"test_extract_from_tb\"\n    assert items[-1].name == \"_raise_value_error\"\n    assert str(items[-1].line) == 'raise ValueError(\"inner\")'\n\n\ndef test_extract_from_frame():\n    def inner():\n        return _extract_from_frame()\n\n    items = inner()\n    assert items\n    assert items[-1].name == \"inner\"\n    assert items[-2].name == \"test_extract_from_frame\"\n\n\ndef test_deferred_line(tmp_path):\n    src = tmp_path / \"deferred_lines.py\"\n    src.write_text(\"first = 1\\nsecond = 22\\n\")\n\n    line1 = _DeferredLine(str(src), 1)\n    line2 = _DeferredLine(str(src), 2)\n    line2b = _DeferredLine(str(src), 2)\n\n    assert str(line2) == \"second = 22\"\n    # result is cached after first materialization\n    assert line2._line == \"second = 22\"\n    assert len(line2) == len(\"second = 22\")\n    assert line2.strip() == \"second = 22\"\n    assert repr(line2) == repr(\"second = 22\")\n\n    assert line2 == line2b\n    assert not (line2 != line2b)\n    assert line2 != line1\n    assert not (line2 == line1)\n\n    # only __name__ and __loader__ are kept from module_globals\n    dl = _DeferredLine(str(src), 1, {\"__name__\": \"x\", \"other\": 1})\n    assert dl.module_globals == {\"__name__\": \"x\"}\n\n    # nonexistent lines resolve to None\n    assert str(_DeferredLine(str(src), 99)) is None\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "broken_test",
+        "counts": {
+         "passed": 4,
+         "failed": 9
+        },
+        "why": "E       UnboundLocalError: cannot access local variable 'e' where it is not associated with a value",
+        "tail": "ED tests/test_blitz_smoke_matched6.py::test_get_str - AttributeError: '_D...\nFAILED tests/test_blitz_smoke_matched6.py::test_str_without_active_exception\nFAILED tests/test_blitz_smoke_matched6.py::test_str_without_message - Attribu...\nFAILED tests/test_blitz_smoke_matched6.py::test_root_cause_without_trace - At...\nFAILED tests/test_blitz_smoke_matched6.py::test_root_cause_and_trace_chaining_on_double_wrap\nFAILED tests/test_blitz_smoke_matched6.py::test_mixin_with_builtin_exception_type\nFAILED tests/test_blitz_smoke_matched6.py::test_deferred_line - TypeError: __...\n9 failed, 4 passed in 0.25s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 6,
+         "failed": 7
+        },
+        "tail": " tests/test_blitz_smoke_matched6.py::test_cause_and_root_cause_single_wrap\nFAILED tests/test_blitz_smoke_matched6.py::test_str_includes_wrapped_traceback\nFAILED tests/test_blitz_smoke_matched6.py::test_get_str - AttributeError: '_D...\nFAILED tests/test_blitz_smoke_matched6.py::test_str_without_message - Attribu...\nFAILED tests/test_blitz_smoke_matched6.py::test_root_cause_and_trace_chaining_on_double_wrap\nFAILED tests/test_blitz_smoke_matched6.py::test_mixin_with_builtin_exception_type\nFAILED tests/test_blitz_smoke_matched6.py::test_deferred_line - TypeError: __...\n7 failed, 6 passed in 0.23s\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 13434,
+      "completion": 81645,
+      "total": 95079
+     },
+     "elapsed_s": 108.6,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "tests": [],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 2558,
+      "completion": 7176,
+      "total": 9734
+     },
+     "elapsed_s": 14.1,
+     "error": null,
+     "verified": 0,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 13.6,
+     "mutants": {
+      "total": 6,
+      "caught": 6,
+      "missed": 0,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 6,
+      "score": 100
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 1,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 2,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 3,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 4,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      },
+      {
+       "id": 5,
+       "line": 127,
+       "status": "caught",
+       "smart": true
+      }
+     ],
+     "fix_status": null,
+     "fix_deferred": null,
+     "rescore_skipped": null,
+     "budget_stage": null,
+     "first_verified_ms": null,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 2558,
+       "completion": 7176,
+       "total": 9734,
+       "calls": 1
+      }
+     }
+    },
+    "oneshot_token_matched": {
+     "arm": "oneshot_token_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "tokmatched1",
+       "file": "tests/test_blitz_smoke_tokmatched1.py",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "from boltons.excutils import ExceptionCauseMixin\n\n\nclass MyErr(ExceptionCauseMixin, Exception):\n    pass\n\n\ndef test_wrap_root_cause_while_handling_original():\n    root = ValueError(\"root\")\n    inner = MyErr(root, \"inner\")\n    assert not hasattr(inner, \"full_trace\")\n\n    try:\n        raise root\n    except ValueError:\n        outer = MyErr(inner, \"outer\")\n\n    assert outer.root_cause is root\n    assert hasattr(outer, \"full_trace\")\n    assert outer.full_trace\n\n    test_name = \"test_wrap_root_cause_while_handling_original\"\n    assert sum(1 for item in outer.full_trace if item.name == test_name) == 1\n\n    outer2 = MyErr(outer, \"outer2\")\n    assert outer2.full_trace == outer.full_trace\n\n    rendered = str(outer)\n    assert \"Wrapped traceback (most recent call last):\" in rendered\n    assert \"outer\" in rendered\n    assert \"ValueError: root\" in rendered\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "broken_test",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "except ValueError:",
+        "tail": "f line(self):\n        self._set_lines()\n        if self._lines is None:\n            return None\n        # return only the first line, stripped\n>       return self._lines.partition(\"\\n\")[0].strip()\n               ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: '_DeferredLine' object has no attribute 'partition'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/traceback.py:379: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_tokmatched1.py::test_wrap_root_cause_while_handling_original\n1 failed in 0.07s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "tail": "f line(self):\n        self._set_lines()\n        if self._lines is None:\n            return None\n        # return only the first line, stripped\n>       return self._lines.partition(\"\\n\")[0].strip()\n               ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: '_DeferredLine' object has no attribute 'partition'\n\n/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/traceback.py:379: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_tokmatched1.py::test_wrap_root_cause_while_handling_original\n1 failed in 0.07s\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": null,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 2429,
+      "completion": 15610,
+      "total": 18039
+     },
+     "elapsed_s": 20.9,
+     "error": null,
+     "incomplete": false,
+     "token_budget": 9734,
+     "tokens_used": 18039,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 2429,
+       "completion": 15610,
+       "total": 18039,
+       "calls": 1
+      }
+     }
+    }
+   },
+   "wall_s": 199.1
+  }
+ ]
+}

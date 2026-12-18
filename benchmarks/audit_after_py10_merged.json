@@ -1,0 +1,816 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "after_python10_v2_merged.json \u00b7 python": {
+   "recorded_catches": 27,
+   "catch": 18,
+   "bug_crash": 9
+  }
+ },
+ "per_case": [
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 5,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 4,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 4,
+     "broken_test": 0,
+     "other": 0
+    },
+    "blitz": {
+     "strict": 0,
+     "bug_crash": 2,
+     "broken_test": 0,
+     "other": 0
+    },
+    "oneshot_token_matched": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 3
+    },
+    "why": ">       raise AssertionError(\"iterable should not have been consumed\")"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 3
+    },
+    "why": "E       AssertionError: assert ['consumed'] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 20,
+     "failed": 2
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 22,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 42,
+     "failed": 2
+    },
+    "why": "E       assert [1] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 44,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 2
+    },
+    "why": "E       assert [True] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 7,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       assert [True] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 12,
+     "failed": 2
+    },
+    "why": "E       assert True is False"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 14,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-7807902599",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 6,
+     "failed": 2
+    },
+    "why": "E       assert [1] == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 8,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       ValueError: Step for islice() must be a positive integer or None."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "more-itertools-fbd55137fe",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "except ValueError:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert 'unexpected StopIteration' == []"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-d2eba0374a",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       StopIteration"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "toolz-5a7e078c94",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 1
+    },
+    "why": "E       Failed: DID NOT RAISE LookupError"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-76e92098de",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert '<td>None</td>' in '<table>\\n<tbody>\\n<tr><td>1</td><td>2</td></tr>\\n<tr><td>3</td><td>4</td><td>5</td></tr>\\n</tbody>\\n</table>'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-8a49b74eb9",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert [1, 2, 2] == [1, 2, 1, 2]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-682/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-684/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 1,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-686/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-688/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 5,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-690/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "except Exception as exc:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "blitz",
+   "test_id": "1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-694/test_blitz_1"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "after_python10_v2_merged.json",
+   "case": "boltons-1c2db4664d",
+   "language": "python",
+   "arm": "oneshot_token_matched",
+   "test_id": "tokmatched1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "E       FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/pytest-of-user/pytest-696/test_rotate_"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}
