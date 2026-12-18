@@ -1,6 +1,6 @@
 {
   "name": "blitz-mutation-testing",
-  "displayName": "Blitz — mutation testing",
+  "displayName": "Blitz \u2014 mutation testing",
   "description": "Shows the bugs your tests would miss (mutation testing) as squiggles, and writes verified tests for them with one click.",
   "version": "0.1.0",
   "publisher": "blitz-tests",
@@ -90,5 +90,6 @@
     "@types/vscode": "1.90.0",
     "@vscode/test-electron": "^3.1.0",
     "typescript": "5.9.3"
-  }
+  },
+  "icon": "icon.png"
 }

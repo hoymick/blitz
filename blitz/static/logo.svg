@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64">
+  <rect width="64" height="64" rx="14" fill="#FF5B1F"/>
+  <path d="M37 7 L15 36 H30 L26 57 L49 26 H34 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <text x="80" y="46" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-1.5" fill="#0F172A">Blitz</text>
+</svg>

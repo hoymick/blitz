@@ -12,9 +12,16 @@
   --text-2: #334155;
   --muted: #64748B;
   --muted-2: #475569;
-  --accent: #4F46E5;
-  --accent-hover: #4338CA;
-  --accent-soft: #EEF2FF;
+  /* brand: Ember. --brand for the logo, accents, icons, charts, focus rings; --brand-strong for
+     buttons / links that carry white or body-size text (WCAG AA 4.5:1); never small white text on --brand */
+  --brand: #FF5B1F;
+  --brand-strong: #C2410C;
+  --brand-hover: #9A3412;
+  --brand-soft: #FFF1EB;
+  --brand-border: #FED7C3;
+  --accent: var(--brand-strong);
+  --accent-hover: var(--brand-hover);
+  --accent-soft: var(--brand-soft);
   --caught: #15803D;
   --missed: #B91C1C;
   --fixed: #6D28D9;
@@ -89,7 +96,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 .brand { font-weight: 700; font-size: 18px; display: inline-flex; gap: 10px; align-items: center; color: var(--text); }
 .brand:hover { color: var(--text); }
 .brand-mark {
-  width: 30px; height: 30px; border-radius: 8px; background: var(--accent);
+  width: 30px; height: 30px; border-radius: 8px; background: var(--brand);
   display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
 .brand-mark svg { width: 16px; height: 16px; }
@@ -116,7 +123,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 .dot.fixed { background: var(--fixed); }
 .dot.ai { background: var(--ai); }
 .dot.timeout { background: var(--timeout); }
-.dot.accent { background: var(--accent); }
+.dot.accent { background: var(--brand); }
 
 /* ---- motion ---- */
 /* content is visible by default; the landing page adds html.js and reveals on scroll */
@@ -152,3 +159,7 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .footer .spacer { flex: 1; }
 .footer a { color: var(--muted-2); }
 .footer a:hover { color: var(--text); }
+
+/* ---- brand logo + focus ---- */
+.brand-logo { height: 30px; width: auto; display: block; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

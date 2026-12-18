@@ -31,7 +31,7 @@ HEAD_INJECT = (
 )
 
 BANNER = f"""
-  <div class="replay-banner" style="border-bottom:1px solid var(--line);background:#F5F3FF;">
+  <div class="replay-banner" style="border-bottom:1px solid var(--line);background:var(--brand-soft);">
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
       <span><strong style="color:var(--text)">Replay of a recorded run.</strong> Recorded on <strong id="replay-date" style="color:var(--text)">…</strong>
         with Fireworks Nexus Auto. Blitz runs your code locally —
@@ -62,8 +62,8 @@ def build_landing():
     if 'href="/app"' in html:
         html = replace(html, 'href="/app"', 'href="live.html"', label="landing")
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
-    assert "/app" not in html.replace("/approve", ""), "landing still links to /app"
-    return html
+    assert "/app" not in html.replace("/approve", "").replace("/apple-touch-icon", ""), "landing still links to /app"
+    return html.replace('"/static/', '"')
 
 
 def build_demo():
@@ -73,7 +73,7 @@ def build_demo():
     html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />', HEAD_INJECT, label="demo")
     html = replace(html, 'href="/"', 'href="index.html"', count_min=2, label="demo")
     html = replace(html, "  </nav>\n", "  </nav>\n" + BANNER, label="demo")
-    return html
+    return html.replace('"/static/', '"')
 
 
 LIVE_HEAD = (
@@ -119,7 +119,7 @@ def build_live():
     html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />', LIVE_HEAD, label="live")
     html = replace(html, 'href="/"', 'href="index.html"', count_min=2, label="live")
     html = replace(html, "  </nav>\n", "  </nav>\n" + LIVE_BANNER, label="live")
-    return html
+    return html.replace('"/static/', '"')
 
 
 def build_demo_data():
@@ -156,6 +156,10 @@ def main():
     (SITE / "index.html").write_text(build_landing())
     (SITE / "demo.html").write_text(build_demo())
     shutil.copy(STATIC / "blitz.css", SITE / "blitz.css")
+    for asset in ("favicon.svg", "logo.svg", "logo-dark.svg", "favicon.ico", "apple-touch-icon.png",
+                  "icon-512.png", "og-image.png"):
+        if (STATIC / asset).exists():
+            shutil.copy(STATIC / asset, SITE / asset)
     shutil.copy(STATIC / "hero-run.png", SITE / "hero-run.png")
     shutil.copy(SRC / "replay.js", SITE / "replay.js")
     (SITE / "live.html").write_text(build_live())

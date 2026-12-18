@@ -4,6 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Blitz — workspace</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="alternate icon" href="/static/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
+  <meta name="theme-color" content="#FF5B1F" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Blitz" />
+  <meta property="og:title" content="Blitz — your agent says the tests pass. Blitz checks whether they'd catch a bug." />
+  <meta property="og:description" content="Blitz plants small bugs in your code, shows which ones your tests miss, then writes the missing tests and proves each one works." />
+  <meta property="og:image" content="https://blitz-tests.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Blitz — your agent says the tests pass. Blitz checks whether they'd catch a bug." />
+  <meta name="twitter:image" content="https://blitz-tests.pages.dev/og-image.png" />
   <link rel="stylesheet" href="/static/blitz.css" />
   <style>
     .workspace {
@@ -82,7 +96,7 @@
     .switch input:checked + .track { background: var(--accent); }
     .switch input:checked + .track::after { transform: translateX(14px); }
     .switch.disabled { opacity: 0.45; cursor: not-allowed; }
-    .new-dot { font-size: 9.5px; color: var(--accent); border: 1px solid #C7D2FE; background: var(--accent-soft); border-radius: 999px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; font-weight: 600; }
+    .new-dot { font-size: 9.5px; color: var(--accent); border: 1px solid #FED7C3; background: var(--accent-soft); border-radius: 999px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; font-weight: 600; }
     .project-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 330px; }
     .pf-row { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted-2); }
     .pf-row input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 8px 10px; font: 13px var(--mono); }
@@ -105,7 +119,7 @@
     .lane .track2 { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
     .lane .fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width 0.35s ease, background 0.2s; }
     .lane.writing .fill { width: 40%; }
-    .lane.verifying .fill { width: 75%; background: #A5B4FC; }
+    .lane.verifying .fill { width: 75%; background: #FDBA74; }
     .lane.verified .fill { width: 100%; background: var(--caught); }
     .lane.failed .fill { width: 100%; background: #FCA5A5; }
     .lane .meta2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
@@ -184,7 +198,7 @@
     .race-vs { align-self: center; padding: 0 22px; font-weight: 700; font-size: 17px; color: var(--muted); text-align: center; max-width: 230px; }
     .race-vs.won { color: var(--caught); font-size: 20px; }
     .ed-tabs .file { margin-left: auto; align-self: center; padding: 0 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-    .ed-tabs .lang-badge { align-self: center; margin-left: 12px; padding: 2px 9px; border: 1px solid #C7D2FE;
+    .ed-tabs .lang-badge { align-self: center; margin-left: 12px; padding: 2px 9px; border: 1px solid #FED7C3;
       border-radius: 999px; font-family: var(--mono); font-size: 11px; color: var(--accent-hover); background: var(--accent-soft); }
     .editor-pane { display: none; background: var(--bg); }
     .editor-pane.active { display: block; }
@@ -208,7 +222,7 @@
     .cm-host .cm-editor .cm-scroller { font-family: var(--mono); }
     .cm-host .cm-editor .cm-gutters { background: var(--bg-2); border-right: 1px solid var(--line); color: var(--muted); }
     .cm-host .cm-editor.cm-focused { outline: none; }
-    .cm-blitz-line { background: #EEF2FF !important; }
+    .cm-blitz-line { background: #FFF1EB !important; }
 
     .actionbar {
       display: flex;
@@ -281,7 +295,7 @@
       cursor: pointer;
     }
     .chip-btn:hover { border-color: var(--line-2); }
-    .chip-btn.active { color: var(--accent-hover); border-color: #C7D2FE; background: var(--accent-soft); }
+    .chip-btn.active { color: var(--accent-hover); border-color: #FED7C3; background: var(--accent-soft); }
     .chip-btn .n { opacity: 0.65; margin-left: 4px; }
 
     .grid {
@@ -401,7 +415,7 @@
       font-size: 10.5px;
       color: var(--accent-hover);
       background: var(--accent-soft);
-      border: 1px solid #C7D2FE;
+      border: 1px solid #FED7C3;
       border-radius: 999px;
       padding: 1px 8px;
       white-space: nowrap;
@@ -421,7 +435,7 @@
 <body>
   <nav class="topbar">
     <div class="inner">
-      <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Blitz</a>
+      <a class="brand" href="/"><img class="brand-logo" src="/static/logo.svg" alt="Blitz" width="103" height="30" /></a>
       <a class="navlink" href="/">← Home</a>
       <div class="spacer"></div>
       <span class="pill" id="sandbox-pill" style="display:none" title=""><span id="sandbox-pill-text"></span></span>

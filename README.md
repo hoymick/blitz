@@ -1,4 +1,6 @@
-# ⚡ Blitz
+<p><img src="brand/logo.svg" alt="Blitz" height="56"></p>
+
+# Blitz
 
 [![CI](https://github.com/hoymick/blitz/actions/workflows/ci.yml/badge.svg)](https://github.com/hoymick/blitz/actions/workflows/ci.yml)
 [![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](docs/badge.md)
