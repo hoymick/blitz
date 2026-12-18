@@ -163,8 +163,10 @@ def main():
     (SITE / "index.html").write_text(build_landing())
     (SITE / "demo.html").write_text(build_demo())
     shutil.copy(STATIC / "blitz.css", SITE / "blitz.css")
+    import why_matters_bundled  # noqa: E402  (hand-written "why it matters" sentences, bundled examples)
+    why_matters_bundled.build()
     for asset in ("favicon.svg", "logo.svg", "logo-dark.svg", "favicon.ico", "apple-touch-icon.png",
-                  "icon-512.png", "og-image.png"):
+                  "icon-512.png", "og-image.png", "why-matters.json"):
         if (STATIC / asset).exists():
             shutil.copy(STATIC / asset, SITE / asset)
     shutil.copy(STATIC / "hero-run.png", SITE / "hero-run.png")

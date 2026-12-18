@@ -84,11 +84,12 @@ Write ONE new {framework} test named `blitz_{id}` plus a short description, i.e.
 - is deterministic: no Math.random, Date.now/new Date(), timers or network
 - tests observable BEHAVIOUR only: call the code and check results with `expect(...)`, returned values, thrown errors or state; never read source files, never call `.toString()` on functions, never mock or spy on the module under test (`vi.mock`, `jest.mock`, `spyOn` of its exports) and never patch globals or built-ins
 
-Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check an order of exactly 50.00.").
+Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check an order of exactly 50.00."), and in one more plain-English sentence what would go wrong for a user if this bug shipped (e.g. "A $50.00 order would be charged shipping it should get free.").
 
 Reply in exactly this format and nothing else:
 
 REASON: <one plain-English sentence>
+MATTERS: <one plain-English sentence: what goes wrong for a user if this bug ships>
 
 ```{fence}
 <the import lines and the single test, nothing else>

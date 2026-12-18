@@ -503,9 +503,10 @@
   function parseReplyJs(reply) {
     const text = String(reply || "");
     const reason = (text.match(/REASON:\s*(.+)/i) || [])[1] || null;
+    const matters = (text.match(/MATTERS:\s*(.+)/i) || [])[1] || null;
     const block = text.match(/```(?:python|py)?\s*\n([\s\S]*?)```/);
     const code = block ? block[1].trim() : (/(^|\n)\s*def test_/.test(text) ? text.trim() : null);
-    return { reason: reason ? reason.trim() : null, test_code: code };
+    return { reason: reason ? reason.trim() : null, test_code: code, why_matters: matters ? matters.trim() : null };
   }
 
   async function fixFlow(req, emit) {
@@ -571,7 +572,7 @@
     const results = targets.map((m) => ({
       id: m.id, line: m.line, before: m.before, after: m.after, file: null, module: "code_under_test",
       smart: !!m.smart, security: !!m.security, kind: m.kind || null, impact: m.impact || null,
-      verified: false, runtime: null, test_code: null, reason: null, attempts: 0, model_used: null,
+      verified: false, runtime: null, test_code: null, reason: null, why_matters: null, attempts: 0, model_used: null,
       ms: null, detail: null, lanes: [], winner: null, breaking: null, equivalence: null,
       counted: false, _reply: null, _fast: false,
     }));
@@ -591,7 +592,8 @@
         proofId = res.id;
         emit({ type: "proof", id: res.id, line: res.line, before: res.before, after: res.after,
                security: res.security, kind: res.kind || null, impact: res.impact || null,
-               test_code: res.test_code, reason: res.reason, model: proof.model, call_ms: proof.call_ms,
+               test_code: res.test_code, reason: res.reason, why_matters: res.why_matters || null,
+               model: proof.model, call_ms: proof.call_ms,
                fail_line: assertLine(res.test_code), buggy: proof.buggy, fixed: proof.fixed, runtime: res.runtime });
       }
     };
@@ -648,8 +650,9 @@
           cand.reason = early.reason;
           res.test_code = early.test_code;
           res.reason = early.reason;
+          if (early.why_matters) res.why_matters = early.why_matters;
           emit({ type: "candidate", id: m.id, lane: i, test_code: early.test_code, reason: early.reason,
-                 model: rec.model, ms: rec.ms, waiting_python: !pythonReadyFlag });
+                 why_matters: early.why_matters, model: rec.model, ms: rec.ms, waiting_python: !pythonReadyFlag });
         }
         // fast verifier (MicroPython, ~0.5 MB): a test can be verified — and the proof card
         // shown — long before the full Pyodide download finishes; re-verified below once ready

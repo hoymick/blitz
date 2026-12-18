@@ -83,11 +83,12 @@ Write ONE new pytest test function whose name starts with `test_blitz_{id}` (you
 - is deterministic: no randomness, current time, sleeping or network access
 - tests observable BEHAVIOUR only: call the code and check results, return values, raised errors or state; never inspect source code, bytecode (`__code__`, `co_consts`), `inspect`/`dis`, stack frames or local variables (`sys.settrace`, `sys._getframe`, `f_locals`), function attributes like `__defaults__`, or read the module's file; never monkeypatch built-ins (`builtins.max`, ...) or the module under test's own functions/constants
 
-Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check the exact boundary age of 18.").
+Also explain in one plain-English sentence why the existing tests missed this bug (e.g. "Your tests never check the exact boundary age of 18."), and in one more plain-English sentence what would go wrong for a user if this bug shipped (e.g. "18-year-olds would be told they can't vote, and your tests wouldn't notice.").
 
 Reply in exactly this format and nothing else:
 
 REASON: <one plain-English sentence>
+MATTERS: <one plain-English sentence: what goes wrong for a user if this bug ships>
 
 ```python
 <the single test function, with its imports inside or above it>
@@ -136,6 +137,16 @@ def parse_reply(text):
     match = re.search(r"```(?:[\w+-]+)?[ \t]*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
     test_code = match.group(1).strip() if match else None
     return reason, test_code
+
+
+def parse_matters(text):
+    """The "MATTERS:" line of a reply: one plain-English sentence on what goes wrong for a user if
+    the bug ships (asked for in the same call that writes the test). None if absent."""
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("matters:"):
+            return stripped.split(":", 1)[1].strip() or None
+    return None
 
 
 def has_test_named(test_code, mid):
@@ -387,6 +398,7 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
         cand["calls"] += 1
         cand["model"], cand["note"] = call.get("model"), call.get("note")
         reason, test_code = parse_reply(reply)
+        cand["why_matters"] = parse_matters(reply) or cand.get("why_matters")
         cand["test_code"], cand["reason"] = test_code, reason
         if not lang.has_test_named(test_code, mid):
             feedback = lang.missing_test_feedback(mid)
@@ -444,6 +456,7 @@ def _result(mutant, lanes, winner, ms):
         "verified": winner is not None,
         "test_code": winner["test_code"] if winner else (lanes[-1]["test_code"] if lanes else None),
         "reason": winner["reason"] if winner else next((l["reason"] for l in lanes if l["reason"]), None),
+        "why_matters": (winner or {}).get("why_matters") or next((l.get("why_matters") for l in lanes if l.get("why_matters")), None),
         "attempts": sum(l["calls"] for l in lanes),
         "model_used": winner["model"] if winner else (lanes[-1]["model"] if lanes else None),
         "ms": ms,

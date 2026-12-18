@@ -283,6 +283,9 @@
     .nb-cell .k .rec { color: var(--timeout); text-transform: none; letter-spacing: 0; margin-left: 4px; }
     @media (max-width: 1100px) { .nexus-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } .nexus-bar > * + * { border-left: 0; } }
     @media (max-width: 560px) { .nexus-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .why-matters { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 6px 9px; }
+    .why-matters b { color: #92400E; font-weight: 600; }
+    .why-matters .wm-src { color: var(--muted); font-size: 11px; }
     .test-box.candidate { border-style: dashed; }
     .test-box.candidate .bar { color: var(--accent-hover); }
 
@@ -901,9 +904,35 @@
     }
 
     // ---------- examples ----------
+    // "Why does this matter?": hand-written for the bundled examples (shipped with the page),
+    // otherwise the MATTERS sentence from the same AI call that wrote the test
+    let WHY = {};
+    fetch(window.BLITZ_MODE ? "why-matters.json" : "/static/why-matters.json")
+      .then((r) => (r.ok ? r.json() : {})).then((d) => { WHY = (d && d.by_mutant) || {}; scheduleRender(); }).catch(() => {});
+    let EXAMPLES = [];
+    function exampleOfRun() {
+      const run = state.run;
+      if (!run || run.mode === "project") return null;
+      const ex = EXAMPLES.find((e) => e.code === run.code && e.tests === run.tests);
+      return ex ? ex.id : null;
+    }
+    function whyMatters(m) {
+      const ex = exampleOfRun();
+      const k = ex ? `${ex}|${m.line}|${String(m.before).trim()}|${String(m.after).trim()}` : null;
+      if (k && WHY[k]) return { text: WHY[k], source: "bundled" };
+      const f = state.fix[m.id], r = f && f.result;
+      const ai = (r && r.why_matters) || (f && f.candidate && f.candidate.why_matters);
+      return ai ? { text: ai, source: "ai" } : null;
+    }
+    function whyHtml(m) {
+      const w = whyMatters(m);
+      return w ? `<div class="why-matters"><b>Why it matters:</b> ${esc(w.text)}${w.source === "ai" ? ' <span class="wm-src">(AI, same call as the test)</span>' : ""}</div>` : "";
+    }
+
     async function initExamples() {
       let examples = [];
       try { examples = (await (await fetch("/api/examples")).json()).examples || []; } catch { examples = []; }
+      EXAMPLES = examples;
       const box = $("examples");
       const wanted = new URLSearchParams(location.search).get("example");
       const pick = (ex) => {
@@ -1018,6 +1047,7 @@
       let cls = m.status, badge = `<span class="badge ${m.status}">${m.status}</span>`;
       let tags = "";
       let extra = "";
+      if (m.status === "missed") extra += whyHtml(m);
       if (m.security && m.impact) extra += `<div class="why sec">If this shipped: ${esc(m.impact)}</div>`;
       else if (m.smart && m.why) extra += `<div class="why ai">AI: ${esc(m.why)}</div>`;
       if (f) {
@@ -1397,6 +1427,8 @@
             <div class="diff minus"><span class="sign">−</span>${esc(String(ev.before).trim())}</div>
             <div class="diff plus"><span class="sign">+</span>${esc(String(ev.after).trim())}</div>
             <div class="proof-note">Blitz planted this change on line ${ev.line} of your code. Your existing tests still passed on it, so this bug would have shipped unnoticed. ${secTag}</div>
+            ${(() => { const w = whyMatters({ id: ev.id, line: ev.line, before: ev.before, after: ev.after }) || (ev.why_matters ? { text: ev.why_matters, source: "ai" } : null);
+              return w ? `<div class="why-matters"><b>Why it matters:</b> ${esc(w.text)}${w.source === "ai" ? ' <span class="wm-src">(AI)</span>' : ""}</div>` : ""; })()}
           </div>
           <div class="proof-step">
             <div class="proof-step-h"><span class="num">②</span> Blitz wrote this test</div>
@@ -1407,7 +1439,7 @@
             <div class="proof-step-h"><span class="num">③</span> Watch it catch the bug</div>
             <div class="proof-run fail"><span class="verdict">❌ FAILED</span> on the buggy version (the planted bug)<code>${esc(failLine)}</code></div>
             <div class="proof-run pass"><span class="verdict">✅ PASSED</span> on your real code<code>${esc(passLine)}</code></div>
-            <div class="proof-note">Both runs just executed here in your browser (Pyodide + pytest): the test fails on the mutant and passes on the original code.</div>
+            <div class="proof-note">Both runs just executed ${ev.runtime === "micropython" ? "here in your browser (MicroPython fast verifier; re-checked with Pyodide + pytest once it has downloaded)" : ev.runtime === "pyodide" ? "here in your browser (Pyodide + pytest)" : "with pytest"}: the test fails on the mutant and passes on the original code.</div>
           </div>
         </div>`;
       el.classList.add("visible");

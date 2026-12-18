@@ -352,11 +352,12 @@ Write ONE new Rust test: a `#[test]` function named `blitz_{id}` or `blitz_{id}_
 - is deterministic: no randomness, system time, sleeping, threads, files or network
 - tests observable BEHAVIOUR only: call the code and check results with `assert!`, `assert_eq!` or `assert_ne!` (or `#[should_panic]`); never read source files (`include_str!`, `std::fs`), never use `unsafe`, `std::any::type_name` or `std::env`; never modify the module's own code
 
-Also explain in one plain-English sentence why the existing tests missed this bug.
+Also explain in one plain-English sentence why the existing tests missed this bug, and in one more plain-English sentence what would go wrong for a user if this bug shipped.
 
 Reply in exactly this format and nothing else:
 
 REASON: <one plain-English sentence>
+MATTERS: <one plain-English sentence: what goes wrong for a user if this bug ships>
 
 ```rust
 <the single #[test] function, nothing else — no `use` lines needed>

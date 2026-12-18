@@ -73,9 +73,12 @@ self.onmessage = async (e) => {
       if (!buggy) return self.postMessage({ id, ok: true, result: { verdict: "fallback",
         feedback: "the fast verifier could not run this test" } });
       const ms = Math.round(performance.now() - t0);
+      // pytest-style summaries for the proof card (the raw BLITZ_RESULT lines are the harness's)
+      const human = (r) => r.output.split("\n").filter((l) => !/^BLITZ_/.test(l)).concat(
+        `${r.failed ? r.failed + " failed, " : ""}${r.passed} passed (MicroPython)`).join("\n");
       if (buggy.failed >= 1 && buggy.errors === 0) return self.postMessage({ id, ok: true, result: {
-        verdict: "pass", ok: true, ms, detail: { fixed: { status: "pass", output: fixed.output },
-          buggy: { status: "fail", output: buggy.output } } } });
+        verdict: "pass", ok: true, ms, detail: { fixed: { status: "pass", output: human(fixed) },
+          buggy: { status: "fail", output: human(buggy) } } } });
       return self.postMessage({ id, ok: true, result: { verdict: "reject", ms, detail: { fixed, buggy },
         feedback: "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it " +
                   "checks a value where the original and the mutated line behave differently." } });
