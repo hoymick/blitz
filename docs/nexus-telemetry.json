@@ -1,0 +1,206 @@
+{
+ "measured_at": "2026-12-18T08:37:30+00:00",
+ "example": "vote (Voting age, example written for Blitz)",
+ "requested_model": "auto",
+ "swarm": 3,
+ "note": "One real run: smart mutants + the test-writing swarm through Nexus Auto. Per call: the model that answered (response model field), latency (ms), tokens and tokens/s. wall-clock vs summed call time is the parallel fan-out. Time to first token is not measured (non-streaming calls).",
+ "summary": {
+  "calls": 12,
+  "models": {
+   "glm-5p3-flash": 2,
+   "deepseek-v4p1-flash-1214-ultrafast": 9,
+   "glm-5p3": 1
+  },
+  "wall_ms": 7902,
+  "sum_call_ms": 41584,
+  "fan_out": 5.3,
+  "p50_ms": 3575,
+  "p95_ms": 5570,
+  "verified_tests": 4,
+  "score_before": 57,
+  "score_after": 93,
+  "total_ms": 11974
+ },
+ "calls": [
+  {
+   "step": "swarm #0 lane 1",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 1240,
+   "tokens": {
+    "prompt": 545,
+    "completion": 78,
+    "total": 623
+   },
+   "tokens_per_second": 62.9,
+   "temperature": 0.2,
+   "note": null
+  },
+  {
+   "step": "swarm #1 lane 2",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 1599,
+   "tokens": {
+    "prompt": 583,
+    "completion": 283,
+    "total": 866
+   },
+   "tokens_per_second": 177.0,
+   "temperature": 0.55,
+   "note": null
+  },
+  {
+   "step": "swarm #6 lane 2",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 1673,
+   "tokens": {
+    "prompt": 586,
+    "completion": 67,
+    "total": 653
+   },
+   "tokens_per_second": 40.0,
+   "temperature": 0.55,
+   "note": null
+  },
+  {
+   "step": "swarm #1 lane 3",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 2681,
+   "tokens": {
+    "prompt": 591,
+    "completion": 159,
+    "total": 750
+   },
+   "tokens_per_second": 59.3,
+   "temperature": 0.9,
+   "note": null
+  },
+  {
+   "step": "swarm #0 lane 3",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3045,
+   "tokens": {
+    "prompt": 591,
+    "completion": 272,
+    "total": 863
+   },
+   "tokens_per_second": 89.3,
+   "temperature": 0.9,
+   "note": null
+  },
+  {
+   "step": "swarm #7 lane 2",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3164,
+   "tokens": {
+    "prompt": 586,
+    "completion": 213,
+    "total": 799
+   },
+   "tokens_per_second": 67.3,
+   "temperature": 0.55,
+   "note": null
+  },
+  {
+   "step": "swarm #6 lane 3",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3987,
+   "tokens": {
+    "prompt": 594,
+    "completion": 349,
+    "total": 943
+   },
+   "tokens_per_second": 87.5,
+   "temperature": 0.9,
+   "note": null
+  },
+  {
+   "step": "swarm #1 lane 1",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4065,
+   "tokens": {
+    "prompt": 582,
+    "completion": 73,
+    "total": 655
+   },
+   "tokens_per_second": 18.0,
+   "temperature": 0.2,
+   "note": null
+  },
+  {
+   "step": "swarm #6 lane 1",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4379,
+   "tokens": {
+    "prompt": 585,
+    "completion": 350,
+    "total": 935
+   },
+   "tokens_per_second": 79.9,
+   "temperature": 0.2,
+   "note": null
+  },
+  {
+   "step": "swarm #7 lane 1",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4513,
+   "tokens": {
+    "prompt": 585,
+    "completion": 225,
+    "total": 810
+   },
+   "tokens_per_second": 49.9,
+   "temperature": 0.2,
+   "note": null
+  },
+  {
+   "step": "swarm #7 lane 3",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 5135,
+   "tokens": {
+    "prompt": 557,
+    "completion": 87,
+    "total": 644
+   },
+   "tokens_per_second": 16.9,
+   "temperature": 0.9,
+   "note": null
+  },
+  {
+   "step": "swarm #0 lane 2",
+   "group": "swarm",
+   "requested_model": "auto",
+   "model": "glm-5p3-flash",
+   "ms": 6103,
+   "tokens": {
+    "prompt": 546,
+    "completion": 74,
+    "total": 620
+   },
+   "tokens_per_second": 12.1,
+   "temperature": 0.55,
+   "note": null
+  }
+ ]
+}

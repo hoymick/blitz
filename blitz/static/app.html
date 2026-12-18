@@ -1100,8 +1100,13 @@
       callsEl.innerHTML = `<table class="groups"><thead><tr><th>step</th><th>calls</th><th>p50 ms</th><th>p95 ms</th><th>tok/s</th></tr></thead>
           <tbody>${rows}</tbody></table>
         <details class="calls-list"${open}><summary>▸ ${state.calls.length} individual calls</summary>${list}</details>`;
+      const inFlight = Object.values(state.lanes || {}).reduce((n, lanes) =>
+        n + Object.values(lanes).filter((l) => l && (l.state === "writing" || l.state === "verifying")).length, 0);
+      const sumMs = state.calls.reduce((a, c) => a + (c.ms || 0), 0);
       nexusTotal.innerHTML = `${state.calls.length} call${state.calls.length === 1 ? "" : "s"}` +
-        (totalMs != null ? ` · total wall-clock <strong>${(totalMs / 1000).toFixed(1)}s</strong>` : "");
+        (inFlight ? ` · <strong>${inFlight} in flight</strong>` : "") +
+        (totalMs != null ? ` · wall-clock <strong>${(totalMs / 1000).toFixed(1)}s</strong> · summed call time ${(sumMs / 1000).toFixed(1)}s` +
+          (sumMs && totalMs ? ` (fan-out ${(sumMs / totalMs).toFixed(1)}×)` : "") : "");
     }
 
     // ---------- run ----------
@@ -1252,6 +1257,7 @@
             scheduleRender();
           } else if (ev.type === "lane") {
             (state.lanes[ev.id] ||= {})[ev.lane] = { state: ev.state, model: ev.model, ms: ev.ms, angle: ev.angle };
+            if (state.calls.length) renderCalls(null);   // live "calls in flight" counter
             if (ev.state === "verified" || ev.state === "failed") {
               log(ev.state === "verified" ? "caught" : "missed",
                 `#${ev.id} lane ${ev.lane + 1} ${ev.state === "verified" ? "verified ✅" : "failed ❌"} · ${shortModel(ev.model) || "—"} · ${ev.ms} ms`);

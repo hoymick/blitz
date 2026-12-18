@@ -469,10 +469,20 @@
     realFetch(DEMO_URL).then((r) => (r.ok ? r.json() : { enabled: false })).catch(() => ({ enabled: false }))
       .then((d) => {
         live.demo = d || { enabled: false };
+        const badge = document.getElementById("live-demo-badge");
+        if (badge) {
+          if (live.demo.enabled) {
+            badge.textContent = `Free demo AI: on (${live.demo.remaining_day ?? "?"} left today)`;
+            badge.style.color = "var(--caught)"; badge.style.borderColor = "#BBF7D0"; badge.style.background = "#F0FDF4";
+          } else {
+            badge.textContent = "Free demo AI: off on this host — the check still needs no key";
+            badge.style.color = "var(--muted-2)";
+          }
+        }
         const n = document.getElementById("live-demo-note");
         if (n) n.textContent = live.demo.enabled
-          ? `Demo key available for the bundled examples: ${live.demo.remaining_ip} of 5 AI calls left in this 10-minute window (300/day for everyone).`
-          : "No demo key right now: paste your own key for the AI steps.";
+          ? `Bundled examples: free demo AI key (${live.demo.remaining_ip} of 5 AI calls left in this 10-minute window, ${live.demo.remaining_day} left today for everyone). Only custom code needs your own key.`
+          : "No demo key on this host right now: the mutation check needs no key; AI test writing needs your own key (or run Blitz locally).";
         if (typeof window.initAiStatus === "function") window.initAiStatus();
       });
   });

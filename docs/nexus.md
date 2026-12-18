@@ -57,6 +57,23 @@ Other runtime facts:
 - **Usage caps.** If the plan's usage cap is hit, Blitz stops retrying and shows "Fireworks usage cap
   reached (resets …)". Mutation testing keeps working without AI.
 
+## Live telemetry from one real run
+
+[docs/nexus-telemetry.json](nexus-telemetry.json) is one real run of the Voting age example
+(smart mutants + swarm 3, `model="auto"`): every call with the model that answered (response
+`model` field), latency, tokens and tokens/s. The app and the live page show the same data live
+in their Nexus panel: calls in flight, served model per call, latency, tokens/s, and wall-clock
+vs summed call time. Time to first token is not measured (the calls are non-streaming).
+
+| Calls | Models that answered | Wall-clock vs summed call time | Fan-out | p50 / p95 latency | Verified tests | Score |
+|---|---|---|---|---|---|---|
+| 12 | `deepseek-v4p1-flash-1214-ultrafast` ×9, `glm-5p3-flash` ×2, `glm-5p3` ×1 | 7.9 s vs 41.6 s | 5.3× | 3.6 s / 5.6 s | 4 | 57% → 93% |
+
+**Tier ablation, same job (Password checker, 8 missed bugs):** Nexus Auto **12.8 s** (p50 4.8 s,
+answered by Ultra-fast DeepSeek) vs the standard `firerouter` route 17.6 s (p50 8.6 s, mostly the
+non-Ultra-fast DeepSeek). The explicit Ultra-fast router id returns 403 on this key's plan (probed),
+so `auto` is the way to reach Ultra-fast models here. Raw: [nexus-compare.json](nexus-compare.json).
+
 ## Nexus Auto vs other routes: measured
 
 `benchmarks/nexus_compare.py` (2026-12-15; raw data: [nexus-compare.json](nexus-compare.json)) runs

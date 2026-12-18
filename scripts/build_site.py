@@ -56,9 +56,11 @@ def build_landing():
     html = replace(html, '<link rel="stylesheet" href="/static/blitz.css" />',
                    '<link rel="stylesheet" href="blitz.css" />', label="landing")
     # "Try it free" / "Check my tests" open the live mode; the demo button opens the race replay
+    html = replace(html, 'href="/app?example=vote"', 'href="live.html?example=vote"', count_min=3, label="landing")
     html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
                    label="landing")
-    html = replace(html, 'href="/app"', 'href="live.html"', count_min=3, label="landing")
+    if 'href="/app"' in html:
+        html = replace(html, 'href="/app"', 'href="live.html"', label="landing")
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
     assert "/app" not in html.replace("/approve", ""), "landing still links to /app"
     return html
@@ -100,6 +102,7 @@ LIVE_BANNER = f"""
                style="flex:0 0 72px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:12px var(--mono)" />
         <button class="btn sm primary" id="live-use-key">Use key</button>
       </span>
+      <span id="live-demo-badge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;font-weight:600;color:var(--text-2)">Free demo AI: checking…</span>
       <span id="live-progress" style="width:100%;font-size:12px;color:var(--caught);font-family:var(--mono)">Loading Python…</span>
       <span id="live-demo-note" style="width:100%;font-size:12px;color:var(--muted)"></span>
       <span id="live-key-note" style="width:100%;font-size:12px;color:var(--muted)">Your key stays in this tab's memory and is
