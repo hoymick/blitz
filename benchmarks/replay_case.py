@@ -244,10 +244,12 @@ def smoke3_replay(case_id=None, arm="all", lang=None):
         for a in arms:
             tests = saved["arms"].get(a, {}).get("tests") or []
             if not tests:
-                msg = saved["arms"].get(a, {}).get("error") or "no saved tests"
-                print(f"  MISSING  {case['id']} {a}: {msg}")
+                # the arm produced no saved tests for this case (recorded as a miss or incomplete run):
+                # nothing to replay; not a mismatch
+                arm_res = saved["arms"].get(a, {})
+                msg = arm_res.get("error") or (f"recorded {arm_res.get('status') or 'no catch'}, no verified tests saved")
+                print(f"  MISSING  {case['id']} {a}: no saved test — {msg}")
                 verdicts.append((case["id"], a, "-", "MISSING", str(msg)[:80]))
-                mismatches += 1
                 continue
             for t in tests:
                 ev = S3.eval_test(case, buggy, fixed, t["file"], t["test_code"], ctx)
@@ -270,7 +272,8 @@ def smoke3_replay(case_id=None, arm="all", lang=None):
     passed = sum(1 for v in verdicts if v[3] == "PASS")
     print(f"{passed}/{len(verdicts)} replayed tests pass (PASS = the exact saved test fails on the buggy revision and passes on the fixed one)")
     print(f"mismatches vs recorded results: {mismatches}")
-    return 0 if verdicts and mismatches == 0 else 1
+    any_pass = any(v[3] == "PASS" for v in verdicts)
+    return 0 if verdicts and mismatches == 0 and any_pass else 1
 
 
 def python_lang_replay(case_id=None):

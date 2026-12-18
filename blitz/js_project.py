@@ -335,15 +335,18 @@ class JsProject(Project):
             sec = []
             if security:
                 sec, muts = self._with_security(text, muts, rel, self.lang_name(rel))
+            all_muts, all_sec = muts, sec
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
                 sec = [m for m in sec if m["line"] in lines]
             muts = sorted(sec + self._sample(muts), key=lambda m: (m["line"], m["id"]))
+            self._whole = getattr(self, "_whole", {})
+            self._whole[rel] = sorted(all_sec + self._sample(all_muts), key=lambda m: (m["line"], m["id"]))
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
                 next_id += 1
-            if smart:
+            if smart and (muts or self.diff):
                 smart_jobs.append(rel)
         if smart and smart_jobs and ai.is_enabled():
             self.emit({"type": "status", "message": f"Asking Nexus for smart mutants in {len(smart_jobs)} file(s)…"})
@@ -370,7 +373,7 @@ class JsProject(Project):
                                                             focus_lines=focus)
                 except Exception:  # noqa: BLE001
                     extra = []
-                if self.diff:
+                if self.diff and not getattr(self, "diff_fallback", False):
                     lines = set(self.diff["lines"].get(rel, []))
                     extra = [m for m in extra if m["line"] in lines]
                 return rel, extra
@@ -380,6 +383,15 @@ class JsProject(Project):
                     for m in extra:
                         self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
                         next_id += 1
+        if self.diff and not self.mutants:
+            # the changed lines produced no mutants (rule-based or AI): mutate the whole changed files
+            self.diff_fallback = True
+            self.emit({"type": "status", "message": "No mutants on the changed lines — falling back to the whole "
+                                                    "changed files."})
+            for rel, muts in getattr(self, "_whole", {}).items():
+                for m in muts:
+                    self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
+                    next_id += 1
         return self.mutants
 
     # -- verified tests → files ------------------------------------------------------------

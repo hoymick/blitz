@@ -88,41 +88,81 @@ import or collection error does not count.
 These are historical regression catches (generated tests checked against real bug-fix commits),
 separate from the mutation-score benchmarks further down.
 
-## Three-case smoke benchmark (Python · TypeScript · Rust)
+## Cross-language benchmark: Python, TypeScript, Rust
 
-One real historical correctness fix per language, frozen in
-[benchmarks/smoke3_cases.json](benchmarks/smoke3_cases.json) before either arm ran. Both arms get
-the same requested model (`auto`), the same source scope (the files the fix changed) and the same
-existing-test context (the fixed tests minus the upstream regression test); the fix diff, the
-commit message and the upstream regression test are kept out of both prompts, and the buggy
-checkout is used only for scoring. **One-shot** is one model call that writes a test; **Blitz**
-plants mutants on the changed lines and its swarm writes verified tests. A catch = the exact
-generated test fails with an assertion on the buggy commit and passes on the fixed commit;
-build, import and collection errors are errors. Raw data (exact tests, calls, tokens, timings):
-[benchmarks/smoke3_results.json](benchmarks/smoke3_results.json).
+Real historical correctness fixes, pinned to the buggy commit (the parent of the fix) and the
+fixed commit. Each arm gets the same inputs: the changed source files after the fix, the existing
+tests (fixed tests minus the upstream regression test) and nothing else — the fix diff, the commit
+message and the upstream regression test stay out of every prompt; the buggy checkout is used
+only for scoring. **A catch** = the exact generated test fails with an assertion on the buggy
+commit and passes on the fixed commit; build, setup, import, collection and timeout failures are
+errors, never catches.
 
-| Language | Pinned case (buggy → fixed) | One-shot | Blitz | Elapsed (one-shot / Blitz) | Replay command |
+**Python, 10 cases** (frozen list [benchmarks/regressions.json](benchmarks/regressions.json),
+preserved unchanged; raw [benchmarks/regressions_results.json](benchmarks/regressions_results.json),
+per-case [evidence](benchmarks/regressions_evidence.md)):
+
+| Arm | Unique bugs caught | Distinct catching tests | End-to-end p50 |
+|---|---|---|---|
+| Existing tests | 0/10 | 0 | 1.8 s |
+| One-shot Nexus Auto (1 call) | 8/10 | 8 | 18.0 s |
+| **Blitz** | **10/10** | **26** | 72.1 s |
+
+**TypeScript and Rust, plus one Python smoke case** (frozen manifest
+[benchmarks/smoke3_cases.json](benchmarks/smoke3_cases.json); raw
+[benchmarks/smoke3_results.json](benchmarks/smoke3_results.json) with exact generated tests, model
+ids, calls, tokens, timings; 180 s cap per case and arm; `matched` = the same call count as Blitz
+used on that case, min(6, Blitz calls), single-call comparison labelled separately):
+
+| Language | Case (buggy → fixed) | Existing | One-shot (1 call) | Matched-call budget | Blitz (calls · elapsed) |
 |---|---|---|---|---|---|
-| Python | more-itertools `a6df84dc` → `4348a0ec` (slice a `SequenceView`) | miss (test fails on both commits) | miss (1 verified test, passes on both) | 299.6 s / 107.0 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case py-more-itertools-4348a0ec` |
-| TypeScript | ufo `5fb179d5` → `eb29945` (`withBase` / `withoutBase` prefix match) | **catch** | **catch** (1 of 2 verified tests) | 7.1 s / 45.0 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case ts-ufo-eb29945` |
-| Rust | semver `8d8bdb2a` → `ce1fef1` (`'\0'` in parse error messages) | error (test uses a private helper that does not exist on the buggy commit) | error (1 verified test, same; 1 verified test passes on both) | 18.6 s / 108.3 s | `.venv/bin/python benchmarks/replay_case.py --smoke3 --case rs-semver-ce1fef1` |
+| Python | more-itertools `a6df84dc` → `4348a0ec` | miss | error (timeout, 180.6 s) | miss (4 calls) | miss, incomplete (4 calls · 184.8 s) |
+| TypeScript | ufo `5fb179d5` → `eb29945` | miss | **catch** (5.5 s) | **catch** (6 calls) | **catch**, 1/3 tests verified (10 · 56.5 s) |
+| TypeScript | ufo `a7b94e69` → `5cd9e67` | miss | **catch** (7.8 s) | **catch** (4 calls) | miss, 1 test verified (4 · 34.1 s) |
+| TypeScript | ufo `e383832e` → `4d024df` | miss | miss (39.0 s) | miss (6 calls) | **catch**, 3/4 tests verified (13 · 82.5 s) |
+| TypeScript | ufo `4d024df0` → `7959de5` | miss | miss (33.2 s) | miss (6 calls) | **catch**, 3/3 tests verified (10 · 74.7 s) |
+| Rust | semver `cc2cfed6` → `d92a4d8` | miss | miss (39.3 s) | miss (2 calls) | miss, incomplete (2 calls · 183.6 s) |
+| Rust | unicode-segmentation `575c19ce` → `afe6c8e6` | miss | error (compile, 9.2 s) | miss (1 call) | miss, incomplete (0 calls · 183.5 s) |
+| Rust | unicode-segmentation `091fb72c` → `68c127e5` | miss | **catch** (12.2 s) | **catch** (6 calls) | miss, incomplete, 2 tests verified (7 · 192.4 s) |
 
-- **Result: 1 catch per arm out of 3 cases.** TypeScript was caught by both arms. Python was missed
-  by both (the one-shot test failed on both commits; Blitz's verified test passed on both). Rust
-  produced errors, not catches: both generated tests call `QuotedChar`, a private helper the fix
-  introduces, so they compile on the fixed commit and fail to compile on the buggy one. No run
-  was incomplete or timed out; no setup blocker.
-- **Extra work Blitz does:** 20 model calls and 105,317 tokens across the three cases versus 3
-  calls and 77,824 tokens for one-shot (per-case numbers are in the raw JSON).
-- **Replay all of it (no API key, no model calls):** `.venv/bin/python benchmarks/replay_case.py --smoke3`
-  — it replays every saved test from both arms against both pinned revisions with pytest, the
-  project's Vitest and cargo test, and prints `PASS`, `MISS`, `ERROR` or `MISSING` per test
-  (`2/8` replayed tests pass: the two TypeScript catches). It exits 1 unless every replayed test
-  passes. One-time setup: the first run clones the three repos (network) and installs ufo's
-  Vitest dependencies; `cargo` and Node.js must be on PATH.
-- The first Rust pick (semver `af79743`) was dropped before scoring: its own suite fails on a
-  clean fixed checkout with rustc 1.92 (`'\0'` vs `'\u{0}'` in an error-message test), which is
-  exactly what `ce1fef1` fixes.
+Totals over the 8 cases: existing 0/8 · one-shot 3/8 (3 catches, 8 calls, 92,983 tokens, 2
+errors) · matched-call budget 3/8 (10 catches, 35 calls, 552,637 tokens, 0 errors) · Blitz 3/8 (7
+catches, 50 calls, 272,216 tokens, 4 incomplete runs, 0 errors). By language: **TypeScript** —
+one-shot 2/4, matched 2/4, Blitz 3/4; **Rust** — one-shot 1/3, matched 1/3, Blitz 0/3 (all three
+runs hit the 180 s cap before verifying a catching test; two verified tests pass on both
+commits); the single Python smoke case was missed by both arms (one-shot timed out). The 10-case
+Python benchmark above is where Blitz's Python result comes from. Nothing was cherry-picked: the
+cases were frozen in the manifest before any arm ran.
+
+**No-key replay (zero model calls, one command per language):**
+
+```bash
+.venv/bin/python benchmarks/replay_case.py --lang python      # 2/2 PASS  (the two Python bugs one-shot missed)
+.venv/bin/python benchmarks/replay_case.py --lang typescript  # 9/15 saved tests PASS, 4/4 cases with a catch
+.venv/bin/python benchmarks/replay_case.py --lang rust        # 1/7 saved tests PASS (the one-shot catch; Blitz has no Rust catch)
+```
+
+Each replayed test prints its buggy outcome and fixed outcome, is compared with the recorded
+result, and the command exits nonzero if any differs (or if the language has no qualifying
+catch). The actual output of all three runs is saved in
+[benchmarks/replay_output.txt](benchmarks/replay_output.txt); every published replay was run.
+Requirements: `git` and network on the first run (the repos are cloned into
+`benchmarks/.work/regressions/`), Node.js + a one-time `npm`/`pnpm` install of ufo's Vitest
+dependencies, `cargo` for Rust, pytest for Python (in `.venv`).
+
+**PR evidence (real run on PR #1, run 50189075195):** the Blitz check reported **Score 0% → 100%**
+on 9 mutants in the changed lines, **10 verified tests**, **first verified test at 1.6 s**
+(complete run 59.4 s), updated the sticky comment in place and uploaded the `blitz-report`
+artifact (3,365 bytes). The follow-up PR step is blocked by a repository setting
+(`can_approve_pull_request_reviews: false`: GitHub refuses to let Actions open PRs) and is marked
+**unverified**; the action now opens the follow-up as a **draft** PR once that setting is enabled
+(see [docs/pr-bot.md](docs/pr-bot.md)).
+
+**Where Blitz runs:** the hosted browser demo (https://blitz-tests.pages.dev/live.html) runs
+**Python only** (Pyodide in the browser). TypeScript and Rust are **CLI / local-app** features:
+`blitz run` / `blitz fix` / `blitz check` and the local `/app` workspace run Python, TypeScript
+and Rust; the hosted TypeScript / Rust buttons show the hosting blocker (Workers cannot start
+Node.js or Cargo). Demo script and URLs: [docs/DEMO_RUNBOOK.md](docs/DEMO_RUNBOOK.md).
 
 ## The hero flow: Check → Fix → proven tests
 

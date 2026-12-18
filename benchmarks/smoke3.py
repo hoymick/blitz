@@ -156,7 +156,7 @@ def remove_rust_test_fn(path, name):
     while True:
         prev = src.rfind("\n", 0, start - 1) + 1 if start > 0 else 0
         line = src[prev:start].strip()
-        if line.startswith("#["):
+        if line.startswith("#[") or line.startswith("///") or line.startswith("//!"):
             start = prev
         else:
             break
@@ -212,7 +212,8 @@ def _ts_runner(fixed_tree):
 def _ts_run(p, run_cmd, tree, nm, rel):
     if not (tree / "node_modules").exists():
         os.symlink(nm, tree / "node_modules")
-    status, out = run_cmd(p.runner_cmd(tree, [rel]), tree, 180, p.env(tree))
+    files = list(rel) if isinstance(rel, (list, tuple)) else [rel]
+    status, out = run_cmd(p.runner_cmd(tree, files), tree, 180, p.env(tree))
     return status, out
 
 

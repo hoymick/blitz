@@ -1,41 +1,91 @@
 {
  "meta": {
-  "measured_at": "2026-12-17T22:56:39+00:00",
+  "measured_at": "2026-12-18T00:04:37+00:00",
   "model": "auto",
   "budget_seconds": 180,
-  "workers": 3,
-  "cases": 3,
+  "workers": 4,
+  "cases": 8,
   "frozen": "2026-12-17"
  },
  "summary": [
   {
-   "arm": "oneshot",
-   "cases": 3,
-   "cases_caught": 1,
-   "catches": 1,
-   "calls": 3,
-   "tokens_total": 77824,
+   "arm": "existing",
+   "cases": 8,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 0,
+   "tokens_total": 0,
    "incomplete": 0,
-   "errors": 1,
+   "errors": 0,
    "elapsed_s": [
-    299.6,
-    7.1,
-    18.6
+    15.6,
+    1.6,
+    1.4,
+    2.3,
+    2.1,
+    38.9,
+    208.7,
+    106.6
+   ]
+  },
+  {
+   "arm": "oneshot",
+   "cases": 8,
+   "cases_caught": 3,
+   "catches": 3,
+   "calls": 8,
+   "tokens_total": 92983,
+   "incomplete": 0,
+   "errors": 2,
+   "elapsed_s": [
+    180.6,
+    5.5,
+    7.8,
+    39.0,
+    33.2,
+    39.3,
+    9.2,
+    12.2
+   ]
+  },
+  {
+   "arm": "oneshot_matched",
+   "cases": 8,
+   "cases_caught": 3,
+   "catches": 10,
+   "calls": 35,
+   "tokens_total": 552637,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    182.0,
+    16.3,
+    6.0,
+    36.5,
+    38.6,
+    32.6,
+    12.9,
+    16.2
    ]
   },
   {
    "arm": "blitz",
-   "cases": 3,
-   "cases_caught": 1,
-   "catches": 1,
-   "calls": 20,
-   "tokens_total": 105317,
-   "incomplete": 0,
+   "cases": 8,
+   "cases_caught": 3,
+   "catches": 7,
+   "calls": 50,
+   "tokens_total": 272216,
+   "incomplete": 4,
    "errors": 0,
    "elapsed_s": [
-    107.0,
-    45.0,
-    108.3
+    184.8,
+    56.5,
+    34.1,
+    82.5,
+    74.7,
+    183.6,
+    183.5,
+    192.4
    ]
   }
  ],
@@ -52,51 +102,26 @@
    ],
    "runner": "pytest",
    "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 15.6,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
     "oneshot": {
      "arm": "oneshot",
      "catch": false,
-     "error": null,
+     "error": "AI call failed: Request timed out.",
      "calls": 1,
-     "models": [
-      "glm-5p3"
-     ],
-     "tokens": {
-      "prompt": 49175,
-      "completion": 5652,
-      "total": 54827
-     },
-     "call_s": 51.86,
-     "elapsed_s": 299.6,
-     "verdict": {
-      "catch": false,
-      "error": null,
-      "miss": true,
-      "buggy": {
-       "status": "fail",
-       "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5664: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.20s\n"
-      },
-      "fixed": {
-       "status": "fail",
-       "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5680: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.17s\n"
-      }
-     },
-     "tests": [
-      {
-       "id": "oneshot",
-       "file": "tests/test_blitz_smoke_oneshot.py",
-       "catch": false,
-       "error": null,
-       "test_code": "\"\"\"Tests pinning the behaviour of ``random_ordered_range``.\n\nThese tests exercise the new function (and its helpers\n``_random_ordered_indices`` / ``_full_period_lcg``), which returns the\nvalues of a ``range`` object in randomly shuffled order, both for small\nranges (plain shuffle path) and for large ranges (batched LCG path).\n\nThey are deterministic: the global ``random`` state is seeded before each\ncall, and the assertions check order-independent properties (multisets)\nplus a seeded, reproducible \"not in sorted order\" check.\n\"\"\"\n\nimport random\nfrom collections import Counter\n\nimport pytest\n\nimport more_itertools\nfrom more_itertools import random_ordered_range\n\n\ndef test_exported():\n    \"\"\"The new function is part of the public API.\"\"\"\n    assert 'random_ordered_range' in more_itertools.more.__all__\n    assert more_itertools.random_ordered_range is random_ordered_range\n\n\n@pytest.mark.parametrize(\n    'args',\n    [\n        (),\n        (0,),\n        (1,),\n        (10,),\n        (100,),\n        (2, 10),\n        (2, 10, 3),\n        (0, 10, 3),\n        (10, 0, -2),\n        (-10, -1),\n    ],\n)\ndef test_returns_each_range_value_exactly_once(args):\n    \"\"\"The output is a permutation of ``range(*args)``.\"\"\"\n    random.seed(0xF00D)\n    result = list(random_ordered_range(*args))\n    expected = list(range(*args))\n\n    assert len(result) == len(expected)\n    assert Counter(result) == Counter(expected)\n    # All values come from the underlying range object\n    assert all(value in range(*args) for value in result)\n\n\n@pytest.mark.parametrize(\n    'args',\n    [\n        (1023,),  # just under the batch size\n        (1024,),  # exactly the batch size\n        (1025,),  # just over the batch size (LCG path)\n        (2048,),  # exact power of two (LCG mask boundary)\n        (2049,),  # just over a power of two\n        (5000,),\n        (10_000,),\n        (-10_000, 0),\n    ],\n)\ndef test_large_ranges_are_permutations_of_their_range(args):\n    \"\"\"The batched full-period LCG path yields every value exactly once.\"\"\"\n    random.seed(1234567)\n    result = list(random_ordered_range(*args))\n    expected = range(*args)\n\n    assert len(result) == len(expected)\n    assert Counter(result) == Counter(expected)\n\n\ndef test_order_is_shuffled_not_sorted():\n    \"\"\"With a fixed seed, the yielded order is reproducible and is not\n    simply the sorted order of the range.\"\"\"\n    random.seed(42)\n    first = list(random_ordered_range(100))\n    assert first != list(range(100))\n\n    # Reproducibility: same seed, same permutation\n    random.seed(42)\n    second = list(random_ordered_range(100))\n    assert first == second\n\n\ndef test_empty_range():\n    \"\"\"An empty range yields nothing.\"\"\"\n    assert list(random_ordered_range(0)) == []\n    assert list(random_ordered_range(5, 5)) == []\n    assert list(random_ordered_range(5, 0)) == []\n\n\ndef test_lazy_iterator():\n    \"\"\"The function returns an iterator that can be consumed lazily.\"\"\"\n    random.seed(7)\n    it = random_ordered_range(10)\n    # Consume part of it before draining the rest\n    first_item = next(iter(it))\n    assert first_item in range(10)\n    rest = list(it)\n    assert Counter([first_item] + rest) == Counter(range(10))\n",
-       "buggy": {
-        "status": "fail",
-        "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5664: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.20s\n"
-       },
-       "fixed": {
-        "status": "fail",
-        "tail": "     TypeError: range expected at least 1 argument, got 0\n\nmore_itertools/more.py:5680: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_oneshot.py::test_returns_each_range_value_exactly_once[args0]\n1 failed, 21 passed in 0.17s\n"
-       }
-      }
-     ]
+     "elapsed_s": 180.6
     },
     "blitz": {
      "arm": "blitz",
@@ -109,32 +134,31 @@
        "file": "tests/test_blitz_smoke_0.py",
        "catch": false,
        "error": null,
-       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_6_min_size_boundary():\n    from more_itertools.more import set_partitions\n\n    # Explicit k branch: a block of size exactly min_size must be included.\n    assert list(set_partitions('ab', k=1, min_size=2)) == [[['a', 'b']]]\n\n    # k=None branch: the same boundary must be included when k is omitted.\n    assert list(set_partitions('ab', min_size=2)) == [[['a', 'b']]]\n",
+       "test_code": "\"\"\"Blitz verified test\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_6_min_size_inclusive_boundary():\n    from more_itertools.more import set_partitions\n\n    expected = [[['a', 'b']]]\n    assert list(set_partitions('ab', k=1, min_size=2)) == expected\n    assert list(set_partitions('ab', min_size=2)) == expected\n",
        "buggy": {
         "status": "pass",
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+        "tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
        }
       }
      ],
      "error": null,
-     "status": "completed",
-     "incomplete": false,
-     "calls": 6,
+     "status": "incomplete",
+     "incomplete": true,
+     "calls": 4,
      "models": [
-      "deepseek-v4p1-flash-1214-ultrafast",
-      "glm-5p3"
+      "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "tokens": {
-      "prompt": 17739,
-      "completion": 12880,
-      "total": 30619
+      "prompt": 12106,
+      "completion": 9915,
+      "total": 22021
      },
-     "run_s": 106.2,
-     "elapsed_s": 107.0,
+     "run_s": 183.1,
+     "elapsed_s": 184.8,
      "mutants": {
       "total": 10,
       "caught": 8,
@@ -142,10 +166,75 @@
       "smart": 0,
       "score": 80
      },
-     "first_verified_ms": 6527
+     "first_verified_ms": 6583
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "calls": 4,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 151211,
+      "completion": 78817,
+      "total": 230028
+     },
+     "elapsed_s": 182.0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "tests/test_blitz_smoke_matched1.py",
+       "catch": false,
+       "error": null,
+       "test_code": "\"\"\"Tests for ``random_ordered_range()``.\n\n``random_ordered_range(*args)`` yields the values of ``range(*args)`` in\nrandomly shuffled order.  These tests pin that behavior: every value of the\ncorresponding ``range`` object is yielded exactly once, the arguments are\npassed through like ``range``'s, the results are seedable/reproducible via\nthe global ``random`` state, and iteration is lazy.\n\"\"\"\n\nfrom collections import Counter\nfrom itertools import islice\nfrom random import seed\n\nimport pytest\n\nimport more_itertools\nfrom more_itertools import random_ordered_range\n\n\ndef assert_is_permutation(result, expected_range):\n    result = list(result)\n    expected = list(expected_range)\n    assert len(result) == len(expected)\n    # Same multiset of values: no duplicates, no omissions, no extras.\n    assert Counter(result) == Counter(expected)\n\n\ndef test_exported_from_package():\n    assert 'random_ordered_range' in more_itertools.more.__all__\n\n\ndef test_single_argument_is_permutation():\n    # Includes sizes on both sides of the internal batch size (1024),\n    # which switches the shuffling strategy.\n    for n in (0, 1, 2, 3, 5, 10, 100, 1023, 1024, 1025, 2048, 3000):\n        assert_is_permutation(random_ordered_range(n), range(n))\n\n\ndef test_start_stop_arguments():\n    assert_is_permutation(random_ordered_range(2, 11), range(2, 11))\n    assert_is_permutation(random_ordered_range(-5, 6), range(-5, 6))\n    assert_is_permutation(random_ordered_range(0, 1), range(0, 1))\n\n\ndef test_start_stop_step_arguments():\n    assert_is_permutation(random_ordered_range(0, 21, 3), range(0, 21, 3))\n    assert_is_permutation(random_ordered_range(10, -1, -2), range(10, -1, -2))\n    assert_is_permutation(random_ordered_range(0, 100, 7), range(0, 100, 7))\n    # Step larger than the span.\n    assert_is_permutation(random_ordered_range(0, 10, 20), range(0, 10, 20))\n\n\ndef test_empty_ranges_yield_nothing():\n    assert list(random_ordered_range(0)) == []\n    assert list(random_ordered_range(-10)) == []\n    assert list(random_ordered_range(5, 5)) == []\n    assert list(random_ordered_range(10, 0)) == []\n    assert list(random_ordered_range(0, 10, -1)) == []\n    assert list(random_ordered_range(10, 0, 1)) == []\n\n\ndef test_yields_ints():\n    assert all(isinstance(x, int) for x in random_ordered_range(25))\n\n\ndef test_returns_iterator():\n    it = random_ordered_range(10)\n    assert iter(it) is it\n\n\ndef test_order_is_shuffled():\n    seed(20240607)\n    result = list(random_ordered_range(100))\n    # A shuffled order, not just the sorted sequence.\n    assert result != list(range(100))\n    assert_is_permutation(result, range(100))\n\n\ndef test_reproducible_with_seed():\n    seed(1234567)\n    first = list(random_ordered_range(500))\n    seed(1234567)\n    second = list(random_ordered_range(500))\n    assert first == second\n    assert_is_permutation(first, range(500))\n\n\ndef test_lazy_for_large_ranges():\n    # A huge range is not materialized; the first items are available\n    # without generating the whole sequence.\n    n = 10**6\n    it = random_ordered_range(n)\n    head = list(islice(it, 5))\n    assert len(head) == 5\n    assert len(set(head)) == 5\n    assert all(0 <= x < n for x in head)\n\n\ndef test_invalid_argument_count_raises():\n    with pytest.raises(TypeError):\n        random_ordered_range()\n    with pytest.raises(TypeError):\n        random_ordered_range(1, 2, 3, 4)\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE TypeError\n\ntests/test_blitz_smoke_matched1.py:100: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched1.py::test_invalid_argument_count_raises\n1 failed, 10 passed in 0.08s\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE TypeError\n\ntests/test_blitz_smoke_matched1.py:100: Failed\n=========================== short test summary info ============================\nFAILED tests/test_blitz_smoke_matched1.py::test_invalid_argument_count_raises\n1 failed, 10 passed in 0.07s\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "tests/test_blitz_smoke_matched3.py",
+       "catch": false,
+       "error": null,
+       "test_code": "import cmath\nimport importlib\nfrom itertools import count\nfrom operator import mul\nfrom random import seed\n\nimport pytest\n\nimport more_itertools as mi\n\n\ndef test_lazy_modules_marker():\n    more = importlib.import_module('more_itertools.more')\n    assert more.__lazy_modules__ == frozenset({'queue', 'threading'})\n\n\ndef test_bucket_falsey_validator():\n    class FalseyValidator:\n        def __bool__(self):\n            return False\n\n        def __call__(self, value):\n            return value == 'a'\n\n    b = mi.bucket(['a', 'b'], key=lambda x: x, validator=FalseyValidator())\n    assert 'b' not in b\n    assert 'a' in b\n    assert list(b['a']) == ['a']\n\n\ndef test_peekable_negative_step_slices():\n    p = mi.peekable([1, 2, 3])\n    assert p[::-1] == [3, 2, 1]\n\n    p = mi.peekable([1, 2, 3])\n    assert p[:0:-1] == [3, 2]\n\n    p = mi.peekable([0, 1, 2, 3])\n    assert p[2::-1] == [2, 1, 0]\n\n\ndef test_numeric_range_inexact_boundaries():\n    nr = mi.numeric_range(0.0, 1.0, 0.1)\n    values = list(nr)\n    assert len(nr) == len(values)\n    for i, value in enumerate(values):\n        assert nr.index(value) == i\n    assert nr.index(0.30000000000000004) == 3\n    assert 0.30000000000000004 in nr\n\n    for start in (0.0, 0.1, 0.2, 0.3, 0.5, 1.0):\n        for stop in (0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 1.0, 1.1, 2.0):\n            for step in (0.1, 0.2, 0.3, 0.5):\n                nr = mi.numeric_range(start, stop, step)\n                assert len(nr) == len(list(nr))\n\n\ndef test_numeric_range_equality_and_hash():\n    nr1 = mi.numeric_range(0, 5, 2)\n    nr2 = mi.numeric_range(0, 5, 2)\n    assert nr1 == nr2\n    assert hash(nr1) == hash(nr2)\n    assert nr1 != mi.numeric_range(0, 5, 1)\n\n\ndef test_replace_strips_internal_marker():\n    result = list(\n        mi.replace([1, 2], lambda *args: len(args) == 1, ['X'], window_size=2)\n    )\n    assert result == [1, 'X']\n\n\ndef test_sliced_and_chunked_negative_n():\n    with pytest.raises(ValueError):\n        list(mi.sliced([1, 2], -1))\n    with pytest.raises(ValueError):\n        list(mi.chunked([1, 2], -1))\n\n\ndef test_last_with_reversed_none():\n    class ReversedIsNone:\n        __reversed__ = None\n\n        def __iter__(self):\n            return iter([1])\n\n    assert mi.last(ReversedIsNone()) == 1\n\n\ndef test_extract():\n    assert list(mi.extract('abcdef', [2, 0, 2])) == ['c', 'a', 'c']\n    assert list(mi.extract(count(), [1, 3, 3], monotonic=True)) == [1, 3, 3]\n\n    with pytest.raises(ValueError):\n        list(mi.extract('abc', [-1]))\n    with pytest.raises(ValueError):\n        list(mi.extract('abc', [2, 1], monotonic=True))\n    with pytest.raises(IndexError):\n        list(mi.extract('abc', [3]))\n\n\ndef test_serialize_and_synchronized():\n    s = mi.serialize(iter([1, 2]))\n    assert next(s) == 1\n    assert next(s) == 2\n    with pytest.raises(StopIteration):\n        next(s)\n\n    def gen():\n        value = yield 1\n        yield value\n\n    s = mi.serialize(gen())\n    assert next(s) == 1\n    assert s.send(5) == 5\n\n    @mi.synchronized\n    def numbers():\n        yield 1\n        yield 2\n\n    assert list(numbers()) == [1, 2]\n\n\ndef test_concurrent_tee():\n    a, b = mi.concurrent_tee([1, 2, 3], 2)\n    assert list(a) == [1, 2, 3]\n    assert list(b) == [1, 2, 3]\n    assert mi.concurrent_tee([1], 0) == ()\n\n\ndef test_random_ordered_range():\n    seed(0)\n    values = list(mi.random_ordered_range(5))\n    assert sorted(values) == [0, 1, 2, 3, 4]\n\n    seed(0)\n    values = list(mi.random_ordered_range(1, 6, 2))\n    assert sorted(values) == [1, 3, 5]\n\n\ndef test_subfactorial():\n    assert mi.subfactorial(0) == 1\n    assert mi.subfactorial(4) == 9\n    with pytest.raises(ValueError):\n        mi.subfactorial(-1)\n\n\ndef test_nth_prime():\n    assert mi.nth_prime(0) == 2\n    assert mi.nth_prime(100) == 547\n\n\ndef test_argmin_argmax():\n    assert mi.argmin([3, 1, 2]) == 1\n    assert mi.argmax([1, 3, 2]) == 1\n    assert mi.argmin(['aa', 'b'], key=len) == 1\n\n\ndef test_powerset_of_sets():\n    assert list(mi.powerset_of_sets([1, 2])) == [\n        set(),\n        {1},\n        {2},\n        {1, 2},\n    ]\n    assert all(\n        isinstance(s, frozenset)\n        for s in mi.powerset_of_sets([1, 2], baseset=frozenset)\n    )\n\n\ndef test_join_mappings():\n    assert mi.join_mappings(\n        a={'x': 1}, b={'x': 2, 'y': 3}\n    ) == {'x': {'a': 1, 'b': 2}, 'y': {'b': 3}}\n\n\ndef test_dft_idft():\n    x = [1, 2 - 1j, -1j, -1 + 2j]\n    expected = [2, -2 - 2j, -2j, 4 + 4j]\n    transformed = list(mi.dft(x))\n    assert all(cmath.isclose(a, b) for a, b in zip(transformed, expected))\n    assert all(cmath.isclose(a, b) for a, b in zip(mi.idft(transformed), x))\n\n\ndef test_doublestarmap():\n    items = [{'a': 1, 'b': 2}, {'a': 3, 'b': 4}]\n    assert list(mi.doublestarmap(lambda a, b: a + b, items)) == [3, 7]\n\n\ndef test_takewhile_inclusive():\n    assert list(\n        mi.takewhile_inclusive(lambda x: x < 5, [1, 4, 6, 4, 1])\n    ) == [1, 4, 6]\n\n\ndef test_iter_suppress():\n    def gen():\n        yield 1\n        raise RuntimeError\n\n    assert list(mi.iter_suppress(gen(), RuntimeError)) == [1]\n\n\ndef test_filter_map():\n    assert list(\n        mi.filter_map(lambda x: x if x % 2 else None, [1, 2, 3])\n    ) == [1, 3]\n\n\ndef test_unique_in_window():\n    assert list(mi.unique_in_window([0, 1, 0, 2, 3, 0], 3)) == [\n        0,\n        1,\n        2,\n        3,\n        0,\n    ]\n    with pytest.raises(ValueError):\n        list(mi.unique_in_window([1], 0))\n\n\ndef test_duplicates_and_classify_unique():\n    assert list(mi.duplicates_everseen('mississippi')) == [\n        's',\n        'i',\n        's',\n        's',\n        'i',\n        'p',\n        'i',\n    ]\n    assert list(mi.duplicates_justseen('mississippi')) == ['s', 's', 'p']\n    assert list(mi.classify_unique('otto')) == [\n        ('o', True, True),\n        ('t', True, True),\n        ('t', False, False),\n        ('o', True, False),\n    ]\n\n\ndef test_minmax():\n    assert mi.minmax([3, 1, 5]) == (1, 5)\n    assert mi.minmax([], default=(0, 0)) == (0, 0)\n    assert mi.minmax([5, 30], key=str) == (30, 5)\n\n\ndef test_constrained_batches():\n    items = [b'12345', b'123', b'12345678', b'1', b'1', b'12', b'1']\n    assert list(mi.constrained_batches(items, 10)) == [\n        (b'12345', b'123'),\n        (b'12345678', b'1', b'1'),\n        (b'12', b'1'),\n    ]\n    with pytest.raises(ValueError):\n        list(mi.constrained_batches([1], 10, max_count=0))\n\n\ndef test_gray_and_partial_product():\n    assert list(mi.gray_product('AB', 'CD')) == [\n        ('A', 'C'),\n        ('B', 'C'),\n        ('B', 'D'),\n        ('A', 'D'),\n    ]\n    with pytest.raises(ValueError):\n        list(mi.gray_product('A'))\n\n    assert list(mi.partial_product('AB', 'C', 'DEF')) == [\n        ('A', 'C', 'D'),\n        ('B', 'C', 'D'),\n        ('B', 'C', 'E'),\n        ('B', 'C', 'F'),\n    ]\n\n\ndef test_outer_product():\n    assert list(mi.outer_product(mul, range(1, 4), range(1, 6))) == [\n        (1, 2, 3, 4, 5),\n        (2, 4, 6, 8, 10),\n        (3, 6, 9, 12, 15),\n    ]\n    with pytest.raises(ValueError):\n        list(mi.outer_product(mul, [1], []))\n\n\ndef test_windowed_complete():\n    assert list(mi.windowed_complete(range(3), 2)) == [\n        ((), (0, 1), (2,)),\n        ((0,), (1, 2), ()),\n    ]\n    with pytest.raises(ValueError):\n        list(mi.windowed_complete(range(3), 4))\n\n\ndef test_all_unique():\n    assert mi.all_unique('ABCB') is False\n    assert mi.all_unique('ABCb') is True\n    assert mi.all_unique('ABCb', str.lower) is False\n    assert mi.all_unique([[1], [2], [1]]) is False\n\n\ndef test_nth_combinatorics():\n    assert mi.nth_product(8, range(2), range(2), range(2), range(2)) == (\n        1,\n        0,\n        0,\n        0,\n    )\n    assert mi.nth_permutation('ghijk', 2, 5) == ('h', 'i')\n    assert mi.nth_combination_with_replacement(range(5), 3, 5) == (0, 1, 1)\n\n\ndef test_value_chain_and_indices():\n    assert list(mi.value_chain(1, [2, 3], '45')) == [1, 2, 3, '45']\n    assert mi.product_index([8, 2], range(10), range(5)) == 42\n    assert mi.combination_index('adf', 'abcdefg') == 10\n    assert mi.combination_with_replacement_index('adf', 'abcdefg') == 20\n    assert mi.permutation_index([1, 3, 2], range(5)) == 19\n\n\ndef test_countable_chunked_even_zip_broadcast():\n    it = mi.countable(map(str, range(3)))\n    assert it.items_seen == 0\n    assert next(it) == '0'\n    assert it.items_seen == 1\n    assert list(it) == ['1', '2']\n    assert it.items_seen == 3\n\n    assert list(mi.chunked_even([1, 2, 3, 4, 5, 6, 7], 3)) == [\n        [1, 2, 3],\n        [4, 5],\n        [6, 7],\n    ]\n    assert list(mi.chunked_even([1, 2], 0)) == []\n\n    assert list(mi.zip_broadcast([1, 2, 3], ['a', 'b', 'c'], '_')) == [\n        (1, 'a', '_'),\n        (2, 'b', '_'),\n        (3, 'c', '_'),\n    ]\n    with pytest.raises(ValueError):\n        list(mi.zip_broadcast([1, 2], [3], strict=True))\n",
+       "buggy": {
+        "status": "pass",
+        "tail": ".................................                                        [100%]\n33 passed in 0.65s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": ".................................                                        [100%]\n33 passed in 0.35s\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "tests/test_blitz_smoke_matched4.py",
+       "catch": false,
+       "error": null,
+       "test_code": "import more_itertools as mi\n\n\ndef test_peekable_negative_step_without_stop_does_not_overconsume():\n    class Limited:\n        def __init__(self, limit):\n            self.i = 0\n            self.limit = limit\n\n        def __iter__(self):\n            return self\n\n        def __next__(self):\n            if self.i >= self.limit:\n                raise AssertionError(\"consumed too far\")\n            value = self.i\n            self.i += 1\n            return value\n\n    p = mi.peekable(Limited(6))\n    assert p[5::-1] == [5, 4, 3, 2, 1, 0]\n\n\ndef test_bucket_accepts_falsey_validator():\n    class FalseyValidator:\n        def __bool__(self):\n            return False\n\n        def __call__(self, x):\n            return x == 1\n\n    b = mi.bucket([1, 2, 3], key=lambda x: x, validator=FalseyValidator())\n    assert list(b[1]) == [1]\n    assert list(b[2]) == []\n\n\ndef test_replace_does_not_pass_internal_marker_to_predicate():\n    def pred(*args):\n        if not all(isinstance(x, int) for x in args):\n            raise TypeError(\"internal marker passed to predicate\")\n        return args == (1, 2)\n\n    assert list(mi.replace([1, 2, 3], pred, [9], window_size=2)) == [9, 3]\n\n\ndef test_numeric_range_index_float_produced_value():\n    nr = mi.numeric_range(0.0, 1.0, 0.1)\n    assert nr.index(0.30000000000000004) == 3\n    assert 0.30000000000000004 in nr\n\n\ndef test_extract_basic():\n    data = \"abcdefghijklmnopqrstuvwxyz\"\n    assert list(mi.extract(data, [7, 4, 11, 11, 14])) == [\n        \"h\",\n        \"e\",\n        \"l\",\n        \"l\",\n        \"o\",\n    ]\n\n\ndef test_serialize_basic():\n    assert list(mi.serialize(iter([1, 2, 3]))) == [1, 2, 3]\n\n\ndef test_concurrent_tee_basic():\n    a, b = mi.concurrent_tee([1, 2, 3], 2)\n    assert list(a) == [1, 2, 3]\n    assert list(b) == [1, 2, 3]\n",
+       "buggy": {
+        "status": "pass",
+        "tail": ".......                                                                  [100%]\n7 passed in 0.12s\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": ".......                                                                  [100%]\n7 passed in 0.09s\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 4
     }
    },
-   "wall_s": 407.1
+   "wall_s": 563.4
   },
   {
    "id": "ts-ufo-eb29945",
@@ -159,6 +248,20 @@
    ],
    "runner": "vitest",
    "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 1.6,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
     "oneshot": {
      "arm": "oneshot",
      "catch": true,
@@ -169,22 +272,22 @@
      ],
      "tokens": {
       "prompt": 5823,
-      "completion": 2855,
-      "total": 8678
+      "completion": 1274,
+      "total": 7097
      },
-     "call_s": 4.97,
-     "elapsed_s": 7.1,
+     "call_s": 3.14,
+     "elapsed_s": 5.5,
      "verdict": {
       "catch": true,
       "error": null,
       "miss": false,
       "buggy": {
        "status": "fail",
-       "tail": "\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a path with the same prefix as already\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       "tail": "oard\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base segment boundaries\", () => {\n      5|   test(\"withBase does not treat a partial path segment as matching the\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
       },
       "fixed": {
        "status": "pass",
-       "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  23:56:46\n   Duration  314ms (transform 102ms, setup 0ms, import 124ms, tests 4ms, environment 0ms)\n\n"
+       "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:04:43\n   Duration  300ms (transform 93ms, setup 0ms, import 115ms, tests 3ms, environment 0ms)\n\n"
       }
      },
      "tests": [
@@ -193,14 +296,14 @@
        "file": "test/blitz_smoke_oneshot.test.ts",
        "catch": true,
        "error": null,
-       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a path with the same prefix as already based\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a path with the same prefix\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n    expect(withoutBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n\n  test(\"base matching still accepts exact, slash, and query boundaries\", () => {\n    expect(withBase(\"/admin\", \"/admin\")).toBe(\"/admin\");\n    expect(withBase(\"/admin/panel\", \"/admin\")).toBe(\"/admin/panel\");\n    expect(withBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/admin?tab=1\");\n\n    expect(withoutBase(\"/admin\", \"/admin\")).toBe(\"/\");\n    expect(withoutBase(\"/admin/panel\", \"/admin\")).toBe(\"/panel\");\n    expect(withoutBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/?tab=1\");\n  });\n});\n",
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base segment boundaries\", () => {\n  test(\"withBase does not treat a partial path segment as matching the base\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a partial path segment matching the base\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin-dashboard\");\n  });\n});\n",
        "buggy": {
         "status": "fail",
-        "tail": "\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a path with the same prefix as already\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+        "tail": "oard\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:6:52\n      4| describe(\"base segment boundaries\", () => {\n      5|   test(\"withBase does not treat a partial path segment as matching the\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  23:56:46\n   Duration  314ms (transform 102ms, setup 0ms, import 124ms, tests 4ms, environment 0ms)\n\n"
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:04:43\n   Duration  300ms (transform 93ms, setup 0ms, import 115ms, tests 3ms, environment 0ms)\n\n"
        }
       }
      ]
@@ -209,77 +312,1103 @@
      "arm": "blitz",
      "catch": true,
      "catches": 1,
-     "verified": 2,
+     "verified": 3,
      "tests": [
       {
        "id": 4,
        "file": "test/blitz_smoke_0.test.ts",
        "catch": false,
        "error": null,
-       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_4 preserves input when base is followed by a query string\", () => {\n  expect(withBase(\"/base?test\", \"/base\")).toBe(\"/base?test\");\n});",
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_4 keeps a URL unchanged when the base is followed by a query delimiter\", () => {\n  expect(withBase(\"/base?foo=bar\", \"/base\")).toBe(\"/base?foo=bar\");\n});",
        "buggy": {
         "status": "pass",
-        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/buggy\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:28\n   Duration  307ms (transform 93ms, setup 0ms, import 114ms, tests 2ms, environment 0ms)\n\n"
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/buggy\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:36\n   Duration  347ms (transform 108ms, setup 0ms, import 133ms, tests 3ms, environment 0ms)\n\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:29\n   Duration  382ms (transform 98ms, setup 0ms, import 125ms, tests 3ms, environment 0ms)\n\n"
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:37\n   Duration  300ms (transform 93ms, setup 0ms, import 115ms, tests 3ms, environment 0ms)\n\n"
        }
       },
       {
        "id": 10,
        "file": "test/blitz_smoke_1.test.ts",
-       "catch": true,
+       "catch": false,
        "error": null,
-       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_10 treats a hash after the base as not already based\", () => {\n  expect(withBase(\"/base#hash\", \"/base\")).toBe(\"/base/base#hash\");\n});",
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withBase } from \"../src/utils\";\n\ntest(\"blitz_10 preserves input when base is followed by a query string\", () => {\n  expect(withBase(\"/base?foo=1\", \"/base\")).toBe(\"/base?foo=1\");\n});",
        "buggy": {
-        "status": "fail",
-        "tail": "to be '/base/base#hash' // Object.is equality\n\nExpected: \"/base/base#hash\"\nReceived: \"/base#hash\"\n\n \u276f test/blitz_smoke_1.test.ts:5:43\n      3| \n      4| test(\"blitz_10 treats a hash after the base as not already based\", () \u2026\n      5|   expect(withBase(\"/base#hash\", \"/base\")).toBe(\"/base/base#hash\");\n       |                                           ^\n      6| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/buggy\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:37\n   Duration  284ms (transform 93ms, setup 0ms, import 113ms, tests 2ms, environment 0ms)\n\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  23:57:31\n   Duration  382ms (transform 123ms, setup 0ms, import 151ms, tests 4ms, environment 0ms)\n\n"
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:38\n   Duration  295ms (transform 92ms, setup 0ms, import 113ms, tests 2ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": 14,
+       "file": "test/blitz_smoke_2.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ntest(\"blitz_14 preserves input when it starts with base but continues with a non-slash character\", () => {\n  expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin-dashboard\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "board' // Object.is equality\n\nExpected: \"/admin-dashboard\"\nReceived: \"/-dashboard\"\n\n \u276f test/blitz_smoke_2.test.ts:5:53\n      3| \n      4| test(\"blitz_14 preserves input when it starts with base but continues \u2026\n      5|   expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin-dashb\u2026\n       |                                                     ^\n      6| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:05:39\n   Duration  294ms (transform 98ms, setup 0ms, import 120ms, tests 2ms, environment 0ms)\n\n"
        }
       }
      ],
      "error": null,
      "status": "completed",
      "incomplete": false,
-     "calls": 7,
+     "calls": 10,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "tokens": {
-      "prompt": 18540,
-      "completion": 12274,
-      "total": 30814
+      "prompt": 24976,
+      "completion": 14029,
+      "total": 39005
      },
-     "run_s": 41.7,
-     "elapsed_s": 45.0,
+     "run_s": 52.2,
+     "elapsed_s": 56.5,
      "mutants": {
       "total": 15,
-      "caught": 13,
-      "missed": 2,
+      "caught": 12,
+      "missed": 3,
       "smart": 6,
-      "score": 87
+      "score": 80
      },
-     "first_verified_ms": 3768
+     "first_verified_ms": 4746
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": true,
+     "catches": 6,
+     "calls": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 34938,
+      "completion": 7625,
+      "total": 42563
+     },
+     "elapsed_s": 16.3,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "test/blitz_smoke_matched1.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a sibling path as already prefixed\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a partial segment match\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\n\n \u276f test/blitz_smoke_matched1.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a sibling path as already prefixed\", (\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:55\n   Duration  484ms (transform 140ms, setup 0ms, import 171ms, tests 6ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "test/blitz_smoke_matched2.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a shared prefix as an existing base\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/administrator\", \"/admin/\")).toBe(\n      \"/admin/administrator\",\n    );\n  });\n\n  test(\"withoutBase does not strip a shared prefix\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n    expect(withoutBase(\"/administrator\", \"/admin/\")).toBe(\"/administrator\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\n\n \u276f test/blitz_smoke_matched2.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a shared prefix as an existing base\", \u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:50\n   Duration  3.95s (transform 962ms, setup 0ms, import 1.39s, tests 7ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "test/blitz_smoke_matched3.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a longer segment as already prefixed\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a partial segment match\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n    expect(withoutBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n\n  test(\"exact and slash-delimited base matches are still handled\", () => {\n    expect(withBase(\"/admin\", \"/admin\")).toBe(\"/admin\");\n    expect(withBase(\"/admin/foo\", \"/admin\")).toBe(\"/admin/foo\");\n    expect(withoutBase(\"/admin/foo\", \"/admin\")).toBe(\"/foo\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\n\n \u276f test/blitz_smoke_matched3.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a longer segment as already prefixed\",\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  01:05:55\n   Duration  516ms (transform 151ms, setup 0ms, import 181ms, tests 5ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "test/blitz_smoke_matched4.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base boundary handling\", () => {\n  test(\"withBase does not treat a path prefix as an existing base\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a base from a longer path segment\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n    expect(withoutBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n\n  test(\"base boundary still allows exact matches, slashes, and queries\", () => {\n    expect(withBase(\"/admin\", \"/admin\")).toBe(\"/admin\");\n    expect(withBase(\"/admin/\", \"/admin\")).toBe(\"/admin/\");\n    expect(withBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/admin?tab=1\");\n\n    expect(withoutBase(\"/admin\", \"/admin\")).toBe(\"/\");\n    expect(withoutBase(\"/admin/\", \"/admin\")).toBe(\"/\");\n    expect(withoutBase(\"/admin?tab=1\", \"/admin\")).toBe(\"/?tab=1\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "oard\"\n\n \u276f test/blitz_smoke_matched4.test.ts:6:52\n      4| describe(\"base boundary handling\", () => {\n      5|   test(\"withBase does not treat a path prefix as an existing base\", ()\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  01:05:52\n   Duration  3.54s (transform 714ms, setup 0ms, import 773ms, tests 10ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "test/blitz_smoke_matched5.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a partial segment prefix as an existing base\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n  });\n\n  test(\"withoutBase does not strip a partial segment prefix\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin-dashboard\",\n    );\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\n\n \u276f test/blitz_smoke_matched5.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a partial segment prefix as an existin\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:51\n   Duration  3.65s (transform 879ms, setup 0ms, import 964ms, tests 7ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "test/blitz_smoke_matched6.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withBase, withoutBase } from \"../src/utils\";\n\ndescribe(\"base path boundary handling\", () => {\n  test(\"withBase does not treat a longer path segment as already having the base\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\n      \"/admin/admin-dashboard\",\n    );\n    expect(withBase(\"/admin-dashboard/settings\", \"/admin\")).toBe(\n      \"/admin/admin-dashboard/settings\",\n    );\n  });\n\n  test(\"withoutBase does not strip a partial path segment\", () => {\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin-dashboard\");\n    expect(withoutBase(\"/admin-dashboard\", \"/admin/\")).toBe(\"/admin-dashboard\");\n    expect(withoutBase(\"/admin-dashboard/settings\", \"/admin\")).toBe(\n      \"/admin-dashboard/settings\",\n    );\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\n\n \u276f test/blitz_smoke_matched6.test.ts:6:52\n      4| describe(\"base path boundary handling\", () => {\n      5|   test(\"withBase does not treat a longer path segment as already havin\u2026\n      6|     expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\n       |                                                    ^\n      7|       \"/admin/admin-dashboard\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.0.16 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-eb29945/fixed\n\n\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  01:05:55\n   Duration  476ms (transform 141ms, setup 0ms, import 168ms, tests 6ms, environment 0ms)\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 6
     }
    },
-   "wall_s": 52.6
+   "wall_s": 78.9
   },
   {
-   "id": "rs-semver-ce1fef1",
+   "id": "ts-ufo-5cd9e67",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "a7b94e69ff6159de8ddfd4940c90db4708c0d67e",
+   "fixed": "5cd9e676711af3f4e4b5398ddf6ca8d52c1c7e1f",
+   "scope": [
+    "src/utils.ts"
+   ],
+   "runner": "vitest",
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 1.4,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": true,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 5661,
+      "completion": 719,
+      "total": 6380
+     },
+     "call_s": 5.65,
+     "elapsed_s": 7.8,
+     "verdict": {
+      "catch": true,
+      "error": null,
+      "miss": false,
+      "buggy": {
+       "status": "fail",
+       "tail": "m' // Object.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:30:46\n     28|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n     29|       () => {\n     30|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     31|       },\n     32|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  12 passed (12)\n   Start at  08:35:21\n   Duration  287ms (transform 74ms, setup 0ms, import 97ms, tests 6ms, environment 0ms)\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "test/blitz_smoke_oneshot.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ndescribe(\"withoutBase (leading slash collapse)\", () => {\n  const tests = [\n    // Prevents protocol-relative URL injection\n    { base: \"/legacy\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    { base: \"/legacy/\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    // Multiple leading slashes are collapsed\n    { base: \"/base\", input: \"/base///path\", out: \"/path\" },\n    { base: \"/base/\", input: \"/base//foo\", out: \"/foo\" },\n    { base: \"/foo\", input: \"/foo//bar//baz\", out: \"/bar//baz\" },\n    // Only leading slashes are collapsed, inner ones preserved\n    { base: \"/foo\", input: \"/foo/a//b\", out: \"/a//b\" },\n    // Trailing slash-only remainder still yields \"/\"\n    { base: \"/base\", input: \"/base//\", out: \"/\" },\n    { base: \"/base\", input: \"/base/\", out: \"/\" },\n    // Query-only remainder\n    { base: \"/api\", input: \"/api//?q=1\", out: \"/?q=1\" },\n    // Normal single-slash behaviour is unchanged\n    { base: \"/base\", input: \"/base/a\", out: \"/a\" },\n    { base: \"/base/\", input: \"/base/a\", out: \"/a\" },\n    { base: \"/admin\", input: \"/admin-dashboard\", out: \"/admin-dashboard\" },\n  ];\n\n  for (const t of tests) {\n    test(\n      JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n      () => {\n        expect(withoutBase(t.input, t.base)).toBe(t.out);\n      },\n    );\n  }\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "m' // Object.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_oneshot.test.ts:30:46\n     28|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n     29|       () => {\n     30|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     31|       },\n     32|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  12 passed (12)\n   Start at  08:35:21\n   Duration  287ms (transform 74ms, setup 0ms, import 97ms, tests 6ms, environment 0ms)\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "verified": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "test/blitz_smoke_0.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ntest(\"blitz_0 preserves query string when removing a trailing-slash base\", () => {\n  expect(withoutBase(\"/base?test\", \"/base/\")).toBe(\"/?test\");\n});",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/buggy\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  08:35:55\n   Duration  273ms (transform 74ms, setup 0ms, import 96ms, tests 3ms, environment 0ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  08:35:56\n   Duration  276ms (transform 77ms, setup 0ms, import 99ms, tests 3ms, environment 0ms)\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 4,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 12312,
+      "completion": 6564,
+      "total": 18876
+     },
+     "run_s": 32.7,
+     "elapsed_s": 34.1,
+     "mutants": {
+      "total": 4,
+      "caught": 3,
+      "missed": 1,
+      "smart": 4,
+      "score": 75
+     },
+     "first_verified_ms": 3843
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": true,
+     "catches": 2,
+     "calls": 4,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 22644,
+      "completion": 2216,
+      "total": 24860
+     },
+     "elapsed_s": 6.0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "test/blitz_smoke_matched1.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ndescribe(\"withoutBase (leading slash collapse)\", () => {\n  const tests = [\n    // Prevents protocol-relative URL injection\n    { base: \"/legacy\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    { base: \"/legacy/\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    // Multiple leading slashes are collapsed\n    { base: \"/foo\", input: \"/foo///bar\", out: \"/bar\" },\n    { base: \"/foo/\", input: \"/foo///bar\", out: \"/bar\" },\n    // Resulting empty path still normalizes to \"/\"\n    { base: \"/base\", input: \"/base//\", out: \"/\" },\n    { base: \"/base/\", input: \"/base//\", out: \"/\" },\n    // Query and fragment are preserved after collapsing\n    { base: \"/base\", input: \"/base//?q=1\", out: \"/?q=1\" },\n    { base: \"/base\", input: \"/base//#frag\", out: \"/#frag\" },\n    { base: \"/base\", input: \"/base//a?b=c#d\", out: \"/a?b=c#d\" },\n    // Single (normal) leading slash behaviour is unchanged\n    { base: \"/base\", input: \"/base/a\", out: \"/a\" },\n    { base: \"/base\", input: \"/base/\", out: \"/\" },\n    // Non-matching inputs are untouched\n    { base: \"/base\", input: \"/other//path\", out: \"/other//path\" },\n  ];\n\n  for (const t of tests) {\n    test(\n      `${JSON.stringify(t.input)} - ${JSON.stringify(t.base)}`,\n      () => {\n        expect(withoutBase(t.input, t.base)).toBe(t.out);\n      },\n    );\n  }\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "' // Object.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_matched1.test.ts:30:46\n     28|       `${JSON.stringify(t.input)} - ${JSON.stringify(t.base)}`,\n     29|       () => {\n     30|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     31|       },\n     32|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  12 passed (12)\n   Start at  08:36:01\n   Duration  299ms (transform 79ms, setup 0ms, import 102ms, tests 6ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "test/blitz_smoke_matched2.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "// test/blitz_smoke.test.ts\nimport { describe, expect, test } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ndescribe(\"withoutBase (leading slash collapse)\", () => {\n  test(\"does not produce a protocol-relative URL\", () => {\n    // Before the fix this returned \"//evil.com\", which browsers treat\n    // as a protocol-relative URL pointing at evil.com.\n    expect(withoutBase(\"/legacy//evil.com\", \"/legacy\")).toBe(\"/evil.com\");\n  });\n\n  test(\"collapses multiple leading slashes after base removal\", () => {\n    expect(withoutBase(\"/base///foo\", \"/base\")).toBe(\"/foo\");\n    expect(withoutBase(\"/base//a//b\", \"/base\")).toBe(\"/a//b\");\n  });\n\n  test(\"keeps regular base removal behaviour intact\", () => {\n    expect(withoutBase(\"/base/a\", \"/base\")).toBe(\"/a\");\n    expect(withoutBase(\"/base/\", \"/base\")).toBe(\"/\");\n    expect(withoutBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin-dashboard\");\n  });\n\n  test(\"only slashes directly after the base are collapsed\", () => {\n    // The double slash inside the path (not leading) must be preserved.\n    expect(withoutBase(\"/base/a//b\", \"/base\")).toBe(\"/a//b\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "l.com\"\n\n \u276f test/blitz_smoke_matched2.test.ts:9:57\n      7|     // Before the fix this returned \"//evil.com\", which browsers treat\n      8|     // as a protocol-relative URL pointing at evil.com.\n      9|     expect(withoutBase(\"/legacy//evil.com\", \"/legacy\")).toBe(\"/evil.co\u2026\n       |                                                         ^\n     10|   });\n     11|\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v4.1.5 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-5cd9e67/fixed\n\n\u00b7\u00b7\u00b7\u00b7\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  08:36:00\n   Duration  304ms (transform 82ms, setup 0ms, import 106ms, tests 7ms, environment 0ms)\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "test/blitz_smoke_matched3.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "// test/blitz_smoke.test.ts\nimport { describe, expect, test } from \"vitest\";\nimport { withoutBase, withBase } from \"../src/utils\";\n\ndescribe(\"withoutBase leading slash collapsing (protocol-relative injection guard)\", () => {\n  const tests = [\n    // Regression: previously returned \"//evil.com\" (protocol-relative URL)\n    { base: \"/legacy\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    { base: \"/legacy/\", input: \"/legacy///evil.com\", out: \"/evil.com\" },\n    { base: \"/base\", input: \"/base//a\", out: \"/a\" },\n    { base: \"/base/\", input: \"/base//a\", out: \"/a\" },\n    { base: \"/\", input: \"//foo//bar\", out: \"/foo/bar\" },\n    { base: \"/foo\", input: \"/foo///deep/path\", out: \"/deep/path\" },\n    // Normal single-slash behaviour must remain unchanged\n    { base: \"/base\", input: \"/base/a\", out: \"/a\" },\n    { base: \"/base/\", input: \"/base/a\", out: \"/a\" },\n    { base: \"/api\", input: \"/api?test\", out: \"/?test\" },\n    { base: \"/admin/\", input: \"/admin-dashboard\", out: \"/admin-dashboard\" },\n    { base: \"/admin/\", input: \"/admin/dashboard\", out: \"/dashboard\" },\n  ];\n\n  for (const t of tests) {\n    test(\n      JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base) + \" => \" + JSON.stringify(t.out),\n      () => {\n        expect(withoutBase(t.input, t.base)).toBe(t.out);\n      },\n    );\n  }\n});\n\ndescribe(\"withBase unaffected by slash collapsing\", () => {\n  test(\"base is still detected with boundary characters\", () => {\n    expect(withBase(\"/admin-dashboard\", \"/admin\")).toBe(\"/admin/admin-dashboard\");\n    expect(withBase(\"/admin/dashboard\", \"/admin\")).toBe(\"/admin/dashboard\");\n    expect(withBase(\"/admin-dashboard\", \"/admin/\")).toBe(\"/admin/admin-dashboard\");\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "ect.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_matched3.test.ts:26:46\n     24|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base) + \" => \u2026\n     25|       () => {\n     26|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     27|       },\n     28|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "ject.is equality\n\nExpected: \"/foo/bar\"\nReceived: \"//foo//bar\"\n\n \u276f test/blitz_smoke_matched3.test.ts:26:46\n     24|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base) + \" => \u2026\n     25|       () => {\n     26|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     27|       },\n     28|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "test/blitz_smoke_matched4.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { withoutBase } from \"../src/utils\";\n\ndescribe(\"withoutBase (leading slash collapsing)\", () => {\n  const tests = [\n    // Prevents protocol-relative URL injection\n    { base: \"/legacy\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    { base: \"/legacy/\", input: \"/legacy//evil.com\", out: \"/evil.com\" },\n    // Multiple leading slashes are collapsed\n    { base: \"/foo\", input: \"/foo///bar\", out: \"/bar\" },\n    { base: \"/foo\", input: \"/foo//bar//baz\", out: \"/bar//baz\" },\n    // Root base also collapses leading slashes\n    { base: \"/\", input: \"//evil.com\", out: \"/evil.com\" },\n    // Single slash behaviour is unchanged\n    { base: \"/foo\", input: \"/foo/bar\", out: \"/bar\" },\n    { base: \"/base\", input: \"/base/a\", out: \"/a\" },\n    // Query strings are preserved\n    { base: \"/api\", input: \"/api//v2?test\", out: \"/v2?test\" },\n  ];\n\n  for (const t of tests) {\n    test(\n      JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n      () => {\n        expect(withoutBase(t.input, t.base)).toBe(t.out);\n      },\n    );\n  }\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "' // Object.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_matched4.test.ts:25:46\n     23|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n     24|       () => {\n     25|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     26|       },\n     27|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "' // Object.is equality\n\nExpected: \"/evil.com\"\nReceived: \"//evil.com\"\n\n \u276f test/blitz_smoke_matched4.test.ts:25:46\n     23|       JSON.stringify(t.input) + \" - \" + JSON.stringify(t.base),\n     24|       () => {\n     25|         expect(withoutBase(t.input, t.base)).toBe(t.out);\n       |                                              ^\n     26|       },\n     27|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 4
+    }
+   },
+   "wall_s": 49.6
+  },
+  {
+   "id": "ts-ufo-4d024df",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "e383832e6aa1253a0b423cbb588bc0716f274f83",
+   "fixed": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+   "scope": [
+    "src/query.ts"
+   ],
+   "runner": "vitest",
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 2.3,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 2026,
+      "completion": 3720,
+      "total": 5746
+     },
+     "call_s": 33.05,
+     "elapsed_s": 39.0,
+     "verdict": {
+      "catch": false,
+      "error": null,
+      "miss": true,
+      "buggy": {
+       "status": "fail",
+       "tail": "ype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_oneshot.test.ts:7:15\n      5| describe(\"parseQuery: prototype pollution hardening\", () => {\n      6|   test(\"result object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=1&bar=2\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+      },
+      "fixed": {
+       "status": "fail",
+       "tail": "ype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_oneshot.test.ts:7:15\n      5| describe(\"parseQuery: prototype pollution hardening\", () => {\n      6|   test(\"result object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=1&bar=2\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "test/blitz_smoke_oneshot.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "// test/blitz_smoke.test.ts\nimport { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery: prototype pollution hardening\", () => {\n  test(\"result object has a null prototype\", () => {\n    const q = parseQuery(\"?foo=1&bar=2\");\n    expect(Object.getPrototypeOf(q)).toBe(null);\n  });\n\n  test(\"inherited Object.prototype members are not visible on the result\", () => {\n    const q = parseQuery(\"?foo=1\") as any;\n    // With a plain `{}` these would be inherited from Object.prototype.\n    expect(q.hasOwnProperty).toBeUndefined();\n    expect(q.constructor).toBeUndefined();\n  });\n\n  test(\"`__proto__` keys are ignored\", () => {\n    const q = parseQuery(\"?__proto__=evil&foo=bar\");\n    expect(q).toEqual({ foo: \"bar\" });\n    // On a null-prototype object there is no `__proto__` accessor either.\n    expect((q as any).__proto__).toBeUndefined();\n  });\n\n  test(\"`constructor` keys are ignored\", () => {\n    const q = parseQuery(\"?constructor=evil&foo=bar\") as any;\n    expect(Object.keys(q)).toEqual([\"foo\"]);\n    expect(q.foo).toBe(\"bar\");\n    expect(q.constructor).toBeUndefined();\n  });\n\n  test(\"`constructor` without a value is ignored too\", () => {\n    const q = parseQuery(\"?constructor&foo=bar\") as any;\n    expect(Object.keys(q)).toEqual([\"foo\"]);\n  });\n\n  test(\"parsing dangerous keys does not pollute Object.prototype\", () => {\n    parseQuery(\"?__proto__=1&constructor=2\");\n    expect(({} as any).polluted).toBeUndefined();\n    expect(({} as any).constructor).toBe(Object);\n  });\n\n  test(\"regular parsing behaviour is preserved\", () => {\n    expect(parseQuery(\"\")).toEqual({});\n    expect(parseQuery(\"?a=1&b=2\")).toEqual({ a: \"1\", b: \"2\" });\n    expect(parseQuery(\"a=1\")).toEqual({ a: \"1\" });\n    expect(parseQuery(\"?param=3&param=\")).toEqual({ param: [\"3\", \"\"] });\n    expect(parseQuery(\"?param=&param=2&param=3\")).toEqual({\n      param: [\"\", \"2\", \"3\"],\n    });\n    expect(parseQuery(\"?x\")).toEqual({ x: \"\" });\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "ype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_oneshot.test.ts:7:15\n      5| describe(\"parseQuery: prototype pollution hardening\", () => {\n      6|   test(\"result object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=1&bar=2\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "ype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_oneshot.test.ts:7:15\n      5| describe(\"parseQuery: prototype pollution hardening\", () => {\n      6|   test(\"result object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=1&bar=2\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 3,
+     "verified": 4,
+     "tests": [
+      {
+       "id": 0,
+       "file": "test/blitz_smoke_0.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_0 parseQuery returns an object without Object.prototype inheritance\", () => {\n  expect(\"toString\" in parseQuery(\"\")).toBe(false);\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": " inheritance\nAssertionError: expected true to be false // Object.is equality\n\n- Expected\n+ Received\n\n- false\n+ true\n\n \u276f test/blitz_smoke_0.test.ts:5:40\n      3| \n      4| test(\"blitz_0 parseQuery returns an object without Object.prototype in\u2026\n      5|   expect(\"toString\" in parseQuery(\"\")).toBe(false);\n       |                                        ^\n      6| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_0.test.ts (1 test) 4ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:30\n   Duration  1.09s (transform 147ms, setup 0ms, collect 184ms, tests 4ms, environment 0ms, prepare 281ms)\n\n"
+       }
+      },
+      {
+       "id": 1,
+       "file": "test/blitz_smoke_1.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_1 parseQuery returns an object whose prototype chain terminates at null\", () => {\n  const parsed = parseQuery(\"a=1\");\n  expect(Object.getPrototypeOf(Object.getPrototypeOf(parsed))).toBe(null);\n});",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/buggy\n\n \u2713 test/blitz_smoke_1.test.ts (1 test) 3ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:32\n   Duration  876ms (transform 77ms, setup 0ms, collect 78ms, tests 3ms, environment 0ms, prepare 142ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_1.test.ts (1 test) 3ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:34\n   Duration  762ms (transform 78ms, setup 0ms, collect 86ms, tests 3ms, environment 0ms, prepare 171ms)\n\n"
+       }
+      },
+      {
+       "id": 2,
+       "file": "test/blitz_smoke_2.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_2 parses toString as an own string value rather than an inherited Object.prototype function\", () => {\n  const result = parseQuery(\"toString=foo\");\n  expect(result.toString).toBe(\"foo\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "'foo' // Object.is equality\n\n- Expected: \n\"foo\"\n\n+ Received: \n[\n  [Function toString],\n  \"foo\",\n]\n\n \u276f test/blitz_smoke_2.test.ts:6:27\n      4| test(\"blitz_2 parses toString as an own string value rather than an in\u2026\n      5|   const result = parseQuery(\"toString=foo\");\n      6|   expect(result.toString).toBe(\"foo\");\n       |                           ^\n      7| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_2.test.ts (1 test) 3ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:36\n   Duration  659ms (transform 68ms, setup 0ms, collect 70ms, tests 3ms, environment 0ms, prepare 142ms)\n\n"
+       }
+      },
+      {
+       "id": 5,
+       "file": "test/blitz_smoke_3.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseQuery } from \"../src/query\";\n\ntest(\"blitz_5 parses an Object.prototype key as an own query value\", () => {\n  const parsed = parseQuery(\"toString=foo\");\n  expect(parsed[\"toString\"]).toBe(\"foo\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "// Object.is equality\n\n- Expected: \n\"foo\"\n\n+ Received: \n[\n  [Function toString],\n  \"foo\",\n]\n\n \u276f test/blitz_smoke_3.test.ts:6:30\n      4| test(\"blitz_5 parses an Object.prototype key as an own query value\", (\u2026\n      5|   const parsed = parseQuery(\"toString=foo\");\n      6|   expect(parsed[\"toString\"]).toBe(\"foo\");\n       |                              ^\n      7| });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-4d024df/fixed\n\n \u2713 test/blitz_smoke_3.test.ts (1 test) 2ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:06:38\n   Duration  605ms (transform 79ms, setup 0ms, collect 78ms, tests 2ms, environment 0ms, prepare 114ms)\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 13,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 22301,
+      "completion": 27093,
+      "total": 49394
+     },
+     "run_s": 70.9,
+     "elapsed_s": 82.5,
+     "mutants": {
+      "total": 6,
+      "caught": 2,
+      "missed": 4,
+      "smart": 6,
+      "score": 33
+     },
+     "first_verified_ms": 9698
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "calls": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 12481,
+      "completion": 21553,
+      "total": 34034
+     },
+     "elapsed_s": 36.5,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "test/blitz_smoke_matched1.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype pollution protections\", () => {\n  test(\"ignores __proto__ and constructor keys and returns a null-prototype object\", () => {\n    const parsed = parseQuery(\"?__proto__=polluted&constructor=bad&safe=ok\");\n\n    expect(Object.getPrototypeOf(parsed)).toBeNull();\n    expect(Object.keys(parsed)).toEqual([\"safe\"]);\n    expect(parsed.safe).toBe(\"ok\");\n\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"__proto__\")).toBe(false);\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"constructor\")).toBe(false);\n    expect((parsed as any).__proto__).toBeUndefined();\n    expect((parsed as any).constructor).toBeUndefined();\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "z_smoke_matched1.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protections\", () => {\n      5|   test(\"ignores __proto__ and constructor keys and returns a null-prot\u2026\n      6|     const parsed = parseQuery(\"?__proto__=polluted&constructor=bad&saf\u2026\n       |                    ^\n      7| \n      8|     expect(Object.getPrototypeOf(parsed)).toBeNull();\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "z_smoke_matched1.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protections\", () => {\n      5|   test(\"ignores __proto__ and constructor keys and returns a null-prot\u2026\n      6|     const parsed = parseQuery(\"?__proto__=polluted&constructor=bad&saf\u2026\n       |                    ^\n      7| \n      8|     expect(Object.getPrototypeOf(parsed)).toBeNull();\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "test/blitz_smoke_matched2.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype pollution protection\", () => {\n  test(\"ignores __proto__ and constructor keys\", () => {\n    const parsed = parseQuery(\"?__proto__=polluted&constructor=evil&safe=ok\");\n\n    expect(Object.keys(parsed)).toEqual([\"safe\"]);\n    expect(parsed.safe).toBe(\"ok\");\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"__proto__\")).toBe(false);\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"constructor\")).toBe(false);\n    expect((parsed as any).__proto__).toBeUndefined();\n    expect((parsed as any).constructor).toBeUndefined();\n  });\n\n  test(\"ignores encoded forbidden keys\", () => {\n    const parsed = parseQuery(\n      \"?%5F%5Fproto%5F%5F=polluted&constructor=evil&ok=1\",\n    );\n\n    expect(Object.keys(parsed)).toEqual([\"ok\"]);\n    expect(parsed.ok).toBe(\"1\");\n    expect((parsed as any).__proto__).toBeUndefined();\n    expect((parsed as any).constructor).toBeUndefined();\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "nction\n \u276f test/blitz_smoke_matched2.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\"?__proto__=polluted&constructor=evil&sa\u2026\n       |                    ^\n      7| \n      8|     expect(Object.keys(parsed)).toEqual([\"safe\"]);\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "nction\n \u276f test/blitz_smoke_matched2.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\"?__proto__=polluted&constructor=evil&sa\u2026\n       |                    ^\n      7| \n      8|     expect(Object.keys(parsed)).toEqual([\"safe\"]);\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "test/blitz_smoke_matched3.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype pollution protection\", () => {\n  test(\"ignores __proto__ and constructor keys\", () => {\n    const parsed = parseQuery(\n      \"__proto__=polluted&constructor=bad&safe=ok\",\n    );\n\n    expect(Object.keys(parsed)).toEqual([\"safe\"]);\n    expect(parsed.safe).toBe(\"ok\");\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"__proto__\")).toBe(\n      false,\n    );\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"constructor\")).toBe(\n      false,\n    );\n  });\n\n  test(\"returns an object without Object.prototype in its prototype chain\", () => {\n    const parsed = parseQuery(\"a=1\");\n\n    expect(Object.getPrototypeOf(parsed)).not.toBe(Object.prototype);\n    expect((parsed as any).toString).toBeUndefined();\n    expect((parsed as any).constructor).toBeUndefined();\n  });\n\n  test(\"does not pollute Object.prototype\", () => {\n    parseQuery(\"__proto__=polluted&constructor=bad\");\n\n    expect(({} as any).polluted).toBeUndefined();\n    expect((Object.prototype as any).polluted).toBeUndefined();\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched3.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\n       |                    ^\n      7|       \"__proto__=polluted&constructor=bad&safe=ok\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched3.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\n       |                    ^\n      7|       \"__proto__=polluted&constructor=bad&safe=ok\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "test/blitz_smoke_matched4.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype pollution guards\", () => {\n  test(\"ignores __proto__ and constructor keys\", () => {\n    const parsed = parseQuery(\n      \"__proto__=polluted&constructor=evil&safe=ok\",\n    );\n\n    expect(Object.getPrototypeOf(parsed)).toBeNull();\n    expect(Object.keys(parsed)).toEqual([\"safe\"]);\n    expect(parsed.safe).toBe(\"ok\");\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"__proto__\")).toBe(\n      false,\n    );\n    expect(Object.prototype.hasOwnProperty.call(parsed, \"constructor\")).toBe(\n      false,\n    );\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "eys\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched4.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution guards\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\n       |                    ^\n      7|       \"__proto__=polluted&constructor=evil&safe=ok\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "eys\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched4.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution guards\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const parsed = parseQuery(\n       |                    ^\n      7|       \"__proto__=polluted&constructor=evil&safe=ok\",\n      8|     );\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "test/blitz_smoke_matched5.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype pollution protection\", () => {\n  test(\"ignores __proto__ and constructor keys\", () => {\n    const result = parseQuery(\"__proto__=polluted&constructor=bad&safe=ok\");\n\n    expect(Object.keys(result)).toEqual([\"safe\"]);\n    expect(result.safe).toBe(\"ok\");\n    expect(Object.prototype.hasOwnProperty.call(result, \"__proto__\")).toBe(false);\n    expect(Object.prototype.hasOwnProperty.call(result, \"constructor\")).toBe(false);\n    expect((result as any).constructor).toBeUndefined();\n  });\n\n  test(\"does not inherit Object.prototype properties\", () => {\n    const result = parseQuery(\"toString=value&hasOwnProperty=yes\");\n\n    expect(Object.prototype.hasOwnProperty.call(result, \"toString\")).toBe(true);\n    expect(result[\"toString\"]).toBe(\"value\");\n    expect(Object.prototype.hasOwnProperty.call(result, \"hasOwnProperty\")).toBe(true);\n    expect(result[\"hasOwnProperty\"]).toBe(\"yes\");\n    expect(\"valueOf\" in result).toBe(false);\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "nction\n \u276f test/blitz_smoke_matched5.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const result = parseQuery(\"__proto__=polluted&constructor=bad&safe\u2026\n       |                    ^\n      7| \n      8|     expect(Object.keys(result)).toEqual([\"safe\"]);\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "nction\n \u276f test/blitz_smoke_matched5.test.ts:6:20\n      4| describe(\"parseQuery prototype pollution protection\", () => {\n      5|   test(\"ignores __proto__ and constructor keys\", () => {\n      6|     const result = parseQuery(\"__proto__=polluted&constructor=bad&safe\u2026\n       |                    ^\n      7| \n      8|     expect(Object.keys(result)).toEqual([\"safe\"]);\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "test/blitz_smoke_matched6.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "// test/blitz_smoke.test.ts\nimport { describe, expect, test } from \"vitest\";\nimport { parseQuery, stringifyQuery } from \"../src/utils\";\n\ndescribe(\"parseQuery prototype-pollution hardening\", () => {\n  test(\"returned object has a null prototype\", () => {\n    const q = parseQuery(\"?foo=bar\");\n    expect(Object.getPrototypeOf(q)).toBe(null);\n  });\n\n  test('\"__proto__\" keys are ignored', () => {\n    const q = parseQuery(\"?__proto__=1&foo=bar\");\n    expect(Object.keys(q)).toEqual([\"foo\"]);\n    // On a null-prototype object with the key skipped, this is undefined.\n    expect((q as any).__proto__).toBeUndefined();\n  });\n\n  test('\"constructor\" keys are ignored', () => {\n    const q = parseQuery(\"?constructor=1&foo=bar\");\n    expect(Object.keys(q)).toEqual([\"foo\"]);\n    expect((q as any).constructor).toBeUndefined();\n  });\n\n  test(\"repeated dangerous keys never create entries or arrays\", () => {\n    const q = parseQuery(\"?__proto__=a&__proto__=b&constructor=c&constructor=d\");\n    expect(Object.keys(q)).toEqual([]);\n  });\n\n  test(\"inherited properties are not mistaken for existing query values\", () => {\n    const q = parseQuery(\"?toString=abc\");\n    expect(q.toString).toBe(\"abc\");\n\n    const q2 = parseQuery(\"?hasOwnProperty=x&hasOwnProperty=y\");\n    expect(q2.hasOwnProperty).toEqual([\"x\", \"y\"]);\n  });\n\n  test(\"parsing hostile input does not pollute Object.prototype\", () => {\n    parseQuery(\n      \"?__proto__[polluted]=yes&__proto__.polluted=yes&constructor[prototype][polluted]=yes\",\n    );\n    expect(({} as any).polluted).toBeUndefined();\n    expect(({} as any).constructor).toBe(Object);\n  });\n\n  test(\"normal parsing behaviour is preserved\", () => {\n    expect(parseQuery(\"?a=1&b=x&b=y\")).toEqual({ a: \"1\", b: [\"x\", \"y\"] });\n    expect(parseQuery(\"?test\")).toEqual({ test: \"\" });\n    expect(parseQuery(\"foo=1\", )).toEqual({ foo: \"1\" });\n  });\n});\n\ndescribe(\"stringifyQuery still round-trips safe objects\", () => {\n  test(\"round-trips a parsed query\", () => {\n    const original = \"?a=1&b=x&b=y\";\n    const parsed = parseQuery(original);\n    expect(stringifyQuery(parsed)).toBe(\"a=1&b=x&b=y\");\n  });\n\n  test(\"skips undefined values and encodes null as bare key\", () => {\n    expect(stringifyQuery({ a: undefined, b: null, c: 0, d: false })).toBe(\n      \"b&c=0&d=false\",\n    );\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "otype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched6.test.ts:7:15\n      5| describe(\"parseQuery prototype-pollution hardening\", () => {\n      6|   test(\"returned object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=bar\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "otype\nTypeError: parseQuery is not a function\n \u276f test/blitz_smoke_matched6.test.ts:7:15\n      5| describe(\"parseQuery prototype-pollution hardening\", () => {\n      6|   test(\"returned object has a null prototype\", () => {\n      7|     const q = parseQuery(\"?foo=bar\");\n       |               ^\n      8|     expect(Object.getPrototypeOf(q)).toBe(null);\n      9|   });\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 6
+    }
+   },
+   "wall_s": 158.5
+  },
+  {
+   "id": "ts-ufo-7959de5",
+   "language": "typescript",
+   "repo": "ufo",
+   "url": "https://github.com/unjs/ufo",
+   "buggy": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+   "fixed": "7959de5b49f52e7eb2919a33a9bfe30911e05712",
+   "scope": [
+    "src/parse.ts"
+   ],
+   "runner": "vitest",
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 2.1,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 3865,
+      "completion": 18476,
+      "total": 22341
+     },
+     "call_s": 21.76,
+     "elapsed_s": 33.2,
+     "verdict": {
+      "catch": false,
+      "error": null,
+      "miss": true,
+      "buggy": {
+       "status": "pass",
+       "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_oneshot.test.ts (8 tests) 12ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  01:06:22\n   Duration  4.23s (transform 403ms, setup 0ms, collect 568ms, tests 12ms, environment 0ms, prepare 1.16s)\n\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_oneshot.test.ts (8 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  01:06:28\n   Duration  1.47s (transform 221ms, setup 0ms, collect 291ms, tests 9ms, environment 0ms, prepare 378ms)\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "test/blitz_smoke_oneshot.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport {\n  parseAuth,\n  parseHost,\n  parseURL,\n  stringifyParsedURL,\n} from \"../src\";\n\ndescribe(\"parseURL special protocols and leading characters\", () => {\n  test(\"treats vbscript as a special protocol\", () => {\n    const parsed = parseURL(\"vbscript:msgbox('hello')\");\n    expect(parsed.protocol).toBe(\"vbscript:\");\n    expect(parsed.pathname).toBe(\"msgbox('hello')\");\n    expect(parsed.href).toBe(\"vbscript:msgbox('hello')\");\n    expect(parsed.auth).toBe(\"\");\n    expect(parsed.host).toBe(\"\");\n    expect(parsed.search).toBe(\"\");\n    expect(parsed.hash).toBe(\"\");\n  });\n\n  test(\"ignores leading whitespace and NUL characters for special protocols\", () => {\n    const parsed = parseURL(\" \\0VBScript:MsgBox(1)\");\n    expect(parsed.protocol).toBe(\"vbscript:\");\n    expect(parsed.pathname).toBe(\"MsgBox(1)\");\n    expect(parsed.href).toBe(\"VBScript:MsgBox(1)\");\n  });\n\n  test(\"ignores leading whitespace and NUL characters for normal protocols\", () => {\n    const parsed = parseURL(\" \\t\\0https://example.com/a/b?x=1#frag\");\n    expect(parsed.protocol).toBe(\"https:\");\n    expect(parsed.host).toBe(\"example.com\");\n    expect(parsed.pathname).toBe(\"/a/b\");\n    expect(parsed.search).toBe(\"?x=1\");\n    expect(parsed.hash).toBe(\"#frag\");\n  });\n\n  test(\"ignores leading whitespace for data URLs\", () => {\n    const parsed = parseURL(\" \\tdata:text/plain,hello\");\n    expect(parsed.protocol).toBe(\"data:\");\n    expect(parsed.pathname).toBe(\"text/plain,hello\");\n    expect(parsed.href).toBe(\"data:text/plain,hello\");\n  });\n});\n\ndescribe(\"URL component handling\", () => {\n  test(\"normalizes lowercase Windows drive paths in file URLs\", () => {\n    const parsed = parseURL(\"file:///c:/Users/Test\");\n    expect(parsed.protocol).toBe(\"file:\");\n    expect(parsed.host).toBe(\"\");\n    expect(parsed.pathname).toBe(\"c:/Users/Test\");\n  });\n\n  test(\"extracts auth and host\", () => {\n    const parsed = parseURL(\"https://user:pass@example.com/path\");\n    expect(parsed.auth).toBe(\"user:pass\");\n    expect(parsed.host).toBe(\"example.com\");\n    expect(parsed.pathname).toBe(\"/path\");\n  });\n\n  test(\"round-trips protocol-relative URLs\", () => {\n    const parsed = parseURL(\"//example.com/a?x=1#hash\");\n    expect(parsed.protocol).toBe(\"\");\n    expect(parsed.host).toBe(\"example.com\");\n    expect(parsed.pathname).toBe(\"/a\");\n    expect(stringifyParsedURL(parsed)).toBe(\"//example.com/a?x=1#hash\");\n  });\n\n  test(\"decodes auth and host components\", () => {\n    expect(parseAuth(\"user%20name:p%40ss\")).toEqual({\n      username: \"user name\",\n      password: \"p@ss\",\n    });\n    expect(parseHost(\"ex%61mple.com:8080\")).toEqual({\n      hostname: \"example.com\",\n      port: \"8080\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_oneshot.test.ts (8 tests) 12ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  01:06:22\n   Duration  4.23s (transform 403ms, setup 0ms, collect 568ms, tests 12ms, environment 0ms, prepare 1.16s)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_oneshot.test.ts (8 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  01:06:28\n   Duration  1.47s (transform 221ms, setup 0ms, collect 291ms, tests 9ms, environment 0ms, prepare 378ms)\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 3,
+     "verified": 3,
+     "tests": [
+      {
+       "id": 1,
+       "file": "test/blitz_smoke_0.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_1 parseFilename returns undefined when input is omitted\", () => {\n  expect(parseFilename()).toBeUndefined();\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "ict' of 'undefined' as it is undefined.\n \u276f Module.parseFilename src/parse.ts:201:45\n    199|  * ```\n    200|  */\n    201| export function parseFilename(input = \"\", { strict }): string | undefi\u2026\n       |                                             ^\n    202|   const { pathname } = parseURL(input);\n    203|   const matches = strict\n \u276f test/blitz_smoke_0.test.ts:5:10\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_0.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:35\n   Duration  1.19s (transform 158ms, setup 0ms, collect 172ms, tests 5ms, environment 0ms, prepare 236ms)\n\n"
+       }
+      },
+      {
+       "id": 2,
+       "file": "test/blitz_smoke_1.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_2 parseFilename without opts returns extensionless filename\", () => {\n  expect(parseFilename(\"/path/to/file\")).toBe(\"file\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "ict' of 'undefined' as it is undefined.\n \u276f Module.parseFilename src/parse.ts:201:45\n    199|  * ```\n    200|  */\n    201| export function parseFilename(input = \"\", { strict }): string | undefi\u2026\n       |                                             ^\n    202|   const { pathname } = parseURL(input);\n    203|   const matches = strict\n \u276f test/blitz_smoke_1.test.ts:5:10\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_1.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:39\n   Duration  1.15s (transform 153ms, setup 0ms, collect 176ms, tests 5ms, environment 0ms, prepare 223ms)\n\n"
+       }
+      },
+      {
+       "id": 3,
+       "file": "test/blitz_smoke_2.test.ts",
+       "catch": true,
+       "error": null,
+       "test_code": "import { test, expect } from \"vitest\";\nimport { parseFilename } from \"../src/parse\";\n\ntest(\"blitz_3 returns the final path segment without an extension when opts are omitted\", () => {\n  expect(parseFilename(\"http://example.com/path/to/file\")).toBe(\"file\");\n});",
+       "buggy": {
+        "status": "fail",
+        "tail": "ict' of 'undefined' as it is undefined.\n \u276f Module.parseFilename src/parse.ts:201:45\n    199|  * ```\n    200|  */\n    201| export function parseFilename(input = \"\", { strict }): string | undefi\u2026\n       |                                             ^\n    202|   const { pathname } = parseURL(input);\n    203|   const matches = strict\n \u276f test/blitz_smoke_2.test.ts:5:10\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_2.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:43\n   Duration  1.12s (transform 147ms, setup 0ms, collect 169ms, tests 5ms, environment 0ms, prepare 321ms)\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "status": "completed",
+     "incomplete": false,
+     "calls": 10,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 26181,
+      "completion": 18638,
+      "total": 44819
+     },
+     "run_s": 62.0,
+     "elapsed_s": 74.7,
+     "mutants": {
+      "total": 5,
+      "caught": 2,
+      "missed": 3,
+      "smart": 5,
+      "score": 40
+     },
+     "first_verified_ms": 4899
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "calls": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 23190,
+      "completion": 95860,
+      "total": 119050
+     },
+     "elapsed_s": 38.6,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "test/blitz_smoke_matched1.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport {\n  parseURL,\n  stringifyParsedURL,\n  parseAuth,\n  parseHost,\n} from \"../src\";\n\ndescribe(\"parseURL special protocols and leading whitespace\", () => {\n  test(\"treats vbscript as a special protocol\", () => {\n    expect(parseURL(\"vbscript:msgbox(1)\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox(1)\",\n      href: \"vbscript:msgbox(1)\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"handles leading whitespace and preserves special protocol case in href\", () => {\n    expect(parseURL(\"  VbScript:alert(1)\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"alert(1)\",\n      href: \"VbScript:alert(1)\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"handles leading whitespace before a normal protocol\", () => {\n    expect(parseURL(\"  https://example.com/a?b=1#c\")).toMatchObject({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/a\",\n      search: \"?b=1\",\n      hash: \"#c\",\n    });\n  });\n});\n\ndescribe(\"stringifyParsedURL\", () => {\n  test(\"preserves protocol-relative URLs\", () => {\n    expect(\n      stringifyParsedURL(parseURL(\"//example.com/path?x=1#h\")),\n    ).toBe(\"//example.com/path?x=1#h\");\n  });\n\n  test(\"normalizes search without duplicating question mark\", () => {\n    expect(stringifyParsedURL({ pathname: \"/foo\", search: \"bar\" })).toBe(\n      \"/foo?bar\",\n    );\n    expect(stringifyParsedURL({ pathname: \"/foo\", search: \"?bar\" })).toBe(\n      \"/foo?bar\",\n    );\n  });\n});\n\ndescribe(\"parseAuth and parseHost decoding\", () => {\n  test(\"decodes auth components\", () => {\n    expect(parseAuth(\"user%20name:pass%20word\")).toEqual({\n      username: \"user name\",\n      password: \"pass word\",\n    });\n  });\n\n  test(\"decodes hostname\", () => {\n    expect(parseHost(\"exa%6dple.com:8080\")).toEqual({\n      hostname: \"example.com\",\n      port: \"8080\",\n    });\n  });\n});\n\ndescribe(\"parseURL default protocol and auth\", () => {\n  test(\"uses default protocol for relative input\", () => {\n    expect(parseURL(\"example.com/path\", \"https://\")).toMatchObject({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n    });\n  });\n\n  test(\"parses auth\", () => {\n    expect(parseURL(\"http://user:pass@example.com/path\")).toMatchObject({\n      protocol: \"http:\",\n      auth: \"user:pass\",\n      host: \"example.com\",\n      pathname: \"/path\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_matched1.test.ts (9 tests) 8ms\n\n Test Files  1 passed (1)\n      Tests  9 passed (9)\n   Start at  01:08:13\n   Duration  929ms (transform 133ms, setup 0ms, collect 151ms, tests 8ms, environment 0ms, prepare 197ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_matched1.test.ts (9 tests) 8ms\n\n Test Files  1 passed (1)\n      Tests  9 passed (9)\n   Start at  01:08:15\n   Duration  917ms (transform 115ms, setup 0ms, collect 131ms, tests 8ms, environment 0ms, prepare 204ms)\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "test/blitz_smoke_matched2.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport {\n  parseAuth,\n  parseHost,\n  parseURL,\n  stringifyParsedURL,\n} from \"../src\";\n\ndescribe(\"parseURL special protocols\", () => {\n  test(\"handles vbscript protocol\", () => {\n    expect(parseURL(\"vbscript:msgbox('hello')\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox('hello')\",\n      href: \"vbscript:msgbox('hello')\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"handles vbscript protocol with leading null and preserves case in href\", () => {\n    expect(parseURL(\"\\0VBScript:alert(1)\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"alert(1)\",\n      href: \"VBScript:alert(1)\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n});\n\ndescribe(\"decoding\", () => {\n  test(\"parseHost decodes hostname\", () => {\n    expect(parseHost(\"foo%20bar.com:3000\")).toStrictEqual({\n      hostname: \"foo bar.com\",\n      port: \"3000\",\n    });\n  });\n\n  test(\"parseAuth decodes username and password\", () => {\n    expect(parseAuth(\"user%20name:p%40ss\")).toStrictEqual({\n      username: \"user name\",\n      password: \"p@ss\",\n    });\n  });\n});\n\ndescribe(\"stringifyParsedURL\", () => {\n  test(\"preserves protocol-relative URLs\", () => {\n    expect(stringifyParsedURL(parseURL(\"//example.com/path?x=1#h\"))).toBe(\n      \"//example.com/path?x=1#h\",\n    );\n  });\n});\n\ndescribe(\"parseURL defaults and auth\", () => {\n  test(\"uses default protocol when input has none\", () => {\n    expect(parseURL(\"example.com/path\", \"https://\")).toMatchObject({\n      protocol: \"https:\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"extracts auth from URL\", () => {\n    expect(parseURL(\"http://user:pass@example.com/path\")).toMatchObject({\n      protocol: \"http:\",\n      auth: \"user:pass\",\n      host: \"example.com\",\n      pathname: \"/path\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_matched2.test.ts (7 tests) 8ms\n\n Test Files  1 passed (1)\n      Tests  7 passed (7)\n   Start at  01:08:08\n   Duration  922ms (transform 140ms, setup 0ms, collect 169ms, tests 8ms, environment 0ms, prepare 198ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_matched2.test.ts (7 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  7 passed (7)\n   Start at  01:08:10\n   Duration  981ms (transform 152ms, setup 0ms, collect 177ms, tests 9ms, environment 0ms, prepare 168ms)\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "test/blitz_smoke_matched3.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport {\n  parseAuth,\n  parseHost,\n  parseURL,\n  stringifyParsedURL,\n} from \"../src\";\n\ndescribe(\"blitz smoke\", () => {\n  test(\"parses vbscript special protocol\", () => {\n    expect(structuredClone(parseURL(\"vbscript:msgbox('hello')\"))).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox('hello')\",\n      href: \"vbscript:msgbox('hello')\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"parses vbscript with leading whitespace and preserves href case\", () => {\n    expect(structuredClone(parseURL(\"  VBScript:msgbox(1)?x#y\"))).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox(1)?x#y\",\n      href: \"VBScript:msgbox(1)?x#y\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"parses null-prefixed vbscript\", () => {\n    expect(structuredClone(parseURL(\"\\0vbscript:msgbox(1)\"))).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox(1)\",\n      href: \"vbscript:msgbox(1)\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"ignores leading whitespace for normal protocols\", () => {\n    expect(structuredClone(parseURL(\"  https://example.com/path\"))).toEqual({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"ignores leading whitespace for special protocols\", () => {\n    expect(structuredClone(parseURL(\"  javascript:alert(1)\"))).toEqual({\n      protocol: \"javascript:\",\n      pathname: \"alert(1)\",\n      href: \"javascript:alert(1)\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"marks protocol-relative URLs and stringifies them\", () => {\n    const protocolRelative = Symbol.for(\"ufo:protocolRelative\");\n    const relative = parseURL(\"//example.com/path?q=1#h\");\n\n    expect((relative as any)[protocolRelative]).toBe(true);\n    expect((parseURL(\"https://example.com\") as any)[protocolRelative]).toBe(\n      false,\n    );\n    expect(stringifyParsedURL(relative)).toBe(\"//example.com/path?q=1#h\");\n  });\n\n  test(\"stringifies protocol-relative URLs with auth\", () => {\n    expect(\n      stringifyParsedURL(parseURL(\"//user:pass@example.com/path\")),\n    ).toBe(\"//user:pass@example.com/path\");\n  });\n\n  test(\"supports defaultProto\", () => {\n    expect(\n      structuredClone(parseURL(\"example.com/path\", \"https://\")),\n    ).toEqual({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"parses auth\", () => {\n    expect(\n      structuredClone(parseURL(\"https://user:pass@example.com/path\")),\n    ).toEqual({\n      protocol: \"https:\",\n      auth: \"user:pass\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"decodes auth\", () => {\n    expect(parseAuth(\"user%20name:pass%20word\")).toEqual({\n      username: \"user name\",\n      password: \"pass word\",\n    });\n  });\n\n  test(\"decodes host\", () => {\n    expect(parseHost(\"ex%61mple.com:3000\")).toEqual({\n      hostname: \"example.com\",\n      port: \"3000\",\n    });\n  });\n\n  test(\"stringifies full URL and normalizes search prefix\", () => {\n    expect(\n      stringifyParsedURL({\n        protocol: \"https:\",\n        auth: \"user:pass\",\n        host: \"example.com\",\n        pathname: \"/path\",\n        search: \"q=1\",\n        hash: \"#h\",\n      }),\n    ).toBe(\"https://user:pass@example.com/path?q=1#h\");\n  });\n\n  test(\"parses search and hash boundaries\", () => {\n    expect(\n      structuredClone(parseURL(\"https://example.com/path?query=1#hash\")),\n    ).toEqual({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"?query=1\",\n      hash: \"#hash\",\n    });\n\n    expect(\n      structuredClone(parseURL(\"https://example.com/path#hash?query\")),\n    ).toEqual({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"\",\n      hash: \"#hash?query\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_matched3.test.ts (13 tests) 10ms\n\n Test Files  1 passed (1)\n      Tests  13 passed (13)\n   Start at  01:08:21\n   Duration  950ms (transform 125ms, setup 0ms, collect 143ms, tests 10ms, environment 0ms, prepare 130ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_matched3.test.ts (13 tests) 11ms\n\n Test Files  1 passed (1)\n      Tests  13 passed (13)\n   Start at  01:08:22\n   Duration  733ms (transform 108ms, setup 0ms, collect 126ms, tests 11ms, environment 0ms, prepare 147ms)\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "test/blitz_smoke_matched4.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseURL, stringifyParsedURL } from \"../src\";\n\ndescribe(\"protocol-relative URL round-trip\", () => {\n  test(\"stringifyParsedURL preserves the leading //\", () => {\n    const input = \"//example.com/path/to/file?query=1#hash\";\n    const parsed = parseURL(input);\n    expect(stringifyParsedURL(parsed)).toBe(input);\n  });\n});\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/buggy\n\n \u2713 test/blitz_smoke_matched4.test.ts (1 test) 6ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:55\n   Duration  1.13s (transform 168ms, setup 0ms, collect 192ms, tests 6ms, environment 3ms, prepare 287ms)\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\n RUN  v3.1.1 /Users/user/blitz/benchmarks/.work/smoke3/ts-ufo-7959de5/fixed\n\n \u2713 test/blitz_smoke_matched4.test.ts (1 test) 5ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  01:07:58\n   Duration  1.01s (transform 143ms, setup 0ms, collect 166ms, tests 5ms, environment 0ms, prepare 228ms)\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "test/blitz_smoke_matched5.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport {\n  parseAuth,\n  parseHost,\n  parseURL,\n  stringifyParsedURL,\n} from \"../src/utils\";\n\ndescribe(\"parseURL special protocols\", () => {\n  test(\"parses vbscript as a special protocol\", () => {\n    expect(parseURL(\"vbscript:msgbox('x')\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox('x')\",\n      href: \"vbscript:msgbox('x')\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"handles leading whitespace and preserves original protocol case in href\", () => {\n    expect(parseURL(\" \\tVbScRiPt:msgbox('x')\")).toEqual({\n      protocol: \"vbscript:\",\n      pathname: \"msgbox('x')\",\n      href: \"VbScRiPt:msgbox('x')\",\n      auth: \"\",\n      host: \"\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n});\n\ndescribe(\"parseURL whitespace and protocol-relative handling\", () => {\n  test(\"parses normal URLs with leading whitespace\", () => {\n    expect(parseURL(\"  https://example.com/path?x=1#h\")).toMatchObject({\n      protocol: \"https:\",\n      auth: \"\",\n      host: \"example.com\",\n      pathname: \"/path\",\n      search: \"?x=1\",\n      hash: \"#h\",\n    });\n  });\n\n  test(\"stringifies protocol-relative URLs with leading //\", () => {\n    expect(\n      stringifyParsedURL(parseURL(\"//example.com/path?x=1#h\")),\n    ).toBe(\"//example.com/path?x=1#h\");\n  });\n});\n\ndescribe(\"other parsing utilities\", () => {\n  test(\"decodes auth components\", () => {\n    expect(parseAuth(\"user%20name:pass%20word\")).toEqual({\n      username: \"user name\",\n      password: \"pass word\",\n    });\n  });\n\n  test(\"decodes hostnames\", () => {\n    expect(parseHost(\"foo%20bar:3000\")).toEqual({\n      hostname: \"foo bar\",\n      port: \"3000\",\n    });\n  });\n\n  test(\"stringifies search without a leading question mark\", () => {\n    expect(stringifyParsedURL({ pathname: \"/foo\", search: \"bar\" })).toBe(\n      \"/foo?bar\",\n    );\n  });\n\n  test(\"supports default protocol\", () => {\n    expect(parseURL(\"example.com/path\", \"https://\")).toMatchObject({\n      protocol: \"https:\",\n      host: \"example.com\",\n      pathname: \"/path\",\n    });\n  });\n\n  test(\"parses auth from URL\", () => {\n    expect(parseURL(\"https://user:pass@example.com/path\")).toMatchObject({\n      protocol: \"https:\",\n      auth: \"user:pass\",\n      host: \"example.com\",\n      pathname: \"/path\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\nTypeError: parseURL is not a function\n \u276f test/blitz_smoke_matched5.test.ts:11:12\n      9| describe(\"parseURL special protocols\", () => {\n     10|   test(\"parses vbscript as a special protocol\", () => {\n     11|     expect(parseURL(\"vbscript:msgbox('x')\")).toEqual({\n       |            ^\n     12|       protocol: \"vbscript:\",\n     13|       pathname: \"msgbox('x')\",\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "\nTypeError: parseURL is not a function\n \u276f test/blitz_smoke_matched5.test.ts:11:12\n      9| describe(\"parseURL special protocols\", () => {\n     10|   test(\"parses vbscript as a special protocol\", () => {\n     11|     expect(parseURL(\"vbscript:msgbox('x')\")).toEqual({\n       |            ^\n     12|       protocol: \"vbscript:\",\n     13|       pathname: \"msgbox('x')\",\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "test/blitz_smoke_matched6.test.ts",
+       "catch": false,
+       "error": null,
+       "test_code": "import { describe, expect, test } from \"vitest\";\nimport { parseURL } from \"../src/utils\";\n\ndescribe(\"parseURL special vbscript protocol\", () => {\n  test(\"parses vbscript URLs as special protocol URLs\", () => {\n    expect(parseURL(\"vbscript:msgbox('hello')\")).toEqual({\n      protocol: \"vbscript:\",\n      auth: \"\",\n      host: \"\",\n      href: \"vbscript:msgbox('hello')\",\n      pathname: \"msgbox('hello')\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n\n  test(\"handles case-insensitive vbscript with leading whitespace and NUL\", () => {\n    expect(parseURL(\"\\0  VbScRiPt:Execute(\\\"x\\\")\")).toEqual({\n      protocol: \"vbscript:\",\n      auth: \"\",\n      host: \"\",\n      href: \"VbScRiPt:Execute(\\\"x\\\")\",\n      pathname: \"Execute(\\\"x\\\")\",\n      search: \"\",\n      hash: \"\",\n    });\n  });\n});\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "eError: parseURL is not a function\n \u276f test/blitz_smoke_matched6.test.ts:6:12\n      4| describe(\"parseURL special vbscript protocol\", () => {\n      5|   test(\"parses vbscript URLs as special protocol URLs\", () => {\n      6|     expect(parseURL(\"vbscript:msgbox('hello')\")).toEqual({\n       |            ^\n      7|       protocol: \"vbscript:\",\n      8|       auth: \"\",\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "eError: parseURL is not a function\n \u276f test/blitz_smoke_matched6.test.ts:6:12\n      4| describe(\"parseURL special vbscript protocol\", () => {\n      5|   test(\"parses vbscript URLs as special protocol URLs\", () => {\n      6|     expect(parseURL(\"vbscript:msgbox('hello')\")).toEqual({\n       |            ^\n      7|       protocol: \"vbscript:\",\n      8|       auth: \"\",\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 6
+    }
+   },
+   "wall_s": 146.9
+  },
+  {
+   "id": "rs-semver-d92a4d8",
    "language": "rust",
    "repo": "semver",
    "url": "https://github.com/dtolnay/semver",
-   "buggy": "8d8bdb2adaf4572b3c4e8502e7498838b2cf7ccb",
-   "fixed": "ce1fef1845b8d236cf43cd03593427c2a76d1b95",
+   "buggy": "cc2cfed67c17dfe6abae18726830bdb6d7cf740d",
+   "fixed": "d92a4d8ff7d1a90caf9fcac9bf120c360455d8d9",
    "scope": [
-    "src/error.rs"
+    "src/error.rs",
+    "src/parse.rs"
    ],
    "runner": "cargo test",
    "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 38.9,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 5630,
+      "completion": 16669,
+      "total": 22299
+     },
+     "call_s": 19.7,
+     "elapsed_s": 39.3,
+     "verdict": {
+      "catch": false,
+      "error": null,
+      "miss": true,
+      "buggy": {
+       "status": "pass",
+       "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "tion about checking conditional configuration\n  = note: `#[warn(unexpected_cfgs)]` on by default\n\nwarning: unused imports: `BuildMetadata`, `Prerelease`, and `Version`\n  --> tests/test_version.rs:10:14\n   |\n10 | use semver::{BuildMetadata, Prerelease, Version};\n   |              ^^^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^\n   |\n   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/error.rs",
+       "catch": false,
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    use std::string::ToString;\n\n    let req32 = concat!(\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0\"\n    );\n    let req33 = concat!(\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0,\",\n        \"0,0,0,0,0,0,0,0,\",\n        \"0\"\n    );\n\n    assert!(crate::VersionReq::parse(req32).is_ok());\n    let err = crate::VersionReq::parse(req33).unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"excessive number of version comparators\"\n    );\n\n    let err = crate::VersionReq::parse(\"x,0\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"wildcard req (x) must be the only comparator in the version req\"\n    );\n    assert_eq!(\n        std::format!(\"{:?}\", err),\n        \"Error(\\\"wildcard req (x) must be the only comparator in the version req\\\")\"\n    );\n\n    let err = crate::VersionReq::parse(\"0,x\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"wildcard req (x) must be the only comparator in the version req\"\n    );\n\n    let err = crate::VersionReq::parse(\"1.x.2\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character after wildcard in version req\"\n    );\n\n    let err = crate::Version::parse(\"1.q\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character 'q' while parsing minor version number\"\n    );\n\n    let err = crate::Version::parse(\"1.\\0\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character '\\\\0' while parsing minor version number\"\n    );\n\n    let err = crate::Version::parse(\"1.2.3-01\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"invalid leading zero in pre-release identifier\"\n    );\n\n    let err = crate::Version::parse(\"1.2.3-\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"empty identifier segment in pre-release identifier\"\n    );\n\n    assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n\n    assert!(<crate::Comparator as core::str::FromStr>::from_str(\"^1.2.3\").is_ok());\n    assert!(<crate::Prerelease as core::str::FromStr>::from_str(\"alpha.1\").is_ok());\n    assert!(<crate::BuildMetadata as core::str::FromStr>::from_str(\"build.1\").is_ok());\n\n    let err = <crate::Prerelease as core::str::FromStr>::from_str(\"alpha!\").unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character in pre-release identifier\"\n    );\n}\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "tion about checking conditional configuration\n  = note: `#[warn(unexpected_cfgs)]` on by default\n\nwarning: unused imports: `BuildMetadata`, `Prerelease`, and `Version`\n  --> tests/test_version.rs:10:14\n   |\n10 | use semver::{BuildMetadata, Prerelease, Version};\n   |              ^^^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^\n   |\n   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "verified": 0,
+     "tests": [],
+     "error": null,
+     "status": "incomplete",
+     "incomplete": true,
+     "calls": 2,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 4741,
+      "completion": 14146,
+      "total": 18887
+     },
+     "run_s": 182.0,
+     "elapsed_s": 183.6,
+     "mutants": {
+      "total": 12,
+      "caught": 1,
+      "missed": 5,
+      "smart": 11,
+      "score": 8
+     },
+     "first_verified_ms": null
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "calls": 2,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 11260,
+      "completion": 16879,
+      "total": 28139
+     },
+     "elapsed_s": 32.6,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/error.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let req33 = concat!(\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,\",\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,\",\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,\",\n        \"1.0.0,1.0.0,1.0.0\",\n    );\n    let req32 = &req33[..req33.rfind(',').unwrap()];\n\n    assert!(crate::VersionReq::parse(req32).is_ok());\n\n    let err = match crate::VersionReq::parse(req33) {\n        Ok(_) => panic!(\"expected excessive comparators error\"),\n        Err(err) => err,\n    };\n    assert_eq!(err.to_string(), \"excessive number of version comparators\");\n}\n",
+       "buggy": {
+        "status": "error",
+        "tail": "   use super::*;\n    |         ^^^^^^^^\n    |\n    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused import: `super::*`\n   --> src/error.rs:146:9\n    |\n146 |     use super::*;\n    |         ^^^^^^^^\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 24 warnings emitted\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/error.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let max_allowed = format!(\"{}1.0.0\", \"1.0.0, \".repeat(31));\n    assert!(max_allowed.parse::<crate::VersionReq>().is_ok());\n\n    let too_many = format!(\"{}1.0.0\", \"1.0.0, \".repeat(32));\n    let err = too_many.parse::<crate::VersionReq>().unwrap_err();\n    assert_eq!(\n        err.to_string(),\n        \"excessive number of version comparators\"\n    );\n}\n",
+       "buggy": {
+        "status": "pass",
+        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       },
+       "fixed": {
+        "status": "error",
+        "tail": " `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 24 warnings emitted\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 2
+    }
+   },
+   "wall_s": 295.8
+  },
+  {
+   "id": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "575c19ceac3633d01d7af4cca0d10f4b4683a86b",
+   "fixed": "afe6c8e63f627b09b0cb26801fc9c934d06e41d6",
+   "scope": [
+    "src/word.rs"
+   ],
+   "runner": "cargo test",
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 208.7,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
     "oneshot": {
      "arm": "oneshot",
      "catch": false,
@@ -289,39 +1418,175 @@
       "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "tokens": {
-      "prompt": 4453,
-      "completion": 9866,
-      "total": 14319
+      "prompt": 13602,
+      "completion": 4144,
+      "total": 17746
      },
-     "call_s": 12.15,
-     "elapsed_s": 18.6,
+     "call_s": 6.35,
+     "elapsed_s": 9.2,
      "verdict": {
       "catch": false,
       "error": "build/import/collection error",
       "miss": false,
       "buggy": {
        "status": "error",
-       "tail": "5]: cannot find function, tuple struct or tuple variant `QuotedChar` in this scope\n   --> src/error.rs:106:20\n    |\n106 |         assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n    |                    ^^^^^^^^^^ not found in this scope\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+       "tail": "   assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![s]);\n     |                                                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
       },
       "fixed": {
-       "status": "pass",
-       "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+       "status": "error",
+       "tail": "   assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![s]);\n     |                                                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
       }
      },
      "tests": [
       {
        "id": "oneshot",
-       "file": "src/error.rs",
+       "file": "src/word.rs",
        "catch": false,
        "error": "build/import/collection error",
-       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n\n    let err = crate::VersionReq::parse(\"\\0\").err().unwrap();\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character '\\\\0' while parsing major version number\"\n    );\n    assert_eq!(\n        format!(\"{:?}\", err),\n        \"Error(\\\"unexpected character '\\\\0' while parsing major version number\\\")\"\n    );\n}\n",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // U+24C2 is both Extended_Pictographic and Word_Break=ALetter.\n    // WB3c joins the ZWJ to the following pictograph, WB4 ignores the ZWJ,\n    // and WB5 joins the surrounding ALetter characters, so this is one segment.\n    let s = \"\\u{24C2}\\u{200D}\\u{24C2}a\";\n\n    assert_eq!(new_word_bounds(s).collect::<Vec<_>>(), vec![s]);\n    assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![s]);\n}\n",
        "buggy": {
         "status": "error",
-        "tail": "5]: cannot find function, tuple struct or tuple variant `QuotedChar` in this scope\n   --> src/error.rs:106:20\n    |\n106 |         assert_eq!(QuotedChar('\\0').to_string(), \"'\\\\0'\");\n    |                    ^^^^^^^^^^ not found in this scope\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+        "tail": "   assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![s]);\n     |                                                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "tail": "   assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![s]);\n     |                                                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      }
+     ]
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "verified": 0,
+     "tests": [],
+     "error": null,
+     "status": "incomplete",
+     "incomplete": true,
+     "calls": 0,
+     "models": [],
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "run_s": 182.0,
+     "elapsed_s": 183.5,
+     "mutants": {
+      "total": 4,
+      "caught": 0,
+      "missed": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "first_verified_ms": null
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 13602,
+      "completion": 9037,
+      "total": 22639
+     },
+     "elapsed_s": 12.9,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/word.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The ASCII fast path must produce the expected word-boundary segments,\n    // both forwards and backwards.\n    let ascii = \"Hello, world!\";\n    let expected_ascii = vec![\n        (0, \"Hello\"),\n        (5, \",\"),\n        (6, \" \"),\n        (7, \"world\"),\n        (12, \"!\"),\n    ];\n    let fast: Vec<_> = new_ascii_word_bound_indices(ascii).collect();\n    assert_eq!(fast, expected_ascii);\n\n    let fast_rev: Vec<_> = new_ascii_word_bound_indices(ascii).rev().collect();\n    let mut expected_ascii_rev = expected_ascii.clone();\n    expected_ascii_rev.reverse();\n    assert_eq!(fast_rev, expected_ascii_rev);\n\n    // WB3c must keep ZWJ + Extended_Pictographic together even when the\n    // pictograph also has Word_Break=ALetter (U+24C2), and a following\n    // ALetter must continue the same segment in both directions.\n    let emoji = \"\ud83d\ude00\\u{200d}\u24c2a\";\n    let expected_emoji = vec![(0, emoji)];\n    let fwd: Vec<_> = new_word_bound_indices(emoji).collect();\n    assert_eq!(fwd, expected_emoji);\n    let rev: Vec<_> = new_word_bound_indices(emoji).rev().collect();\n    assert_eq!(rev, expected_emoji);\n}\n",
+       "buggy": {
+        "status": "error",
+        "tail": "src/word.rs:1170:18\n     |\n1170 |         let rev: Vec<_> = new_word_bound_indices(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "tail": "src/word.rs:1191:18\n     |\n1191 |         let rev: Vec<_> = new_word_bound_indices(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0412`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 1
+    }
+   },
+   "wall_s": 416.6
+  },
+  {
+   "id": "rs-useg-68c127e5",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "091fb72c5e9cd1f06f4d3df1315ed7011a201084",
+   "fixed": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "scope": [
+    "src/sentence.rs"
+   ],
+   "runner": "cargo test",
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "error": null,
+     "calls": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 106.6,
+     "tests": [],
+     "detail": "existing tests on buggy: pass, on fixed: pass"
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": true,
+     "error": null,
+     "calls": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 6331,
+      "completion": 5043,
+      "total": 11374
+     },
+     "call_s": 7.29,
+     "elapsed_s": 12.2,
+     "verdict": {
+      "catch": true,
+      "error": null,
+      "miss": false,
+      "buggy": {
+       "status": "fail",
+       "tail": "z_smoke_eval::blitz_smoke_oneshot' (1095753) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+      },
+      "fixed": {
+       "status": "pass",
+       "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+      }
+     },
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/sentence.rs",
+       "catch": true,
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n    assert_eq!(new_sentence_bound_indices(\"a\").size_hint(), (0, Some(1)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "z_smoke_eval::blitz_smoke_oneshot' (1095753) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
        }
       }
      ]
@@ -333,61 +1598,170 @@
      "verified": 2,
      "tests": [
       {
-       "id": 5,
-       "file": "src/error.rs",
+       "id": 0,
+       "file": "src/sentence.rs",
        "catch": false,
-       "error": "build/import/collection error",
-       "test_code": "#[test]\nfn blitz_5_quoted_char_digit_zero() {\n    assert_eq!(format!(\"{}\", super::QuotedChar('0')), \"'0'\");\n}",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_0_exact_lower_bound() {\n    let bounds = new_sentence_bounds(\"abcdefgh\");\n    let (lower, _) = bounds.size_hint();\n    assert_eq!(lower, 1);\n}",
        "buggy": {
-        "status": "error",
-        "tail": " `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `semver` (lib test) due to 1 previous error; 26 warnings emitted\n"
+        "status": "pass",
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
        }
       },
       {
-       "id": 6,
-       "file": "src/error.rs",
+       "id": 1,
+       "file": "src/sentence.rs",
        "catch": false,
        "error": null,
-       "test_code": "#[test]\nfn blitz_6_nul_quoted_char() {\n    let err = Error {\n        kind: ErrorKind::UnexpectedChar(Position::Major, '\\0'),\n    };\n    assert_eq!(\n        err.to_string(),\n        \"unexpected character '\\\\0' while parsing major version number\"\n    );\n}",
+       "test_code": "#[test]\nfn blitz_1_size_hint_upper_exact() {\n    let bounds = new_sentence_bounds(\"a\");\n    assert_eq!(bounds.size_hint(), (0, Some(1)));\n}",
        "buggy": {
         "status": "pass",
-        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
        },
        "fixed": {
         "status": "pass",
-        "tail": "or the lint:\n             [lints.rust]\n             unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(no_const_vec_new)'] }\n    = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(no_const_vec_new)\");` to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\n"
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
        }
       }
      ],
      "error": null,
-     "status": "completed",
-     "incomplete": false,
+     "status": "incomplete",
+     "incomplete": true,
      "calls": 7,
      "models": [
       "deepseek-v4p1-flash-1214-ultrafast"
      ],
      "tokens": {
-      "prompt": 9458,
-      "completion": 34426,
-      "total": 43884
+      "prompt": 12881,
+      "completion": 66333,
+      "total": 79214
      },
-     "run_s": 95.9,
-     "elapsed_s": 108.3,
+     "run_s": 176.3,
+     "elapsed_s": 192.4,
      "mutants": {
-      "total": 7,
-      "caught": 5,
+      "total": 2,
+      "caught": 0,
       "missed": 2,
-      "smart": 6,
-      "score": 71
+      "smart": 0,
+      "score": 0
      },
-     "first_verified_ms": 17025
+     "first_verified_ms": 20185
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": true,
+     "catches": 2,
+     "calls": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 37986,
+      "completion": 13338,
+      "total": 51324
+     },
+     "elapsed_s": 16.2,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let empty = new_sentence_bounds(\"\");\n    assert_eq!(empty.size_hint(), (0, Some(0)));\n\n    let single = new_sentence_bounds(\"a\");\n    assert_eq!(single.size_hint(), (0, Some(1)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "z_smoke_eval::blitz_smoke_oneshot' (1111898) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "error",
+        "tail": "ious definition of the module `blitz_smoke_eval` here\n...\n431 | mod blitz_smoke_eval {\n    | ^^^^^^^^^^^^^^^^^^^^ `blitz_smoke_eval` redefined here\n    |\n    = note: `blitz_smoke_eval` must be defined only once in the type namespace of this module\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `unicode-segmentation` (lib test) due to 1 previous error\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n}\n",
+       "buggy": {
+        "status": "error",
+        "tail": "ous definition of the module `blitz_smoke_eval` here\n...\n443 | mod blitz_smoke_eval {\n    | ^^^^^^^^^^^^^^^^^^^^ `blitz_smoke_eval` redefined here\n    |\n    = note: `blitz_smoke_eval` must be defined only once in the type namespace of this module\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `unicode-segmentation` (lib test) due to 2 previous errors\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/sentence.rs",
+       "catch": true,
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bounds(\"abc\").size_hint(), (1, Some(3)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"abc\").size_hint(), (1, Some(3)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let mut empty_bounds = new_sentence_bounds(\"\");\n    assert_eq!(empty_bounds.size_hint(), (0, Some(0)));\n    assert_eq!(empty_bounds.next(), None);\n\n    let mut empty_indices = new_sentence_bound_indices(\"\");\n    assert_eq!(empty_indices.size_hint(), (0, Some(0)));\n    assert_eq!(empty_indices.next(), None);\n\n    let mut empty_sentences = new_unicode_sentences(\"\");\n    assert_eq!(empty_sentences.size_hint(), (0, Some(0)));\n    assert_eq!(empty_sentences.next(), None);\n\n    let mut bounds = new_sentence_bounds(\"a\");\n    assert_eq!(bounds.size_hint(), (0, Some(1)));\n    assert_eq!(bounds.next(), Some(\"a\"));\n    assert_eq!(bounds.next(), None);\n\n    let mut indices = new_sentence_bound_indices(\"a\");\n    assert_eq!(indices.size_hint(), (0, Some(1)));\n    assert_eq!(indices.next(), Some((0, \"a\")));\n    assert_eq!(indices.next(), None);\n\n    let mut sentences = new_unicode_sentences(\"a\");\n    assert_eq!(sentences.size_hint(), (0, Some(1)));\n    assert_eq!(sentences.next(), Some(\"a\"));\n    assert_eq!(sentences.next(), None);\n}\n",
+       "buggy": {
+        "status": "error",
+        "tail": "ous definition of the module `blitz_smoke_eval` here\n...\n443 | mod blitz_smoke_eval {\n    | ^^^^^^^^^^^^^^^^^^^^ `blitz_smoke_eval` redefined here\n    |\n    = note: `blitz_smoke_eval` must be defined only once in the type namespace of this module\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `unicode-segmentation` (lib test) due to 2 previous errors\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "tail": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_unicode_sentences(\"\").size_hint(), (0, Some(0)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "error",
+        "tail": "ous definition of the module `blitz_smoke_eval` here\n...\n445 | mod blitz_smoke_eval {\n    | ^^^^^^^^^^^^^^^^^^^^ `blitz_smoke_eval` redefined here\n    |\n    = note: `blitz_smoke_eval` must be defined only once in the type namespace of this module\n\nFor more information about this error, try `rustc --explain E0428`.\nerror: could not compile `unicode-segmentation` (lib test) due to 2 previous errors\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/sentence.rs",
+       "catch": true,
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "tail": "z_smoke_eval::blitz_smoke_oneshot' (1112693) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "tail": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "error": null,
+     "matched_calls": 6
     }
    },
-   "wall_s": 127.6
+   "wall_s": 328.7
   }
  ]
 }

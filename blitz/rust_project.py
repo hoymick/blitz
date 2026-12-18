@@ -245,14 +245,17 @@ class RustProject(Project):
                 muts = rust_lang.generate_mutants(text)
             except SyntaxError:
                 continue
+            whole = self._sample(muts)
             if self.diff:
                 lines = set(self.diff["lines"].get(rel, []))
                 muts = [m for m in muts if m["line"] in lines]
             muts = self._sample(muts)
+            self._whole = getattr(self, "_whole", {})
+            self._whole[rel] = whole
             for m in muts:
                 self.mutants.append({**m, "id": next_id, "file": rel, "module": crate})
                 next_id += 1
-            if smart:
+            if smart and (muts or self.diff):
                 smart_jobs.append(rel)
         if smart and smart_jobs and ai.is_enabled():
             self.emit({"type": "status", "message": f"Asking Nexus for smart mutants in {len(smart_jobs)} file(s)…"})
@@ -283,7 +286,7 @@ class RustProject(Project):
                                                             lang=RUST, focus_lines=focus)
                 except Exception:  # noqa: BLE001
                     extra = []
-                if self.diff:
+                if self.diff and not getattr(self, "diff_fallback", False):
                     lines = set(self.diff["lines"].get(rel, []))
                     extra = [m for m in extra if m["line"] in lines]
                 return rel, extra
@@ -294,6 +297,16 @@ class RustProject(Project):
                     for m in extra:
                         self.mutants.append({**m, "id": next_id, "file": rel, "module": crate})
                         next_id += 1
+        if self.diff and not self.mutants:
+            # the changed lines produced no mutants (rule-based or AI): mutate the whole changed files
+            self.diff_fallback = True
+            self.emit({"type": "status", "message": "No mutants on the changed lines — falling back to the whole "
+                                                    "changed files."})
+            for rel, muts in getattr(self, "_whole", {}).items():
+                crate = self.crate_for(rel)
+                for m in muts:
+                    self.mutants.append({**m, "id": next_id, "file": rel, "module": crate})
+                    next_id += 1
         return self.mutants
 
     # -- verified tests: a #[cfg(test)] mod blitz_tests appended to the module -----------------------

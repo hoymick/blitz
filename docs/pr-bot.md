@@ -82,7 +82,25 @@ produced, and reports `incomplete` with the tested and deferred counts.
 For the deeper scan set `budget-seconds: ""` (or `"0"`): no end-to-end budget, every missed bug
 gets all swarm lanes, equivalence checks run, and the score is re-measured.
 
-### Confirmed on PR #1 (run 50037235591, 2026-12-17)
+### Confirmed on PR #1 (run 50189075195, 2026-12-18 — latest)
+
+Same demo PR, merged up to the current `main`:
+
+- **Gate:** `status=completed`; job success.
+- **Result:** `Score 0% → 100%` on 9 mutants in the changed lines, **10 verified tests**,
+  **first verified test at 1.6 s**, complete run **59.4 s** (the CLI summary prints both times).
+- **Comment + artifact:** sticky comment updated in place
+  (https://github.com/hoymick/blitz/pull/1#issuecomment-7740245170); `blitz-report` artifact
+  uploaded (3,365 bytes).
+- **Follow-up PR: still blocked by the repository setting** — the open-pr step logs
+  `::warning GitHub Actions is not permitted to create pull requests in this repo: enable
+  Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests'`
+  (`can_approve_pull_request_reviews: false`). **Unverified** until that setting is enabled. The
+  action now creates the follow-up as a **draft** PR (a human reviews and merges it), so once the
+  setting is on, the same run opens `Blitz: N verified tests for #1` as a draft containing the
+  generated tests.
+
+### Earlier run on PR #1 (run 50037235591, 2026-12-17)
 
 The demo PR (`demo/blitz-pr-bot`, merged up to this commit) ran the action with the default fast
 path (`--budget-seconds 120 --fast`):
