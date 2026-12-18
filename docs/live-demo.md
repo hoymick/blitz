@@ -102,7 +102,8 @@ mocked, then production with the real demo key):
 | Slow 4G, direct to live.html (cold, mocked AI) | 3.0 s | 6.0 s | 15.0 s | 16.9 s |
 | Slow 4G, landing → 30 s prefetch → live.html (mocked AI) | 1.6 s* | 2.6 s* | 11.5 s* | 13.2 s* |
 | Slow 3G (400 kbps, 2 s RTT), cold, mocked AI | 12.0 s | 21.8 s | 44.0 s | 45.8 s |
-| **Production, real demo key, Slow 4G, cold** | **2.4 s** | **4.4 s** (1.4 s Fireworks reply) | **17.8 s** | **19.4 s** |
+| **Production, real demo key, Slow 4G, cold, direct to live.html** | **2.4 s** | **4.4 s** (1.4 s Fireworks reply) | **17.8 s** | **19.4 s** |
+| **Production, real demo key, Slow 4G, landing → 30 s prefetch → live.html** | **1.1 s*** | **3.3 s*** (1.3 s Fireworks reply) | **7.9 s*** | **10.0 s*** |
 
 \* seconds after clicking through to live.html (the 30 s of prefetch happen while the visitor is
 still on the landing page / watching the replay). A repeat visit in the same profile serves
