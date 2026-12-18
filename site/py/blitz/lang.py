@@ -80,6 +80,7 @@ Write ONE new {framework} test named `blitz_{id}` plus a short description, i.e.
 - {import_hint}
 - PASSES when run against the original code above
 - FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
+- must fail on the mutant because of an explicit `expect(...)` assertion: assert on the returned value, and when the correct behaviour is an exception assert it with `expect(() => ...).toThrow(...)`. A test that fails because the code threw an unexpected error (TypeError, ReferenceError, ...) is rejected
 - is deterministic: no Math.random, Date.now/new Date(), timers or network
 - tests observable BEHAVIOUR only: call the code and check results with `expect(...)`, returned values, thrown errors or state; never read source files, never call `.toString()` on functions, never mock or spy on the module under test (`vi.mock`, `jest.mock`, `spyOn` of its exports) and never patch globals or built-ins
 

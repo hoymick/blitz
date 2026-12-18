@@ -8,7 +8,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:#09090b;col
 h1{margin:0}.sub{color:#a1a1aa;margin:4px 0 20px}.score{font-size:42px;font-weight:800}
 .m{border:1px solid #1f1f23;border-left:3px solid #3f3f46;border-radius:6px;padding:10px 14px;margin:10px 0;background:#0e0e11}
 .m.caught{border-left-color:#22c55e}.m.missed{border-left-color:#ef4444}.m.timeout{border-left-color:#f59e0b}
-.m.fixed{border-left-color:#a855f7}.m.equivalent{border-left-color:#f59e0b}
+.m.fixed{border-left-color:#14B8A6}.m.equivalent{border-left-color:#f59e0b}
 .mh{display:flex;justify-content:space-between;color:#a1a1aa;font-size:13px}
 pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:12px;padding:6px 9px;border-radius:4px;white-space:pre-wrap;background:#0c0c0f}
 pre.b{background:rgba(239,68,68,.09);color:#fca5a5}pre.a{background:rgba(34,197,94,.09);color:#86efac}

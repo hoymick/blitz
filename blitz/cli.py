@@ -27,7 +27,7 @@ from blitz.project import (DEFAULT_BASELINE_TIMEOUT, DEFAULT_BUDGET_SECONDS, DEF
                            DEFAULT_MAX_MUTANTS_PER_FILE, ProjectError, run_project)
 
 console = Console(stderr=True, highlight=False)
-STATUS_STYLE = {"caught": "green", "missed": "red", "timeout": "yellow", "fixed": "magenta",
+STATUS_STYLE = {"caught": "green", "missed": "red", "timeout": "yellow", "fixed": "cyan",
                 "equivalent": "yellow", "skipped": "dim"}
 
 
@@ -84,7 +84,7 @@ class LiveView:
                 r = ev["result"]
                 if r["verified"] or r.get("equivalence"):
                     self.progress.update(self.fix_task, advance=1)
-                mark = "[magenta]✅ verified[/]" if r["verified"] else "[red]✗ no verified test[/]"
+                mark = "[cyan]✅ verified[/]" if r["verified"] else "[red]✗ no verified test[/]"
                 self.log(f"  #{r['id']} {r.get('file') or ''}:{r['line']} {mark}"
                          + (f" · {r['attempts']} attempts" if r.get("attempts") else ""))
             elif t == "equiv":
@@ -155,7 +155,7 @@ def _summary(out, show_all=False):
     status = out.get("status") or "completed"
     title = "Blitz" if status == "completed" else "Blitz — incomplete (budget expired)"
     console.print(Panel(f"{line}\n[dim]{detail}[/]", title=title,
-                        border_style="magenta" if status == "completed" else "yellow"))
+                        border_style="cyan" if status == "completed" else "yellow"))
     if status == "incomplete":
         b, d = out.get("budget") or {}, out.get("deferred") or {}
         secs = f"{b.get('seconds')}s " if b.get("seconds") else ""

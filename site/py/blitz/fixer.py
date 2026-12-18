@@ -79,6 +79,7 @@ Write ONE new pytest test function whose name starts with `test_blitz_{id}` (you
 - {import_hint}
 - PASSES when run against the original code above
 - FAILS when run against the mutant (the same code, except line {line} reads `{after}` instead of `{before}`)
+- must fail on the mutant because of an explicit assertion: `assert ...` (or `pytest.raises(...)` / `pytest.warns(...)` when the correct behaviour is an exception, or `pytest.fail(...)`). A test that fails because the code raised an unexpected exception, or with a NameError / ImportError / AttributeError, is rejected: assert on the returned value, and when the correct behaviour is an exception assert that it is raised
 - is deterministic: no randomness, current time, sleeping or network access
 - tests observable BEHAVIOUR only: call the code and check results, return values, raised errors or state; never inspect source code, bytecode (`__code__`, `co_consts`), `inspect`/`dis`, stack frames or local variables (`sys.settrace`, `sys._getframe`, `f_locals`), function attributes like `__defaults__`, or read the module's file; never monkeypatch built-ins (`builtins.max`, ...) or the module under test's own functions/constants
 
@@ -301,10 +302,16 @@ class SnippetTarget:
         if status != "pass":
             return False, ("The new test does not pass on the ORIGINAL code "
                            f"(pytest status: {status}). pytest output:\n{(output or '')[-1200:].strip()}")
-        status_mut, _ = run_pytest(mutant["code"], combined)
+        from blitz import assertions
+        if assertions.passed_count("python", output) < 1:
+            return False, "No test ran on the ORIGINAL code (0 tests passed)."
+        status_mut, out_mut = run_pytest(mutant["code"], combined)
         if status_mut != "fail":
             return False, ("The new test still passes on the MUTANT code, so it does not catch the bug. "
                            "Make sure it checks a value where the original and the mutated line behave differently.")
+        kind = assertions.classify_failure("python", out_mut)
+        if kind != "assertion":
+            return False, assertions.rejection("python", kind)
         return True, ""
 
     def combine(self, test_codes):
