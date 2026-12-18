@@ -1,0 +1,177 @@
+{
+ "frozen": "2026-12-18",
+ "name": "held-out set (never seen by Blitz during development)",
+ "note": "Frozen on 2026-12-18 BEFORE running any arm on these cases. 9 real public bug-fix commits: 5 Python (boltons, more-itertools), 2 TypeScript (unjs/defu), 2 Rust (unicode-segmentation). None of these commits was in the 10-case Python benchmark, the 4 TypeScript or the 3 Rust smoke cases. buggy = parent of fixed. Eligibility checked mechanically before freezing: the upstream regression test fails on buggy and passes on fixed; the existing tests (buggy test files) pass on fixed. scope = source files the fix changed. The fix diff, the commit message and the upstream regression test are kept out of every prompt; the buggy checkout is used only for scoring.",
+ "model": "auto",
+ "budget_seconds": 180,
+ "cases": [
+  {
+   "id": "py-boltons-mathutils-bits",
+   "language": "python",
+   "repo": "boltons",
+   "url": "https://github.com/mahmoud/boltons",
+   "buggy": "f387b64c4b7c4267ea94bcfcd229923ab2f598ea",
+   "fixed": "59bd0fbc60352f5fe1ca96b758f363fb67729a66",
+   "scope": [
+    "boltons/mathutils.py"
+   ],
+   "test_files": [
+    "tests/test_mathutils.py"
+   ],
+   "regression_tests": [
+    "tests/test_mathutils.py::test_bits_negative_len",
+    "tests/test_mathutils.py::test_bits_rshift_past_width"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-more-itertools-one-falsy-exception",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "9ed3dbb0ae527230cd156d91d0af305478558fba",
+   "fixed": "def2dabea858b6ecb84ee0c52e6e07929f2c409c",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::OneTests::test_falsy_custom_exception",
+    "tests/test_more.py::OneTests::test_too_long_does_not_evaluate_repr",
+    "tests/test_more.py::OnlyTests::test_falsy_custom_exception",
+    "tests/test_more.py::OnlyTests::test_too_long_does_not_evaluate_repr"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-more-itertools-bucket-falsey-validator",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "1ea82a711c69f590054987b5cb194157f8ce8ac4",
+   "fixed": "67fcf640477c78605580f5ee703a54c73c1e7a8a",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::BucketTests::test_falsey_validator_is_honoured"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-more-itertools-seekable-maxlen-zero",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "ca711220a6657a22655f6fa497524d006a735c5f",
+   "fixed": "6b1907de293a655fb77881bf81948f95fd15bd7c",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::SeekableTest::test_maxlen_zero_bool_does_not_drop_items",
+    "tests/test_more.py::SeekableTest::test_maxlen_zero_peek_does_not_drop_items"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-more-itertools-ichunked-zero-negative",
+   "language": "python",
+   "repo": "more-itertools",
+   "url": "https://github.com/more-itertools/more-itertools",
+   "buggy": "790bb0bb2c03e7a07282e5f16f4b1fde35b8fcf5",
+   "fixed": "f89d7a3331ba6b5421273e556c0a738e3dd1dd35",
+   "scope": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "regression_tests": [
+    "tests/test_more.py::IchunkedTests::test_negative",
+    "tests/test_more.py::IchunkedTests::test_zero_nonempty"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "ts-defu-11ba02213d",
+   "language": "typescript",
+   "repo": "defu",
+   "url": "https://github.com/unjs/defu",
+   "buggy": "3942bfbbcaa72084bd4284846c83bd61ed7c8b29",
+   "fixed": "11ba02213d4b1c6b02dd686041f75edc479c98e9",
+   "scope": [
+    "src/defu.ts"
+   ],
+   "test_files": [
+    "test/defu.test.ts"
+   ],
+   "regression_tests": [
+    "test/defu.test.ts: the cases the fix added (existing tests = the buggy commit's test file)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-defu-3942bfbbca",
+   "language": "typescript",
+   "repo": "defu",
+   "url": "https://github.com/unjs/defu",
+   "buggy": "d3ef16dabe861713192ba8679c5db8e0ac143f9b",
+   "fixed": "3942bfbbcaa72084bd4284846c83bd61ed7c8b29",
+   "scope": [
+    "src/defu.ts"
+   ],
+   "test_files": [
+    "test/defu.test.ts"
+   ],
+   "regression_tests": [
+    "test/defu.test.ts: the cases the fix added (existing tests = the buggy commit's test file)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "rs-unicode-048d51fe",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "fixed": "048d51fe1d9bac5ca7c56226d3a4b42f21d70be2",
+   "scope": [
+    "src/grapheme.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_grapheme_cursor_chunked_matches_iterator"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "e445e101b129862148127c9e41ab4486b0125232",
+   "fixed": "2ff73ccf19c47d411f12b1686d0724618ea27cf7",
+   "scope": [
+    "src/word.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_words"
+   ],
+   "runner": "cargo test"
+  }
+ ]
+}
