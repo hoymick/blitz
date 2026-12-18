@@ -326,7 +326,7 @@ def run_oneshot(case, buggy, fixed, ctx, budget):
     t0 = time.perf_counter()
     prompt = build_prompt(case, fixed)
     try:
-        reply, rec = ai.chat(prompt, step=f"oneshot {case['id']}", group="oneshot")
+        reply, rec = ai.chat(prompt, step=f"oneshot {case['id']}", group="oneshot", timeout=budget)
     except Exception as exc:  # noqa: BLE001
         return {"arm": "oneshot", "catch": False, "error": f"AI call failed: {exc}", "calls": 1, "elapsed_s": round(time.perf_counter() - t0, 1)}
     code = fenced_code(reply)
@@ -347,6 +347,80 @@ def run_oneshot(case, buggy, fixed, ctx, budget):
             "call_s": call_s, "elapsed_s": elapsed, "verdict": ev,
             "tests": [{"id": "oneshot", "file": rel, "catch": ev["catch"], "error": ev.get("error"),
                        "test_code": text, "buggy": ev["buggy"], "fixed": ev["fixed"]}]}
+
+
+def run_existing(case, buggy, fixed, ctx):
+    """The repo's existing tests (the touched test files, upstream regression test removed)."""
+    t0 = time.perf_counter()
+    if case["language"] == "python":
+        python = R.project_python(fixed)
+        b = R.run_pytest(python, buggy, case["test_files"], timeout=180)
+        f = R.run_pytest(python, fixed, case["test_files"], timeout=180)
+        b_ok, f_ok = R.passed(b), R.passed(f)
+        catch = R.real_failure(b) and f_ok
+        status = ("pass" if b_ok else "fail", "pass" if f_ok else "fail")
+    elif case["language"] == "typescript":
+        p, nm, run_cmd = ctx
+        sts = []
+        for tree in (buggy, fixed):
+            st, out = _ts_run(p, run_cmd, tree, nm, case["test_files"])
+            sts.append(_ts_classify(st, out)[0])
+        status = tuple(sts)
+        catch = status == ("fail", "pass")
+    else:
+        sts = []
+        for tree in (buggy, fixed):
+            try:
+                r = subprocess.run(["cargo", "test", "--quiet"], cwd=tree, capture_output=True, text=True, timeout=300,
+                                   env=_rs_env(tree))
+                out = (r.stdout or "") + (r.stderr or "")
+                ok = r.returncode == 0 and re.search(r"test result: ok", out) is not None
+                sts.append("pass" if ok else "fail")
+            except subprocess.TimeoutExpired:
+                sts.append("timeout")
+        status = tuple(sts)
+        catch = status == ("fail", "pass")
+    return {"arm": "existing", "catch": catch, "error": None, "calls": 0, "tokens": {"prompt": 0, "completion": 0, "total": 0},
+            "elapsed_s": round(time.perf_counter() - t0, 1), "tests": [],
+            "detail": f"existing tests on buggy: {status[0]}, on fixed: {status[1]}"}
+
+
+def _oneshot_once(case, buggy, fixed, ctx, prompt, budget, step, temperature=None):
+    from blitz import ai
+    try:
+        reply, rec = ai.chat(prompt, step=step, group="oneshot_matched", temperature=temperature, timeout=budget)
+    except Exception as exc:  # noqa: BLE001
+        return {"catch": False, "error": f"AI call failed: {exc}", "rec": None, "test": None}
+    code = fenced_code(reply)
+    if case["language"] == "python":
+        rel, text = f"tests/test_blitz_smoke_{step.replace(' ', '_')}.py", code
+    elif case["language"] == "typescript":
+        rel, text = f"test/blitz_smoke_{step.replace(' ', '_')}.test.ts", code
+    else:
+        rel, text = case["scope"][0], code
+    ev = eval_test(case, buggy, fixed, rel, text, ctx)
+    return {"catch": ev["catch"], "error": ev.get("error"), "rec": rec,
+            "test": {"id": step, "file": rel, "catch": ev["catch"], "error": ev.get("error"), "test_code": text,
+                     "buggy": ev["buggy"], "fixed": ev["fixed"]}}
+
+
+def run_oneshot_matched(case, buggy, fixed, ctx, budget, k):
+    """Matched-call-budget baseline: k independent one-shot calls (k = the calls Blitz used on this case)."""
+    from concurrent.futures import ThreadPoolExecutor
+    t0 = time.perf_counter()
+    prompt = build_prompt(case, fixed)
+    with ThreadPoolExecutor(max_workers=max(1, k)) as pool:
+        outs = list(pool.map(lambda i: _oneshot_once(case, buggy, fixed, ctx, prompt, budget, f"matched{i + 1}", temperature=0.5), range(k)))
+    recs = [o["rec"] for o in outs if o["rec"]]
+    tests = [o["test"] for o in outs if o["test"]]
+    tokens = {"prompt": sum((r.get("tokens") or {}).get("prompt") or 0 for r in recs),
+              "completion": sum((r.get("tokens") or {}).get("completion") or 0 for r in recs),
+              "total": sum((r.get("tokens") or {}).get("total") or 0 for r in recs)}
+    catches = [t for t in tests if t["catch"]]
+    return {"arm": "oneshot_matched", "catch": bool(catches), "catches": len(catches), "calls": k,
+            "models": sorted({(r.get("model") or "?") for r in recs}), "tokens": tokens,
+            "elapsed_s": round(time.perf_counter() - t0, 1), "tests": tests,
+            "error": None if recs else "all calls failed", "matched_calls": k}
 
 
 def run_blitz(case, buggy, fixed, ctx, budget):
@@ -400,16 +474,24 @@ def run_case(case, budget):
     res = {"id": case["id"], "language": case["language"], "repo": case["repo"], "url": case["url"],
            "buggy": case["buggy"], "fixed": case["fixed"], "scope": case["scope"],
            "runner": case["runner"], "arms": {}}
-    res["arms"]["oneshot"] = run_oneshot(case, buggy, fixed, ctx, budget)
-    res["arms"]["blitz"] = run_blitz(case, buggy, fixed, ctx, budget)
+    def safe(name, fn):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001 - one arm failing must not lose the others
+            return {"arm": name, "catch": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}", "tests": []}
+    res["arms"]["existing"] = safe("existing", lambda: run_existing(case, buggy, fixed, ctx))
+    res["arms"]["oneshot"] = safe("oneshot", lambda: run_oneshot(case, buggy, fixed, ctx, budget))
+    res["arms"]["blitz"] = safe("blitz", lambda: run_blitz(case, buggy, fixed, ctx, budget))
+    k = min(6, max(1, res["arms"]["blitz"].get("calls") or 1))
+    res["arms"]["oneshot_matched"] = safe("oneshot_matched", lambda: run_oneshot_matched(case, buggy, fixed, ctx, budget, k))
     res["wall_s"] = round(time.perf_counter() - t0, 1)
     return res
 
 
 def summary_rows(results):
     rows = []
-    for arm in ("oneshot", "blitz"):
-        arms = [r["arms"][arm] for r in results]
+    for arm in ("existing", "oneshot", "oneshot_matched", "blitz"):
+        arms = [r.get("arms", {}).get(arm, {}) for r in results]
         rows.append({
             "arm": arm, "cases": len(arms),
             "cases_caught": sum(1 for a in arms if a.get("catch")),
@@ -423,13 +505,22 @@ def summary_rows(results):
     return rows
 
 
+def _tail_line(text):
+    lines = [l.strip() for l in (text or "").splitlines() if l.strip()]
+    for l in reversed(lines):
+        if re.search(r"\d+ (passed|failed|error)|test result:|AssertionError|error\[E\d+\]", l):
+            return l[:120]
+    return lines[-1][:120] if lines else ""
+
+
 def write_outputs(results, meta):
     OUT_JSON.write_text(json.dumps({"meta": meta, "summary": summary_rows(results), "cases": results}, indent=1))
     for r in results:
-        o, b = r["arms"]["oneshot"], r["arms"]["blitz"]
-        print(f"{r['id']:28s} oneshot={'CATCH' if o.get('catch') else ('ERR' if o.get('error') else 'miss')} "
-              f"({o.get('elapsed_s')}s, {o.get('calls')} call) | blitz={'CATCH' if b.get('catch') else ('ERR' if b.get('error') else 'miss')} "
-              f"{b.get('catches', 0)}/{b.get('verified', 0)} ({b.get('elapsed_s')}s, {b.get('calls', 0)} calls, {b.get('status')})")
+        e, o, m, b = (r["arms"].get(k, {}) for k in ("existing", "oneshot", "oneshot_matched", "blitz"))
+        f = lambda a: "CATCH" if a.get("catch") else ("ERR" if a.get("error") else "miss")
+        print(f"{r['id']:28s} existing={f(e)} | oneshot={f(o)} ({o.get('elapsed_s')}s, {o.get('calls')} call) | "
+              f"matched={f(m)} ({m.get('calls')} calls, {m.get('elapsed_s')}s) | blitz={f(b)} {b.get('catches', 0)}/{b.get('verified', 0)} "
+              f"({b.get('elapsed_s')}s, {b.get('calls', 0)} calls, {b.get('status')})")
 
 
 def main():
@@ -469,8 +560,7 @@ def main():
             except Exception as exc:  # noqa: BLE001
                 r = {"id": c["id"], "language": c["language"], "repo": c["repo"], "url": c["url"],
                      "buggy": c["buggy"], "fixed": c["fixed"], "scope": c["scope"], "runner": c["runner"],
-                     "arms": {"oneshot": {"error": f"{type(exc).__name__}: {str(exc)[:200]}"},
-                              "blitz": {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}}}
+                     "arms": {a: {"arm": a, "error": f"{type(exc).__name__}: {str(exc)[:200]}"} for a in ("existing", "oneshot", "oneshot_matched", "blitz")}}
             with _lock:
                 results.append(r)
                 order = [x["id"] for x in spec["cases"]]
