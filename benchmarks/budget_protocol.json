@@ -1,0 +1,16 @@
+{
+ "frozen": "2026-12-18",
+ "purpose": "What the swarm adds: Blitz vs plain AI under a truly enforced, equal TOKEN budget per case",
+ "cases": "benchmarks/heldout_cases.json (the 9 held-out real bug fixes, frozen 2026-12-18 in 0f9bfd9)",
+ "arms": {
+  "blitz_budget": "Blitz (fast mode, smart mutants, swarm 3, assertion-only verification) under the token budget; no call cap of its own beyond a safety net of 40",
+  "plain_budget": "plain AI: independent one-shot calls with the same prompt (temperature 0.5), sequential, until the token budget can no longer fit a call"
+ },
+ "token_budget_per_case": 100000,
+ "why_100k": "the same for both arms and every case; the largest single plain prompt on the held-out set was ~84k tokens (so the plain arm can always make at least one call), and Blitz's own usage per case in the held-out v2 run was at most ~75k",
+ "enforcement": "blitz.ai.TOKEN_GUARD = benchmarks/token_budget.TokenLedger: every request reserves (conservative prompt estimate + max_tokens) under a lock; max_tokens = min(4096, room left) is sent to the API; a request that cannot fit 256 reply tokens is refused; actual usage is charged when the call returns, a timed-out call is charged its whole reservation; any overshoot (estimate error) is recorded, never hidden",
+ "deadline": "180 s per arm, own process, through scoring (same as every earlier run)",
+ "scoring": "strict: the arm's test fails BY ASSERTION on the buggy commit and passes (>= 1 test run) on the fixed commit; bug_crash reported separately; then audit_catches.py (no model calls) and replay_case.py (no key)",
+ "reported_per_arm": ["bugs caught (strict)", "valid tests (pass on the fixed commit with >= 1 test run)", "time to first valid test (s from arm start)", "total tokens", "est. cost"],
+ "stop_rule": "SMOKE3_STOP_ON_QUOTA=1: on the first Fireworks usage-cap refusal the run stops and the remaining cases are reported as not run"
+}

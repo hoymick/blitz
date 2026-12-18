@@ -506,7 +506,10 @@ def eval_test(case, buggy, fixed, rel, code, ctx=None, deadline=None):
 # ---------------------------------------------------------------------------------------------
 
 CALL_ALLOWANCE = {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6,
-                  "oneshot_token_matched": 40}   # safety net; its real limit is the token budget
+                  "oneshot_token_matched": 40,   # safety net; its real limit is the token budget
+                  # enforced equal TOKEN budget (benchmarks/token_budget.py): the budget is the limit,
+                  # the call count is only a safety net
+                  "blitz_budget": 40, "plain_budget": 40}
 
 
 class CallLedger:
@@ -690,7 +693,7 @@ def _tokens_by_model(recs):
     return by
 
 
-def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
+def run_blitz(case, buggy, fixed, ctx, deadline, ledger, emit=None):
     from blitz.project import run_project
     t0 = time.monotonic()
     budget = max(5.0, _remaining(deadline, cap=10_000) - BLITZ_SCORING_RESERVE_S)
@@ -698,7 +701,7 @@ def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
     try:
         out = run_project(fixed, include=case["scope"], diff_ref=case["buggy"], max_mutants_per_file=25, smart=True,
                           fix=True, swarm=3, end_to_end_budget=budget, fast=True, regression_pass=False,
-                          emit=lambda ev: None)
+                          emit=emit or (lambda ev: None))
     except Exception as exc:  # noqa: BLE001
         return _arm_summary("blitz", [], [], ledger, t0, {"error": f"{type(exc).__name__}: {str(exc)[:200]}",
                                                           "incomplete": True})
@@ -732,8 +735,70 @@ def run_blitz(case, buggy, fixed, ctx, deadline, ledger):
         "tokens_by_model": _tokens_by_model(recs)})
 
 
+def _first_valid_s(tests, produced_at):
+    """Seconds from arm start until the first test that turned out valid (passes on the fixed
+    commit with >= 1 test run) / strictly catching was produced. None if there is none."""
+    def ok_fixed(t):
+        f = t.get("fixed") or {}
+        c = f.get("counts") or {}
+        return f.get("status") == "pass" and (c.get("passed", 1) or 0) >= 1
+    valid = [produced_at.get(t["id"]) for t in tests if ok_fixed(t) and produced_at.get(t["id"]) is not None]
+    catch = [produced_at.get(t["id"]) for t in tests if t.get("catch") and produced_at.get(t["id"]) is not None]
+    return (round(min(valid), 1) if valid else None), (round(min(catch), 1) if catch else None), \
+        sum(1 for t in tests if ok_fixed(t))
+
+
+def run_plain_budget(case, buggy, fixed, ctx, deadline, ledger, tokens):
+    """Plain AI under the enforced token budget: independent one-shot calls (temperature 0.5),
+    sequential, until the budget can't fit another call (the ledger refuses it) or the deadline."""
+    t0 = time.monotonic()
+    prompt = build_prompt(case, fixed)
+    recs, tests_in, errs, produced_at = [], [], [], {}
+    i = 0
+    while _remaining(deadline) > 5 + BLITZ_SCORING_RESERVE_S / 2:
+        i += 1
+        try:
+            reply, rec = _one_call(case, prompt, f"plain{i}", deadline, temperature=0.5)
+        except Exception as exc:  # noqa: BLE001  (TokenBudgetExhausted ends the arm normally)
+            if type(exc).__name__ != "TokenBudgetExhausted":
+                errs.append(f"{type(exc).__name__}: {str(exc)[:100]}")
+            break
+        recs.append(rec)
+        tid = f"plain{i}"
+        produced_at[tid] = time.monotonic() - t0
+        tests_in.append((tid, _test_file(case, tid), fenced_code(reply)))
+    tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
+    first_valid, first_catch, n_valid = _first_valid_s(tests, produced_at)
+    return _arm_summary("plain_budget", tests, recs, ledger, t0, {
+        "error": None if recs else ("no calls: " + "; ".join(errs[:2]) if errs else "budget could not fit one call"),
+        "call_errors": errs, "incomplete": bool(unscored), "budget": tokens.summary(),
+        "valid_tests": n_valid, "first_valid_s": first_valid, "first_catch_s": first_catch,
+        "tokens_by_model": _tokens_by_model(recs)})
+
+
+def run_blitz_budget(case, buggy, fixed, ctx, deadline, ledger, tokens):
+    """Blitz under the same enforced token budget (no call cap of its own beyond the safety net).
+    The time each verified test was produced is captured from Blitz's own result events."""
+    produced_at = {}
+    t0 = time.monotonic()
+
+    def capture(ev):
+        if ev.get("type") == "result":
+            r = ev.get("result") or {}
+            if r.get("verified") and r.get("id") is not None and r["id"] not in produced_at:
+                produced_at[r["id"]] = time.monotonic() - t0
+    res = run_blitz(case, buggy, fixed, ctx, deadline, ledger, emit=capture)
+    res["arm"] = "blitz_budget"
+    first_valid, first_catch, n_valid = _first_valid_s(res.get("tests") or [], produced_at)
+    res.update({"budget": tokens.summary(), "valid_tests": n_valid, "first_valid_s": first_valid,
+                "first_catch_s": first_catch})
+    return res
+
+
 ARMS = {"existing": run_existing, "oneshot": run_oneshot, "oneshot_matched": run_oneshot_matched, "blitz": run_blitz,
-        "oneshot_token_matched": None}   # token-matched runs with a per-case token budget (see arm_worker)
+        "oneshot_token_matched": None,   # token-matched runs with a per-case token budget (see arm_worker)
+        "blitz_budget": run_blitz_budget, "plain_budget": run_plain_budget}   # enforced equal token budget
+BUDGET_ARMS = ("blitz_budget", "plain_budget")
 
 
 def open_trees(case):
@@ -753,6 +818,21 @@ def arm_worker(case_id, arm, deadline, out_file, token_budget=None):
     _repo, buggy, fixed = open_trees(case)
     ctx = _ts_runner(fixed) if case["language"] == "typescript" else None
     try:
+        if arm in BUDGET_ARMS:
+            # an enforced token budget: every request reserves prompt + max_tokens under a lock
+            from token_budget import TokenLedger
+            tokens = TokenLedger(token_budget or 0)
+            ai.TOKEN_GUARD = tokens
+            res = ARMS[arm](case, buggy, fixed, ctx, deadline, ledger, tokens)
+            res["budget"] = tokens.summary()
+            if ai.QUOTA_REFUSALS:
+                res["quota_refusals"] = ai.QUOTA_REFUSALS
+                res["error"] = res.get("error") or f"Fireworks usage cap refused {ai.QUOTA_REFUSALS} call(s): INVALID"
+            res["calls"] = ledger.dispatched
+            res["calls_refused"] = ledger.refused
+            res["call_allowance"] = ledger.cap
+            Path(out_file).write_text(json.dumps(res))
+            return
         if arm == "oneshot_token_matched":
             ledger = CallLedger(40)          # safety net only; the token budget is the real limit
             ai.CALL_GUARD = ledger.reserve
@@ -761,6 +841,9 @@ def arm_worker(case_id, arm, deadline, out_file, token_budget=None):
             Path(out_file).write_text(json.dumps(res))
             return
         res = ARMS[arm](case, buggy, fixed, ctx, deadline, ledger)
+        if ai.QUOTA_REFUSALS:
+            res["quota_refusals"] = ai.QUOTA_REFUSALS
+            res["error"] = res.get("error") or f"Fireworks usage cap refused {ai.QUOTA_REFUSALS} call(s): INVALID"
     except Exception as exc:  # noqa: BLE001
         res = {"arm": arm, "catch": False, "catches": 0, "error": f"{type(exc).__name__}: {str(exc)[:200]}",
                "tests": [], "calls": ledger.dispatched, "incomplete": True}
@@ -775,9 +858,10 @@ def _warm_rust(tree, timeout=600):
     return rc == 0
 
 
-def run_case(case, budget):
+def run_case(case, budget, arms=None, token_budget=None):
     """Shared preparation (checkouts, dependency install / warm build), then each arm in its own
-    process with one hard `budget`-second deadline from arm start through scoring."""
+    process with one hard `budget`-second deadline from arm start through scoring. `arms` picks
+    the arms (default: the five-arm comparison); budget arms get the same enforced `token_budget`."""
     t0 = time.monotonic()
     repo, buggy, fixed = prepare_trees(case)
     prep = {"checkout_s": round(time.monotonic() - t0, 1)}
@@ -793,12 +877,14 @@ def run_case(case, budget):
            "buggy": case["buggy"], "fixed": case["fixed"], "scope": case["scope"],
            "runner": case["runner"], "shared_preparation": prep, "arms": {}}
     import tempfile
-    for arm in ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched"):
+    for arm in (arms or ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")):
         tmp = Path(tempfile.mkstemp(prefix=f"smoke3-{arm}-", suffix=".json")[1])
         start = time.monotonic()
         argv = [sys.executable, str(Path(__file__).resolve()), "--arm-worker", case["id"], arm,
                 repr(start + budget), str(tmp)]
-        if arm == "oneshot_token_matched":
+        if arm in BUDGET_ARMS:
+            argv.append(repr(float(token_budget or 0)))
+        elif arm == "oneshot_token_matched":
             # the plain-AI baseline gets the token budget Blitz actually used on this case
             bl = res["arms"].get("blitz", {})
             argv.append(repr(float((bl.get("tokens") or {}).get("total") or 0)))
@@ -824,8 +910,22 @@ def run_case(case, budget):
                 arm_res["catch"] = False
         res["arms"][arm] = arm_res
         tmp.unlink(missing_ok=True)
+        if STOP_ON_QUOTA and _hit_quota(arm_res):
+            # the Fireworks usage cap refused this arm: stop the whole run here (report, don't
+            # burn through); later arms / cases are recorded as not run
+            QUOTA_STOP.set()
+            break
     res["wall_s"] = round(time.monotonic() - t0, 1)
     return res
+
+
+STOP_ON_QUOTA = os.environ.get("SMOKE3_STOP_ON_QUOTA") == "1"
+QUOTA_STOP = threading.Event()
+
+
+def _hit_quota(arm_res):
+    text = json.dumps({k: arm_res.get(k) for k in ("error", "call_errors")})
+    return bool(arm_res.get("quota_refusals")) or "usage cap" in text or "AIQuota" in text
 
 
 ARMS_ORDER = ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_matched")
@@ -833,7 +933,8 @@ ARMS_ORDER = ("existing", "oneshot", "oneshot_matched", "blitz", "oneshot_token_
 
 def summary_rows(results):
     rows = []
-    for arm in ARMS_ORDER:
+    present = {a for r in results for a in r.get("arms", {})}
+    for arm in [a for a in ARMS_ORDER + BUDGET_ARMS if a in present] or ARMS_ORDER:
         arms = [r.get("arms", {}).get(arm, {}) for r in results]
         rows.append({
             "arm": arm, "cases": len(arms),
@@ -846,6 +947,10 @@ def summary_rows(results):
             "incomplete": sum(1 for a in arms if a.get("incomplete")),
             "errors": sum(1 for a in arms if a.get("error")),
             "elapsed_s": [a.get("elapsed_s") for a in arms],
+            **({"valid_tests": sum(a.get("valid_tests") or 0 for a in arms),
+                "first_valid_s": [a.get("first_valid_s") for a in arms],
+                "overshoot": sum((a.get("budget") or {}).get("overshoot") or 0 for a in arms)}
+               if arm in BUDGET_ARMS else {}),
         })
     return rows
 
@@ -871,6 +976,14 @@ def write_outputs(results, meta, out_path=None):
     out_path = Path(out_path) if out_path else OUT_JSON
     out_path.write_text(json.dumps({"meta": meta, "summary": summary_rows(results), "cases": results}, indent=1))
     for r in results:
+        if any(k in r["arms"] for k in BUDGET_ARMS):
+            f = lambda a: "CATCH" if a.get("catch") else ("ERR" if a.get("error") else "miss")
+            print(f"{r['id']:28s} " + " | ".join(
+                f"{k}={f(a)} {a.get('catches', 0)} catch / {a.get('valid_tests', 0)} valid, "
+                f"{(a.get('tokens') or {}).get('total', 0)} tok of {(a.get('budget') or {}).get('token_budget')}, "
+                f"{a.get('calls', 0)} calls, first valid {a.get('first_valid_s')} s, {a.get('elapsed_s')} s"
+                for k, a in r["arms"].items()))
+            continue
         e, o, m, b = (r["arms"].get(k, {}) for k in ("existing", "oneshot", "oneshot_matched", "blitz"))
         f = lambda a: "CATCH" if a.get("catch") else ("ERR" if a.get("error") else "miss")
         print(f"{r['id']:28s} existing={f(e)} | oneshot={f(o)} ({o.get('elapsed_s')}s, {o.get('calls')} call) | "
@@ -891,7 +1004,14 @@ def main():
     ap.add_argument("--out", default=None, help="results JSON to write (default benchmarks/smoke3_results.json); "
                                                 "use a new file to keep the published results unchanged")
     ap.add_argument("--cases", default=None, help="case manifest (default benchmarks/smoke3_cases.json)")
+    ap.add_argument("--arms", default=None, help="comma-separated arms to run (default: the five-arm comparison), "
+                                                 "e.g. blitz_budget,plain_budget")
+    ap.add_argument("--token-budget", type=int, default=None,
+                    help="the enforced per-case token budget for blitz_budget / plain_budget (same for every arm)")
     args = ap.parse_args()
+    arms = tuple(a for a in (args.arms or "").split(",") if a) or None
+    if arms and any(a in BUDGET_ARMS for a in arms) and not args.token_budget:
+        ap.error("--token-budget is required for the budget arms")
     if args.cases:
         os.environ["SMOKE3_CASES"] = str(Path(args.cases).resolve())
     out_path = Path(args.out) if args.out else OUT_JSON
@@ -909,19 +1029,35 @@ def main():
         cases = [c for c in cases if c["id"] in want]
     meta = {"measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": spec.get("model", "auto"),
             "budget_seconds": budget, "workers": args.workers, "cases": len(cases), "frozen": spec.get("frozen")}
+    if arms:
+        meta["arms"] = list(arms)
+    if args.token_budget:
+        from token_budget import MAX_OUTPUT, MIN_OUTPUT
+        meta["token_budget_per_case"] = args.token_budget
+        meta["token_budget_rule"] = (f"enforced per arm and case: each request reserves its prompt estimate + "
+                                     f"max_tokens (<= {MAX_OUTPUT}) under a lock; refused below {MIN_OUTPUT} reply tokens")
     results = []
     if args.workers <= 1:
         for c in cases:
+            if QUOTA_STOP.is_set():
+                results.append({"id": c["id"], "language": c["language"], "arms": {},
+                                "not_run": "stopped: Fireworks usage cap reached"})
+                continue
             try:
-                results.append(run_case(c, budget))
+                results.append(run_case(c, budget, arms, args.token_budget))
             except Exception as exc:  # noqa: BLE001
                 results.append({"id": c["id"], "language": c["language"], "arms": {"oneshot": {"error": str(exc)[:200]},
                                                                                    "blitz": {"error": str(exc)[:200]}}})
             write_outputs(results, meta, out_path)
     else:
         def one(c):
+            if QUOTA_STOP.is_set():
+                r = {"id": c["id"], "language": c["language"], "arms": {}, "not_run": "stopped: Fireworks usage cap reached"}
+                with _lock:
+                    results.append(r)
+                return r
             try:
-                r = run_case(c, budget)
+                r = run_case(c, budget, arms, args.token_budget)
             except Exception as exc:  # noqa: BLE001
                 r = {"id": c["id"], "language": c["language"], "repo": c["repo"], "url": c["url"],
                      "buggy": c["buggy"], "fixed": c["fixed"], "scope": c["scope"], "runner": c["runner"],
@@ -937,7 +1073,7 @@ def main():
     write_outputs(results, meta, out_path)
     for row in summary_rows(results):
         print(row)
-    print(f"wrote {out_path.relative_to(ROOT) if out_path.is_absolute() else out_path}")
+    print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":
