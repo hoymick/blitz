@@ -38,7 +38,7 @@ jobs:
   # shows. site/ is served with the production headers (CSP); the demo AI is a stub that says
   # "paused", so no key and no AI calls (pages use their recorded AI replies, verified live).
   browser-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.57's Chrome builds don't support ubuntu-latest (26.04) yet
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
