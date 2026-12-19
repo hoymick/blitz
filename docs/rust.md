@@ -136,3 +136,29 @@ Time before the first AI call was not a cause: every Rust Blitz arm finished in 
    error either way (0.3–0.6 s with `cargo test`), and the check added 0.4–1.4 s to every
    candidate that does compile. "Start the swarm before judging finishes" was not built: time was
    not the binding limit (above).
+
+### Rerun after the fixes (Dec 19, 01:47 UTC): before → after
+
+Same 5 cases (`benchmarks/rust_fix_cases.json`, copied verbatim from the frozen manifests), same
+rules: 180 s per arm, a 6-call allowance for Blitz and for the matched plain-AI baseline (enforced
+by the harness's call ledger), model `auto`, strict scoring. Strict audit
+(`benchmarks/rust_after_fix_audit.json` / `.log`) and no-key replay (`rust_after_fix_replay.log`,
+key unset): 9 catching tests replay as PASS, **0 mismatches**. No usage-cap refusals.
+
+| Case | Plain AI, 1 call | Plain AI, 6 calls | Blitz | Where Blitz's catch came from |
+|---|---|---|---|---|
+| `rs-semver-d92a4d8` | · → · | ✅ → · | · → **✅** | the guard-removal mutant that already existed, now judged `missed` (pass-count fix) |
+| `rs-useg-afe6c8e6` | · → · | · → · | · → **✅** (2 tests) | two condition-flip mutants (`==` → `!=`) that existed before; the call budget now reaches them |
+| `rs-useg-68c127e5` | · → · | · → 💥 | · → · | 5 of 6 candidates didn't compile (also after the one retry with the compiler's errors); the six-call baseline's 6 tests only crash the buggy code (underflow panic), not a catch |
+| `rs-unicode-048d51fe` | ✅ → · | ✅ → ✅ | · → · | Blitz's verified test kills its mutant but passes on the buggy commit — **loss** to the six-call baseline |
+| `rs-unicode-2ff73ccf` | · → · | · → · | · → **✅** | the new early-exit guard removal (reverses the fix exactly) |
+| **Total (of 5)** | **1 → 0** | **2 → 1** | **0 → 3** | |
+
+Honest reading: Blitz went from 0/5 to 3/5 strict catches on these real Rust bugs, while the plain-AI
+arms, rerun under the same rules, went 1 → 0 and 2 → 1 (run-to-run noise is visible there). Two of
+the three catches come from fixing a judging bug and the call budget, not from anything
+case-specific; the third (`rs-unicode-2ff73ccf`) comes from the operator generalisation chosen after
+seeing that miss, so it is not an unseen-data result. These 5 cases were used to diagnose the
+fixes; a fresh held-out Rust set is needed before claiming the improvement generalises. Rust stays
+**beta**. `rs-useg-afe6c8e6`'s Blitz arm finished at 166.6 s of its 180 s (marked incomplete; its
+catches count, they replay).

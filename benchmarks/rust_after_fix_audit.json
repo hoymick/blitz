@@ -1,0 +1,454 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "rust_after_fix.json \u00b7 rust": {
+   "recorded_catches": 15,
+   "catch": 9,
+   "bug_crash": 6
+  }
+ },
+ "per_case": [
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "arms": {
+    "blitz": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 0,
+     "bug_crash": 6,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 5,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-semver-d92a4d8",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'parse::blitz_smoke_eval::blitz_0_empty_version_exact_error' (3009187) panicked at src/parse.rs:414:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji' (3011568) panicked at src/word.rs:1148:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji' (3014101) panicked at src/word.rs:1147:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3016483) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3018667) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3019068) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3019469) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3019846) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-useg-68c127e5",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3020241) panicked at src/sentence.rs:380:22:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3022970) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3025416) panicked at src/grapheme.rs:1063:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3025794) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3026207) panicked at src/grapheme.rs:1062:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3026569) panicked at src/grapheme.rs:1070:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_after_fix.json",
+   "case": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds' (3029124) panicked at src/word.rs:1142:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

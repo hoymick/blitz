@@ -1,0 +1,25 @@
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-useg-68c127e5             existing=miss | oneshot=miss (7.9s, 1 call) | matched=miss (6 calls, 39.1s) | blitz=miss 0/0 (79.1s, 6 calls, completed)
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-useg-afe6c8e6             existing=miss | oneshot=miss (13.6s, 1 call) | matched=miss (6 calls, 33.1s) | blitz=CATCH 2/2 (166.6s, 6 calls, incomplete)
+rs-useg-68c127e5             existing=miss | oneshot=miss (7.9s, 1 call) | matched=miss (6 calls, 39.1s) | blitz=miss 0/0 (79.1s, 6 calls, completed)
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-useg-afe6c8e6             existing=miss | oneshot=miss (13.6s, 1 call) | matched=miss (6 calls, 33.1s) | blitz=CATCH 2/2 (166.6s, 6 calls, incomplete)
+rs-useg-68c127e5             existing=miss | oneshot=miss (7.9s, 1 call) | matched=miss (6 calls, 39.1s) | blitz=miss 0/0 (79.1s, 6 calls, completed)
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (18.2s, 1 call) | matched=miss (6 calls, 30.1s) | blitz=CATCH 1/1 (95.7s, 5 calls, completed)
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-useg-afe6c8e6             existing=miss | oneshot=miss (13.6s, 1 call) | matched=miss (6 calls, 33.1s) | blitz=CATCH 2/2 (166.6s, 6 calls, incomplete)
+rs-useg-68c127e5             existing=miss | oneshot=miss (7.9s, 1 call) | matched=miss (6 calls, 39.1s) | blitz=miss 0/0 (79.1s, 6 calls, completed)
+rs-unicode-048d51fe          existing=miss | oneshot=miss (15.4s, 1 call) | matched=CATCH (6 calls, 142.1s) | blitz=miss 0/1 (108.7s, 3 calls, completed)
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (18.2s, 1 call) | matched=miss (6 calls, 30.1s) | blitz=CATCH 1/1 (95.7s, 5 calls, completed)
+rs-semver-d92a4d8            existing=miss | oneshot=miss (21.9s, 1 call) | matched=miss (6 calls, 80.3s) | blitz=CATCH 1/1 (47.9s, 5 calls, completed)
+rs-useg-afe6c8e6             existing=miss | oneshot=miss (13.6s, 1 call) | matched=miss (6 calls, 33.1s) | blitz=CATCH 2/2 (166.6s, 6 calls, incomplete)
+rs-useg-68c127e5             existing=miss | oneshot=miss (7.9s, 1 call) | matched=miss (6 calls, 39.1s) | blitz=miss 0/0 (79.1s, 6 calls, completed)
+rs-unicode-048d51fe          existing=miss | oneshot=miss (15.4s, 1 call) | matched=CATCH (6 calls, 142.1s) | blitz=miss 0/1 (108.7s, 3 calls, completed)
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (18.2s, 1 call) | matched=miss (6 calls, 30.1s) | blitz=CATCH 1/1 (95.7s, 5 calls, completed)
+{'arm': 'existing', 'cases': 5, 'cases_caught': 0, 'catches': 0, 'calls': 0, 'call_allowance': 0, 'token_budget': 0, 'tokens_total': 0, 'incomplete': 0, 'errors': 0, 'elapsed_s': [37.5, 11.2, 11.4, 23.2, 6.1]}
+{'arm': 'oneshot', 'cases': 5, 'cases_caught': 0, 'catches': 0, 'calls': 5, 'call_allowance': 5, 'token_budget': 0, 'tokens_total': 78063, 'incomplete': 0, 'errors': 0, 'elapsed_s': [21.9, 13.6, 7.9, 15.4, 18.2]}
+{'arm': 'oneshot_matched', 'cases': 5, 'cases_caught': 1, 'catches': 5, 'calls': 30, 'call_allowance': 30, 'token_budget': 0, 'tokens_total': 604005, 'incomplete': 0, 'errors': 0, 'elapsed_s': [80.3, 33.1, 39.1, 142.1, 30.1]}
+{'arm': 'blitz', 'cases': 5, 'cases_caught': 3, 'catches': 4, 'calls': 25, 'call_allowance': 30, 'token_budget': 0, 'tokens_total': 296702, 'incomplete': 1, 'errors': 0, 'elapsed_s': [47.9, 166.6, 79.1, 108.7, 95.7]}
+wrote benchmarks/rust_after_fix.json

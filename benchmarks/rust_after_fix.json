@@ -1,0 +1,2112 @@
+{
+ "meta": {
+  "measured_at": "2026-12-19T01:46:22+00:00",
+  "model": "auto",
+  "budget_seconds": 180,
+  "workers": 3,
+  "cases": 5,
+  "frozen": "2026-12-19",
+  "arms": [
+   "existing",
+   "oneshot",
+   "oneshot_matched",
+   "blitz"
+  ]
+ },
+ "summary": [
+  {
+   "arm": "existing",
+   "cases": 5,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 0,
+   "call_allowance": 0,
+   "token_budget": 0,
+   "tokens_total": 0,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    37.5,
+    11.2,
+    11.4,
+    23.2,
+    6.1
+   ]
+  },
+  {
+   "arm": "oneshot",
+   "cases": 5,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 5,
+   "call_allowance": 5,
+   "token_budget": 0,
+   "tokens_total": 78063,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    21.9,
+    13.6,
+    7.9,
+    15.4,
+    18.2
+   ]
+  },
+  {
+   "arm": "oneshot_matched",
+   "cases": 5,
+   "cases_caught": 1,
+   "catches": 5,
+   "calls": 30,
+   "call_allowance": 30,
+   "token_budget": 0,
+   "tokens_total": 604005,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    80.3,
+    33.1,
+    39.1,
+    142.1,
+    30.1
+   ]
+  },
+  {
+   "arm": "blitz",
+   "cases": 5,
+   "cases_caught": 3,
+   "catches": 4,
+   "calls": 25,
+   "call_allowance": 30,
+   "token_budget": 0,
+   "tokens_total": 296702,
+   "incomplete": 1,
+   "errors": 0,
+   "elapsed_s": [
+    47.9,
+    166.6,
+    79.1,
+    108.7,
+    95.7
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "rs-semver-d92a4d8",
+   "language": "rust",
+   "repo": "semver",
+   "url": "https://github.com/dtolnay/semver",
+   "buggy": "cc2cfed67c17dfe6abae18726830bdb6d7cf740d",
+   "fixed": "d92a4d8ff7d1a90caf9fcac9bf120c360455d8d9",
+   "scope": [
+    "src/error.rs",
+    "src/parse.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 0.8,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 26.8
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 37.5,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let mut ok_req = String::new();\n    for i in 0..32 {\n        if i != 0 {\n            ok_req.push(',');\n        }\n        ok_req.push_str(\"1.0.0\");\n    }\n    assert!(ok_req.parse::<crate::VersionReq>().is_ok());\n\n    let mut too_many = String::new();\n    for i in 0..33 {\n        if i != 0 {\n            too_many.push(',');\n        }\n        too_many.push_str(\"1.0.0\");\n    }\n\n    let err = match too_many.parse::<crate::VersionReq>() {\n        Ok(_) => panic!(\"expected excessive comparators to be rejected\"),\n        Err(err) => err,\n    };\n    assert_eq!(\n        err.to_string(),\n        \"excessive number of version comparators\"\n    );\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 5630,
+      "completion": 4533,
+      "total": 10163
+     },
+     "elapsed_s": 21.9,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let req = concat!(\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,\",\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,\",\n        \"1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0,1.0.0\",\n    );\n\n    let err = match crate::VersionReq::parse(req) {\n        Ok(_) => panic!(\"expected excessive comparators error\"),\n        Err(err) => err,\n    };\n\n    match err.kind {\n        ErrorKind::ExcessiveComparators => {}\n        _ => panic!(\"expected ExcessiveComparators\"),\n    }\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let allowed = [\"1.0.0\"; 32].join(\",\");\n    assert!(crate::VersionReq::parse(&allowed).is_ok());\n\n    let excessive = [\"1.0.0\"; 33].join(\",\");\n    match crate::VersionReq::parse(&excessive) {\n        Ok(_) => panic!(\"expected excessive comparators error\"),\n        Err(err) => assert_eq!(\n            format!(\"{}\", err),\n            \"excessive number of version comparators\"\n        ),\n    }\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    fn err_msg<T: core::fmt::Debug>(result: Result<T, Error>) -> std::string::String {\n        std::format!(\"{}\", result.unwrap_err())\n    }\n\n    assert_eq!(std::format!(\"{}\", Position::Major), \"major version number\");\n    assert_eq!(std::format!(\"{}\", Position::Minor), \"minor version number\");\n    assert_eq!(std::format!(\"{}\", Position::Patch), \"patch version number\");\n    assert_eq!(std::format!(\"{}\", Position::Pre), \"pre-release identifier\");\n    assert_eq!(std::format!(\"{}\", Position::Build), \"build metadata\");\n\n    assert_eq!(std::format!(\"{}\", QuotedChar('\\0')), \"'\\\\0'\");\n    assert_eq!(std::format!(\"{}\", QuotedChar('\u00e9')), \"'\u00e9'\");\n\n    let empty_err = crate::Version::parse(\"\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", empty_err),\n        \"empty string, expected a semver version\"\n    );\n    assert_eq!(\n        std::format!(\"{:?}\", empty_err),\n        \"Error(\\\"empty string, expected a semver version\\\")\"\n    );\n    assert!(matches!(empty_err.kind, ErrorKind::Empty));\n\n    let err = crate::Version::parse(\"1\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected end of input while parsing major version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedEnd(Position::Major)\n    ));\n\n    let err = crate::Version::parse(\"1.\u00e9.3\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '\u00e9' while parsing minor version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedChar(Position::Minor, '\u00e9')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3\\0\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '\\\\0' after patch version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Patch, '\\0')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3\\n\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '\\\\n' after patch version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Patch, '\\n')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after patch version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Patch, '?')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3-alpha?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after pre-release identifier\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Pre, '?')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3+build?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after build metadata\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Build, '?')\n    ));\n\n    let err = crate::Version::parse(\"1.2.3-\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"empty identifier segment in pre-release identifier\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::EmptySegment(Position::Pre)\n    ));\n\n    let err = crate::Version::parse(\"1.2.3+\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"empty identifier segment in build metadata\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::EmptySegment(Position::Build)\n    ));\n\n    let err = crate::Version::parse(\"1.2.3-alpha..beta\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"empty identifier segment in pre-release identifier\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::EmptySegment(Position::Pre)\n    ));\n\n    let err = crate::Version::parse(\"01.2.3\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"invalid leading zero in major version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::LeadingZero(Position::Major)\n    ));\n\n    let err = crate::Version::parse(\"18446744073709551616.0.0\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"value of major version number exceeds u64::MAX\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::Overflow(Position::Major)\n    ));\n\n    assert!(crate::Version::parse(\"0.0.0\").is_ok());\n    assert!(crate::Version::parse(\"18446744073709551615.0.0\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-01a\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-0a\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-0.01a\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-0.0\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-0-1\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3+01\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3+00\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3+-\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3+build-alpha\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-alpha+build\").is_ok());\n    assert!(crate::Version::parse(\"1.2.3-alpha+build.1\").is_ok());\n\n    let err = crate::VersionReq::parse(\"1.2.3 4.5.6\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"expected comma after patch version number, found '4'\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::ExpectedCommaFound(Position::Patch, '4')\n    ));\n\n    let err = crate::VersionReq::parse(\"1.2.3, *\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"wildcard req (*) must be the only comparator in the version req\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n\n    let err = crate::VersionReq::parse(\"*, 1.2.3\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"wildcard req (*) must be the only comparator in the version req\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n\n    let err = crate::VersionReq::parse(\"*foo\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character after wildcard in version req\"\n    );\n    assert!(matches!(err.kind, ErrorKind::UnexpectedAfterWildcard));\n\n    let err = crate::VersionReq::parse(\"1.2.3, *foo\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '*' while parsing major version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedChar(Position::Major, '*')\n    ));\n\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, x\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('x')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, X\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('X')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, * \").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, *,\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, * ,\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, *, 2\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('*')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, x, 2\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('x')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, X, 2\").unwrap_err().kind,\n        ErrorKind::WildcardNotTheOnlyComparator('X')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, xfoo\").unwrap_err().kind,\n        ErrorKind::UnexpectedChar(Position::Major, 'x')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, Xfoo\").unwrap_err().kind,\n        ErrorKind::UnexpectedChar(Position::Major, 'X')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, *foo, 2\").unwrap_err().kind,\n        ErrorKind::UnexpectedChar(Position::Major, '*')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, , 4\").unwrap_err().kind,\n        ErrorKind::UnexpectedChar(Position::Major, ',')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3,\").unwrap_err().kind,\n        ErrorKind::UnexpectedEnd(Position::Major)\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3, \").unwrap_err().kind,\n        ErrorKind::UnexpectedEnd(Position::Major)\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.x.2\").unwrap_err().kind,\n        ErrorKind::UnexpectedAfterWildcard\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.x.3\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Patch, '.')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.x-alpha\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Minor, '-')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.x-alpha\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Patch, '-')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3?\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Patch, '?')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3-alpha?\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Pre, '?')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3+build?\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Build, '?')\n    ));\n    assert!(matches!(\n        crate::VersionReq::parse(\"1.2.3-alpha+build?\").unwrap_err().kind,\n        ErrorKind::ExpectedCommaFound(Position::Build, '?')\n    ));\n\n    assert!(crate::VersionReq::parse(\"*\").is_ok());\n    assert!(crate::VersionReq::parse(\"x\").is_ok());\n    assert!(crate::VersionReq::parse(\"X\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.x\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.X\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.*\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.x.x\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.*.*\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.x\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.X\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.*\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3-01a\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3-0.01a\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3+01\").is_ok());\n    assert!(crate::VersionReq::parse(\">= 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\">=1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"= 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"~ 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"^ 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"> 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"< 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"<= 1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3, 4.5.6\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3,4.5.6\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3, 4.5.6, 7.8.9\").is_ok());\n    assert!(crate::VersionReq::parse(\"  1.2.3\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3   \").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3 , 4.5.6\").is_ok());\n    assert!(crate::VersionReq::parse(\"1.2.3,    4.5.6\").is_ok());\n\n    let err = crate::Comparator::parse(\"1.2.3+build?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after build metadata\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Build, '?')\n    ));\n\n    let err = crate::Comparator::parse(\"1.2.3-alpha?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after pre-release identifier\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Pre, '?')\n    ));\n\n    let err = crate::Comparator::parse(\"1.2.3?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character '?' after patch version number\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::UnexpectedCharAfter(Position::Patch, '?')\n    ));\n\n    assert!(matches!(\n        crate::Comparator::parse(\"1.2-alpha\").unwrap_err().kind,\n        ErrorKind::UnexpectedCharAfter(Position::Minor, '-')\n    ));\n    assert!(matches!(\n        crate::Comparator::parse(\"1.2+build\").unwrap_err().kind,\n        ErrorKind::UnexpectedCharAfter(Position::Minor, '+')\n    ));\n    assert!(matches!(\n        crate::Comparator::parse(\"1-alpha\").unwrap_err().kind,\n        ErrorKind::UnexpectedCharAfter(Position::Major, '-')\n    ));\n    assert!(matches!(\n        crate::Comparator::parse(\"1+build\").unwrap_err().kind,\n        ErrorKind::UnexpectedCharAfter(Position::Major, '+')\n    ));\n    assert!(matches!(\n        crate::Comparator::parse(\"> =1.2.3\").unwrap_err().kind,\n        ErrorKind::UnexpectedChar(Position::Major, '=')\n    ));\n\n    assert!(crate::Comparator::parse(\"1\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2.3-alpha\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2.3+build\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2.3-alpha+build\").is_ok());\n    assert!(crate::Comparator::parse(\"1.2.3   \").is_ok());\n    assert!(crate::Comparator::parse(\"  1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\">= 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\">=1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"= 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"~ 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"^ 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"> 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"< 1.2.3\").is_ok());\n    assert!(crate::Comparator::parse(\"<= 1.2.3\").is_ok());\n\n    let err = crate::Prerelease::parse(\"alpha?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character in pre-release identifier\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::IllegalCharacter(Position::Pre)\n    ));\n\n    let err = crate::BuildMetadata::parse(\"build?\").unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"unexpected character in build metadata\"\n    );\n    assert!(matches!(\n        err.kind,\n        ErrorKind::IllegalCharacter(Position::Build)\n    ));\n\n    assert!(matches!(\n        crate::Prerelease::parse(\"01\").unwrap_err().kind,\n        ErrorKind::LeadingZero(Position::Pre)\n    ));\n    assert!(matches!(\n        crate::Prerelease::parse(\"alpha..1\").unwrap_err().kind,\n        ErrorKind::EmptySegment(Position::Pre)\n    ));\n    assert!(matches!(\n        crate::Prerelease::parse(\"alpha.\").unwrap_err().kind,\n        ErrorKind::EmptySegment(Position::Pre)\n    ));\n    assert!(matches!(\n        crate::BuildMetadata::parse(\"build..01\").unwrap_err().kind,\n        ErrorKind::EmptySegment(Position::Build)\n    ));\n    assert!(matches!(\n        crate::BuildMetadata::parse(\"build.\").unwrap_err().kind,\n        ErrorKind::EmptySegment(Position::Build)\n    ));\n    assert!(matches!(\n        crate::Prerelease::parse(\"?alpha\").unwrap_err().kind,\n        ErrorKind::IllegalCharacter(Position::Pre)\n    ));\n    assert!(matches!(\n        crate::BuildMetadata::parse(\"?build\").unwrap_err().kind,\n        ErrorKind::IllegalCharacter(Position::Build)\n    ));\n\n    assert!(crate::Prerelease::parse(\"\").is_ok());\n    assert!(crate::Prerelease::parse(\"alpha\").is_ok());\n    assert!(crate::Prerelease::parse(\"alpha.1\").is_ok());\n    assert!(crate::Prerelease::parse(\"01a\").is_ok());\n    assert!(crate::Prerelease::parse(\"-\").is_ok());\n    assert!(crate::BuildMetadata::parse(\"\").is_ok());\n    assert!(crate::BuildMetadata::parse(\"build\").is_ok());\n    assert!(crate::BuildMetadata::parse(\"01\").is_ok());\n    assert!(crate::BuildMetadata::parse(\"build.01\").is_ok());\n    assert!(crate::BuildMetadata::parse(\"-\").is_ok());\n\n    let mut req = std::string::String::new();\n    for i in 0..32 {\n        if i != 0 {\n            req.push(',');\n        }\n        req.push_str(\"1.2.3\");\n    }\n    assert!(crate::VersionReq::parse(&req).is_ok());\n    req.push_str(\",1.2.3\");\n    let err = crate::VersionReq::parse(&req).unwrap_err();\n    assert_eq!(\n        std::format!(\"{}\", err),\n        \"excessive number of version comparators\"\n    );\n    assert!(matches!(err.kind, ErrorKind::ExcessiveComparators));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "o build a new `BuildMetadata`, consider using `BuildMetadata::new` which returns `Result<BuildMetadata, parse::Error>`\n   --> src/lib.rs:522:5\n    |\n522 |     pub fn new(text: &str) -> Result<Self, Error> {\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nhelp: the function `parse` is implemented on `str`\n    |\n582 -         assert!(crate::BuildMetadata::parse(\"-\").is_ok());\n582 +         assert!(str::parse(\"-\").is_ok());\n    |\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `semver` (lib test) due to 20 previous errors; 26 warnings emitted\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "o build a new `BuildMetadata`, consider using `BuildMetadata::new` which returns `Result<BuildMetadata, parse::Error>`\n   --> src/lib.rs:522:5\n    |\n522 |     pub fn new(text: &str) -> Result<Self, Error> {\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nhelp: the function `parse` is implemented on `str`\n    |\n584 -         assert!(crate::BuildMetadata::parse(\"-\").is_ok());\n584 +         assert!(str::parse(\"-\").is_ok());\n    |\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `semver` (lib test) due to 19 previous errors; 26 warnings emitted\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let req32 = \"1.2.3, \".repeat(31) + \"1.2.3\";\n    assert!(crate::VersionReq::parse(&req32).is_ok());\n\n    let req33 = \"1.2.3, \".repeat(32) + \"1.2.3\";\n    let err = match crate::VersionReq::parse(&req33) {\n        Ok(_) => panic!(\"expected excessive comparators error\"),\n        Err(err) => err,\n    };\n    assert_eq!(err.to_string(), \"excessive number of version comparators\");\n\n    let err = match crate::VersionReq::parse(\"*, 1.2.3\") {\n        Ok(_) => panic!(\"expected wildcard error\"),\n        Err(err) => err,\n    };\n    assert_eq!(\n        err.to_string(),\n        \"wildcard req (*) must be the only comparator in the version req\"\n    );\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let build = |n: usize| {\n        let mut req = alloc::string::String::new();\n        for i in 0..n {\n            if i > 0 {\n                req.push(',');\n            }\n            req.push_str(\">=1.0.0\");\n        }\n        req\n    };\n\n    assert!(crate::VersionReq::parse(&build(32)).is_ok());\n\n    let err = match crate::VersionReq::parse(&build(33)) {\n        Ok(_) => panic!(\"expected excessive comparators error\"),\n        Err(err) => err,\n    };\n    let msg = alloc::format!(\"{}\", err);\n    assert_eq!(msg, \"excessive number of version comparators\");\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/error.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let mut max = alloc::string::String::new();\n    for i in 0..32 {\n        if i != 0 {\n            max.push_str(\", \");\n        }\n        max.push_str(\"1.2.3\");\n    }\n    assert!(crate::VersionReq::parse(&max).is_ok());\n\n    let mut excessive = alloc::string::String::new();\n    for i in 0..33 {\n        if i != 0 {\n            excessive.push_str(\", \");\n        }\n        excessive.push_str(\"1.2.3\");\n    }\n    let err = match crate::VersionReq::parse(&excessive) {\n        Ok(_) => panic!(\"expected excessive comparators to be rejected\"),\n        Err(err) => err,\n    };\n    assert_eq!(\n        alloc::string::ToString::to_string(&err),\n        \"excessive number of version comparators\",\n    );\n}\n",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 33780,
+      "completion": 119724,
+      "total": 153504
+     },
+     "elapsed_s": 80.3,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "src/parse.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_0_empty_version_exact_error() {\n    let result = \"\".parse::<Version>();\n    assert_eq!(\n        result.map(|_| ()).map_err(|err| err.to_string()),\n        Err(\"empty string, expected a semver version\".to_owned())\n    );\n}",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'parse::blitz_smoke_eval::blitz_0_empty_version_exact_error' (2976383) panicked at src/parse.rs:414:9:",
+        "tail": "version_exact_error stdout ----\n\nthread 'parse::blitz_smoke_eval::blitz_0_empty_version_exact_error' (2976383) panicked at src/parse.rs:414:9:\nassertion `left == right` failed\n  left: Err(\"unexpected end of input while parsing major version number\")\n right: Err(\"empty string, expected a semver version\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    parse::blitz_smoke_eval::blitz_0_empty_version_exact_error\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "nt `std::isize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:108:37\n    |\n108 |         debug_assert!(len <= isize::MAX as usize);\n    |                                     ^^^\n\nwarning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type\n   --> src/identifier.rs:134:44\n    |\n134 |                     let max_alloc = usize::MAX / 2 - align;\n    |                                            ^^^\n\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 5,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 9732,
+      "completion": 21826,
+      "total": 31558
+     },
+     "elapsed_s": 47.9,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 41.4,
+     "mutants": {
+      "total": 1,
+      "caught": 0,
+      "missed": 1,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 29,
+       "status": "missed",
+       "smart": false,
+       "before": "if text.is_empty() {",
+       "after": "{} // check removed: if text.is_empty() {"
+      },
+      {
+       "id": 1,
+       "line": 30,
+       "status": "uncompiled",
+       "smart": false,
+       "before": "return Err(Error::new(ErrorKind::Empty));",
+       "after": "return Ok(Error::new(ErrorKind::Empty));"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 0,
+       "line": 29,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 13251,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 9732,
+       "completion": 21826,
+       "total": 31558,
+       "calls": 5
+      }
+     }
+    }
+   },
+   "wall_s": 215.2
+  },
+  {
+   "id": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "575c19ceac3633d01d7af4cca0d10f4b4683a86b",
+   "fixed": "afe6c8e63f627b09b0cb26801fc9c934d06e41d6",
+   "scope": [
+    "src/word.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.6,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 141.7
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 11.2,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let ep_any = \"a\\u{200d}\\u{1f600}b\";\n    let got: Vec<&str> = new_word_bounds(ep_any).collect();\n    assert_eq!(got, vec![\"a\\u{200d}\\u{1f600}\", \"b\"]);\n    let rev: Vec<&str> = new_word_bounds(ep_any).rev().collect();\n    assert_eq!(rev, vec![\"b\", \"a\\u{200d}\\u{1f600}\"]);\n\n    let ep_letter = \"a\\u{200d}\\u{24c2}b\";\n    let got: Vec<&str> = new_word_bounds(ep_letter).collect();\n    assert_eq!(got, vec![ep_letter]);\n    let rev: Vec<&str> = new_word_bounds(ep_letter).rev().collect();\n    assert_eq!(rev, vec![ep_letter]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1154:18\n     |\n1154 |         let rev: Vec<&str> = new_word_bounds(ep_letter).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1175:18\n     |\n1175 |         let rev: Vec<&str> = new_word_bounds(ep_letter).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 13602,
+      "completion": 7027,
+      "total": 20629
+     },
+     "elapsed_s": 13.6,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let ascii: Vec<(usize, &str)> = new_ascii_word_bound_indices(\"Hello, world!\").collect();\n    assert_eq!(\n        ascii,\n        vec![(0, \"Hello\"), (5, \",\"), (6, \" \"), (7, \"world\"), (12, \"!\")]\n    );\n\n    // WB3d takes precedence over WB4: an Extend between two WSegSpace\n    // characters prevents the spaces from being joined.\n    let s = \" \\u{0301} \";\n    let fwd: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(fwd, vec![\" \\u{0301}\", \" \"]);\n    let rev: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(rev, vec![\" \", \" \\u{0301}\"]);\n\n    // U+24C2 is both Extended_Pictographic and ALetter. After a ZWJ it must\n    // still satisfy WB6 and continue as ALetter for following characters.\n    let s = \"a:\\u{200d}\\u{24c2}b\";\n    let fwd: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(fwd, vec![s]);\n    let rev: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(rev, vec![s]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "ect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1164:18\n     |\n1164 |         let rev: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "ect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1185:18\n     |\n1185 |         let rev: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // U+24C2 (\u24c2) is both Extended_Pictographic and Word_Break=ALetter.\n    // WB3c must join it to a preceding ZWJ, and because it is ALetter it must\n    // continue as Letter (including after a MidLetter requiring WB6/WB7).\n    let cases = [\n        (\"a\\u{200D}\\u{24C2}b\", \"a\\u{200D}\\u{24C2}b\"),\n        (\"a:\\u{200D}\\u{24C2}b\", \"a:\\u{200D}\\u{24C2}b\"),\n    ];\n\n    for (s, expected) in cases {\n        assert_eq!(new_word_bounds(s).collect::<Vec<_>>(), vec![expected]);\n        assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![expected]);\n    }\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "   |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1155:59\n     |\n1155 |             assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![expected]);\n     |                                                           ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "   |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1176:59\n     |\n1176 |             assert_eq!(new_word_bounds(s).rev().collect::<Vec<_>>(), vec![expected]);\n     |                                                           ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let emoji = \"\\u{1F600}\\u{200D}\\u{1F600}\";\n    let bounds: Vec<&str> = new_word_bounds(emoji).collect();\n    assert_eq!(bounds, vec![emoji]);\n\n    let spaced = \"\\u{20}\\u{301}\\u{20}\";\n    let bounds: Vec<&str> = new_word_bounds(spaced).collect();\n    assert_eq!(bounds, vec![\"\\u{20}\\u{301}\", \"\\u{20}\"]);\n\n    let fast: Vec<(usize, &str)> = new_ascii_word_bound_indices(\"a.b\").collect();\n    assert_eq!(fast, vec![(0, \"a.b\")]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "          ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1153:19\n     |\n1153 |         let fast: Vec<(usize, &str)> = new_ascii_word_bound_indices(\"a.b\").collect();\n     |                   ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "          ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1174:19\n     |\n1174 |         let fast: Vec<(usize, &str)> = new_ascii_word_bound_indices(\"a.b\").collect();\n     |                   ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // U+24C2 (\u24c2) is both Extended_Pictographic and Word_Break=ALetter.\n    // WB3c joins it to the preceding ZWJ, and its ALetter property must\n    // then allow it to continue as a letter on the right.\n    let s = \"a\\u{200D}\\u{24C2}b\";\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(forward, vec![s]);\n    let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(backward, vec![s]);\n\n    // The same ALetter emoji must satisfy a pending WB6/WB7 requirement\n    // after a MidLetter, with intervening ZWJ ignored by WB4.\n    let s = \"a:\\u{200D}\\u{24C2}b\";\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(forward, vec![s]);\n\n    // A non-ALetter Extended_Pictographic emoji does not satisfy the\n    // pending MidLetter requirement, so the iterator must rewind and break\n    // after 'a' rather than joining 'a' to the colon/emoji sequence.\n    let s = \"a:\\u{200D}\\u{1F600}b\";\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(forward, vec![\"a\", \":\\u{200D}\\u{1F600}\", \"b\"]);\n    let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(backward, vec![\"b\", \":\\u{200D}\\u{1F600}\", \"a\"]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1166:23\n     |\n1166 |         let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1187:23\n     |\n1187 |         let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let ascii_words = new_unicode_words(\"abc 123\");\n    assert!(matches!(&ascii_words.inner, WordsIter::Ascii(_)));\n    assert_eq!(\n        ascii_words.collect::<Vec<_>>(),\n        vec![\"abc\", \"123\"]\n    );\n\n    let ascii_indices = new_unicode_word_indices(\"abc 123\");\n    assert!(matches!(&ascii_indices.inner, IndicesIter::Ascii(_)));\n    assert_eq!(\n        ascii_indices.collect::<Vec<_>>(),\n        vec![(0, \"abc\"), (4, \"123\")]\n    );\n\n    let unicode_words = new_unicode_words(\"abc\u00e9\");\n    assert!(matches!(&unicode_words.inner, WordsIter::Unicode(_)));\n\n    let unicode_indices = new_unicode_word_indices(\"abc\u00e9\");\n    assert!(matches!(&unicode_indices.inner, IndicesIter::Unicode(_)));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                               ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1155:37\n     |\n1155 |             ascii_indices.collect::<Vec<_>>(),\n     |                                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                               ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1176:37\n     |\n1176 |             ascii_indices.collect::<Vec<_>>(),\n     |                                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The ASCII fast path must keep alphabetic infix punctuation inside a word.\n    assert_eq!(\n        new_ascii_word_bound_indices(\"a.b\").collect::<Vec<_>>(),\n        vec![(0, \"a.b\")]\n    );\n    assert_eq!(\n        new_ascii_word_bound_indices(\"a.b\").rev().collect::<Vec<_>>(),\n        vec![(0, \"a.b\")]\n    );\n\n    // WB3c takes precedence over WB4, and an Extended_Pictographic character\n    // that is also ALetter must continue as a letter on its right.\n    let emoji_word = \"a\\u{200d}\\u{24c2}b\";\n    assert_eq!(\n        new_word_bounds(emoji_word).collect::<Vec<_>>(),\n        vec![emoji_word]\n    );\n    assert_eq!(\n        new_word_bounds(emoji_word).rev().collect::<Vec<_>>(),\n        vec![emoji_word]\n    );\n\n    // WB3d takes precedence over WB4, so a skipped ZWJ prevents the two\n    // spaces from being joined.\n    let spaced = \" \\u{200d} \";\n    assert_eq!(\n        new_word_bounds(spaced).collect::<Vec<_>>(),\n        vec![\" \\u{200d}\", \" \"]\n    );\n    assert_eq!(\n        new_word_bounds(spaced).rev().collect::<Vec<_>>(),\n        vec![\" \", \" \\u{200d}\"]\n    );\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1175:53\n     |\n1175 |             new_word_bounds(spaced).rev().collect::<Vec<_>>(),\n     |                                                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1196:53\n     |\n1196 |             new_word_bounds(spaced).rev().collect::<Vec<_>>(),\n     |                                                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1162 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 81612,
+      "completion": 58681,
+      "total": 140293
+     },
+     "elapsed_s": 33.1,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 2,
+     "tests": [
+      {
+       "id": 2,
+       "file": "src/word.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_2_reverse_zwj_aletter_emoji() {\n    let s = \"\\u{1F600}\\u{200D}\\u{24C2}\";\n    let rev: std::vec::Vec<(usize, &str)> = new_word_bound_indices(s).rev().collect();\n    let expected: &[(usize, &str)] = &[(0, s)];\n    assert_eq!(rev.as_slice(), expected);\n}",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji' (2989544) panicked at src/word.rs:1148:9:",
+        "tail": "-- FAILED\n\nfailures:\n\n---- word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji stdout ----\n\nthread 'word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji' (2989544) panicked at src/word.rs:1148:9:\nassertion `left == right` failed\n  left: [(4, \"\\u{200d}\u24c2\"), (0, \"\ud83d\ude00\")]\n right: [(0, \"\ud83d\ude00\\u{200d}\u24c2\")]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "ning: `package.homepage` is redundant with `package.repository`\n  --> Cargo.toml:9:12\n   |\n 9 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n10 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n   |              ----------------------------------------------------\n   |\n   = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": 4,
+       "file": "src/word.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_4_reverse_zwj_after_emoji() {\n    let s = \" \\u{200d}\\u{24c2}\";\n    let mut rev = new_word_bound_indices(s).rev();\n    assert_eq!(rev.next(), Some((0, \" \\u{200d}\\u{24c2}\")));\n    assert_eq!(rev.next(), None);\n}",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji' (2990126) panicked at src/word.rs:1147:9:",
+        "tail": "_emoji --- FAILED\n\nfailures:\n\n---- word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji stdout ----\n\nthread 'word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji' (2990126) panicked at src/word.rs:1147:9:\nassertion `left == right` failed\n  left: Some((1, \"\\u{200d}\u24c2\"))\n right: Some((0, \" \\u{200d}\u24c2\"))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "ning: `package.homepage` is redundant with `package.repository`\n  --> Cargo.toml:9:12\n   |\n 9 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n10 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n   |              ----------------------------------------------------\n   |\n   = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 1,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 12918,
+      "completion": 45574,
+      "total": 58492
+     },
+     "elapsed_s": 166.6,
+     "error": null,
+     "verified": 2,
+     "status": "incomplete",
+     "incomplete": true,
+     "run_s": 147.1,
+     "mutants": {
+      "total": 6,
+      "caught": 1,
+      "missed": 5,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 17
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 490,
+       "status": "missed",
+       "smart": false,
+       "before": "let mut right_is_emoji = false;",
+       "after": "let mut right_is_emoji = true;"
+      },
+      {
+       "id": 1,
+       "line": 518,
+       "status": "missed",
+       "smart": false,
+       "before": "if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {",
+       "after": "{} // check removed: if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {"
+      },
+      {
+       "id": 2,
+       "line": 518,
+       "status": "missed",
+       "smart": false,
+       "before": "if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {",
+       "after": "if cat != wd::WC_ZWJ && state != Zwj && prev_emoji {"
+      },
+      {
+       "id": 3,
+       "line": 518,
+       "status": "missed",
+       "smart": false,
+       "before": "if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {",
+       "after": "if cat == wd::WC_ZWJ || state != Zwj && prev_emoji {"
+      },
+      {
+       "id": 4,
+       "line": 518,
+       "status": "missed",
+       "smart": false,
+       "before": "if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {",
+       "after": "if cat == wd::WC_ZWJ && state == Zwj && prev_emoji {"
+      },
+      {
+       "id": 5,
+       "line": 518,
+       "status": "caught",
+       "smart": false,
+       "before": "if cat == wd::WC_ZWJ && state != Zwj && prev_emoji {",
+       "after": "if cat == wd::WC_ZWJ && state != Zwj || prev_emoji {"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 0,
+       "line": 490,
+       "verified": false,
+       "deferred": false,
+       "detail": "AI call failed: Request timed out.",
+       "lanes": [
+        {
+         "calls": 0,
+         "verified": false,
+         "detail": "AI call failed: Request timed out.",
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      },
+      {
+       "id": 1,
+       "line": 518,
+       "verified": false,
+       "deferred": false,
+       "detail": "AI call failed: model-call allowance of 6 used up",
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": false
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "line": 518,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "line": 518,
+       "verified": false,
+       "deferred": false,
+       "detail": "AI call failed: Request timed out.",
+       "lanes": [
+        {
+         "calls": 0,
+         "verified": false,
+         "detail": "AI call failed: Request timed out.",
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "line": 518,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 2,
+         "verified": true,
+         "detail": null,
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "incomplete",
+     "fix_deferred": 0,
+     "rescore_skipped": true,
+     "budget_stage": "fix",
+     "first_verified_ms": 51413,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 12918,
+       "completion": 45574,
+       "total": 58492,
+       "calls": 4
+      }
+     }
+    }
+   },
+   "wall_s": 367.7
+  },
+  {
+   "id": "rs-useg-68c127e5",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "091fb72c5e9cd1f06f4d3df1315ed7011a201084",
+   "fixed": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "scope": [
+    "src/sentence.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.9,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 143.9
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 11.4,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n    assert_eq!(bounds.collect::<Vec<_>>(), Vec::<&str>::new());\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "importing this struct\n    |\n419 +     use std::vec::Vec;\n    |\n\nerror[E0433]: cannot find type `Vec` in this scope\n   --> src/sentence.rs:425:48\n    |\n425 |         assert_eq!(bounds.collect::<Vec<_>>(), Vec::<&str>::new());\n    |                                                ^^^ use of undeclared type `Vec`\n    |\nhelp: consider importing this struct\n    |\n419 +     use std::vec::Vec;\n    |\n\nSome errors have detailed explanations: E0425, E0433.\nFor more information about an error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 2 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "importing this struct\n    |\n421 +     use std::vec::Vec;\n    |\n\nerror[E0433]: cannot find type `Vec` in this scope\n   --> src/sentence.rs:427:48\n    |\n427 |         assert_eq!(bounds.collect::<Vec<_>>(), Vec::<&str>::new());\n    |                                                ^^^ use of undeclared type `Vec`\n    |\nhelp: consider importing this struct\n    |\n421 +     use std::vec::Vec;\n    |\n\nSome errors have detailed explanations: E0425, E0433.\nFor more information about an error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 2 previous errors\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 6331,
+      "completion": 1642,
+      "total": 7973
+     },
+     "elapsed_s": 7.9,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2970363) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2970363) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2971256) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2971256) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2971699) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2971699) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n\n    let indices = new_sentence_bound_indices(\"\");\n    assert_eq!(indices.size_hint(), (0, Some(0)));\n\n    let sentences = new_unicode_sentences(\"\");\n    assert_eq!(sentences.size_hint(), (0, Some(0)));\n\n    let mut bounds = new_sentence_bounds(\"\");\n    assert_eq!(bounds.next(), None);\n    assert_eq!(bounds.size_hint(), (0, Some(0)));\n\n    let bounds = new_sentence_bounds(\"a\");\n    assert_eq!(bounds.size_hint(), (0, Some(1)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2972346) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2972346) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The sentence-bound iterator's size_hint must not underflow for an empty\n    // string, and must account for the fact that each sentence consumes two\n    // break positions.\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n    assert_eq!(new_sentence_bounds(\"ab\").size_hint(), (1, Some(2)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2973151) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2973151) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/sentence.rs",
+       "catch": false,
+       "verdict": "bug_crash",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    assert_eq!(new_sentence_bounds(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bound_indices(\"\").size_hint(), (0, Some(0)));\n    assert_eq!(new_sentence_bounds(\"a\").size_hint(), (0, Some(1)));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "bug_crash",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2974218) panicked at src/sentence.rs:380:22:",
+        "tail": "oving `package.homepage`\n\nrunning 1 test\nsentence::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- sentence::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (2974218) panicked at src/sentence.rs:380:22:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    sentence::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 37986,
+      "completion": 11066,
+      "total": 49052
+     },
+     "elapsed_s": 39.1,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "tests": [],
+     "calls": 6,
+     "calls_refused": 5,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 12036,
+      "completion": 45051,
+      "total": 57087
+     },
+     "elapsed_s": 79.1,
+     "error": null,
+     "verified": 0,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 75.9,
+     "mutants": {
+      "total": 2,
+      "caught": 0,
+      "missed": 2,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 382,
+       "status": "missed",
+       "smart": false,
+       "before": "(lower.saturating_sub(1), upper.map(|u| u.saturating_sub(1)))",
+       "after": "(lower.saturating_sub(2), upper.map(|u| u.saturating_sub(1)))"
+      },
+      {
+       "id": 1,
+       "line": 382,
+       "status": "missed",
+       "smart": false,
+       "before": "(lower.saturating_sub(1), upper.map(|u| u.saturating_sub(1)))",
+       "after": "(lower.saturating_sub(1), upper.map(|u| u.saturating_sub(2)))"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 0,
+       "line": 382,
+       "verified": false,
+       "deferred": false,
+       "detail": "AI call failed: model-call allowance of 6 used up",
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": true
+        },
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "The new test does not pass on the ORIGINAL code (cargo test status: fail). Output:",
+         "rejections": [
+          "The new test does not pass on the ORIGINAL code (cargo test status: fail). Output:"
+         ],
+         "compile_retried": false
+        },
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": true
+        }
+       ]
+      },
+      {
+       "id": 1,
+       "line": 382,
+       "verified": false,
+       "deferred": false,
+       "detail": "AI call failed: model-call allowance of 6 used up",
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": true
+        },
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": true
+        },
+        {
+         "calls": 1,
+         "verified": false,
+         "detail": "AI call failed: model-call allowance of 6 used up",
+         "rejections": [
+          "The new test does not compile on the ORIGINAL code. Compiler output:"
+         ],
+         "compile_retried": true
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": null,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 12036,
+       "completion": 45051,
+       "total": 57087,
+       "calls": 6
+      }
+     }
+    }
+   },
+   "wall_s": 283.3
+  },
+  {
+   "id": "rs-unicode-048d51fe",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "fixed": "048d51fe1d9bac5ca7c56226d3a4b42f21d70be2",
+   "scope": [
+    "src/grapheme.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.9,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 154.5
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 23.2,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB4/GB5 must take precedence over GB9b: a Prepend (ARABIC NUMBER SIGN,\n    // U+0600) does not glue a following CR to itself. Answering this query one\n    // chunk at a time used to hit the GB9b shortcut in `provide_context`,\n    // which previously ignored that the character after the cursor is a CR\n    // already forces a break via GB5.\n    let s = \"\\u{0600}\\r\";\n    let prepend_len = \"\\u{0600}\".len(); // 3\n    assert_eq!(s.len(), 4);\n\n    let mut c = GraphemeCursor::new(prepend_len, s.len(), true);\n\n    // With only the post-cursor chunk available, pre-context is required.\n    assert_eq!(\n        c.is_boundary(&s[prepend_len..], prepend_len),\n        Err(GraphemeIncomplete::PreContext(prepend_len))\n    );\n\n    // Supplying the Prepend as pre-context must still report a break,\n    // because the CR after the cursor breaks first under GB5.\n    c.provide_context(&s[..prepend_len], 0);\n    assert_eq!(c.is_boundary(&s[prepend_len..], prepend_len), Ok(true));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2993168) panicked at src/grapheme.rs:1058:9:",
+        "tail": "page`\n\nrunning 1 test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2993168) panicked at src/grapheme.rs:1058:9:\nassertion `left == right` failed\n  left: 3\n right: 4\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "fail",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "tail": "page`\n\nrunning 1 test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2993365) panicked at src/grapheme.rs:1086:9:\nassertion `left == right` failed\n  left: 3\n right: 4\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 13154,
+      "completion": 817,
+      "total": 13971
+     },
+     "elapsed_s": 15.4,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": true,
+     "catches": 5,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    for s in [\"\\u{06dd}\\r\", \"\\u{06dd}\\n\", \"\\u{06dd}\\0\"] {\n        let split = \"\\u{06dd}\".len();\n        let mut cursor = GraphemeCursor::new(split, s.len(), true);\n\n        assert_eq!(\n            cursor.is_boundary(&s[split..], split),\n            Err(GraphemeIncomplete::PreContext(split))\n        );\n\n        cursor.provide_context(&s[..split], 0);\n\n        assert_eq!(cursor.is_boundary(&s[split..], split), Ok(true));\n    }\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2998621) panicked at src/grapheme.rs:1062:13:",
+        "tail": " test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2998621) panicked at src/grapheme.rs:1062:13:\nassertion `left == right` failed\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let prepend_len = \"\\u{06dd}\".len();\n\n    for s in [\"\\u{06dd}\\r\", \"\\u{06dd}\\n\", \"\\u{06dd}\\0\"] {\n        let mut cursor = GraphemeCursor::new(prepend_len, s.len(), true);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Err(GraphemeIncomplete::PreContext(prepend_len))\n        );\n\n        cursor.provide_context(&s[..prepend_len], 0);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Ok(true)\n        );\n    }\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999017) panicked at src/grapheme.rs:1063:13:",
+        "tail": " test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999017) panicked at src/grapheme.rs:1063:13:\nassertion `left == right` failed\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    for s in [\"\\u{06dd}\\r\", \"\\u{06dd}\\n\", \"\\u{06dd}\\0\"] {\n        let prepend_len = \"\\u{06dd}\".len();\n        let mut cursor = GraphemeCursor::new(prepend_len, s.len(), true);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Err(GraphemeIncomplete::PreContext(prepend_len))\n        );\n\n        cursor.provide_context(&s[..prepend_len], 0);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Ok(true),\n            \"GB4/GB5 must take precedence over GB9b for {s:?}\"\n        );\n    }\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999390) panicked at src/grapheme.rs:1062:13:",
+        "tail": "- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999390) panicked at src/grapheme.rs:1062:13:\nassertion `left == right` failed: GB4/GB5 must take precedence over GB9b for \"\\u{6dd}\\r\"\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    for s in [\"\\u{06dd}\\r\", \"\\u{06dd}\\n\", \"\\u{06dd}\\u{0000}\"] {\n        let prepend_len = \"\\u{06dd}\".len();\n        let mut cursor = GraphemeCursor::new(prepend_len, s.len(), true);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Err(GraphemeIncomplete::PreContext(prepend_len))\n        );\n\n        cursor.provide_context(&s[..prepend_len], 0);\n\n        assert_eq!(\n            cursor.is_boundary(&s[prepend_len..], prepend_len),\n            Ok(true),\n            \"Prepend must not suppress GB4/GB5 before {:?}\",\n            s\n        );\n    }\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999782) panicked at src/grapheme.rs:1062:13:",
+        "tail": "--- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (2999782) panicked at src/grapheme.rs:1062:13:\nassertion `left == right` failed: Prepend must not suppress GB4/GB5 before \"\\u{6dd}\\r\"\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    use GraphemeIncomplete::*;\n\n    // GB4/GB5 take precedence over GB9b: a Prepend must not glue a following\n    // Control, CR or LF to itself, even when the boundary question is answered\n    // one chunk at a time and `provide_context` sees the trailing Prepend.\n    // (ARABIC NUMBER SIGN U+0600 is a Prepend character.)\n    for s in [\"\\u{0600}\\r\", \"\\u{0600}\\n\", \"\\u{0600}\\u{0}\"] {\n        let plen = \"\\u{0600}\".len();\n\n        // Whole string in a single chunk: the pair table already gets this right.\n        assert_eq!(\n            GraphemeCursor::new(plen, s.len(), true).is_boundary(s, 0),\n            Ok(true)\n        );\n\n        // The same query, answered from separate chunks, must agree.\n        let mut c = GraphemeCursor::new(plen, s.len(), true);\n        assert_eq!(c.is_boundary(&s[plen..], plen), Err(PreContext(plen)));\n        c.provide_context(&s[..plen], 0);\n        assert_eq!(c.is_boundary(&s[plen..], plen), Ok(true));\n    }\n\n    // GB9b itself still works across chunks: Prepend + Any is not a boundary.\n    {\n        let s = \"\\u{0600}a\";\n        let plen = \"\\u{0600}\".len();\n        let mut c = GraphemeCursor::new(plen, s.len(), true);\n        assert_eq!(c.is_boundary(&s[plen..], plen), Err(PreContext(plen)));\n        c.provide_context(&s[..plen], 0);\n        assert_eq!(c.is_boundary(&s[plen..], plen), Ok(false));\n    }\n\n    // The RIS count is carried along while `next_boundary` walks across chunk\n    // boundaries, so no spurious pre-context is demanded mid-string and the\n    // even/odd parity decides the boundary before a further RIS.\n    {\n        let chunk0 = \"z\"; // 1 byte\n        let chunk1 = \"\\u{1F1E6}\\u{1F1E7}\"; // 8 bytes: two RIS\n        let chunk2 = \"\\u{1F1E8}\"; // 4 bytes: one RIS\n        let full_len = chunk0.len() + chunk1.len() + chunk2.len(); // 13\n        let c1 = chunk0.len(); // 1\n        let c2 = chunk0.len() + chunk1.len(); // 9\n\n        let mut c = GraphemeCursor::new(0, full_len, true);\n        assert_eq!(c.next_boundary(chunk0, 0), Err(NextChunk));\n        assert_eq!(c.next_boundary(chunk1, c1), Ok(Some(1)));\n        assert_eq!(c.next_boundary(chunk1, c1), Err(NextChunk));\n        // An even number of RIS precedes the cursor: break before the third RIS.\n        assert_eq!(c.next_boundary(chunk2, c2), Ok(Some(9)));\n        assert_eq!(c.next_boundary(chunk2, c2), Ok(Some(13)));\n        assert_eq!(c.next_boundary(chunk2, c2), Ok(None));\n    }\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3000207) panicked at src/grapheme.rs:1070:13:",
+        "tail": " test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3000207) panicked at src/grapheme.rs:1070:13:\nassertion `left == right` failed\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 70534,
+      "completion": 30641,
+      "total": 101175
+     },
+     "elapsed_s": 142.1,
+     "error": null,
+     "call_errors": [
+      "APITimeoutError: Request timed out."
+     ],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": 3,
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_3_prepend_precontext_exact_offset() {\n    let s = \"\\u{0600}\\u{0915}\";\n    let offset = 2;\n    let mut cursor = GraphemeCursor::new(offset, s.len(), true);\n    assert_eq!(\n        cursor.is_boundary(&s[offset..], offset),\n        Err(GraphemeIncomplete::PreContext(offset))\n    );\n    cursor.provide_context(&s[..offset], 0);\n    assert_eq!(cursor.is_boundary(&s[offset..], offset), Ok(false));\n}",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 3,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 3059,
+      "completion": 8578,
+      "total": 11637
+     },
+     "elapsed_s": 108.7,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 102.3,
+     "mutants": {
+      "total": 4,
+      "caught": 3,
+      "missed": 1,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 75
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended || !after_breaks_first && chunk_start + chunk.len() == self.offset {"
+      },
+      {
+       "id": 1,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first || chunk_start + chunk.len() == self.offset {"
+      },
+      {
+       "id": 2,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first && chunk_start - chunk.len() == self.offset {"
+      },
+      {
+       "id": 3,
+       "line": 449,
+       "status": "missed",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() != self.offset {"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 3,
+       "line": 449,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 14774,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 3059,
+       "completion": 8578,
+       "total": 11637,
+       "calls": 1
+      }
+     }
+    }
+   },
+   "wall_s": 445.9
+  },
+  {
+   "id": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "e445e101b129862148127c9e41ab4486b0125232",
+   "fixed": "2ff73ccf19c47d411f12b1686d0724618ea27cf7",
+   "scope": [
+    "src/word.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.7,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 129.0
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 6.1,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let ascii = \"Hello, can't 123,456 foo_bar 127.0.0.1:9090!\";\n    let fast: Vec<_> = new_ascii_word_bound_indices(ascii).collect();\n    let unicode: Vec<_> = new_word_bound_indices(ascii).collect();\n    assert_eq!(fast, unicode);\n\n    let fast_rev: Vec<_> = new_ascii_word_bound_indices(ascii).rev().collect();\n    let unicode_rev: Vec<_> = new_word_bound_indices(ascii).rev().collect();\n    assert_eq!(fast_rev, unicode_rev);\n\n    let mut expected_rev = unicode;\n    expected_rev.reverse();\n    assert_eq!(fast_rev, expected_rev);\n\n    let emoji = \"\\u{1F600}\\u{200D}\\u{1F600}\";\n    assert_eq!(\n        new_word_bounds(emoji).collect::<Vec<_>>(),\n        vec![emoji]\n    );\n    assert_eq!(\n        new_word_bounds(emoji).rev().collect::<Vec<_>>(),\n        vec![emoji]\n    );\n\n    for s in [\n        \"\\u{1F600}\\u{200D}\\u{0300}\\u{1F600}\",\n        \"\\u{1F600}\\u{0300}\\u{200D}\\u{1F600}\",\n    ] {\n        let fwd: Vec<_> = new_word_bounds(s).collect();\n        let rev: Vec<_> = new_word_bounds(s).rev().collect();\n        let mut expected = fwd;\n        expected.reverse();\n        assert_eq!(rev, expected, \"{s:?}\");\n    }\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "   |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1168:22\n     |\n1168 |             let rev: Vec<_> = new_word_bounds(s).rev().collect();\n     |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "   |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1173:22\n     |\n1173 |             let rev: Vec<_> = new_word_bounds(s).rev().collect();\n     |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 10 previous errors\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 13353,
+      "completion": 11974,
+      "total": 25327
+     },
+     "elapsed_s": 18.2,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // WB3d must take precedence over WB4: an Extend between two WSegSpace\n    // characters prevents them from being joined into one WSegSpace run.\n    let s = \" \\u{0301} \";\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(forward, vec![\" \\u{0301}\", \" \"]);\n\n    let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(backward, vec![\" \", \" \\u{0301}\"]);\n\n    // Reverse iteration must preserve WB3c for emoji ZWJ sequences.\n    let emoji = \"\\u{1F468}\\u{200D}\\u{1F469}\";\n    let forward_emoji: Vec<&str> = new_word_bounds(emoji).collect();\n    assert_eq!(forward_emoji, vec![emoji]);\n\n    let backward_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(backward_emoji, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1154:29\n     |\n1154 |         let backward_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                             ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1159:29\n     |\n1159 |         let backward_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                             ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // ASCII fast path: forward and reverse boundaries must match the Unicode algorithm.\n    let s = \"Hello, world!\";\n    let expected = vec![\n        (0, \"Hello\"),\n        (5, \",\"),\n        (6, \" \"),\n        (7, \"world\"),\n        (12, \"!\"),\n    ];\n    let forward: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).collect();\n    assert_eq!(forward, expected);\n    let backward: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).rev().collect();\n    let expected_rev: Vec<(usize, &str)> = expected.iter().rev().cloned().collect();\n    assert_eq!(backward, expected_rev);\n\n    // Filtered ASCII word iterator used by unicode_words must keep infix punctuation.\n    let words: Vec<&str> = new_unicode_words_ascii(\n        \"Hello, world! can't e.g. var1 123,456 foo_bar example.com 127.0.0.1:9090\",\n    )\n    .collect();\n    assert_eq!(\n        words,\n        vec![\n            \"Hello\",\n            \"world\",\n            \"can't\",\n            \"e.g\",\n            \"var1\",\n            \"123,456\",\n            \"foo_bar\",\n            \"example.com\",\n            \"127.0.0.1\",\n            \"9090\",\n        ]\n    );\n\n    // Indices iterator should dispatch through the ASCII fast path and filter non-words.\n    let indices: Vec<(usize, &str)> = new_unicode_word_indices(s).collect();\n    assert_eq!(indices, vec![(0, \"Hello\"), (7, \"world\")]);\n\n    // Reverse word-boundary iteration must preserve WB3c (ZWJ + Extended_Pictographic).\n    let emoji = \"\\u{1F468}\\u{200D}\\u{1F469}\";\n    let fwd: Vec<&str> = new_word_bounds(emoji).collect();\n    let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(fwd, vec![emoji]);\n    assert_eq!(rev, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": ");\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1183:18\n     |\n1183 |         let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": ");\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1188:18\n     |\n1188 |         let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The new ASCII fast path must keep numeric infix separators together.\n    let ascii: Vec<(usize, &str)> = new_ascii_word_bound_indices(\"123,456\").collect();\n    assert_eq!(ascii, vec![(0, \"123,456\")]);\n\n    // Reverse word-boundary iteration must respect WB3c/WB4 precedence:\n    // ZWJ + Extend + Extended_Pictographic does not join the trailing emoji.\n    let s = \"\\u{1F469}\\u{200D}\\u{0300}\\u{1F469}\";\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(\n        forward,\n        vec![\"\\u{1F469}\\u{200D}\\u{0300}\", \"\\u{1F469}\"]\n    );\n    let reverse: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(\n        reverse,\n        vec![\"\\u{1F469}\", \"\\u{1F469}\\u{200D}\\u{0300}\"]\n    );\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": " |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1152:22\n     |\n1152 |         let reverse: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": " |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1157:22\n     |\n1157 |         let reverse: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let s = \"Hello, world!\";\n    let expected = vec![\n        (0, \"Hello\"),\n        (5, \",\"),\n        (6, \" \"),\n        (7, \"world\"),\n        (12, \"!\"),\n    ];\n\n    let got: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).collect();\n    assert_eq!(got, expected);\n\n    let mut expected_rev = expected.clone();\n    expected_rev.reverse();\n    let got_rev: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).rev().collect();\n    assert_eq!(got_rev, expected_rev);\n\n    let words: Vec<&str> = new_unicode_words(s).collect();\n    assert_eq!(words, vec![\"Hello\", \"world\"]);\n\n    let emoji = \"\\u{1F468}\\u{200D}\\u{1F469}\";\n    let fwd: Vec<&str> = new_word_bounds(emoji).collect();\n    assert_eq!(fwd, vec![emoji]);\n    let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(rev, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1163:18\n     |\n1163 |         let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 9 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1168:18\n     |\n1168 |         let rev: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 9 previous errors\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    let s = \"Hello, world! can't e.g. var1 123,456 foo_bar example.com 127.0.0.1:9090\";\n    let expected: Vec<(usize, &str)> = vec![\n        (0, \"Hello\"),\n        (5, \",\"),\n        (6, \" \"),\n        (7, \"world\"),\n        (12, \"!\"),\n        (13, \" \"),\n        (14, \"can't\"),\n        (19, \" \"),\n        (20, \"e.g\"),\n        (23, \".\"),\n        (24, \" \"),\n        (25, \"var1\"),\n        (29, \" \"),\n        (30, \"123,456\"),\n        (37, \" \"),\n        (38, \"foo_bar\"),\n        (45, \" \"),\n        (46, \"example.com\"),\n        (57, \" \"),\n        (58, \"127.0.0.1\"),\n        (67, \":\"),\n        (68, \"9090\"),\n    ];\n\n    let fast: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).collect();\n    assert_eq!(fast, expected);\n\n    let fast_rev: Vec<(usize, &str)> = new_ascii_word_bound_indices(s).rev().collect();\n    let expected_rev: Vec<(usize, &str)> = expected.iter().rev().cloned().collect();\n    assert_eq!(fast_rev, expected_rev);\n\n    let words: Vec<&str> = new_unicode_words_ascii(s).collect();\n    let expected_words: Vec<&str> = vec![\n        \"Hello\",\n        \"world\",\n        \"can't\",\n        \"e.g\",\n        \"var1\",\n        \"123,456\",\n        \"foo_bar\",\n        \"example.com\",\n        \"127.0.0.1\",\n        \"9090\",\n    ];\n    assert_eq!(words, expected_words);\n\n    // Reverse WB3c context: ZWJ followed by an Extended_Pictographic emoji.\n    let emoji = \"\\u{200D}\\u{1F600}\";\n    assert_eq!(new_word_bounds(emoji).collect::<Vec<_>>(), vec![emoji]);\n    assert_eq!(\n        new_word_bounds(emoji).rev().collect::<Vec<_>>(),\n        vec![emoji]\n    );\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1192:52\n     |\n1192 |             new_word_bounds(emoji).rev().collect::<Vec<_>>(),\n     |                                                    ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1197:52\n     |\n1197 |             new_word_bounds(emoji).rev().collect::<Vec<_>>(),\n     |                                                    ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // Reverse word-boundary iteration must keep a ZWJ emoji sequence together.\n    let emoji = \"\\u{1F468}\\u{200D}\\u{1F467}\\u{200D}\\u{1F466}\";\n    let forward: Vec<&str> = new_word_bounds(emoji).collect();\n    let backward: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(forward, vec![emoji]);\n    assert_eq!(backward, vec![emoji]);\n\n    // ASCII fast path must produce the expected word segments.\n    let s = \"Hello, world! can't e.g. var1 123,456 foo_bar example.com 127.0.0.1:9090\";\n    let expected = vec![\n        \"Hello\",\n        \"world\",\n        \"can't\",\n        \"e.g\",\n        \"var1\",\n        \"123,456\",\n        \"foo_bar\",\n        \"example.com\",\n        \"127.0.0.1\",\n        \"9090\",\n    ];\n    let fast: Vec<&str> = new_unicode_words_ascii(s).collect();\n    assert_eq!(fast, expected);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "    |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1161:19\n     |\n1161 |         let fast: Vec<&str> = new_unicode_words_ascii(s).collect();\n     |                   ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "    |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1166:19\n     |\n1166 |         let fast: Vec<&str> = new_unicode_words_ascii(s).collect();\n     |                   ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 80118,
+      "completion": 79863,
+      "total": 159981
+     },
+     "elapsed_s": 30.1,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "src/word.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_0_zwj_emoji_after_mid_letter_rewinds() {\n    let input = \"a'\\u{200d}\\u{1F600}\";\n    let mut bounds = new_word_bound_indices(input);\n    assert_eq!(bounds.next(), Some((0, \"a\")));\n}",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds' (3001930) panicked at src/word.rs:1142:9:",
+        "tail": "s:\n\n---- word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds stdout ----\n\nthread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds' (3001930) panicked at src/word.rs:1142:9:\nassertion `left == right` failed\n  left: Some((0, \"a'\\u{200d}\ud83d\ude00\"))\n right: Some((0, \"a\"))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 5,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 18333,
+      "completion": 119595,
+      "total": 137928
+     },
+     "elapsed_s": 95.7,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 89.5,
+     "mutants": {
+      "total": 1,
+      "caught": 0,
+      "missed": 1,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 286,
+       "status": "missed",
+       "smart": false,
+       "before": "if let FormatExtend(RequireLetter | RequireHLetter | RequireNumeric) = state {",
+       "after": "{} // check removed: if let FormatExtend(RequireLetter | RequireHLetter | RequireNumeric) = state {"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 0,
+       "line": 286,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 14068,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 18333,
+       "completion": 119595,
+       "total": 137928,
+       "calls": 5
+      }
+     }
+    }
+   },
+   "wall_s": 280.9
+  }
+ ]
+}

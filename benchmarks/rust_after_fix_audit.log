@@ -1,0 +1,22 @@
+rs-semver-d92a4d8            blitz            0          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-afe6c8e6             blitz            2          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-afe6c8e6             blitz            4          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched1   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched2   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched3   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched4   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched5   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-useg-68c127e5             oneshot_matched  matched6   -> bug_crash              buggy fail/bug_crash {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched1   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched2   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched3   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched4   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched5   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-2ff73ccf          blitz            0          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+{
+ "rust_after_fix.json \u00b7 rust": {
+  "recorded_catches": 15,
+  "catch": 9,
+  "bug_crash": 6
+ }
+}

@@ -1,0 +1,217 @@
+##############################################################################
+# rs-semver-d92a4d8 (rust, cargo test)  buggy cc2cfed67c -> fixed d92a4d8ff7
+##############################################################################
+  MISS  rs-semver-d92a4d8 oneshot test-id oneshot
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched1
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ERROR rs-semver-d92a4d8 oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched4
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched5
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  rs-semver-d92a4d8 oneshot_matched test-id matched6
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-semver-d92a4d8 blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'parse::blitz_smoke_eval::blitz_0_empty_version_exact_error' (3034108) panicked at src/parse.rs:414:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# rs-useg-afe6c8e6 (rust, cargo test)  buggy 575c19ceac -> fixed afe6c8e63f
+##############################################################################
+  ERROR rs-useg-afe6c8e6 oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-useg-afe6c8e6 oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-useg-afe6c8e6 blitz test-id 2
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'word::blitz_smoke_eval::blitz_2_reverse_zwj_aletter_emoji' (3039139) panicked at src/word.rs:1148:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-useg-afe6c8e6 blitz test-id 4
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'word::blitz_smoke_eval::blitz_4_reverse_zwj_after_emoji' (3039599) panicked at src/word.rs:1147:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+##############################################################################
+# rs-useg-68c127e5 (rust, cargo test)  buggy 091fb72c5e -> fixed 68c127e521
+##############################################################################
+  ERROR rs-useg-68c127e5 oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0433]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0433]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3044034) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3044423) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3044826) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3045230) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3045629) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (bug_crash) — thread 'sentence::blitz_smoke_eval::blitz_smoke_oneshot' (3045988) panicked at src/sentence.rs:380:22:
+        fixed: pass — 1 passed, 0 failed
+        recorded: BUG_CRASH · matches recorded result: yes
+  MISSING  rs-useg-68c127e5 blitz: no saved test — recorded completed, no verified tests saved
+##############################################################################
+# rs-unicode-048d51fe (rust, cargo test)  buggy 68c127e521 -> fixed 048d51fe1d
+##############################################################################
+  MISS  rs-unicode-048d51fe oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3048415) panicked at src/grapheme.rs:1058:9:
+        fixed: fail — 0 passed, 1 failed — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3050482) panicked at src/grapheme.rs:1086:9:
+        recorded: MISS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched1
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3050705) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3051088) panicked at src/grapheme.rs:1063:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched3
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3051459) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched4
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3051821) panicked at src/grapheme.rs:1062:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched5
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3052246) panicked at src/grapheme.rs:1070:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-unicode-048d51fe blitz test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# rs-unicode-2ff73ccf (rust, cargo test)  buggy e445e101b1 -> fixed 2ff73ccf19
+##############################################################################
+  ERROR rs-unicode-2ff73ccf oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-2ff73ccf blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_mid_letter_rewinds' (3057537) panicked at src/word.rs:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    rs-semver-d92a4d8 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched1 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched2 — buggy pass / fixed pass · recorded MISS
+  ERROR   rs-semver-d92a4d8 oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched4 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched5 — buggy pass / fixed pass · recorded MISS
+  MISS    rs-semver-d92a4d8 oneshot_matched test-id matched6 — buggy pass / fixed pass · recorded MISS
+  PASS    rs-semver-d92a4d8 blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-useg-afe6c8e6 oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-useg-afe6c8e6 oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  PASS    rs-useg-afe6c8e6 blitz test-id 2 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-useg-afe6c8e6 blitz test-id 4 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-useg-68c127e5 oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded BUG_CRASH
+  BUG_CRASH rs-useg-68c127e5 oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded BUG_CRASH
+  MISSING rs-useg-68c127e5 blitz test-id - — recorded completed, no verified tests saved
+  MISS    rs-unicode-048d51fe oneshot test-id oneshot — buggy fail / fixed fail · recorded MISS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched1 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched3 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched4 — buggy fail / fixed pass · recorded PASS
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched5 — buggy fail / fixed pass · recorded PASS
+  MISS    rs-unicode-048d51fe blitz test-id 3 — buggy pass / fixed pass · recorded MISS
+  ERROR   rs-unicode-2ff73ccf oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-2ff73ccf blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+9/40 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0
