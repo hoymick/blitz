@@ -1,6 +1,11 @@
 {
  "note": "hand-written for the bundled examples; other code gets the sentence from the same Nexus call that writes the test",
  "by_mutant": {
+  "agent-pr|3|if is_member or subtotal >= 50:|if is_member or subtotal >= 51:": "An order of exactly $50 would be charged $5 shipping, though the PR promises free shipping from $50.",
+  "agent-pr|3|if is_member or subtotal >= 50:|if is_member or subtotal > 50:": "An order of exactly $50 would be charged $5 shipping, though the PR promises free shipping from $50.",
+  "agent-pr|10|if code == 'SAVE10' and subtotal >= 30:|if code == 'SAVE10' and subtotal >= 31:": "A $30 order with SAVE10 would get no discount, though the promo is for orders of at least $30.",
+  "agent-pr|10|if code == 'SAVE10' and subtotal >= 30:|if code == 'SAVE10' and subtotal > 30:": "A $30 order with SAVE10 would get no discount, though the promo is for orders of at least $30.",
+  "agent-pr|11|return subtotal - 10|return subtotal * 0.9": "SAVE10 would take 10% off instead of $10: a $30 order would get $3 off, not $10 (the agent's $100 test can't tell the two apart).",
   "vote|2|if age >= 18:|if age > 18:": "18-year-olds would be told they can't vote, and your tests wouldn't notice.",
   "vote|2|if age >= 18:|if age >= 19:": "18-year-olds would be told they can't vote, and your tests wouldn't notice.",
   "vote|2|if age >= 18:|if age >= 18 and age < 100:": "Voters aged 100 or older would be told they can't vote.",

@@ -32,3 +32,27 @@ jobs:
         env:
           BLITZ_SANDBOX: "off"
         run: python -m pytest tests -q
+
+  # The static demo site in a real browser (Chrome via Playwright): live.html's Python, TypeScript
+  # and Rust tabs, the agent-PR demo and the three real-bug pages, asserting the verdicts each
+  # shows. site/ is served with the production headers (CSP); the demo AI is a stub that says
+  # "paused", so no key and no AI calls (pages use their recorded AI replies, verified live).
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chrome
+        working-directory: tests/browser
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          python tests/browser/site_server.py 8765 &
+          sleep 1
+          node tests/browser/smoke.mjs http://127.0.0.1:8765

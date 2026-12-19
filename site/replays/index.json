@@ -1,6 +1,37 @@
 {
  "examples": [
   {
+   "id": "agent-pr",
+   "name": "AI agent's PR",
+   "default": false,
+   "blurb": "An AI coding agent's pull request: free shipping for members and a SAVE10 promo, with the agent's own tests (\"All tests pass \u2705 ready to merge\").",
+   "missed_line": 3,
+   "missed_note": "subtotal >= 50 \u2192 subtotal > 50 survives",
+   "language": "python",
+   "security": false,
+   "agent": {
+    "title": "feat(checkout): free shipping for members + SAVE10 promo code",
+    "message": "Implemented free shipping for members and for orders from $50, plus the SAVE10 promo ($10 off orders of at least $30). Added 5 unit tests covering members, big orders, small orders, the promo and unknown codes.\n\nAll tests pass \u2705 ready to merge",
+    "note": "A synthetic pull request written for this demo in the style of an AI coding agent (not a real agent's output)."
+   },
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == \"SAVE10\" and subtotal >= 30:\n        return subtotal - 10\n    return subtotal\n",
+   "tests": "from code_under_test import apply_promo, shipping_cost\n\n\ndef test_member_gets_free_shipping():\n    assert shipping_cost(20, is_member=True) == 0\n\n\ndef test_big_order_gets_free_shipping():\n    assert shipping_cost(80) == 0\n\n\ndef test_small_order_pays_shipping():\n    assert shipping_cost(20) == 5\n\n\ndef test_promo_applies():\n    assert apply_promo(100, \"SAVE10\") == 90\n\n\ndef test_unknown_code_does_nothing():\n    assert apply_promo(100, \"HELLO\") == 100\n",
+   "recorded_at": "2026-12-19T02:14:57+00:00",
+   "summary": {
+    "mutants": 15,
+    "run_ms": 7631,
+    "score_before": 67,
+    "score_after": 100,
+    "tests_verified": 5,
+    "likely_equivalent": 0,
+    "swarm_attempts": 25,
+    "race": null,
+    "models": [
+     "deepseek-v4p1-flash-1214-ultrafast"
+    ]
+   }
+  },
+  {
    "id": "cart",
    "name": "Shopping cart",
    "default": true,
@@ -179,7 +210,7 @@
   },
   {
    "id": "ratelimit",
-   "name": "Rate limiter (Rust)",
+   "name": "Rate limiter (Rust, beta)",
    "default": false,
    "blurb": "Rust (cargo test): a token bucket rate limiter; burst, refill and the reject path are barely tested.",
    "missed_line": 21,
@@ -208,8 +239,8 @@
  ],
  "sandbox": {
   "sandboxed": false,
-  "mode": "off",
-  "docker": null,
+  "mode": "auto",
+  "docker": false,
   "limits": null,
   "message": "Not sandboxed: tests run as plain processes on this machine."
  }

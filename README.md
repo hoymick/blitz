@@ -5,20 +5,34 @@
 [![CI](https://github.com/hoymick/blitz/actions/workflows/ci.yml/badge.svg)](https://github.com/hoymick/blitz/actions/workflows/ci.yml)
 [![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](docs/badge.md)
 
-**Blitz finds the bugs your tests would miss, then writes tests that are proven to catch them.**
+**The referee for AI coding agents.** Your coding agent says "all tests pass ✅ ready to merge".
+Blitz proves whether those tests would actually catch a bug — before you merge: it plants small
+bugs in the change, shows which ones the tests miss, then writes the missing tests and proves each
+one (it fails on the bug and passes on the code).
 
 `Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust (beta)** · MIT
 
 ## Judge in 2 minutes
 
-1. **Try it free in your browser — no key needed:** [blitz-tests.pages.dev/demo.html?example=vote](https://blitz-tests.pages.dev/demo.html?example=vote)
-   starts a recorded run instantly; press **Run it live** to run the same example in your page
-   (Python + pytest in the browser; AI test writing uses the free demo key, or this run's recorded
-   AI replies, verified live, when the demo AI is busy).
-2. **Replay real bugs with no key, one command:** `.venv/bin/python benchmarks/replay_case.py --lang python`
-   replays two real regressions one-shot missed (2/2 strict passes, zero model calls); `--lang typescript`
-   and `--lang rust --results benchmarks/rust_capped_matched_rerun.json` replay the others. No key, no AI.
-3. **Watch the 3-minute video:** [PLACEHOLDER — video link](https://github.com/hoymick/blitz) (to be filled).
+1. **Referee an agent's pull request, live, no key:**
+   [live.html?example=agent-pr](https://blitz-tests.pages.dev/live.html?example=agent-pr) — a
+   synthetic PR written in an AI agent's style (its own 5 tests, "All tests pass ✅ ready to merge").
+   Blitz runs on page load: the planted bugs the agent's tests miss (precomputed, deterministic, then
+   re-checked live), the swarm writing tests (free demo key; recorded replies when it is busy,
+   labelled), and the verdict, e.g. "Agent's tests: 2 holes found · 2 proven tests added".
+2. **A real bug the project's tests missed:**
+   [live.html?example=realbug](https://blitz-tests.pages.dev/live.html?example=realbug) — boltons
+   `76e92098de`: every plain-AI baseline missed it in every run, Blitz caught it; its saved test fails
+   on the buggy commit and passes on the fixed one, right in your browser (also
+   [TypeScript](https://blitz-tests.pages.dev/live.html?example=realbug-ts) and
+   [Rust, recorded](https://blitz-tests.pages.dev/live.html?example=realbug-rs)).
+3. **How agents use it:** as an **MCP tool** (the agent checks itself: `blitz_check`, `blitz_fix`),
+   a **Claude Code Stop hook** (no AI calls; stops the agent once if its tests miss bugs), and a
+   **PR bot** (GitHub Action comments the missed bugs + verified tests) — [docs/agents.md](docs/agents.md),
+   [docs/pr-bot.md](docs/pr-bot.md).
+4. **Replay real bugs with no key, one command:** `.venv/bin/python benchmarks/replay_case.py --lang python`
+   (zero model calls; `--lang typescript`, `--lang rust --results benchmarks/rust_after_fix.json --cases benchmarks/rust_fix_cases.json` too).
+5. **Watch the 3-minute video:** [PLACEHOLDER — video link](https://github.com/hoymick/blitz) (to be filled).
 
 ## Why Blitz
 
@@ -99,7 +113,10 @@ used to diagnose the fixes ([docs/rust.md](docs/rust.md)), so it is not an unsee
   48.4 s). And plain AI given a matched budget caught more real bugs on the held-out set (above).
 - **Equal-token comparison (enforced 100k tokens per case, overshoot 0; protocol frozen first in
   [budget_protocol.json](benchmarks/budget_protocol.json)), held-out 9:**
-  At an enforced equal token budget on 9 frozen unseen bugs, Blitz caught about the same (2/9 vs 1/9 — within noise) using half the tokens (343k vs 688k) and produced a verified test sooner (5/9 cases vs 2/9).
+  At the same enforced token budget on 9 frozen unseen bugs, Blitz produced **a proven test in 5/9
+  cases vs 2/9 for plain AI** (catches 2 vs 1, within noise), **using half the tokens** (343k vs 688k).
+  ("Proven test" here = a test that runs and passes on the fixed commit; Blitz's were also verified
+  to fail on a planted bug. A catch additionally needs it to fail, by assertion, on the real bug.)
 
   | Arm | Bugs caught (strict) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost |
   |---|---|---|---|---|---|---|

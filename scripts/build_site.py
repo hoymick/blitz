@@ -61,8 +61,12 @@ def build_landing():
     # whatever the state of the free demo AI), with a "Run it live" button there; the demo button
     # opens the race replay
     html = replace(html, 'href="/app?example=vote"', 'href="demo.html?example=vote"', count_min=3, label="landing")
-    html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
-                   label="landing")
+    # the referee demo and the real bug run live (no key, no server)
+    html = replace(html, 'href="/app?example=agent-pr"', 'href="live.html?example=agent-pr"', label="landing")
+    html = replace(html, 'href="/app?example=realbug"', 'href="live.html?example=realbug"', label="landing")
+    if 'href="/app?example=password&amp;race=1"' in html:
+        html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
+                       label="landing")
     if 'href="/app"' in html:
         html = replace(html, 'href="/app"', 'href="live.html"', label="landing")
     html = replace(html, 'href="/"', 'href="index.html"', label="landing")
@@ -87,6 +91,8 @@ LIVE_HEAD = (
     '  <script src="live.js"></script>\n'
     '  <script src="realbug.js"></script>\n'
     '  <script src="realbug-ts.js"></script>\n'
+    '  <script src="agentpr.js"></script>\n'
+    '  <script src="realbug-rs.js"></script>\n'
     '  <script src="prefetch.js" defer></script>\n'
     '  <link rel="stylesheet" href="blitz.css" />'
 )
@@ -95,11 +101,12 @@ LIVE_BANNER = f"""
   <div class="replay-banner live-banner" style="border-bottom:1px solid var(--line);background:#F0FDF4;">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px;font-size:13.5px;color:var(--text-2);">
       <span><strong style="color:var(--text)">Live demo.</strong> Python runs in your browser (Pyodide + pytest);
-        your code never leaves this page. TypeScript (Vitest) and Rust (cargo test) run the bundled example
-        on the Blitz server.
+        your code never leaves this page. The TypeScript example runs here too (the TypeScript compiler +
+        a Vitest shim); the Rust example shows a recorded cargo test run (cargo can't run in a browser).
         <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a>
         · <a href="live.html?example=realbug" style="color:var(--accent);font-weight:600">Real bug from boltons (no key) →</a>
-        · <a href="live.html?example=realbug-ts" style="color:var(--accent);font-weight:600">Real bug from ufo, TypeScript (no key) →</a></span>
+        · <a href="live.html?example=realbug-ts" style="color:var(--accent);font-weight:600">Real bug from ufo, TypeScript (no key) →</a>
+        · <a href="live.html?example=realbug-rs" style="color:var(--accent);font-weight:600">Real bug from semver, Rust (recorded) →</a></span>
       <span id="live-langs" style="display:flex;gap:6px;align-items:center" role="group" aria-label="Language">
         <button class="btn sm" data-lang="python" type="button">Python</button>
         <button class="btn sm" data-lang="typescript" type="button">TypeScript</button>
@@ -182,9 +189,10 @@ def main():
     shutil.copy(SRC / "realbug.js", SITE / "realbug.js")
     shutil.copy(STATIC / "realbug.json", SITE / "realbug.json")
     # the TypeScript Real bug example (live.html?example=realbug-ts): the TypeScript compiler in a worker
-    for f in ("realbug-ts.js", "ts-verify.js", "ts_verify_harness.js"):
+    for f in ("realbug-ts.js", "ts-verify.js", "ts_verify_harness.js", "agentpr.js", "realbug-rs.js"):
         shutil.copy(SRC / f, SITE / f)
-    shutil.copy(STATIC / "realbug-ts.json", SITE / "realbug-ts.json")
+    for f in ("realbug-ts.json", "realbug-rs.json"):
+        shutil.copy(STATIC / f, SITE / f)
     shutil.copy(SRC / "sw.js", SITE / "sw.js")
     shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")
     # the fast verifier: MicroPython (WebAssembly, ~0.5 MB), self-hosted, verifies fresh AI

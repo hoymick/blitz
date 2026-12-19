@@ -194,5 +194,48 @@ eval on every page; `site_src/_headers` gives only `/ts-verify.js` (the worker, 
 transpiled bundled files, never page input) its own policy with `'unsafe-eval'`. Production
 check after that fix: same verdicts, 5.2 s, 0 AI calls.
 
+## The referee demo: `live.html?example=agent-pr`
+
+A synthetic pull request written for this demo in the style of an AI coding agent (labelled as such
+on the page): free shipping for members and from $50, a SAVE10 promo ($10 off from $30), the agent's
+own 5 tests and its message "All tests pass ✅ ready to merge". It runs like every bundled Python
+example: the planted-bug verdicts are precomputed (deterministic) and re-judged live in the browser
+(MicroPython); the swarm writes tests with the free demo key, or the recorded replies
+(`site/replays/agent-pr.json`, labelled) when the demo AI is busy; every test is verified in the
+browser. The banner's numbers come from the run: holes = lines where a planted bug survived the
+agent's tests, proven tests = unique verified tests. Measured (local, recorded replies): "Agent's
+tests: 2 holes found · 2 proven tests added" at 19.5 s.
+
+## TypeScript and Rust tabs: no server
+
+The TypeScript tab runs the bundled `checkout` example in the browser: the verdicts from real Vitest
+(recorded when the page is built, `scripts/build_live_data.py`) are shown at once, then every planted
+bug is re-judged live with the TypeScript compiler + the Vitest shim (the same worker as the
+TypeScript real-bug page), and the page says whether the two agree (they do: 23/23). The Rust tab
+shows the recorded cargo test run of the bundled `ratelimit` example, labelled "recorded — cargo
+can't run in the browser". Edited TypeScript or Rust code fails fast with a clear message.
+
+## Rust real bug (recorded): `live.html?example=realbug-rs`
+
+semver `d92a4d8` (empty version string → `ErrorKind::Empty`), caught by Blitz in the Dec 19 Rust
+rerun while both plain-AI arms missed it (plain AI with 6 calls caught it in the Dec 18 run — shown
+on the page). The page shows the commits, the diff, Blitz's saved test (Download), and the cargo test
+output recorded with real cargo on both commits: FAILED (assertion) on the buggy commit, PASSED on
+the fixed one, plus the clean control. Labelled throughout as a recorded run.
+
+## Python real bug: verdict first, pytest on demand
+
+The boltons page now shows the definitive verdict from the fast check (MicroPython) at the top as
+soon as it lands (~1.3 s); full pytest (Pyodide) is a separate "Confirm with full pytest" button that
+can be clicked while Python is still downloading. The project's existing tests show the real pytest
+result recorded at build time until confirmed live.
+
+## Browser smoke test (CI)
+
+`tests/browser/smoke.mjs` (Chrome via Playwright, job `browser-smoke`) opens the Python, TypeScript
+and Rust tabs, the agent-PR demo and the three real-bug pages and asserts the verdicts each shows,
+within 60 s each, plus re-running. `tests/browser/site_server.py` serves `site/` with the production
+headers (incl. the CSP) and stubs the demo AI as "paused" (recorded replies; no key, no AI calls).
+
 ---
 [← Back to the README](../README.md)

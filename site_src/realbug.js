@@ -64,7 +64,14 @@
     const mark = (v) => (v == null ? "…" : v ? "✓" : "✗");
     // trust pytest when both have run and they differ
     const final = pyOk != null ? pyOk : fastOk;
-    const pyProgress = S.pyErr ? `pytest could not run: ${esc(S.pyErr)}` : `full pytest: waiting for Python (Pyodide) to load…`;
+    const live = window.BlitzLive || {};
+    const pyReady = typeof live.pythonReady === "function" && live.pythonReady();
+    const pyProgress = S.pyErr ? `pytest could not run: ${esc(S.pyErr)}`
+      : S.pyRunning ? (pyReady ? "running full pytest…" : `full pytest starts when Python has loaded (${esc((document.getElementById("live-progress") || {}).textContent || "loading…")})`)
+      : "not run yet — use “Confirm with full pytest”";
+    const confirmBtn = S.pyDone ? "" : `<button class="btn sm${S.pyRunning ? "" : " primary"}" id="rb-confirm" type="button" ${S.pyRunning ? "disabled" : ""}>
+        ${S.pyRunning ? "Confirming with full pytest…" : "Confirm with full pytest"}</button>
+        <span class="rb-note">${pyReady ? "Python (Pyodide + pytest) is ready." : "Python (Pyodide + pytest, ~15 MB) is loading in the background; you can click now."}</span>`;
     const verdict = final == null ? `<div class="rb-verdict wait">Checking…</div>`
       : `<div class="rb-verdict">${final ? "✅ Verified finding: your tests miss a real bug, and this test catches it" : "No verified finding"}</div>
          <div>fast check ${mark(fastOk)} · full pytest ${mark(pyOk)}${pyOk == null ? ` <span class="rb-note">(${pyProgress})</span>` : ""}
@@ -81,10 +88,21 @@
     const ctrlFast = ff && !ff.err ? ff.kind === "pass" : null;
     const ctrlPy = ctrlEx && ctrlBl ? ctrlEx.kind === "pass" && ctrlBl.kind === "pass" : null;
     const ctrlFinal = ctrlPy != null ? ctrlPy : ctrlFast;
+    const top = final == null
+      ? `<div class="rb-card"><div class="rb-verdict wait">Checking Blitz's test on both commits (fast check, MicroPython)…</div></div>`
+      : `<div class="rb-card ${final ? "rb-found" : ""}" id="rb-top">
+          <div class="rb-verdict">${final ? "✅ Verified finding: the project's tests miss a real bug, and Blitz's test catches it" : "No verified finding"}</div>
+          <div>Blitz's saved test, run just now in your browser: <strong>${fb && fb.kind === "fail" ? "❌ FAILED by assertion" : esc(fb && fb.kind || "…")}</strong>
+            on the buggy commit, <strong>${ff && ff.kind === "pass" ? "✅ PASSED" : esc(ff && ff.kind || "…")}</strong> on the fixed commit
+            <span class="rb-note">(${pyOk == null ? "fast check, MicroPython" : "full pytest"}${pyOk != null && fastOk != null ? ` · fast check ${mark(fastOk)} · full pytest ${mark(pyOk)}` : ""})</span>.</div>
+          ${pyOk != null && fastOk != null && fastOk !== pyOk ? "<div><strong>The two checks disagree — the verdict follows pytest.</strong></div>" : ""}
+          ${pyOk ? '<div class="ok" style="margin-top:6px">Confirmed by pytest: the exact same test fails on the buggy commit and passes on the fixed one.</div>' : `<div style="margin-top:8px">${confirmBtn}</div>`}
+        </div>`;
     root.innerHTML = `
       <h1>Real bug: ${esc(d.repo)} — ${esc(d.title)}</h1>
       <div class="rb-note">No key, no AI call on this page: the test below was written by Blitz in an earlier benchmark run and is
         checked here, live, in your browser. <a href="live.html?example=realbug-ts">The TypeScript real bug (ufo) →</a></div>
+      ${top}
       <div class="rb-card">
         <h2>Where this comes from and how it was chosen</h2>
         <div>From Blitz's <strong>Python-10 set</strong>: 10 real bug fixes from more-itertools, toolz and boltons (buggy and fixed
@@ -107,7 +125,10 @@
         <h2><span class="step">2</span>The project's own tests missed it</h2>
         <div><code>${esc(E)}</code> (the fix commit's file with the upstream regression tests removed — what the benchmark's
           "existing tests" arm ran) on the <strong>buggy</strong> commit, full pytest:
-          ${exB ? verdictCell(exB, "pass") : `<span class="wait">${pyProgress}</span>`}${exB && exB.kind === "pass" ? " — green, so the bug ships." : ""}</div>
+          ${exB ? verdictCell(exB, "pass") + " — green, so the bug ships." : (() => {
+            const r = (d.build_pytest || {}).buggy && d.build_pytest.buggy[E];
+            return r ? `<span class="ok">✅ PASSED · ${r.passed} passed</span> — green, so the bug ships. <span class="rb-note">(real pytest, recorded when this page was built; “Confirm with full pytest” re-runs it live)</span>`
+              : `<span class="wait">${pyProgress}</span>`; })()}</div>
       </div>
       <div class="rb-card">
         <h2><span class="step">3</span>The test Blitz wrote</h2>
@@ -133,13 +154,17 @@
       <div class="rb-card ${ctrlFinal ? "rb-clean" : ""}">
         <h2>Control: the same check on the fixed commit</h2>
         <div>Blitz reports a finding only when a test fails by assertion on the code being checked. Here the code being checked is
-          the <strong>fixed</strong> commit: existing tests ${ctrlEx ? verdictCell(ctrlEx, "pass") : `<span class="wait">…</span>`},
+          the <strong>fixed</strong> commit: existing tests ${ctrlEx ? verdictCell(ctrlEx, "pass") : (() => {
+            const r = (d.build_pytest || {}).fixed && d.build_pytest.fixed[E];
+            return r ? `<span class="ok">✅ PASSED · ${r.passed} passed</span> <span class="rb-note">(recorded at build)</span>` : `<span class="wait">…</span>`; })()},
           Blitz's test ${ctrlBl ? verdictCell(ctrlBl, "pass") : ff ? verdictCell(ff, "pass") + ' <span class="rb-note">(fast check; pytest pending)</span>' : `<span class="wait">…</span>`}.</div>
         <div class="rb-verdict">${ctrlFinal == null ? '<span class="wait">Checking…</span>'
           : ctrlFinal ? "No verified finding — nothing to fix." : "Unexpected: something fails on the fixed commit (see above)."}</div>
         <div class="rb-note">What this shows: the check does not cry wolf on correct code. What it doesn't: it is not a fresh Blitz
           run on the fixed commit (that would need AI calls).</div>
       </div>`;
+    const cb = document.getElementById("rb-confirm");
+    if (cb) cb.onclick = () => confirmPytest();
     const dl = document.getElementById("rb-download");
     if (dl) dl.onclick = () => {
       const url = URL.createObjectURL(new Blob([d.blitz_test.code], { type: "text/x-python" }));
@@ -161,14 +186,26 @@
         render();
       }
     })();
-    // full pytest: the existing tests + Blitz's test, unmodified, buggy then fixed
+  }
+  // full pytest on demand: the existing tests + Blitz's test, unmodified, buggy then fixed
+  async function confirmPytest() {
+    if (S.pyRunning || S.pyDone) return;
+    const d = S.data, live = window.BlitzLive;
+    const T = d.blitz_test.path, E = d.existing_tests.path;
+    S.pyRunning = true;
+    S.pyErr = null;
+    render();
+    const tick = setInterval(() => { if (S.pyRunning) render(); }, 1000);   // show the Python download progress
     for (const v of ["buggy", "fixed"]) {
       try {
         const r = await live.runPytest(d.files[v], { [E]: d.existing_tests.code, [T]: d.blitz_test.code });
         S.pytest[v] = { existing: fromPytest(r.per_file[E]), blitz: fromPytest(r.per_file[T]) };
-      } catch (e) { S.pyErr = e.message; }
-      render();
+      } catch (e) { S.pyErr = e.message; break; }
     }
+    clearInterval(tick);
+    S.pyRunning = false;
+    S.pyDone = !S.pyErr;
+    render();
   }
 
   document.addEventListener("DOMContentLoaded", async () => {

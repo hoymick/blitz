@@ -132,10 +132,10 @@ def test_judge_fixes_wiring():
     fn = (ROOT / "functions" / "api" / "demo-ai.js").read_text()
     html = (ROOT / "blitz" / "static" / "app.html").read_text()
     # live mutation judging with the fast verifier, precomputed only as a labelled fallback
-    assert "liveJudge(ex, pre);" in js and 'fastCall("run", [m.code, ex.tests]' in js
+    assert "liveJudge(ex, pre, gen);" in js and 'fastCall("run", [m.code, ex.tests]' in js
     assert 'fn === "run"' in fv
     assert "window.BlitzLiveJudge" in html and "judged live in your browser by the fast verifier" in html
-    assert "precomputed result shown" in html
+    assert "precomputed result (deterministic, same engine)" in html and "${rtPre} shown" in html
     # duplicates removed in the live flow too
     assert 'py("duplicates"' in js and "duplicates_removed" in js and "same test as #" in html
     # the demo swarm asks for the Ultra-fast router first
@@ -181,3 +181,18 @@ def test_proof_card_both_verdicts_and_consistent_score():
     assert "unique tests verified" in html and "more planted bug(s) caught" in html
     # AI replies labelled live or recorded
     assert "AI reply (recorded)" in html and "AI reply (live)" in html
+
+
+def test_rerun_is_safe():
+    """A second Run Blitz click supersedes the previous run (no stall at "AI test writing starts
+    now"): the app ignores the old fix stream, live.js stops that swarm, and every bundled run
+    chains its own AI test writing."""
+    html = (ROOT / "blitz" / "static" / "app.html").read_text()
+    js = (ROOT / "site_src" / "live.js").read_text()
+    assert "runSeq++" in html and "window.BlitzCancel()" in html
+    assert "const onFix = (ev) => { if (current()) onFixEvent(ev); };" in html
+    assert "window.BlitzCancel = () =>" in js and "const alive = () => gen === live.gen;" in js
+    assert "await Promise.race([swarmDone, cancelled()]);" in js
+    assert "chainFix(gen)" in js and "if (gen !== live.gen) return;" in js
+    # the progress line promises AI test writing only when it will actually start
+    assert "AI test writing needs the demo AI or your own key" in js

@@ -126,6 +126,8 @@
     .where a { border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--text); transition: border-color 0.15s, background 0.15s; }
     .where a:hover { border-color: var(--line-2); background: var(--bg-2); color: var(--text); }
     .where b { font-weight: 600; font-size: 16px; }
+    .where.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 28px; }
+    @media (max-width: 760px) { .where.three { grid-template-columns: 1fr; } }
     .where span { font-size: 14px; color: var(--muted); line-height: 1.5; }
     @media (max-width: 900px) { .where { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .where { grid-template-columns: 1fr; } }
@@ -188,14 +190,23 @@
   <main class="column">
     <!-- 2. hero -->
     <section class="hero">
-      <span class="eyebrow">FOR TEAMS SHIPPING AI-WRITTEN CODE</span>
-      <h1>Your agent says the tests pass.<br />Blitz checks whether they'd catch a bug.</h1>
-      <p class="sub">Blitz plants small bugs in your code, shows which ones your tests miss, then writes the missing tests and proves each one works.</p>
+      <span class="eyebrow">THE REFEREE FOR AI CODING AGENTS</span>
+      <h1>Your coding agent says all tests pass.<br />Blitz proves whether they'd catch a bug — before you merge.</h1>
+      <p class="sub">Blitz plants small bugs in the agent's change, shows which ones its tests miss, then writes the missing tests and proves each one: it fails on the bug and passes on the code.</p>
       <div class="ctas">
-        <a class="btn primary" href="demo.html?example=vote">Try it free — no key needed</a>
-        <a class="btn" href="demo.html?example=password&amp;race=1">Watch the 60s demo</a>
+        <a class="btn primary" href="live.html?example=agent-pr">Referee an agent's PR — live, no key</a>
+        <a class="btn" href="live.html?example=realbug">A real bug its tests missed</a>
+        <a class="btn" href="demo.html?example=vote">Try another example</a>
       </div>
       <span class="tiny">Python · TypeScript · Rust (beta) · nothing to install — the check needs no key; AI test writing uses the free demo key (bundled examples) or your own</span>
+    </section>
+
+    <!-- 2b. the three ways agents use Blitz -->
+    <section class="where-head"><span class="label">THREE WAYS YOUR AGENT GETS REFEREED</span></section>
+    <section class="where three">
+      <a class="reveal" href="https://github.com/hoymick/blitz/blob/main/docs/agents.md#the-tools"><b>MCP tool</b><span>The agent checks itself: <code>blitz_check</code> finds the bugs its tests miss, <code>blitz_fix</code> returns proven tests. Claude Code, Codex, OpenCode, Cursor.</span></a>
+      <a class="reveal" href="https://github.com/hoymick/blitz/blob/main/docs/agents.md#claude-code-stop-hook-and-blitz"><b>Claude Code hook</b><span>A Stop hook mutation-tests the changed lines (no AI calls) and stops the agent once if its tests miss bugs.</span></a>
+      <a class="reveal" href="https://github.com/hoymick/blitz/blob/main/docs/pr-bot.md"><b>PR bot</b><span>On every pull request, a GitHub Action comments the missed bugs and the verified tests.</span></a>
     </section>
 
     <!-- 3. story split panel: the fastapi-book-project benchmark run (benchmarks/results/fastapi-book-project.json) -->

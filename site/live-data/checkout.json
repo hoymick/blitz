@@ -1,0 +1,200 @@
+{
+ "example": "checkout",
+ "language": "typescript",
+ "security": false,
+ "judged_by": "vitest (build time)",
+ "module_file": "code_under_test.ts",
+ "built_at": "2026-12-19T02:31:30.874044+00:00",
+ "mutants": [
+  {
+   "id": 0,
+   "line": 6,
+   "before": "export const FREE_SHIPPING_FROM = 50;",
+   "after": "export const FREE_SHIPPING_FROM = 51;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 51;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 1,
+   "line": 10,
+   "before": "  return items.reduce((sum, item) => sum + item.price * item.qty, 0);",
+   "after": "  return items.reduce((sum, item) => sum - item.price * item.qty, 0);",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum - item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 10,
+   "before": "  return items.reduce((sum, item) => sum + item.price * item.qty, 0);",
+   "after": "  return items.reduce((sum, item) => sum + item.price * item.qty, 1);",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 1);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 14,
+   "before": "  if (amount >= 100) return isMember ? 0.15 : 0.1;",
+   "after": "  if (amount > 100) return isMember ? 0.15 : 0.1;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount > 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 4,
+   "line": 14,
+   "before": "  if (amount >= 100) return isMember ? 0.15 : 0.1;",
+   "after": "  if (amount >= 101) return isMember ? 0.15 : 0.1;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 101) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 5,
+   "line": 15,
+   "before": "  if (isMember && amount >= 30) return 0.05;",
+   "after": "  if (isMember || amount >= 30) return 0.05;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember || amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 15,
+   "before": "  if (isMember && amount >= 30) return 0.05;",
+   "after": "  if (isMember && amount > 30) return 0.05;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount > 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 15,
+   "before": "  if (isMember && amount >= 30) return 0.05;",
+   "after": "  if (isMember && amount >= 31) return 0.05;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 31) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 8,
+   "line": 16,
+   "before": "  return 0;",
+   "after": "  return 1;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 1;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 20,
+   "before": "  if (items.length === 0) throw new Error(\"empty cart\");",
+   "after": "  if (items.length !== 0) throw new Error(\"empty cart\");",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length !== 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 20,
+   "before": "  if (items.length === 0) throw new Error(\"empty cart\");",
+   "after": "  if (items.length === 1) throw new Error(\"empty cart\");",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 1) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 22,
+   "before": "  total = total - total * discountRate(total, opts.member ?? false);",
+   "after": "  total = total + total * discountRate(total, opts.member ?? false);",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total + total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 22,
+   "before": "  total = total - total * discountRate(total, opts.member ?? false);",
+   "after": "  total = total - total * discountRate(total, opts.member ?? true);",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? true);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 13,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo !== \"WELCOME5\" && total > 20) total -= 5;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo !== \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 14,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo === \"WELCOME5\" || total > 20) total -= 5;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" || total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 15,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo === \"WELCOME5\" && total >= 20) total -= 5;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total >= 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 16,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo === \"WELCOME5\" && total > 21) total -= 5;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 21) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 17,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo === \"WELCOME5\" && total > 20) total += 5;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total += 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 18,
+   "line": 23,
+   "before": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;",
+   "after": "  if (opts.promo === \"WELCOME5\" && total > 20) total -= 6;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 6;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 19,
+   "line": 24,
+   "before": "  if (total < FREE_SHIPPING_FROM) total += SHIPPING;",
+   "after": "  if (total <= FREE_SHIPPING_FROM) total += SHIPPING;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total <= FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "missed"
+  },
+  {
+   "id": 20,
+   "line": 24,
+   "before": "  if (total < FREE_SHIPPING_FROM) total += SHIPPING;",
+   "after": "  if (total < FREE_SHIPPING_FROM) total -= SHIPPING;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total -= SHIPPING;\n  return Math.round(total * 100) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 21,
+   "line": 25,
+   "before": "  return Math.round(total * 100) / 100;",
+   "after": "  return Math.round(total * 101) / 100;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 101) / 100;\n}\n",
+   "status": "caught"
+  },
+  {
+   "id": 22,
+   "line": 25,
+   "before": "  return Math.round(total * 100) / 100;",
+   "after": "  return Math.round(total * 100) / 101;",
+   "code": "export interface Item {\n  price: number;\n  qty: number;\n}\n\nexport const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING = 4.99;\n\nexport function subtotal(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n}\n\nexport function discountRate(amount: number, isMember: boolean): number {\n  if (amount >= 100) return isMember ? 0.15 : 0.1;\n  if (isMember && amount >= 30) return 0.05;\n  return 0;\n}\n\nexport function checkout(items: Item[], opts: { member?: boolean; promo?: string } = {}): number {\n  if (items.length === 0) throw new Error(\"empty cart\");\n  let total = subtotal(items);\n  total = total - total * discountRate(total, opts.member ?? false);\n  if (opts.promo === \"WELCOME5\" && total > 20) total -= 5;\n  if (total < FREE_SHIPPING_FROM) total += SHIPPING;\n  return Math.round(total * 100) / 101;\n}\n",
+   "status": "caught"
+  }
+ ],
+ "total": 23,
+ "caught": 12,
+ "missed": 11,
+ "timeouts": 0,
+ "score": 52,
+ "run_ms": 18163
+}

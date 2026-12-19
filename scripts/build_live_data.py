@@ -58,12 +58,46 @@ def build_example(ex):
     return data
 
 
+def build_typescript_example(ex):
+    """The TypeScript example: Blitz's rule-based mutants (the committed js helper), each judged by
+    REAL Vitest here at build time. live.html shows these verdicts at once and then re-judges every
+    mutant in the visitor's browser (the TypeScript compiler + a Vitest shim, like realbug-ts), and
+    says whether the two agree."""
+    from blitz import js_runtime
+    filename = js_runtime.snippet_filename("typescript")
+    mutants = js_runtime.generate_mutants(ex["code"], filename)[:MAX_MUTANTS]
+    status0, _ = js_runtime.run_snippet_tests(ex["code"], ex["tests"], "typescript")
+    if status0 != "pass":
+        raise SystemExit(f"live-data: {ex['id']}: the example's tests don't pass on the original ({status0})")
+    t0 = time.monotonic()
+    judged = []
+    for m in mutants:
+        status, _ = js_runtime.run_snippet_tests(m["code"], ex["tests"], "typescript")
+        judged.append({**m, "status": {"fail": "caught", "pass": "missed"}.get(status, "timeout")})
+    caught = sum(1 for m in judged if m["status"] == "caught")
+    return {
+        "example": ex["id"], "language": "typescript", "security": False, "judged_by": "vitest (build time)",
+        "module_file": filename, "built_at": datetime.now(timezone.utc).isoformat(),
+        "mutants": judged, "total": len(judged), "caught": caught,
+        "missed": sum(1 for m in judged if m["status"] == "missed"),
+        "timeouts": sum(1 for m in judged if m["status"] == "timeout"),
+        "score": round(caught / len(judged) * 100) if judged else 0,
+        "run_ms": round((time.monotonic() - t0) * 1000),
+    }
+
+
 def main():
     out_dir = ROOT / "site" / "live-data"
     out_dir.mkdir(parents=True, exist_ok=True)
     for ex in get_examples():
+        if ex.get("language") == "typescript":
+            data = build_typescript_example(ex)
+            (out_dir / f"{ex['id']}.json").write_text(json.dumps(data, indent=1))
+            print(f"live-data: {ex['id']} (TypeScript, real Vitest): {data['total']} mutants, {data['caught']} caught "
+                  f"({data['score']}%)")
+            continue
         if ex.get("language") not in (None, "python"):
-            continue   # TypeScript and Rust run on the Blitz server, not in the browser
+            continue   # Rust: the recorded cargo run (replays/<id>.json) is shown, labelled recorded
         data = build_example(ex)
         (out_dir / f"{ex['id']}.json").write_text(json.dumps(data, indent=1))
         print(f"live-data: {ex['id']}: {data['total']} mutants, {data['caught']} caught "

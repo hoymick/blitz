@@ -47,5 +47,37 @@
    "Plain AI, 1 call": false,
    "Blitz": true
   }
+ },
+ "build_pytest": {
+  "buggy": {
+   "tests/test_tableutils.py": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": []
+   },
+   "tests/test_blitz_tableutils.py": {
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "exc_kinds": [
+     "AssertionError"
+    ]
+   }
+  },
+  "fixed": {
+   "tests/test_tableutils.py": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": []
+   },
+   "tests/test_blitz_tableutils.py": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": []
+   }
+  }
  }
 }

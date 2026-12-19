@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Browser smoke test for the static demo site (Chrome via Playwright); see smoke.mjs",
+  "dependencies": { "playwright": "1.57.0" }
+}

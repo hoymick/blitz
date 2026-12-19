@@ -79,6 +79,22 @@ def build_python():
                        "Blitz": bool(b["methods"]["blitz"].get("catch"))},
         },
     }
+    # real pytest (CPython) on both commits, run here at build time with the page's own runner
+    # (blitz_live.run_project): shown on the page as "recorded at build" until the visitor
+    # confirms with full pytest in the browser
+    import tempfile
+    sys.path.insert(0, str(ROOT / "site_src" / "py"))
+    sys.path.insert(0, str(ROOT))
+    import blitz_live
+    blitz_live.WORK = tempfile.mkdtemp(prefix="blitz-realbug-")
+    tests = {data["existing_tests"]["path"]: data["existing_tests"]["code"], data["blitz_test"]["path"]: data["blitz_test"]["code"]}
+    data["build_pytest"] = {}
+    for v in ("buggy", "fixed"):
+        r = blitz_live.run_project(versions[v], tests)
+        data["build_pytest"][v] = {k: {x: f[x] for x in ("passed", "failed", "errors", "exc_kinds")} for k, f in r["per_file"].items()}
+    bp = data["build_pytest"]
+    assert bp["buggy"][data["blitz_test"]["path"]]["failed"] == 1 and bp["buggy"][data["blitz_test"]["path"]]["exc_kinds"] == ["AssertionError"], bp
+    assert bp["fixed"][data["blitz_test"]["path"]]["passed"] == 1 and bp["buggy"][data["existing_tests"]["path"]]["failed"] == 0, bp
     rec = data["recorded"]
     # the selection rule, asserted: every baseline missed in both runs, Blitz caught in both
     assert rec["after"]["Blitz"] and rec["before"]["Blitz"], rec
@@ -154,6 +170,74 @@ def _existing_ts_tests(trees, rel):
     return (trees / "fixed" / rel).read_text()
 
 
+RS_CASE = "rs-semver-d92a4d8"
+RS_OUT = ROOT / "blitz" / "static" / "realbug-rs.json"
+
+
+def build_rs():
+    """The Rust real bug (live.html?example=realbug-rs): RECORDED, because cargo can't run in a
+    browser. Blitz's saved catching test from the Dec 19 rerun (benchmarks/rust_after_fix.json) is
+    run here with real `cargo test` on both commits (the same way the strict audit does) and the
+    output is stored; the page shows it labelled as a recorded run."""
+    import re
+    sys.path.insert(0, str(ROOT / "benchmarks"))
+    import smoke3 as S
+    spec = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "rust_fix_cases.json").read_text())["cases"]}
+    case = spec[RS_CASE]
+    _repo, buggy, fixed = S.open_trees(case)
+    if not buggy.exists():
+        sys.exit(f"build_realbug: no checkout for {RS_CASE}")
+    after = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "rust_after_fix.json").read_text())["cases"]}[RS_CASE]
+    before = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "after_smoke7_results.json").read_text())["cases"]}[RS_CASE]
+    test = next(t for t in after["arms"]["blitz"]["tests"] if t.get("catch"))
+    rel = test["file"]
+    name = re.search(r"fn\s+(blitz_\w+)\s*\(", test["test_code"]).group(1)
+    block = ("\n\n#[cfg(test)]\nmod blitz_tests {\n    use super::*;\n\n"
+             + "\n".join("    " + l if l.strip() else l for l in test["test_code"].strip().splitlines()) + "\n}\n")
+    runs = {}
+    for v, tree in (("buggy", buggy), ("fixed", fixed)):
+        path = tree / rel
+        original = path.read_text()
+        try:
+            path.write_text(original.rstrip("\n") + block)
+            status, out = S._rs_run(tree, f"blitz_tests::{name}", timeout=600, lib_only=True)
+        finally:
+            path.write_text(original)
+        lines = out.splitlines()
+        start = next((i for i, l in enumerate(lines) if l.startswith("running ")), 0)   # compiler warnings dropped
+        keep = [l for l in lines[start:] if l.strip()]
+        runs[v] = {"status": status, "kind": S._rs_kind(out) if status == "fail" else None,
+                   "command": f"cargo test --lib blitz_tests::{name}", "output": "\n".join(keep[-40:])}
+    assert runs["buggy"]["status"] == "fail" and runs["buggy"]["kind"] == "assertion", runs["buggy"]
+    assert runs["fixed"]["status"] == "pass", runs["fixed"]
+    src_b, src_f = (buggy / rel).read_text(), (fixed / rel).read_text()
+    diff = "".join(difflib.unified_diff(src_b.splitlines(True), src_f.splitlines(True),
+                                        f"a/{rel} ({case['buggy'][:7]}, buggy)", f"b/{rel} ({case['fixed'][:7]}, fixed)", n=2))
+    arms = lambda r: {"Existing tests": bool(r["arms"]["existing"].get("catch")),   # noqa: E731
+                      "Plain AI, 1 call": bool(r["arms"]["oneshot"].get("catch")),
+                      "Plain AI, 6 calls": bool(r["arms"]["oneshot_matched"].get("catch")),
+                      "Blitz": bool(r["arms"]["blitz"].get("catch"))}
+    data = {
+        "id": RS_CASE, "language": "rust", "repo": "semver (dtolnay)", "url": case["url"],
+        "title": "Version::from_str: reject an empty string with ErrorKind::Empty",
+        "buggy": case["buggy"], "fixed": case["fixed"],
+        "buggy_url": f"{case['url']}/commit/{case['buggy']}", "fixed_url": f"{case['url']}/commit/{case['fixed']}",
+        "license": "semver © David Tolnay, MIT / Apache-2.0; diff shown unmodified",
+        "diff": diff, "file": rel,
+        "blitz_test": {"path": rel, "name": name, "code": test["test_code"],
+                       "source": f"benchmarks/rust_after_fix.json, Blitz arm, saved test #{test['id']} (Dec 19 rerun)"},
+        "recorded_runs": runs,
+        "recorded_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="minutes"),
+        "recorded": {"rows": ["Existing tests", "Plain AI, 1 call", "Plain AI, 6 calls", "Blitz"],
+                     "before": arms(before), "after": arms(after)},
+    }
+    rec = data["recorded"]
+    assert rec["after"]["Blitz"] and not any(v for k, v in rec["after"].items() if k != "Blitz"), rec
+    RS_OUT.write_text(json.dumps(data, indent=1) + "\n")
+    print(f"wrote {RS_OUT.relative_to(ROOT)} ({RS_OUT.stat().st_size // 1024} KB)")
+
+
 if __name__ == "__main__":
     build_python()
     build_ts()
+    build_rs()

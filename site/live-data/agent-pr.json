@@ -1,0 +1,94 @@
+{
+ "example": "agent-pr",
+ "language": "python",
+ "security": false,
+ "built_at": "2026-12-19T02:31:07.820103+00:00",
+ "mutants": [
+  {
+   "id": 0,
+   "line": 1,
+   "before": "def shipping_cost(subtotal, is_member=False):",
+   "after": "def shipping_cost(subtotal, is_member=True):",
+   "code": "def shipping_cost(subtotal, is_member=True):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 3,
+   "before": "    if is_member or subtotal >= 50:",
+   "after": "    if is_member or subtotal >= 51:",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 51:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 3,
+   "before": "    if is_member or subtotal >= 50:",
+   "after": "    if is_member or subtotal > 50:",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal > 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "missed"
+  },
+  {
+   "id": 3,
+   "line": 4,
+   "before": "        return 0",
+   "after": "        return 1",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 1\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 5,
+   "before": "    return 5",
+   "after": "    return 6",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 6\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 10,
+   "before": "    if code == 'SAVE10' and subtotal >= 30:",
+   "after": "    if code != 'SAVE10' and subtotal >= 30:",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code != 'SAVE10' and subtotal >= 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "caught"
+  },
+  {
+   "id": 6,
+   "line": 10,
+   "before": "    if code == 'SAVE10' and subtotal >= 30:",
+   "after": "    if code == 'SAVE10' and subtotal >= 31:",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 31:\n        return subtotal - 10\n    return subtotal",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 10,
+   "before": "    if code == 'SAVE10' and subtotal >= 30:",
+   "after": "    if code == 'SAVE10' and subtotal > 30:",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal > 30:\n        return subtotal - 10\n    return subtotal",
+   "status": "missed"
+  },
+  {
+   "id": 8,
+   "line": 11,
+   "before": "        return subtotal - 10",
+   "after": "        return subtotal - 11",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal - 11\n    return subtotal",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 11,
+   "before": "        return subtotal - 10",
+   "after": "        return subtotal + 10",
+   "code": "def shipping_cost(subtotal, is_member=False):\n    \"\"\"Shipping for an order: free for members, and free for everyone from $50.\"\"\"\n    if is_member or subtotal >= 50:\n        return 0\n    return 5\n\ndef apply_promo(subtotal, code):\n    \"\"\"SAVE10 takes $10 off orders of at least $30; other codes do nothing.\"\"\"\n    if code == 'SAVE10' and subtotal >= 30:\n        return subtotal + 10\n    return subtotal",
+   "status": "caught"
+  }
+ ],
+ "total": 10,
+ "caught": 6,
+ "missed": 4,
+ "timeouts": 0,
+ "score": 60,
+ "run_ms": 1750
+}

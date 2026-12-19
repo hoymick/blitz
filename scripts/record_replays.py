@@ -172,6 +172,7 @@ def main():
             **{k: ex[k] for k in ("id", "name", "default", "blurb", "missed_line", "missed_note")},
             "language": ex.get("language", "python"),
             "security": bool(ex.get("security")),
+            **({"agent": ex["agent"]} if ex.get("agent") else {}),   # the agent-pr demo's PR title + message
             "code": replay["code"],
             "tests": replay["tests"],
             "recorded_at": replay["recorded_at"],

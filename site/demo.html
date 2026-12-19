@@ -1119,7 +1119,7 @@
       const anim = state.seen.has(m.id) ? "" : ` anim" style="animation-delay:${Math.min(i * 15, 360)}ms`;
       return `<div class="card ${cls}${m.security ? " security" : ""}${anim}" data-line="${m.line}">
           <div class="card-head">
-            <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}${m.judged_by === "micropython" ? ' <span title="judged live in your browser by the fast verifier (MicroPython)">· live</span>' : m.judged_by === "precomputed" ? ' <span title="precomputed verdict (MicroPython could not load this bug)">· precomputed</span>' : ""}</span>
+            <span>${m.file ? esc(m.file) + ":" : "L"}${m.line} · #${m.id}${m.judged_by === "micropython" ? ' <span title="judged live in your browser by the fast verifier (MicroPython)">· live</span>' : m.judged_by === "typescript" ? ' <span title="judged live in your browser (TypeScript compiler + a Vitest shim)">· live</span>' : m.judged_by === "precomputed" ? ' <span title="precomputed verdict (MicroPython could not load this bug)">· precomputed</span>' : ""}</span>
             ${m.security ? `<span class="sec-tag">Security · ${esc(({auth: "authorization", validation: "validation", money: "money", idempotency: "idempotency", lockout: "lockout", secret_leak: "secret leak"})[m.kind] || "security")}</span>` : ""}
             ${m.smart ? `<span class="ai-tag">AI</span>` : ""}${tags}
             <span class="sp"></span>${badge}
@@ -1284,8 +1284,16 @@
     }
 
     // ---------- run ----------
+    // every Run starts a new "generation": a fix still streaming from the previous run is
+    // superseded (its events are ignored, it can't touch the buttons or the timer), and the live
+    // page is told to stop that swarm (window.BlitzCancel). Re-running is always safe.
+    let runSeq = 0;
     runBtn.addEventListener("click", async () => {
       runBtn.disabled = true;
+      runSeq++;
+      if (typeof window.BlitzCancel === "function") window.BlitzCancel();
+      fixBtn.disabled = false;
+      stopElapsed();
       clearError();
       Object.assign(state, { run: null, fix: {}, newTestsText: null, calls: [], verify: [], runMs: null, fixMs: null, scoreBefore: null, scoreAfter: null, filter: "all", lanes: {}, equiv: {}, breaking: {}, seen: new Set(), fixSummary: null });
       $("swarm-line").classList.remove("visible");
@@ -1385,7 +1393,9 @@
             state.scoreBefore = ev.score;
             setScore(ev.score);
             renderStats();
-            timingEl.textContent = ev.precomputed
+            timingEl.textContent = ev.recorded
+              ? `Mutation run: recorded cargo test run of this bundled example — cargo can't run in the browser (${ev.total} mutants, ${ev.score}% caught).`
+              : ev.precomputed
               ? `Mutation run: precomputed for this bundled example (deterministic — same result every time): ${ev.total} mutants, ${ev.score}% caught. The AI test writing and every verification below are live.`
               : `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
                 (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
@@ -1429,9 +1439,12 @@
     window.BlitzLiveJudge = (ev) => {
       if (!state.run) return;
       const total = state.run.mutants.length;
+      const ts = ev.runtime === "typescript";
+      const rtName = ts ? "the TypeScript compiler + a Vitest shim" : "the fast verifier (MicroPython)";
+      const rtPre = ts ? "real Vitest result (recorded at build)" : "precomputed result (deterministic, same engine)";
       if (ev.type === "judge_start") {
-        timingEl.textContent = `Mutation run: precomputed result shown (deterministic) · running your tests against all ${total} planted bugs live in your browser (MicroPython)…`;
-        log("accent", "Judging every planted bug live in your browser (fast verifier, MicroPython)");
+        timingEl.textContent = `Mutation run: ${rtPre} shown · running your tests against all ${total} planted bugs live in your browser (${rtName})…`;
+        log("accent", `Judging every planted bug live in your browser (${rtName})`);
       } else if (ev.type === "judge_mutant") {
         const i = state.run.mutants.findIndex((m) => m.id === ev.id);
         if (i === -1) return;
@@ -1441,15 +1454,15 @@
         const caught = state.run.mutants.filter((m) => m.status === "caught").length;
         const score = total ? pyRound(caught / total * 100) : 0;
         if (ev.source === "precomputed") {
-          timingEl.textContent = `Mutation run: precomputed result shown (deterministic, built with the same engine) — live check unavailable: ${ev.reason}.`;
+          timingEl.textContent = `Mutation run: ${rtPre} shown — live check unavailable: ${ev.reason}.`;
           log("timeout", `Live mutation check unavailable (${ev.reason}): showing the precomputed result`);
           return;
         }
         const diff = (ev.changed || []).length;
-        timingEl.textContent = `Mutation run: judged live in your browser by the fast verifier (MicroPython) — ` +
-          `${ev.live} of ${total} planted bugs${ev.kept ? `, ${ev.kept} from the precomputed result (MicroPython couldn't load them)` : ""} · ` +
+        timingEl.textContent = `Mutation run: judged live in your browser by ${rtName} — ` +
+          `${ev.live} of ${total} planted bugs${ev.kept ? `, ${ev.kept} from the ${rtPre} (couldn't run live)` : ""} · ` +
           `${score}% caught in ${(ev.ms / 1000).toFixed(1)} s · ` +
-          (diff ? `differs from the precomputed result on ${diff} bug(s) (live verdicts shown)` : "same as the precomputed result");
+          (diff ? `differs from the ${rtPre} on ${diff} bug(s) (live verdicts shown)` : `same as the ${rtPre}`);
         log(diff ? "missed" : "caught", `Live mutation check: ${caught}/${total} caught (${score}%)` + (diff ? `, ${diff} differ from the precomputed result` : ", matches the precomputed result"));
         if (state.run.summary && !diff) renderStats();
       }
@@ -1689,7 +1702,10 @@
     }
 
     fixBtn.addEventListener("click", async () => {
-      if (!state.run) return;
+      if (!state.run || fixBtn.disabled) return;
+      const mySeq = runSeq;
+      const current = () => mySeq === runSeq;
+      const onFix = (ev) => { if (current()) onFixEvent(ev); };
       fixBtn.disabled = true;
       clearError();
       copyAllBtn.style.display = "none";
@@ -1732,16 +1748,18 @@
             if (ev.type === "race_start") return;
             if (ev.race_lane === "baseline") return raceLaneEvent("baseline", ev);
             if (ev.race_lane === "blitz") raceLaneEvent("blitz", ev);
-            onFixEvent(ev);
+            onFix(ev);
           });
         } else {
-          await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", body, onFixEvent);
+          await streamSSE(isProject ? "/api/project/fix/stream" : "/api/fix/stream", body, onFix);
         }
       } catch (err) {
-        showError("Something went wrong talking to the server: " + err);
+        if (current()) showError("Something went wrong talking to the server: " + err);
       } finally {
-        stopElapsed();
-        fixBtn.disabled = false;
+        if (current()) {          // a superseded fix leaves the new run's buttons and timer alone
+          stopElapsed();
+          fixBtn.disabled = false;
+        }
       }
     });
 

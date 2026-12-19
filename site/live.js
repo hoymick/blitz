@@ -19,7 +19,16 @@
   const AI_CONCURRENCY = 8;
 
   const live = (window.BlitzLive = { key: null, model: "auto", language: "python", exampleId: null, lastRun: null,
-                                     demo: { enabled: false } });
+                                     demo: { enabled: false }, gen: 0 });
+  // A new Run supersedes the previous one (app.html calls this on every Run click): its swarm
+  // makes no further AI calls or verifications, emits nothing, and its stream closes at once.
+  const cancelWaiters = new Set();
+  window.BlitzCancel = () => {
+    live.gen++;
+    for (const r of cancelWaiters) r();
+    cancelWaiters.clear();
+  };
+  const cancelled = () => new Promise((r) => cancelWaiters.add(r));
   const LIVE_EXAMPLE = { python: "vote", typescript: "checkout", rust: "ratelimit" };   // bundled example per language
   const DEMO_URL = "/api/demo-ai";
   const DEMO_BUSY = "Free demo AI is busy right now — the Python check still runs; try again later or use your own key.";
@@ -210,7 +219,7 @@
   live.runPytest = (files, tests) => py("run_project", [files, tests], INIT_TIMEOUT_MS);
   live.pythonReady = () => pythonReadyFlag;
   // start both now (live.js runs in <head>): the wasm download and the worker
-  if (typeof Worker === "function" && new URLSearchParams(location.search).get("example") !== "realbug-ts") {
+  if (typeof Worker === "function" && !["realbug-ts", "realbug-rs"].includes(new URLSearchParams(location.search).get("example"))) {
     try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; }
   }
 
@@ -388,18 +397,38 @@
     live.lastRun = { code: ex.code, tests: ex.tests, mutants: pre.mutants, security: !!pre.security,
       example: ex.id, precomputed: true };
     const p = document.getElementById("live-progress");
-    if (p) p.textContent = `Precomputed: ${pre.score}% (${pre.caught}/${pre.total} caught) · AI test writing starts now (fresh, live)`;
+    const aiOn = !!live.key || !!(live.demo && live.demo.enabled);
+    if (p) p.textContent = `Precomputed: ${pre.score}% (${pre.caught}/${pre.total} caught)` +
+      (pre.missed && aiOn ? " · AI test writing starts now (fresh, live)" : pre.missed ? " · AI test writing needs the demo AI or your own key" : "");
     emit({ type: "done", score: pre.score, total: pre.total, caught: pre.caught, missed: pre.missed,
       timeouts: pre.timeouts || 0, smart: 0, run_ms: pre.run_ms, language: "python", precomputed: true });
-    liveJudge(ex, pre);   // not awaited: the swarm starts now; the live verdicts replace these as they land
+    const gen = live.gen;
+    window.dispatchEvent(new CustomEvent("blitz-run-done", { detail: { example: ex.id, mutants: pre.mutants.map(pubM).map((m, i) => ({ ...m, status: pre.mutants[i].status })), score: pre.score } }));
+    liveJudge(ex, pre, gen);   // not awaited: the swarm starts now; the live verdicts replace these as they land
+    if (pre.missed && aiOn) chainFix(gen);   // every run of a bundled example, not only the first
+  }
+  // start the AI test writing once the app shows the Fix button for THIS run (any Run click)
+  async function chainFix(gen) {
+    const fix = () => document.getElementById("fix"), run = () => document.getElementById("run");
+    const t = Date.now();
+    while (Date.now() - t < 20000) {
+      if (gen !== live.gen) return;   // superseded by a newer run
+      const f = fix(), r = run();
+      if (f && getComputedStyle(f).display !== "none" && !f.disabled && r && !r.disabled) {
+        await new Promise((res) => setTimeout(res, 300));
+        if (gen === live.gen) f.click();
+        return;
+      }
+      await new Promise((res) => setTimeout(res, 100));
+    }
   }
 
   // Run the example's existing tests against every planted bug LIVE in the fast verifier
   // (MicroPython). The precomputed verdicts stay only as a fallback: for the whole run if the
   // existing tests can't run there, or for a single bug MicroPython can't load. The app is told
   // which source each verdict came from (window.BlitzLiveJudge).
-  async function liveJudge(ex, pre) {
-    const tell = (ev) => { if (typeof window.BlitzLiveJudge === "function") window.BlitzLiveJudge(ev); };
+  async function liveJudge(ex, pre, gen = live.gen) {
+    const tell = (ev) => { if (gen === live.gen && typeof window.BlitzLiveJudge === "function") window.BlitzLiveJudge(ev); };
     const fallback = (reason) => tell({ type: "judge_done", source: "precomputed", reason });
     if (fast.broken) return fallback("the fast verifier is not available in this browser");
     tell({ type: "judge_start", total: pre.mutants.length });
@@ -412,8 +441,9 @@
     try { base = await fastCall("run", [ex.code, ex.tests], 8000); }
     catch (_) { return fallback("the existing tests timed out in the fast verifier"); }
     if (base.status !== "pass") return fallback("the existing tests don't run in the fast verifier (MicroPython)");
-    let live = 0, kept = 0, changed = [];
+    let nLive = 0, kept = 0, changed = [];
     for (const m of pre.mutants) {
+      if (gen !== live.gen) return;   // a newer run took over: stop judging this one
       let status = null;
       try {
         const r = await fastCall("run", [m.code, ex.tests], 8000);
@@ -421,11 +451,11 @@
         else if (r.status === "fail") status = "caught";
       } catch (e) { status = e.fastTimeout ? "timeout" : null; }
       if (status === null) { kept++; tell({ type: "judge_mutant", id: m.id, status: m.status, source: "precomputed" }); continue; }
-      live++;
+      nLive++;
       if (status !== m.status) changed.push({ id: m.id, precomputed: m.status, live: status });
       tell({ type: "judge_mutant", id: m.id, status, source: "micropython" });
     }
-    tell({ type: "judge_done", source: kept ? "mixed" : "micropython", live, kept, changed,
+    tell({ type: "judge_done", source: kept ? "mixed" : "micropython", live: nLive, kept, changed,
            ms: Math.round(performance.now() - t0) });
   }
 
@@ -519,34 +549,117 @@
       ...(sec.length ? { security_caught: secCaught, security_total: sec.length, security_score: pct(secCaught, sec.length) } : {}) });
   }
 
-  // ---- TypeScript / Rust: the bundled example runs on the Blitz server (POST /api/live-run) -----
-  // Only the allowlisted example id is sent; no code, tests, paths or commands.
+  // ---- TypeScript / Rust: no server. TypeScript runs in this browser (the TypeScript compiler +
+  // a Vitest shim, the same worker as the TypeScript Real bug page); Rust shows the RECORDED cargo
+  // run of the bundled example (cargo can't run in a browser). Nothing here waits on a server.
+  const pubM = (m) => ({ id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart, why: m.why || null,
+    security: !!m.security, kind: m.kind || null, impact: m.impact || null });
+  let tsWorker = null, tsSeq = 0;
+  const tsPending = new Map();
+  function tsCall(fn, args, timeout) {
+    if (!tsWorker) {
+      tsWorker = new Worker("ts-verify.js");
+      tsWorker.onmessage = (e) => {
+        const p = tsPending.get(e.data.id);
+        if (!p) return;
+        tsPending.delete(e.data.id); clearTimeout(p.timer);
+        e.data.ok ? p.resolve(e.data.result) : p.reject(new Error(e.data.error));
+      };
+      tsWorker.onerror = (e) => { for (const p of tsPending.values()) p.reject(new Error(e.message || "worker error")); tsPending.clear(); tsWorker = null; };
+    }
+    return new Promise((resolve, reject) => {
+      const id = ++tsSeq;
+      const timer = setTimeout(() => {   // a stuck test can't hang the page: kill the worker
+        tsPending.delete(id);
+        if (tsWorker) { tsWorker.terminate(); tsWorker = null; }
+        reject(new Error("timeout"));
+      }, timeout);
+      tsPending.set(id, { resolve, reject, timer });
+      tsWorker.postMessage({ id, fn, args });
+    });
+  }
+  live.tsCall = tsCall;
+  async function bundledExample(lang, code, tests) {
+    const idx = await loadIndex();
+    const exId = live.exampleId && live.language === lang ? live.exampleId : LIVE_EXAMPLE[lang];
+    const ex = idx.examples.find((e) => e.id === exId) || idx.examples.find((e) => e.language === lang);
+    if (!ex) throw new Error(`No bundled ${lang} example on this page.`);
+    if ((code != null && code !== ex.code) || (tests != null && tests !== ex.tests)) {
+      throw new Error(lang === "rust"
+        ? "Live mode shows the bundled Rust example's recorded cargo run (cargo can't run in a browser). Run your own Rust code with the Blitz CLI or local app."
+        : "Live mode runs the bundled TypeScript example in your browser. Run your own TypeScript with the Blitz CLI or local app (Vitest/Jest).");
+    }
+    return ex;
+  }
   async function remoteRun(req, emit) {
     const lang = req.language === "rust" ? "rust" : "typescript";
-    const exId = live.exampleId && live.language === lang ? live.exampleId : LIVE_EXAMPLE[lang];
     const prog = document.getElementById("live-progress");
-    if (prog) prog.textContent = lang === "rust"
-      ? "Running the Rust example with cargo test on the Blitz server…"
-      : "Running the TypeScript example with Vitest on the Blitz server…";
+    const ex = await bundledExample(lang, req.code, req.tests);
     emit({ type: "language", language: lang });
-    const res = await realFetch("/api/live-run", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ example: exId }) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      if (prog) prog.textContent = `Not available on this host: ${lang === "rust" ? "Rust needs Cargo" : "TypeScript needs Node.js"}.`;
-      throw new Error(data.error || `live-run: HTTP ${res.status}`);
+    if (lang === "rust") return rustRecorded(ex, emit, prog);
+    const pre = await liveDataFor(ex.id);
+    if (!pre) throw new Error("The TypeScript example's data didn't load (live-data/" + ex.id + ".json).");
+    emit({ type: "status", message: "TypeScript example: verdicts from real Vitest (recorded when this page was built) are shown now; every planted bug is then re-judged live in your browser (TypeScript compiler + a Vitest shim)." });
+    emit({ type: "start", total: pre.mutants.length, mutants: pre.mutants.map(pubM) });
+    for (const m of pre.mutants) emit({ type: "mutant", mutant: { ...pubM(m), status: m.status } });
+    live.lastRun = { code: ex.code, tests: ex.tests, mutants: pre.mutants, language: lang, example: ex.id, precomputed: true };
+    emit({ type: "done", score: pre.score, total: pre.total, caught: pre.caught, missed: pre.missed,
+      timeouts: pre.timeouts || 0, smart: 0, run_ms: pre.run_ms, language: lang, precomputed: true });
+    if (prog) prog.textContent = `TypeScript · ${ex.name || ex.id}: ${pre.score}% (${pre.caught}/${pre.total} caught, real Vitest at build time) · re-judging live in your browser…`;
+    tsJudge(ex, pre, live.gen, prog);   // not awaited: the run is done, live verdicts replace these as they land
+  }
+  async function tsJudge(ex, pre, gen, prog) {
+    const tell = (ev) => { if (gen === live.gen && typeof window.BlitzLiveJudge === "function") window.BlitzLiveJudge({ runtime: "typescript", ...ev }); };
+    const T = "blitz.test.ts", M = pre.module_file || "code_under_test.ts";
+    tell({ type: "judge_start", total: pre.mutants.length });
+    const t0 = performance.now();
+    try {
+      await tsCall("ready", [], 60000);
+      const base = (await tsCall("run", [{ [M]: ex.code }, { [T]: ex.tests }], 20000)).per_file[T];
+      if (!(base.total >= 1 && base.passed === base.total)) throw new Error("the example's tests don't pass in the browser runner");
+    } catch (e) {
+      tell({ type: "judge_done", source: "precomputed", reason: e.message });
+      if (prog && gen === live.gen) prog.textContent += " · live check unavailable: " + e.message;
+      return;
     }
-    const run = data.run || {}, mutants = data.mutants || [];
-    const pub = (m) => ({ id: m.id, line: m.line, before: m.before, after: m.after, smart: !!m.smart, why: m.why || null,
-      security: !!m.security, kind: m.kind || null, impact: m.impact || null });
-    emit({ type: "start", total: run.total != null ? run.total : mutants.length, mutants: mutants.map(pub) });
-    for (const m of mutants) emit({ type: "mutant", mutant: { ...pub(m), status: m.status } });
-    const idx = await loadIndex();
-    const ex = idx.examples.find((e) => e.id === exId);
-    live.lastRun = { code: ex ? ex.code : "", tests: ex ? ex.tests : "", mutants, language: lang, example: exId };
-    emit({ type: "done", ...run, language: lang });
-    if (prog) prog.textContent = `Done: ${run.score}% (${run.caught}/${run.total} caught) in ${(run.run_ms / 1000).toFixed(1)} s · ` +
-      `${lang === "rust" ? "cargo test" : "Vitest"} on the Blitz server`;
+    let live_ = 0, kept = 0;
+    const changed = [];
+    for (const m of pre.mutants) {
+      if (gen !== live.gen) return;
+      let status = null;
+      try {
+        const r = (await tsCall("run", [{ [M]: m.code }, { [T]: ex.tests }], 10000)).per_file[T];
+        status = r.failed || r.errors ? "caught" : r.total >= 1 && r.passed === r.total ? "missed" : null;
+      } catch (e) { status = e.message === "timeout" ? "timeout" : null; }
+      if (status === null) { kept++; tell({ type: "judge_mutant", id: m.id, status: m.status, source: "precomputed" }); continue; }
+      live_++;
+      if (status !== m.status) changed.push({ id: m.id, precomputed: m.status, live: status });
+      tell({ type: "judge_mutant", id: m.id, status, source: "typescript" });
+    }
+    tell({ type: "judge_done", source: kept ? "mixed" : "typescript", live: live_, kept, changed, ms: Math.round(performance.now() - t0) });
+    if (prog && gen === live.gen) {
+      prog.textContent = `TypeScript · judged live in your browser: ${live_} of ${pre.mutants.length} planted bugs in ` +
+        `${((performance.now() - t0) / 1000).toFixed(1)} s · ${changed.length ? changed.length + " differ from real Vitest" : "same verdicts as real Vitest"}`;
+    }
+  }
+  async function rustRecorded(ex, emit, prog) {
+    const rep = await realFetch(`replays/${encodeURIComponent(ex.id)}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!rep || !Array.isArray(rep.run)) throw new Error("The recorded Rust run didn't load.");
+    const when = rep.recorded_at ? new Date(rep.recorded_at).toISOString().slice(0, 10) : "earlier";
+    emit({ type: "status", message: `Recorded run — cargo can't run in the browser. These verdicts are the real cargo test results recorded on ${when} for this bundled example.` });
+    let done = null;
+    const mutants = [];
+    for (const e of rep.run) {
+      const ev = e.event || {};
+      if (ev.type === "status" || ev.type === "language") continue;
+      if (ev.type === "mutant" && ev.mutant) mutants.push(ev.mutant);
+      if (ev.type === "done") { done = ev; continue; }
+      emit(ev);
+    }
+    live.lastRun = { code: ex.code, tests: ex.tests, mutants, language: "rust", example: ex.id, recorded: true };
+    emit({ ...(done || {}), type: "done", language: "rust", recorded: true });
+    if (prog) prog.textContent = `Rust (beta) · recorded cargo test run (${when}) — cargo can't run in the browser · ` +
+      (done ? `${done.score}% (${done.caught}/${done.total} caught)` : "");
   }
 
   // ---- /api/fix/stream -------------------------------------------------------------------
@@ -561,7 +674,10 @@
     return { reason: reason ? reason.trim() : null, test_code: code, why_matters: matters ? matters.trim() : null };
   }
 
-  async function fixFlow(req, emit) {
+  async function fixFlow(req, emitRaw) {
+    const gen = live.gen;
+    const alive = () => gen === live.gen;
+    const emit = (ev) => { if (alive()) emitRaw(ev); };
     const run = live.lastRun;
     if (run && run.language && run.language !== "python") {
       throw new Error("AI test writing in live mode is Python-only for now. The TypeScript and Rust examples run the real mutation check here.");
@@ -666,6 +782,7 @@
       let feedback = "";
       const attempts = nLanes === 1 && !useDemo ? 2 : 1;
       for (let a = 1; a <= attempts; a++) {
+        if (!alive()) { cand.detail = "superseded by a newer run"; break; }   // no AI call for a cancelled run
         st("writing");
         let reply, rec;
         try {
@@ -712,6 +829,7 @@
         }
         // fast verifier (MicroPython, ~0.5 MB): a test can be verified — and the proof card
         // shown — long before the full Pyodide download finishes; re-verified below once ready
+        if (!alive()) { cand.detail = "superseded by a newer run"; break; }
         if (!pythonReadyFlag && early.test_code) {
           if (!verifying.has(m.id)) { verifying.add(m.id); emit({ type: "state", id: m.id, state: "verifying" }); }
           st("verifying");
@@ -772,7 +890,7 @@
       return cand;
     }
 
-    await Promise.all(targets.map(async (m, ti) => {
+    const swarmDone = Promise.all(targets.map(async (m, ti) => {
       emit({ type: "state", id: m.id, state: "writing" });
       const res = results[ti];
       const lanes = await Promise.all(Array.from({ length: nLanes }, (_, i) => lane(m, i, res)));
@@ -796,6 +914,10 @@
         ? { model: winner.model, call_ms: null, buggy: winner._detail.buggy, fixed: winner._detail.fixed } : null);
       return res;
     }));
+    // a newer run cancels this one: return at once (lanes still in flight emit nothing and make
+    // no further calls), so the stream closes and the new run starts with a free verifier
+    await Promise.race([swarmDone, cancelled()]);
+    if (!alive()) return;
     const swarmMs = Math.round(performance.now() - tSwarm);
 
     // re-verify what the fast verifier judged (both its passes and its rejects) with the full
@@ -808,6 +930,7 @@
     if (toRecheck.length && (pythonReadyFlag || await pythonReady())) {
       setProgress(`Re-verifying ${toRecheck.length} test(s) with the full engine (Pyodide + pytest)…`);
       for (const res of toRecheck) {
+        if (!alive()) return;
         const m = byId[res.id];
         try {
           const chk = await py("check_reply", [res._reply, res.id]);
@@ -870,6 +993,7 @@
       }
     }
 
+    if (!alive()) return;
     const tExplain = performance.now();
     for (const r of results.filter((x) => x.verified)) {
       try {
@@ -887,6 +1011,7 @@
     if (winners.length) {
       let caught = 0, secCaught = 0;
       for (const m of run.mutants) {
+        if (!alive()) return;
         const c = (await judge(m.code, allTests)) === "fail";
         caught += c; if (m.security) secCaught += c;
       }
@@ -904,6 +1029,9 @@
       (nDup ? ` · ${nDup} duplicate${nDup === 1 ? "" : "s"} removed` : "") +
       (recorded ? " · AI replies from the recorded run (free demo AI busy)" : ""));
     const uniqueTests = new Set(winners).size;
+    window.dispatchEvent(new CustomEvent("blitz-fix-done", { detail: {
+      example: run.example, unique_tests: uniqueTests, recorded: !!recorded, score_before: scoreBefore, score_after: after,
+      verified: results.filter((r) => r.verified && !r.duplicate).map((r) => ({ id: r.id, line: r.line, runtime: r.runtime })) } }));
     emit({ type: "done",
       results: results.map(({ _reply, _fast, counted, _proofShown, _recheck, ...r }) => r),
       duplicates_removed: results.filter((r) => r.verified && r.duplicate).length,
@@ -935,7 +1063,7 @@
     switch (url.pathname) {
       case "/api/examples": {
         const idx = await loadIndex();
-        return json({ examples: idx.examples });   // Python in the browser; TypeScript / Rust on the Blitz server
+        return json({ examples: idx.examples });   // Python and TypeScript in the browser; Rust: the recorded cargo run
       }
       case "/api/ai-status":
         if (live.language !== "python") {
@@ -968,8 +1096,8 @@
     const prog = document.getElementById("live-progress");
     if (prog && live.language !== "python") {
       prog.textContent = live.language === "rust"
-        ? "Rust (beta) · Rate limiter example · cargo test on the Blitz server"
-        : "TypeScript · Checkout example · Vitest on the Blitz server";
+        ? "Rust (beta) · Rate limiter example · recorded cargo test run (cargo can't run in the browser)"
+        : "TypeScript · Checkout example · runs in your browser (TypeScript compiler + a Vitest shim)";
     }
   };
   function pickLanguage(lang) {
@@ -991,7 +1119,8 @@
       if (typeof window.initAiStatus === "function") window.initAiStatus();
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
-    const tsOnly = new URLSearchParams(location.search).get("example") === "realbug-ts";   // TypeScript page: no Python needed
+    // the TypeScript and Rust real-bug pages need no Python (no Pyodide, no MicroPython download)
+    const tsOnly = ["realbug-ts", "realbug-rs"].includes(new URLSearchParams(location.search).get("example"));
     if (!tsOnly) startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
     if (!tsOnly && !fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
     if (!live.realbug) autoStart();  // bundled example: precomputed results at once, AI swarm right away
@@ -1030,9 +1159,7 @@
       await demoStatusP.catch(() => {});   // so the app knows whether AI is on before the instant run ends
       if (!(await until(() => document.querySelector(".ex-card.active") && run() && !run().disabled, 20000))) return;
       if (live.language !== "python") return;
-      run().click();
-      const shown = await until(() => fix() && getComputedStyle(fix()).display !== "none" && !run().disabled, 240000);
-      if (shown) { await wait(300); fix().click(); }
+      run().click();   // the bundled run then starts the AI test writing itself (chainFix)
     })();
   }
 })();

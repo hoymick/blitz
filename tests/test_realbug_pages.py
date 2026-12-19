@@ -66,3 +66,35 @@ def test_ts_worker_has_its_own_csp():
     assert "! Content-Security-Policy" in block and "'unsafe-eval'" in block
     main = [l for l in h[:h.index("/ts-verify.js")].splitlines() if "Content-Security-Policy:" in l]
     assert main and all("'unsafe-eval'" not in l for l in main)      # pages keep the strict policy
+
+
+def test_realbug_rs_is_recorded_and_labelled():
+    d = json.loads((ROOT / "blitz" / "static" / "realbug-rs.json").read_text())
+    assert d["id"] == "rs-semver-d92a4d8"
+    b, f = d["recorded_runs"]["buggy"], d["recorded_runs"]["fixed"]
+    assert b["status"] == "fail" and b["kind"] == "assertion" and "test result: FAILED" in b["output"]
+    assert f["status"] == "pass" and "test result: ok. 1 passed" in f["output"]
+    assert d["recorded"]["after"]["Blitz"] and not d["recorded"]["after"]["Plain AI, 6 calls"]
+    js = (ROOT / "site_src" / "realbug-rs.js").read_text()
+    assert "Recorded run — cargo can't run in the browser" in js and "Download test" in js
+    assert "No verified finding — nothing to fix." in js and "plain AI with 6 calls caught this bug" in js
+
+
+def test_typescript_and_rust_tabs_need_no_server():
+    js = (ROOT / "site_src" / "live.js").read_text()
+    assert "/api/live-run" not in js                     # no Blitz server behind the live page
+    assert 'tsCall("run"' in js and "rustRecorded(" in js
+    assert "Recorded run — cargo can't run in the browser" in js
+    ld = (ROOT / "scripts" / "build_live_data.py").read_text()
+    assert "build_typescript_example" in ld and "real Vitest" in ld
+
+
+def test_agent_pr_demo():
+    from blitz.examples import get_examples
+    ex = next(e for e in get_examples() if e["id"] == "agent-pr")
+    assert "All tests pass ✅ ready to merge" in ex["agent"]["message"] and "synthetic" in ex["agent"]["note"]
+    js = (ROOT / "site_src" / "agentpr.js").read_text()
+    assert "hole" in js and "proven test" in js and "blitz-fix-done" in js and "blitz-run-done" in js
+    land = (ROOT / "blitz" / "static" / "landing.html").read_text()
+    assert "Your coding agent says all tests pass." in land and "MCP tool" in land and "Claude Code hook" in land and "PR bot" in land
+    assert (ROOT / "site" / "replays" / "agent-pr.json").exists()   # recorded fallback for a busy demo AI

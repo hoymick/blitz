@@ -10,6 +10,58 @@ The default example is the shopping cart.
 
 EXAMPLES = [
     {
+        "id": "agent-pr",
+        "blurb": 'An AI coding agent\'s pull request: free shipping for members and a SAVE10 promo, '
+                 'with the agent\'s own tests ("All tests pass ✅ ready to merge").',
+        "missed_line": 3,
+        "missed_note": 'subtotal >= 50 → subtotal > 50 survives',
+        "name": "AI agent's PR",
+        "default": False,
+        "agent": {
+            "title": "feat(checkout): free shipping for members + SAVE10 promo code",
+            "message": "Implemented free shipping for members and for orders from $50, plus the SAVE10 promo "
+                       "($10 off orders of at least $30). Added 5 unit tests covering members, big orders, small "
+                       "orders, the promo and unknown codes.\n\nAll tests pass ✅ ready to merge",
+            "note": "A synthetic pull request written for this demo in the style of an AI coding agent "
+                    "(not a real agent's output).",
+        },
+        "code": '''def shipping_cost(subtotal, is_member=False):
+    """Shipping for an order: free for members, and free for everyone from $50."""
+    if is_member or subtotal >= 50:
+        return 0
+    return 5
+
+
+def apply_promo(subtotal, code):
+    """SAVE10 takes $10 off orders of at least $30; other codes do nothing."""
+    if code == "SAVE10" and subtotal >= 30:
+        return subtotal - 10
+    return subtotal
+''',
+        "tests": '''from code_under_test import apply_promo, shipping_cost
+
+
+def test_member_gets_free_shipping():
+    assert shipping_cost(20, is_member=True) == 0
+
+
+def test_big_order_gets_free_shipping():
+    assert shipping_cost(80) == 0
+
+
+def test_small_order_pays_shipping():
+    assert shipping_cost(20) == 5
+
+
+def test_promo_applies():
+    assert apply_promo(100, "SAVE10") == 90
+
+
+def test_unknown_code_does_nothing():
+    assert apply_promo(100, "HELLO") == 100
+''',
+    },
+    {
         "id": "cart",
         "blurb": 'Discount, coupon, free shipping and tax, tested with one happy-path cart.',
         "missed_line": 10,
