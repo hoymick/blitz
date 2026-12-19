@@ -64,5 +64,5 @@ def test_ts_worker_has_its_own_csp():
     h = (ROOT / "site_src" / "_headers").read_text()
     block = h[h.index("/ts-verify.js"):]
     assert "! Content-Security-Policy" in block and "'unsafe-eval'" in block
-    main = h[:h.index("/ts-verify.js")]
-    assert "'unsafe-eval'" not in main      # pages keep the strict policy
+    main = [l for l in h[:h.index("/ts-verify.js")].splitlines() if "Content-Security-Policy:" in l]
+    assert main and all("'unsafe-eval'" not in l for l in main)      # pages keep the strict policy
