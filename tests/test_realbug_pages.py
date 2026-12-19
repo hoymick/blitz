@@ -56,3 +56,13 @@ def test_realbug_ts_bundle_and_page():
     assert "realbug-ts.js" in b and "realbug-ts.json" in b and "example=realbug-ts" in b
     live = (ROOT / "site_src" / "live.js").read_text()
     assert "/^realbug/.test(" in live and '"realbug-ts"' in live   # no AI auto-start, no Python download
+
+
+def test_ts_worker_has_its_own_csp():
+    """The production CSP forbids eval on every page; the TypeScript worker (which evaluates the
+    transpiled bundled files) needs its own policy, or the page shows errors instead of verdicts."""
+    h = (ROOT / "site_src" / "_headers").read_text()
+    block = h[h.index("/ts-verify.js"):]
+    assert "! Content-Security-Policy" in block and "'unsafe-eval'" in block
+    main = h[:h.index("/ts-verify.js")]
+    assert "'unsafe-eval'" not in main      # pages keep the strict policy

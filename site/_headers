@@ -17,3 +17,9 @@
 
 /sw.js
   Cache-Control: no-cache
+
+# The TypeScript Real bug worker evaluates the transpiled, bundled ufo files (never page input),
+# so this one worker script gets its own policy with 'unsafe-eval'; every page keeps the strict one.
+/ts-verify.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; base-uri 'none'

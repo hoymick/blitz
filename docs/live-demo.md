@@ -189,7 +189,10 @@ Playwright (local): existing tests 30 passed on the buggy commit; both Blitz tes
 (assertion) on the buggy commit and PASSED on the fixed one; control on the fixed commit: "No
 verified finding — nothing to fix"; all verdicts 2.3 s after page load; 0 AI calls; both
 downloads work. `node tests/js/ts_verify.test.mjs` runs the shipped harness with the same pinned
-compiler (shim self-test + the bundled ufo files).
+compiler (shim self-test + the bundled ufo files). The site's Content-Security-Policy forbids
+eval on every page; `site_src/_headers` gives only `/ts-verify.js` (the worker, which evaluates the
+transpiled bundled files, never page input) its own policy with `'unsafe-eval'`. Production
+check after that fix: same verdicts, 5.2 s, 0 AI calls.
 
 ---
 [← Back to the README](../README.md)
