@@ -1,0 +1,10 @@
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (20.5s, 1 call) | matched=miss (6 calls, 31.0s) | blitz=CATCH 1/1 (105.2s, 5 calls, completed)
+rs-unicode-048d51fe          existing=miss | oneshot=miss (21.3s, 1 call) | matched=CATCH (6 calls, 137.4s) | blitz=miss 0/1 (110.1s, 3 calls, completed)
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (20.5s, 1 call) | matched=miss (6 calls, 31.0s) | blitz=CATCH 1/1 (105.2s, 5 calls, completed)
+rs-unicode-048d51fe          existing=miss | oneshot=miss (21.3s, 1 call) | matched=CATCH (6 calls, 137.4s) | blitz=miss 0/1 (110.1s, 3 calls, completed)
+rs-unicode-2ff73ccf          existing=miss | oneshot=miss (20.5s, 1 call) | matched=miss (6 calls, 31.0s) | blitz=CATCH 1/1 (105.2s, 5 calls, completed)
+{'arm': 'existing', 'cases': 2, 'cases_caught': 0, 'catches': 0, 'calls': 0, 'call_allowance': 0, 'token_budget': 0, 'tokens_total': 0, 'incomplete': 0, 'errors': 0, 'elapsed_s': [7.4, 8.1]}
+{'arm': 'oneshot', 'cases': 2, 'cases_caught': 0, 'catches': 0, 'calls': 2, 'call_allowance': 2, 'token_budget': 0, 'tokens_total': 45463, 'incomplete': 0, 'errors': 0, 'elapsed_s': [21.3, 20.5]}
+{'arm': 'oneshot_matched', 'cases': 2, 'cases_caught': 1, 'catches': 2, 'calls': 12, 'call_allowance': 12, 'token_budget': 0, 'tokens_total': 314548, 'incomplete': 0, 'errors': 0, 'elapsed_s': [137.4, 31.0]}
+{'arm': 'blitz', 'cases': 2, 'cases_caught': 1, 'catches': 1, 'calls': 8, 'call_allowance': 12, 'token_budget': 0, 'tokens_total': 95101, 'incomplete': 0, 'errors': 0, 'elapsed_s': [110.1, 105.2]}
+wrote benchmarks/rust_heldout_after_fix.json

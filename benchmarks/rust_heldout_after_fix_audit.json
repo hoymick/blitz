@@ -1,0 +1,114 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "rust_heldout_after_fix.json \u00b7 rust": {
+   "recorded_catches": 3,
+   "catch": 3
+  }
+ },
+ "per_case": [
+  {
+   "source": "rust_heldout_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arms": {
+    "oneshot_matched": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "rust_heldout_after_fix.json",
+   "case": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "arms": {
+    "blitz": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "rust_heldout_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3366529) panicked at src/grapheme.rs:1072:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_heldout_after_fix.json",
+   "case": "rs-unicode-048d51fe",
+   "language": "rust",
+   "arm": "oneshot_matched",
+   "test_id": "matched6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3369638) panicked at src/grapheme.rs:1086:13:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "rust_heldout_after_fix.json",
+   "case": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "arm": "blitz",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds' (3372337) panicked at src/word.rs:1142:9:"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

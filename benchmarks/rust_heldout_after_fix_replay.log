@@ -1,0 +1,86 @@
+##############################################################################
+# rs-unicode-048d51fe (rust, cargo test)  buggy 68c127e521 -> fixed 048d51fe1d
+##############################################################################
+  ERROR rs-unicode-048d51fe oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched2
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3390654) panicked at src/grapheme.rs:1072:9:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ERROR rs-unicode-048d51fe oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0433]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0433]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-048d51fe oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-048d51fe oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-048d51fe oneshot_matched test-id matched6
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3391329) panicked at src/grapheme.rs:1086:13:
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  rs-unicode-048d51fe blitz test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# rs-unicode-2ff73ccf (rust, cargo test)  buggy e445e101b1 -> fixed 2ff73ccf19
+##############################################################################
+  ERROR rs-unicode-2ff73ccf oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched1
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched2
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched3
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched4
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched5
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  ERROR rs-unicode-2ff73ccf oneshot_matched test-id matched6
+        buggy: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        fixed: error — 0 passed, 0 failed — error[E0425]: cannot find type `Vec` in this scope
+        recorded: ERROR · matches recorded result: yes
+  PASS  rs-unicode-2ff73ccf blitz test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds' (3397416) panicked at src/word.rs:1
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  ERROR   rs-unicode-048d51fe oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched2 — buggy fail / fixed pass · recorded PASS
+  ERROR   rs-unicode-048d51fe oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-048d51fe oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-048d51fe oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-048d51fe oneshot_matched test-id matched6 — buggy fail / fixed pass · recorded PASS
+  MISS    rs-unicode-048d51fe blitz test-id 3 — buggy pass / fixed pass · recorded MISS
+  ERROR   rs-unicode-2ff73ccf oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched1 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched2 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched3 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched4 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched5 — buggy error / fixed error · recorded ERROR
+  ERROR   rs-unicode-2ff73ccf oneshot_matched test-id matched6 — buggy error / fixed error · recorded ERROR
+  PASS    rs-unicode-2ff73ccf blitz test-id 0 — buggy fail / fixed pass · recorded PASS
+3/15 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0

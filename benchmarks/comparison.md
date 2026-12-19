@@ -155,6 +155,21 @@ Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-semver
 
 Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicode-048d51fe`.
 
+## Rust held-out 2, after the Dec 19 fixes (rerun with current code)
+`benchmarks/rust_heldout_after_fix.json`
+
+### Rust (2 cases)
+
+| Case | Existing tests | Plain AI, 1 call | Plain AI, 6 calls | Blitz (6 calls) |
+|---|---|---|---|---|
+| `rs-unicode-048d51fe` | · | · | ✅ | · |
+| `rs-unicode-2ff73ccf` | · | · | · | ✅ |
+| **Caught / cases** | **0/2** | **0/2** | **1/2** | **1/2** |
+| Blitz wins – losses vs this arm | 1–0 | 1–0 | 1–1 |  |
+| Timed out / incomplete (counted as misses) | 0 | 0 | 0 | 0 |
+
+Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicode-048d51fe`.
+
 ## Rust: the same 5 cases before → after the Dec 19 fixes
 
 | Case | Arm | Before | After |

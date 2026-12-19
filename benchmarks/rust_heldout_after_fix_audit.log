@@ -1,0 +1,9 @@
+rs-unicode-048d51fe          oneshot_matched  matched2   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-048d51fe          oneshot_matched  matched6   -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+rs-unicode-2ff73ccf          blitz            0          -> catch                  buggy fail/assertion {'passed': 0, 'failed': 1} fixed pass {'passed': 1, 'failed': 0}
+{
+ "rust_heldout_after_fix.json \u00b7 rust": {
+  "recorded_catches": 3,
+  "catch": 3
+ }
+}

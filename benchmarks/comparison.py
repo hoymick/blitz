@@ -19,7 +19,7 @@ from pathlib import Path
 
 B = Path(__file__).resolve().parent
 AUDITS = ["audit_after.json", "audit_after_smoke7.json", "audit_after_py10_merged.json",
-          "budget_heldout_audit.json", "rust_after_fix_audit.json"]
+          "budget_heldout_audit.json", "rust_after_fix_audit.json", "rust_heldout_after_fix_audit.json"]
 ROWS = []
 for f in AUDITS:
     if (B / f).exists():
@@ -36,6 +36,8 @@ RUNS = [
     ("after_smoke7_results.json", "TypeScript 4 + Rust 3 smoke cases (Dec 18)",
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
     ("rust_after_fix.json", "Rust 5, after the Dec 19 Rust fixes",
+     ["existing", "oneshot", "oneshot_matched", "blitz"]),
+    ("rust_heldout_after_fix.json", "Rust held-out 2, after the Dec 19 fixes (rerun with current code)",
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
 ]
 NAMES = {"existing": "Existing tests", "oneshot": "Plain AI, 1 call", "oneshot_matched": "Plain AI, 6 calls",

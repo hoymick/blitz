@@ -1,0 +1,825 @@
+{
+ "meta": {
+  "measured_at": "2026-12-19T07:55:49+00:00",
+  "model": "auto",
+  "budget_seconds": 180,
+  "workers": 2,
+  "cases": 2,
+  "frozen": "2026-12-18",
+  "arms": [
+   "existing",
+   "oneshot",
+   "oneshot_matched",
+   "blitz"
+  ]
+ },
+ "summary": [
+  {
+   "arm": "existing",
+   "cases": 2,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 0,
+   "call_allowance": 0,
+   "token_budget": 0,
+   "tokens_total": 0,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    7.4,
+    8.1
+   ]
+  },
+  {
+   "arm": "oneshot",
+   "cases": 2,
+   "cases_caught": 0,
+   "catches": 0,
+   "calls": 2,
+   "call_allowance": 2,
+   "token_budget": 0,
+   "tokens_total": 45463,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    21.3,
+    20.5
+   ]
+  },
+  {
+   "arm": "oneshot_matched",
+   "cases": 2,
+   "cases_caught": 1,
+   "catches": 2,
+   "calls": 12,
+   "call_allowance": 12,
+   "token_budget": 0,
+   "tokens_total": 314548,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    137.4,
+    31.0
+   ]
+  },
+  {
+   "arm": "blitz",
+   "cases": 2,
+   "cases_caught": 1,
+   "catches": 1,
+   "calls": 8,
+   "call_allowance": 12,
+   "token_budget": 0,
+   "tokens_total": 95101,
+   "incomplete": 0,
+   "errors": 0,
+   "elapsed_s": [
+    110.1,
+    105.2
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "rs-unicode-048d51fe",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "fixed": "048d51fe1d9bac5ca7c56226d3a4b42f21d70be2",
+   "scope": [
+    "src/grapheme.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.4,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 133.1
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 7.4,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB9c: an InCB=Consonant followed by one or more InCB=Linker (possibly\n    // intermingled with InCB=Extend) and then another InCB=Consonant joins\n    // into a single *extended* grapheme cluster, while legacy mode (GB9c\n    // disabled) still breaks there.\n    //\n    // U+0915 DEVANAGARI LETTER KA is InCB=Consonant,\n    // U+094D DEVANAGARI SIGN VIRAMA is InCB=Linker (gcb=Extend),\n    // U+0300 COMBINING GRAVE ACCENT is InCB=Extend (gcb=Extend).\n    let s = \"\\u{0915}\\u{094d}\\u{0915}\"; // KA VIRAMA KA\n    assert_eq!(new_graphemes(s, true).collect::<Vec<_>>(), vec![s]);\n    assert_eq!(\n        new_graphemes(s, false).collect::<Vec<_>>(),\n        vec![\"\\u{0915}\\u{094d}\", \"\\u{0915}\"]\n    );\n\n    // An InCB=Extend between the linker and the final consonant still joins.\n    let s2 = \"\\u{0915}\\u{094d}\\u{0300}\\u{0915}\";\n    assert_eq!(new_graphemes(s2, true).collect::<Vec<_>>(), vec![s2]);\n\n    // Without a linker, there is a break even in extended mode.\n    let s3 = \"\\u{0915}\\u{0300}\\u{0915}\";\n    assert_eq!(\n        new_graphemes(s3, true).collect::<Vec<_>>(),\n        vec![\"\\u{0915}\\u{0300}\", \"\\u{0915}\"]\n    );\n\n    // The cursor must reach the same GB9c answer one chunk at a time,\n    // including through the pre-context path.\n    let mut c = GraphemeCursor::new(6, s.len(), true);\n    assert_eq!(\n        c.is_boundary(&s[6..], 6),\n        Err(GraphemeIncomplete::PreContext(6))\n    );\n    c.provide_context(&s[..6], 0);\n    assert_eq!(c.is_boundary(&s[6..], 6), Ok(false));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1073:47\n     |\n1073 |             new_graphemes(s3, true).collect::<Vec<_>>(),\n     |                                               ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1101:47\n     |\n1101 |             new_graphemes(s3, true).collect::<Vec<_>>(),\n     |                                               ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 13154,
+      "completion": 3942,
+      "total": 17096
+     },
+     "elapsed_s": 21.3,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": true,
+     "catches": 2,
+     "tests": [
+      {
+       "id": "matched2",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB4/GB5 must take precedence over GB9b: a Prepend character does not\n    // glue a following Control, CR or LF into its cluster. ARABIC NUMBER SIGN\n    // (U+0600) is GCB=Prepend.\n    let s = \"\\u{0600}\\r\";\n    let prepend_len = \"\\u{0600}\".len();\n\n    // Whole-string query already agrees (break after the Prepend).\n    assert_eq!(\n        GraphemeCursor::new(prepend_len, s.len(), true).is_boundary(s, 0),\n        Ok(true)\n    );\n\n    // The same query answered one chunk at a time must agree too.\n    // Before the fix, `provide_context` applied GB9b on the trailing Prepend\n    // without first checking GB4/GB5, wrongly deciding there was no break.\n    let mut c = GraphemeCursor::new(prepend_len, s.len(), true);\n    assert_eq!(\n        c.is_boundary(&s[prepend_len..], prepend_len),\n        Err(GraphemeIncomplete::PreContext(prepend_len))\n    );\n    c.provide_context(&s[..prepend_len], 0);\n    assert_eq!(c.is_boundary(&s[prepend_len..], prepend_len), Ok(true));\n\n    // Consequently, iterating with chunked cursors splits the same way the\n    // whole-string `Graphemes` iterator does: two clusters.\n    let mut c = GraphemeCursor::new(0, s.len(), true);\n    assert_eq!(c.next_boundary(&s[..prepend_len], 0), Err(GraphemeIncomplete::NextChunk));\n    assert_eq!(c.next_boundary(&s[prepend_len..], prepend_len), Ok(Some(prepend_len)));\n    assert_eq!(c.next_boundary(&s[prepend_len..], prepend_len), Ok(Some(s.len())));\n    assert_eq!(c.next_boundary(&s[prepend_len..], prepend_len), Ok(None));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3354972) panicked at src/grapheme.rs:1072:9:",
+        "tail": "1 test\ngrapheme::blitz_smoke_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3354972) panicked at src/grapheme.rs:1072:9:\nassertion `left == right` failed\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB9c (Unicode 15.1): an InCB=Consonant is joined to a following\n    // InCB=Consonant by a sequence containing at least one InCB=Linker\n    // and any number of InCB=Extend codepoints.\n    //\n    // U+0915 DEVANAGARI LETTER KA    : InCB=Consonant\n    // U+094D DEVANAGARI SIGN VIRAMA  : InCB=Linker (gcb=Extend)\n    // U+0937 DEVANAGARI LETTER SSA   : InCB=Consonant\n    let s = \"\\u{0915}\\u{094d}\\u{0937}\";\n\n    // Extended grapheme clusters keep the conjunct together, in both\n    // iteration directions.\n    let ext: Vec<&str> = new_graphemes(s, true).collect();\n    assert_eq!(ext, vec![\"\\u{0915}\\u{094d}\\u{0937}\"]);\n    let ext_rev: Vec<&str> = new_graphemes(s, true).rev().collect();\n    assert_eq!(ext_rev, vec![\"\\u{0915}\\u{094d}\\u{0937}\"]);\n\n    // Legacy clusters break between the virama and the trailing consonant.\n    let leg: Vec<&str> = new_graphemes(s, false).collect();\n    assert_eq!(leg, vec![\"\\u{0915}\\u{094d}\", \"\\u{0937}\"]);\n\n    // Without a linker in between there is a break even in extended mode.\n    let no_linker: Vec<&str> = new_graphemes(\"\\u{0915}\\u{0937}\", true).collect();\n    assert_eq!(no_linker, vec![\"\\u{0915}\", \"\\u{0937}\"]);\n\n    // The chunked `GraphemeCursor` API must agree when the conjunct is fed\n    // one codepoint per chunk, requesting and consuming pre-context on demand.\n    let chunks: [(&str, usize); 3] = [(&s[..3], 0), (&s[3..6], 3), (&s[6..], 6)];\n    let mut cur = GraphemeCursor::new(0, s.len(), true);\n    let mut boundaries: Vec<usize> = Vec::new();\n    let mut chunk_idx = 0usize;\n    let mut steps = 0usize;\n    loop {\n        steps += 1;\n        assert!(steps < 64, \"next_boundary did not terminate\");\n        let (chunk, chunk_start) = chunks[chunk_idx];\n        match cur.next_boundary(chunk, chunk_start) {\n            Ok(Some(b)) => {\n                boundaries.push(b);\n                if b == s.len() {\n                    break;\n                }\n            }\n            Ok(None) => break,\n            Err(GraphemeIncomplete::NextChunk) => {\n                chunk_idx += 1;\n                assert!(chunk_idx < chunks.len(), \"requested a chunk past the end\");\n            }\n            Err(GraphemeIncomplete::PreContext(off)) => {\n                let (pchunk, pstart) = chunks\n                    .iter()\n                    .find(|(c, st)| st + c.len() == off)\n                    .copied()\n                    .expect(\"no chunk ends at the requested offset\");\n                cur.provide_context(pchunk, pstart);\n            }\n            Err(other) => panic!(\"unexpected GraphemeIncomplete: {:?}\", other),\n        }\n    }\n    assert_eq!(boundaries, vec![s.len()]);\n    assert_eq!(cur.next_boundary(chunks[2].0, chunks[2].1), Ok(None));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "onsider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nerror[E0433]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1079:42\n     |\n1079 |         let mut boundaries: Vec<usize> = Vec::new();\n     |                                          ^^^ use of undeclared type `Vec`\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nSome errors have detailed explanations: E0425, E0433.\nFor more information about an error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 11 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "onsider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nerror[E0433]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1107:42\n     |\n1107 |         let mut boundaries: Vec<usize> = Vec::new();\n     |                                          ^^^ use of undeclared type `Vec`\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nSome errors have detailed explanations: E0425, E0433.\nFor more information about an error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 11 previous errors\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    use GraphemeIncomplete::*;\n\n    // ---- GB9c (new in this change): an InCB=Consonant, followed by one or\n    // more InCB=Linker (possibly intermingled with InCB=Extend), followed by\n    // another InCB=Consonant, does not break in extended grapheme mode.\n    //\n    // U+0915 DEVANAGARI LETTER KA (InCB=Consonant)\n    // U+094D DEVANAGARI SIGN VIRAMA (InCB=Linker)\n    // U+0937 DEVANAGARI LETTER SSA (InCB=Consonant)\n    let s = \"\\u{0915}\\u{094D}\\u{0937}\";\n\n    // Extended: a single cluster. Before GB9c this was split in two\n    // (\"\\u{0915}\\u{094D}\" + \"\\u{0937}\").\n    let extended: Vec<&str> = new_graphemes(s, true).collect();\n    assert_eq!(extended, vec![s]);\n\n    // Legacy clusters are unchanged: GB9c only applies to extended mode.\n    let legacy: Vec<&str> = new_graphemes(s, false).collect();\n    assert_eq!(legacy, vec![\"\\u{0915}\\u{094D}\", \"\\u{0937}\"]);\n\n    // Without a linker in between there is still a break.\n    let no_linker = \"\\u{0915}\\u{0937}\";\n    assert_eq!(\n        new_graphemes(no_linker, true).collect::<Vec<_>>(),\n        vec![\"\\u{0915}\", \"\\u{0937}\"]\n    );\n\n    // ---- The same GB9c decision, made one chunk at a time through\n    // GraphemeCursor, so the lookback has to be satisfied via provide_context.\n    let chunk0 = \"\\u{0915}\\u{094D}\"; // 6 bytes\n    let chunk1 = \"\\u{0937}\"; // 3 bytes\n    let full_len = chunk0.len() + chunk1.len();\n    let chunk1_start = chunk0.len();\n\n    let mut c = GraphemeCursor::new(0, full_len, true);\n    assert_eq!(c.next_boundary(chunk0, 0), Err(NextChunk));\n    // Before the change this returned Ok(Some(6)), splitting the conjunct.\n    assert_eq!(\n        c.next_boundary(chunk1, chunk1_start),\n        Err(PreContext(chunk1_start))\n    );\n    c.provide_context(chunk0, 0);\n    assert_eq!(c.next_boundary(chunk1, chunk1_start), Ok(Some(full_len)));\n    assert_eq!(c.next_boundary(chunk1, chunk1_start), Ok(None));\n\n    // ---- GB4/GB5 take precedence over GB9b in provide_context: a Prepend\n    // does not glue a following CR/LF/Control to itself, even when the\n    // boundary question is answered from separate chunks.\n    // U+06DD ARABIC END OF AYAH is Prepend.\n    let p = \"\\u{06dd}\\r\";\n    let prepend_len = \"\\u{06dd}\".len();\n    let mut c = GraphemeCursor::new(prepend_len, p.len(), true);\n    assert_eq!(\n        c.is_boundary(&p[prepend_len..], prepend_len),\n        Err(PreContext(prepend_len))\n    );\n    c.provide_context(&p[..prepend_len], 0);\n    // Before the fix, provide_context short-circuited to \"no break\" via GB9b.\n    assert_eq!(c.is_boundary(&p[prepend_len..], prepend_len), Ok(true));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": " found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1074:54\n     |\n1074 |             new_graphemes(no_linker, true).collect::<Vec<_>>(),\n     |                                                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": " found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1102:54\n     |\n1102 |             new_graphemes(no_linker, true).collect::<Vec<_>>(),\n     |                                                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 6 previous errors\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB9c (Unicode 15.1): InCB=Consonant \u00d7 InCB=Linker \u00d7 InCB=Consonant\n    // forms a single extended grapheme cluster, but splits in legacy mode.\n    let s = \"\\u{0915}\\u{094D}\\u{0915}\"; // DEVANAGARI LETTER KA, SIGN VIRAMA, KA\n    let extended: Vec<&str> = new_graphemes(s, true).collect();\n    assert_eq!(extended, vec![\"\\u{0915}\\u{094D}\\u{0915}\"]);\n    let legacy: Vec<&str> = new_graphemes(s, false).collect();\n    assert_eq!(legacy, vec![\"\\u{0915}\\u{094D}\", \"\\u{0915}\"]);\n\n    // GB9c resolved one chunk at a time through `provide_context`.\n    let mut c = GraphemeCursor::new(6, s.len(), true);\n    assert_eq!(\n        c.is_boundary(&s[6..], 6),\n        Err(GraphemeIncomplete::PreContext(6))\n    );\n    c.provide_context(&s[3..6], 3); // the InCB=Linker\n    assert_eq!(\n        c.is_boundary(&s[6..], 6),\n        Err(GraphemeIncomplete::PreContext(3))\n    );\n    c.provide_context(&s[..3], 0); // the InCB=Consonant\n    assert_eq!(c.is_boundary(&s[6..], 6), Ok(false));\n\n    // GB4/GB5 take precedence over GB9b: a Prepend does not glue a\n    // following CR, LF or Control to itself, even when the decision is\n    // made via `provide_context` on a preceding chunk.\n    let s = \"\\u{0600}\\r\"; // ARABIC NUMBER SIGN (Prepend) + CR\n    let mut c = GraphemeCursor::new(2, s.len(), true);\n    assert_eq!(\n        c.is_boundary(&s[2..], 2),\n        Err(GraphemeIncomplete::PreContext(2))\n    );\n    c.provide_context(&s[..2], 0);\n    assert_eq!(c.is_boundary(&s[2..], 2), Ok(true));\n\n    // GB3 (CR \u00d7 LF) decided across a chunk boundary.\n    let s = \"\\r\\n\";\n    let mut c = GraphemeCursor::new(1, s.len(), true);\n    assert_eq!(\n        c.is_boundary(&s[1..], 1),\n        Err(GraphemeIncomplete::PreContext(1))\n    );\n    c.provide_context(&s[..1], 0);\n    assert_eq!(c.is_boundary(&s[1..], 1), Ok(false));\n\n    // RIS counting works across chunks without spurious pre-context\n    // requests: two RIS codepoints delivered in separate chunks (after a\n    // plain ascii chunk) still join into a single flag grapheme.\n    let chunk0 = \"a\";\n    let chunk1 = \"\\u{1f1e6}\";\n    let chunk2 = \"\\u{1f1e6}\";\n    let full_len = chunk0.len() + chunk1.len() + chunk2.len();\n    let chunk1_start = chunk0.len();\n    let chunk2_start = chunk0.len() + chunk1.len();\n    let mut c = GraphemeCursor::new(0, full_len, true);\n    assert_eq!(\n        c.next_boundary(chunk0, 0),\n        Err(GraphemeIncomplete::NextChunk)\n    );\n    assert_eq!(c.next_boundary(chunk1, chunk1_start), Ok(Some(1)));\n    assert_eq!(\n        c.next_boundary(chunk1, chunk1_start),\n        Err(GraphemeIncomplete::NextChunk)\n    );\n    assert_eq!(c.next_boundary(chunk2, chunk2_start), Ok(Some(full_len)));\n    assert_eq!(c.next_boundary(chunk2, chunk2_start), Ok(None));\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1056:21\n     |\n1056 |         let legacy: Vec<&str> = new_graphemes(s, false).collect();\n     |                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1047 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/grapheme.rs:1084:21\n     |\n1084 |         let legacy: Vec<&str> = new_graphemes(s, false).collect();\n     |                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1075 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/grapheme.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // GB4 and GB5 outrank GB9b: a Prepend character does not glue a following\n    // Control, CR or LF to itself. `provide_context` used to apply the GB9b\n    // shortcut (unconditionally deciding \"no break\" on a trailing Prepend)\n    // without first checking whether the category after the cursor was one\n    // that GB4/GB5 had already decided to break on, so the chunked\n    // `GraphemeCursor` answer disagreed with the whole-string answer.\n    //\n    // U+0600 ARABIC NUMBER SIGN is a Prepend character.\n    // Each case is (string, expected `is_boundary` just after the Prepend).\n    let cases = [\n        (\"\\u{0600}\\r\", true),    // GB5: CR after the cursor breaks\n        (\"\\u{0600}\\n\", true),    // GB5: LF after the cursor breaks\n        (\"\\u{0600}\\u{0}\", true), // GB5: Control (NUL) after the cursor breaks\n        (\"\\u{0600}\\u{1}\", true), // GB5: Control (SOH) after the cursor breaks\n        (\"\\u{0600}a\", false),    // GB9b still glues Prepend + Any\n    ];\n\n    for &(s, expected) in cases.iter() {\n        let prepend_len = \"\\u{0600}\".len();\n\n        // Reference answer: the whole string in one chunk.\n        assert_eq!(\n            GraphemeCursor::new(prepend_len, s.len(), true).is_boundary(s, 0),\n            Ok(expected),\n            \"whole-string case {s:?}\"\n        );\n\n        // The same query answered from separate chunks must agree.\n        let mut c = GraphemeCursor::new(prepend_len, s.len(), true);\n        assert_eq!(\n            c.is_boundary(&s[prepend_len..], prepend_len),\n            Err(GraphemeIncomplete::PreContext(prepend_len)),\n            \"pre-context request for {s:?}\"\n        );\n        c.provide_context(&s[..prepend_len], 0);\n        assert_eq!(\n            c.is_boundary(&s[prepend_len..], prepend_len),\n            Ok(expected),\n            \"chunked case {s:?}\"\n        );\n    }\n\n    // GB9b only applies to extended grapheme clusters: in legacy mode a\n    // Prepend does not glue even an ordinary character.\n    let s = \"\\u{0600}a\";\n    let mut c = GraphemeCursor::new(\"\\u{0600}\".len(), s.len(), false);\n    assert_eq!(\n        c.is_boundary(&s[2..], 2),\n        Err(GraphemeIncomplete::PreContext(2))\n    );\n    c.provide_context(&s[..2], 0);\n    assert_eq!(c.is_boundary(&s[2..], 2), Ok(true));\n}\n",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3356361) panicked at src/grapheme.rs:1086:13:",
+        "tail": "e_eval::blitz_smoke_oneshot --- FAILED\n\nfailures:\n\n---- grapheme::blitz_smoke_eval::blitz_smoke_oneshot stdout ----\n\nthread 'grapheme::blitz_smoke_eval::blitz_smoke_oneshot' (3356361) panicked at src/grapheme.rs:1086:13:\nassertion `left == right` failed: chunked case \"\\u{600}\\r\"\n  left: Ok(false)\n right: Ok(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    grapheme::blitz_smoke_eval::blitz_smoke_oneshot\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 65770,
+      "completion": 79461,
+      "total": 145231
+     },
+     "elapsed_s": 137.4,
+     "error": null,
+     "call_errors": [
+      "APITimeoutError: Request timed out."
+     ],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": 3,
+       "file": "src/grapheme.rs",
+       "catch": false,
+       "verdict": "miss",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_3_exact_prepend_context_offset() {\n    let prepend = \"\\u{0600}\";\n    let after = \"\\u{1F1F7}\";\n    let offset = prepend.len();\n    let mut cursor = GraphemeCursor::new(offset, offset + after.len(), true);\n\n    assert_eq!(\n        cursor.is_boundary(after, offset),\n        Err(GraphemeIncomplete::PreContext(offset))\n    );\n\n    cursor.provide_context(prepend, 0);\n\n    assert_eq!(cursor.is_boundary(after, offset), Ok(false));\n}",
+       "buggy": {
+        "status": "pass",
+        "kind": null,
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\n\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 3,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 5575,
+      "completion": 15635,
+      "total": 21210
+     },
+     "elapsed_s": 110.1,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 103.4,
+     "mutants": {
+      "total": 4,
+      "caught": 3,
+      "missed": 1,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 75
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended || !after_breaks_first && chunk_start + chunk.len() == self.offset {"
+      },
+      {
+       "id": 1,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first || chunk_start + chunk.len() == self.offset {"
+      },
+      {
+       "id": 2,
+       "line": 449,
+       "status": "caught",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first && chunk_start - chunk.len() == self.offset {"
+      },
+      {
+       "id": 3,
+       "line": 449,
+       "status": "missed",
+       "smart": false,
+       "before": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() == self.offset {",
+       "after": "if self.is_extended && !after_breaks_first && chunk_start + chunk.len() != self.offset {"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 3,
+       "line": 449,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 13632,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 5575,
+       "completion": 15635,
+       "total": 21210,
+       "calls": 2
+      }
+     }
+    }
+   },
+   "wall_s": 410.7
+  },
+  {
+   "id": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "e445e101b129862148127c9e41ab4486b0125232",
+   "fixed": "2ff73ccf19c47d411f12b1686d0724618ea27cf7",
+   "scope": [
+    "src/word.rs"
+   ],
+   "runner": "cargo test",
+   "shared_preparation": {
+    "checkout_s": 1.3,
+    "warm_build_ok": {
+     "buggy": true,
+     "fixed": true
+    },
+    "dependency_and_build_s": 133.5
+   },
+   "arms": {
+    "existing": {
+     "arm": "existing",
+     "catch": false,
+     "catches": 0,
+     "error": null,
+     "calls": 0,
+     "call_allowance": 0,
+     "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+     },
+     "elapsed_s": 8.1,
+     "tests": [],
+     "incomplete": false,
+     "detail": "existing tests on buggy: pass, on fixed: pass",
+     "calls_refused": 0
+    },
+    "oneshot": {
+     "arm": "oneshot",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "oneshot",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // WB3c must not satisfy a pending WB6/WB7b/WB11/WB12 context.\n    let s = \"a'\\u{200d}\\u{1f600}\";\n    let mut bounds = new_word_bounds(s);\n    assert_eq!(bounds.next(), Some(\"a\"));\n\n    // Reverse traversal must preserve EP ZWJ EP as one word-boundary segment.\n    let emoji = \"\\u{1f600}\\u{200d}\\u{1f600}\";\n    let forward: Vec<_> = new_word_bounds(emoji).collect();\n    let backward: Vec<_> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(forward, vec![emoji]);\n    assert_eq!(backward, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1148:23\n     |\n1148 |         let backward: Vec<_> = new_word_bounds(emoji).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                     ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1153:23\n     |\n1153 |         let backward: Vec<_> = new_word_bounds(emoji).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      }
+     ],
+     "calls": 1,
+     "calls_refused": 0,
+     "call_allowance": 1,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 13353,
+      "completion": 15014,
+      "total": 28367
+     },
+     "elapsed_s": 20.5,
+     "error": null,
+     "incomplete": false
+    },
+    "oneshot_matched": {
+     "arm": "oneshot_matched",
+     "catch": false,
+     "catches": 0,
+     "tests": [
+      {
+       "id": "matched1",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // WB3c (ZWJ \u00d7 Extended_Pictographic) must be honored by reverse word-boundary\n    // iteration as well as forward iteration. The second case also exercises an\n    // Extended_Pictographic character whose Word_Break category is ALetter.\n    let cases = [\n        \"\\u{1F600}\\u{200D}\\u{1F600}\",\n        \"a\\u{200D}\\u{1F170}\",\n    ];\n\n    for s in cases {\n        let forward: Vec<_> = new_word_bounds(s).collect();\n        let backward: Vec<_> = new_word_bounds(s).rev().collect();\n\n        assert_eq!(forward, vec![s], \"forward segmentation for {s:?}\");\n        assert_eq!(backward, vec![s], \"reverse segmentation for {s:?}\");\n    }\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                 ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1150:27\n     |\n1150 |             let backward: Vec<_> = new_word_bounds(s).rev().collect();\n     |                           ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                 ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1155:27\n     |\n1155 |             let backward: Vec<_> = new_word_bounds(s).rev().collect();\n     |                           ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      },
+      {
+       "id": "matched2",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The ASCII fast path must agree with the general word-boundary iterator,\n    // including byte offsets, in both directions.\n    let s = \"Hello, world! can't e.g. var1 123,456 foo_bar example.com 127.0.0.1:9090\";\n    let fast: Vec<_> = new_ascii_word_bound_indices(s).collect();\n    let general: Vec<_> = new_word_bound_indices(s).collect();\n    assert_eq!(fast, general);\n\n    let fast_rev: Vec<_> = new_ascii_word_bound_indices(s).rev().collect();\n    let general_rev: Vec<_> = new_word_bound_indices(s).rev().collect();\n    assert_eq!(fast_rev, general_rev);\n\n    // WB3d takes precedence over WB4: spaces separated by an Extend character\n    // must not be merged into one WSegSpace run.\n    let s = \" \\u{0301} \";\n    let fwd: Vec<_> = new_word_bounds(s).collect();\n    assert_eq!(fwd, vec![\" \\u{0301}\", \" \"]);\n    let rev: Vec<_> = new_word_bounds(s).rev().collect();\n    assert_eq!(rev, vec![\" \", \" \\u{0301}\"]);\n\n    // WB3c must also hold when iterating backwards: emoji + ZWJ + emoji is one\n    // word-boundary segment in both directions.\n    let s = \"\\u{1F468}\\u{200D}\\u{1F469}\";\n    let fwd: Vec<_> = new_word_bounds(s).collect();\n    assert_eq!(fwd, vec![s]);\n    let rev: Vec<_> = new_word_bounds(s).rev().collect();\n    assert_eq!(rev, vec![s]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "ollect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1164:18\n     |\n1164 |         let rev: Vec<_> = new_word_bounds(s).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "ollect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1169:18\n     |\n1169 |         let rev: Vec<_> = new_word_bounds(s).rev().collect();\n     |                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 12 previous errors\n"
+       }
+      },
+      {
+       "id": "matched3",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // ASCII fast path: infix punctuation, numeric separators, CRLF, spaces, underscore.\n    let s = \"can't 123,456\\r\\nfoo_bar!\";\n    let expected = vec![\n        (0, \"can't\"),\n        (5, \" \"),\n        (6, \"123,456\"),\n        (13, \"\\r\\n\"),\n        (15, \"foo_bar\"),\n        (22, \"!\"),\n    ];\n    let fwd: Vec<_> = new_ascii_word_bound_indices(s).collect();\n    assert_eq!(fwd, expected);\n    let rev: Vec<_> = new_ascii_word_bound_indices(s).rev().collect();\n    let mut expected_rev = expected.clone();\n    expected_rev.reverse();\n    assert_eq!(rev, expected_rev);\n\n    // Unicode WB3c: ZWJ \u00d7 Extended_Pictographic must keep emoji ZWJ sequences together.\n    let emoji = \"\\u{1F469}\\u{200D}\\u{1F469}\";\n    let bounds: Vec<_> = new_word_bounds(emoji).collect();\n    assert_eq!(bounds, vec![emoji]);\n    let bounds_rev: Vec<_> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(bounds_rev, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                 ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1161:25\n     |\n1161 |         let bounds_rev: Vec<_> = new_word_bounds(emoji).rev().collect();\n     |                         ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 7 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                 ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1166:25\n     |\n1166 |         let bounds_rev: Vec<_> = new_word_bounds(emoji).rev().collect();\n     |                         ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 7 previous errors\n"
+       }
+      },
+      {
+       "id": "matched4",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // WB3d (WSegSpace \u00d7 WSegSpace) takes precedence over WB4, so an\n    // Extend/Format character between two spaces must not be ignored to\n    // join those spaces into one word-boundary segment.\n    let s = \" \\u{0301} \";\n\n    let forward: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(forward, vec![\" \\u{0301}\", \" \"]);\n\n    let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(backward, vec![\" \", \" \\u{0301}\"]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1148:23\n     |\n1148 |         let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                      ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1153:23\n     |\n1153 |         let backward: Vec<&str> = new_word_bounds(s).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 4 previous errors\n"
+       }
+      },
+      {
+       "id": "matched5",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // WB3c must not let a ZWJ+emoji sequence satisfy a pending\n    // MidLetter requirement (WB6), and reverse iteration must agree.\n    let s = \"a:\\u{200d}\\u{1f600}\";\n    let fwd: Vec<&str> = new_word_bounds(s).collect();\n    assert_eq!(fwd, vec![\"a\", \":\\u{200d}\\u{1f600}\"]);\n\n    let rev: Vec<&str> = new_word_bounds(s).rev().collect();\n    assert_eq!(rev, vec![\":\\u{200d}\\u{1f600}\", \"a\"]);\n\n    // A simple emoji ZWJ sequence is a single word-boundary segment in\n    // both directions.\n    let emoji = \"\\u{1f468}\\u{200d}\\u{1f469}\";\n    let fwd_emoji: Vec<&str> = new_word_bounds(emoji).collect();\n    assert_eq!(fwd_emoji, vec![emoji]);\n\n    let rev_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(rev_emoji, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1155:24\n     |\n1155 |         let rev_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                        ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1160:24\n     |\n1160 |         let rev_emoji: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                        ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       }
+      },
+      {
+       "id": "matched6",
+       "file": "src/word.rs",
+       "catch": false,
+       "verdict": "error",
+       "error": "build/import/collection error",
+       "test_code": "#[test]\nfn blitz_smoke_oneshot() {\n    // The new ASCII fast path must agree with the general word-boundary\n    // iterator in both forward and reverse directions.\n    let ascii = \"Hello, world! can't e.g. var1 123,456 foo_bar example.com 127.0.0.1:9090\";\n    let fast: Vec<(usize, &str)> = new_ascii_word_bound_indices(ascii).collect();\n    let general: Vec<(usize, &str)> = new_word_bound_indices(ascii).collect();\n    assert_eq!(fast, general);\n\n    let fast_rev: Vec<(usize, &str)> = new_ascii_word_bound_indices(ascii).rev().collect();\n    let general_rev: Vec<(usize, &str)> = new_word_bound_indices(ascii).rev().collect();\n    assert_eq!(fast_rev, general_rev);\n\n    // Reverse word-boundary iteration must preserve WB3c across\n    // ZWJ + Extended_Pictographic.\n    let emoji = \"\\u{1F468}\\u{200D}\\u{1F469}\"; // man ZWJ woman\n    let forward: Vec<&str> = new_word_bounds(emoji).collect();\n    let backward: Vec<&str> = new_word_bounds(emoji).rev().collect();\n    assert_eq!(forward, vec![emoji]);\n    assert_eq!(backward, vec![emoji]);\n}\n",
+       "buggy": {
+        "status": "error",
+        "kind": null,
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "why": "",
+        "tail": "                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1155:23\n     |\n1155 |         let backward: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1136 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       },
+       "fixed": {
+        "status": "error",
+        "counts": {
+         "passed": 0,
+         "failed": 0
+        },
+        "tail": "                  ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nerror[E0425]: cannot find type `Vec` in this scope\n    --> src/word.rs:1160:23\n     |\n1160 |         let backward: Vec<&str> = new_word_bounds(emoji).rev().collect();\n     |                       ^^^ not found in this scope\n     |\nhelp: consider importing this struct\n     |\n1141 +     use std::vec::Vec;\n     |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `unicode-segmentation` (lib test) due to 8 previous errors\n"
+       }
+      }
+     ],
+     "calls": 6,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast"
+     ],
+     "tokens": {
+      "prompt": 80118,
+      "completion": 89199,
+      "total": 169317
+     },
+     "elapsed_s": 31.0,
+     "error": null,
+     "call_errors": [],
+     "incomplete": false
+    },
+    "blitz": {
+     "arm": "blitz",
+     "catch": true,
+     "catches": 1,
+     "tests": [
+      {
+       "id": 0,
+       "file": "src/word.rs",
+       "catch": true,
+       "verdict": "catch",
+       "error": null,
+       "test_code": "#[test]\nfn blitz_0_zwj_emoji_after_midnumlet_rewinds() {\n    let s = \"a.\\u{200d}\\u{1f600}\";\n    let first = new_word_bound_indices(s).next();\n    assert_eq!(first, Some((0, \"a\")));\n}",
+       "buggy": {
+        "status": "fail",
+        "kind": "assertion",
+        "counts": {
+         "passed": 0,
+         "failed": 1
+        },
+        "why": "thread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds' (3356193) panicked at src/word.rs:1142:9:",
+        "tail": "ures:\n\n---- word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds stdout ----\n\nthread 'word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds' (3356193) panicked at src/word.rs:1142:9:\nassertion `left == right` failed\n  left: Some((0, \"a.\\u{200d}\ud83d\ude00\"))\n right: Some((0, \"a\"))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    word::blitz_smoke_eval::blitz_0_zwj_emoji_after_midnumlet_rewinds\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n"
+       },
+       "fixed": {
+        "status": "pass",
+        "counts": {
+         "passed": 1,
+         "failed": 0
+        },
+        "tail": "warning: `package.homepage` is redundant with `package.repository`\n --> Cargo.toml:8:12\n  |\n8 | homepage = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n9 | repository = \"https://github.com/unicode-rs/unicode-segmentation\"\n  |              ----------------------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\n\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n\n"
+       }
+      }
+     ],
+     "calls": 5,
+     "calls_refused": 0,
+     "call_allowance": 6,
+     "models": [
+      "deepseek-v4p1-flash-1214-ultrafast",
+      "glm-5p3"
+     ],
+     "tokens": {
+      "prompt": 17704,
+      "completion": 56187,
+      "total": 73891
+     },
+     "elapsed_s": 105.2,
+     "error": null,
+     "verified": 1,
+     "status": "completed",
+     "incomplete": false,
+     "run_s": 98.8,
+     "mutants": {
+      "total": 1,
+      "caught": 0,
+      "missed": 1,
+      "timeouts": 0,
+      "skipped": 0,
+      "deferred": 0,
+      "smart": 0,
+      "score": 0
+     },
+     "mutants_detail": [
+      {
+       "id": 0,
+       "line": 286,
+       "status": "missed",
+       "smart": false,
+       "before": "if let FormatExtend(RequireLetter | RequireHLetter | RequireNumeric) = state {",
+       "after": "{} // check removed: if let FormatExtend(RequireLetter | RequireHLetter | RequireNumeric) = state {"
+      }
+     ],
+     "fix_attempts": [
+      {
+       "id": 0,
+       "line": 286,
+       "verified": true,
+       "deferred": false,
+       "detail": null,
+       "lanes": [
+        {
+         "calls": 1,
+         "verified": true,
+         "detail": null,
+         "rejections": [],
+         "compile_retried": false
+        }
+       ]
+      }
+     ],
+     "fix_status": "completed",
+     "fix_deferred": 0,
+     "rescore_skipped": false,
+     "budget_stage": null,
+     "first_verified_ms": 19201,
+     "tokens_by_model": {
+      "deepseek-v4p1-flash-1214-ultrafast": {
+       "prompt": 10763,
+       "completion": 31867,
+       "total": 42630,
+       "calls": 3
+      },
+      "glm-5p3": {
+       "prompt": 6941,
+       "completion": 24320,
+       "total": 31261,
+       "calls": 2
+      }
+     }
+    }
+   },
+   "wall_s": 299.7
+  }
+ ]
+}
