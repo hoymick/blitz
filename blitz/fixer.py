@@ -455,6 +455,9 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
     if n_lanes > 1:
         prompt += _ANGLE_TEMPLATE.format(name=angle_name, hint=angle_hint)
     max_attempts = 2 if n_lanes == 1 else 1
+    # a language can ask for one extra attempt when the candidate didn't compile (Rust: the
+    # compiler's errors go back to the model once; anything else still ends the lane)
+    compile_retry = bool(getattr(lang, "retry_on_compile_error", False))
     started = time.perf_counter()
     cand = {"lane": lane, "angle": angle_name if n_lanes > 1 else None, "temperature": temperature,
             "model": None, "note": None, "ms": None, "verified": False, "test_code": None,
@@ -466,7 +469,9 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
                   "ms": cand["ms"], "angle": cand["angle"]})
 
     feedback = ""
-    for attempt in range(1, max_attempts + 1):
+    attempt = 0
+    while attempt < max_attempts:
+        attempt += 1
         if _past(deadline):
             cand["deferred"], cand["detail"] = True, "budget expired before the AI call"
             break
@@ -489,12 +494,14 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
         if not lang.has_test_named(test_code, mid):
             feedback = lang.missing_test_feedback(mid)
             cand["detail"] = "no valid test function in reply"
+            cand.setdefault("rejections", []).append(cand["detail"])
             continue
         if lang.inspects(test_code, info.get("module")):
             feedback = ("The test inspects or patches the implementation (source, bytecode, stack frames, "
                         "built-ins, or the module under test itself) instead of testing behaviour. Call the "
                         "code and check what it returns, raises or changes.")
             cand["detail"] = "rejected: inspects implementation, not behaviour"
+            cand.setdefault("rejections", []).append(cand["detail"])
             continue
         if _past(deadline):
             cand["deferred"], cand["detail"] = True, "budget expired before verification"
@@ -511,6 +518,11 @@ def run_lane(target, mutant, lane, n_lanes, chat, emit=None, model=None, deadlin
             cand["metrics"] = lang.metrics(test_code, mid)
             break
         cand["detail"] = feedback.splitlines()[0] if feedback else "failed verification"
+        cand.setdefault("rejections", []).append(cand["detail"])
+        if (compile_retry and attempt == max_attempts and not cand.get("compile_retried")
+                and (feedback or "").startswith("The new test does not compile")):
+            cand["compile_retried"] = True
+            max_attempts += 1          # one more attempt, with the compiler's errors as feedback
     cand["ms"] = int((time.perf_counter() - started) * 1000)
     if cand.get("deferred"):
         cand["verified"] = False
@@ -547,8 +559,10 @@ def _result(mutant, lanes, winner, ms):
         "model_used": winner["model"] if winner else (lanes[-1]["model"] if lanes else None),
         "ms": ms,
         "detail": None if winner else next((l["detail"] for l in lanes if l["detail"]), None),
-        "lanes": [{k: l[k] for k in ("lane", "angle", "temperature", "model", "note", "ms",
-                                     "verified", "detail", "metrics", "test_code")} for l in lanes],
+        "lanes": [{**{k: l[k] for k in ("lane", "angle", "temperature", "model", "note", "ms",
+                                        "verified", "detail", "metrics", "test_code")},
+                   "calls": l.get("calls"), "rejections": l.get("rejections", []),
+                   "compile_retried": bool(l.get("compile_retried"))} for l in lanes],
         "winner": winner["lane"] if winner else None,
         "breaking": None,
         "equivalence": None,
@@ -612,8 +626,12 @@ def _percentile(values, pct):
 
 def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafast=False,
              emit=None, equivalence=True, sequential=False, deadline=None, fast=False, rescore_estimate_s=None,
-             regression_pass=False, regression_prompt=None):
+             regression_pass=False, regression_prompt=None, max_calls=None):
     """Swarm-fix `targets` (missed mutants); re-score over `pool_mutants`.
+
+    `max_calls`: the AI calls this fix may make (a fixed call budget). The lanes are spread so every
+    missed mutant gets at least one call (in the given order, nearest the change first); with more
+    bugs than calls, the first `max_calls` bugs are attempted and the rest are deferred.
 
     `sequential=True` is the race baseline: one AI call at a time, one verification at a time.
     `deadline` (perf_counter time) is the end-to-end budget: no new AI call or verification starts
@@ -628,6 +646,14 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
     """
     emit = emit or (lambda ev: None)
     n_lanes = max(1, min(MAX_LANES, int(swarm or 1)))
+    budget_deferred = []
+    if max_calls is not None and targets:
+        room = max(0, int(max_calls))
+        if len(targets) > room:
+            budget_deferred = targets[room:]
+            targets = targets[:room]
+        if targets:
+            n_lanes = max(1, min(n_lanes, room // len(targets)))
     model = ai.ULTRAFAST_MODEL if ultrafast else None
     calls = []
     calls_lock = threading.Lock()
@@ -790,13 +816,19 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
                 res["deferred"] = True
                 res["detail"] = res.get("detail") or "budget expired: no verified test yet"
                 deferred.add(mid)
+    for m in budget_deferred:   # more bugs than the call budget: never attempted, said so
+        res = _result(m, [], None, 0)
+        res["deferred"], res["detail"] = True, "call budget used by the bugs nearest the change"
+        results[m["id"]] = res
+        deferred.add(m["id"])
+        emit({"type": "result", "result": res})
     swarm_ms = int((time.perf_counter() - t_swarm) * 1000)
     swarm_calls = [c for c in calls if c["group"] == "swarm"]
 
     # ---- phase 2: breaking inputs for winners + equivalence for the rest ----
     t_explain = time.perf_counter()
     names = target.module_names()
-    by_id = {m["id"]: m for m in targets}
+    by_id = {m["id"]: m for m in targets + budget_deferred}
 
     def explain(res):
         m = by_id[res["id"]]
@@ -830,7 +862,7 @@ def fix_flow(target, targets, pool_mutants, score_before=None, swarm=1, ultrafas
             list(pool.map(explain, list(results.values())))
         explain_ms = int((time.perf_counter() - t_explain) * 1000)
 
-    ordered = [results[m["id"]] for m in targets]
+    ordered = [results[m["id"]] for m in targets + budget_deferred]
     extra_results = [regression_result] if regression_result is not None else []
     # dedupe: the regression pass and the swarm often write the same assertion, and two bugs on
     # one line often get the same test; count each test once (same code, or same inputs/outputs)

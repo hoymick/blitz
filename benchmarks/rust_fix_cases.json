@@ -1,0 +1,104 @@
+{
+ "frozen": "2026-12-19",
+ "note": "The 5 Rust cases, copied verbatim from benchmarks/smoke3_cases.json (3) and benchmarks/heldout_cases.json (2), for the after-fix rerun (docs/rust.md). Same rules: 180 s cap per arm, 6-call allowance for Blitz and the matched baseline, strict scoring, audit + no-key replay.",
+ "sources": {
+  "rs-semver-d92a4d8": "benchmarks/smoke3_cases.json",
+  "rs-useg-afe6c8e6": "benchmarks/smoke3_cases.json",
+  "rs-useg-68c127e5": "benchmarks/smoke3_cases.json",
+  "rs-unicode-048d51fe": "benchmarks/heldout_cases.json",
+  "rs-unicode-2ff73ccf": "benchmarks/heldout_cases.json"
+ },
+ "cases": [
+  {
+   "id": "rs-semver-d92a4d8",
+   "language": "rust",
+   "repo": "semver",
+   "url": "https://github.com/dtolnay/semver",
+   "buggy": "cc2cfed67c17dfe6abae18726830bdb6d7cf740d",
+   "fixed": "d92a4d8ff7d1a90caf9fcac9bf120c360455d8d9",
+   "scope": [
+    "src/error.rs",
+    "src/parse.rs"
+   ],
+   "test_files": [
+    "tests/test_version.rs"
+   ],
+   "regression_tests": [
+    "tests/test_version.rs::test_parse"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-useg-afe6c8e6",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "575c19ceac3633d01d7af4cca0d10f4b4683a86b",
+   "fixed": "afe6c8e63f627b09b0cb26801fc9c934d06e41d6",
+   "scope": [
+    "src/word.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_words"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-useg-68c127e5",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "091fb72c5e9cd1f06f4d3df1315ed7011a201084",
+   "fixed": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "scope": [
+    "src/sentence.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_size_hint_is_a_valid_bound"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-unicode-048d51fe",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "68c127e52156690d061b54e2ccb25a58bc46c6de",
+   "fixed": "048d51fe1d9bac5ca7c56226d3a4b42f21d70be2",
+   "scope": [
+    "src/grapheme.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_grapheme_cursor_chunked_matches_iterator"
+   ],
+   "runner": "cargo test"
+  },
+  {
+   "id": "rs-unicode-2ff73ccf",
+   "language": "rust",
+   "repo": "unicode-segmentation",
+   "url": "https://github.com/unicode-rs/unicode-segmentation",
+   "buggy": "e445e101b129862148127c9e41ab4486b0125232",
+   "fixed": "2ff73ccf19c47d411f12b1686d0724618ea27cf7",
+   "scope": [
+    "src/word.rs"
+   ],
+   "test_files": [
+    "tests/test.rs"
+   ],
+   "regression_tests": [
+    "tests/test.rs::test_words"
+   ],
+   "runner": "cargo test"
+  }
+ ]
+}

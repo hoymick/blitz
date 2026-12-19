@@ -30,6 +30,33 @@ RUST_DIFF_PATTERNS = ("*.rs",)
 _COMPILE_RX = re.compile(r"error\[E\d+\]|could not compile|error: expected|error: mismatched|error: cannot|error: no method|error: no field")
 
 
+def _passed(out):
+    """Tests passed over the whole `cargo test` run: one "test result" line per test binary (lib,
+    each tests/*.rs, ...), summed. Reading only the first line was wrong whenever the library has
+    no unit tests of its own (its line says "0 passed"): every surviving mutant then looked like
+    "zero tests ran" (an error) instead of "missed", so Blitz never wrote a test for it."""
+    counts = [int(x) for x in re.findall(r"test result: \w+\. (\d+) passed", out or "")]
+    if counts:
+        return sum(counts)
+    m = re.search(r"(\d+) passed", out or "")
+    return int(m.group(1)) if m else None
+
+
+def _compiler_errors(out, limit=1500):
+    """The compiler's error blocks (warnings dropped), so the retry prompt shows what to fix."""
+    blocks, cur = [], None
+    for line in (out or "").splitlines():
+        if line.startswith("error"):
+            cur = [line]
+            blocks.append(cur)
+        elif line.startswith("warning"):
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    text = "\n".join("\n".join(b) for b in blocks).strip() or (out or "").strip()
+    return text[:limit]
+
+
 def is_rust_project(root):
     return (Path(root) / "Cargo.toml").exists()
 
@@ -142,8 +169,24 @@ class RustProject(Project):
     def env(self, workspace):
         return _cargo_env(workspace)
 
-    def pytest(self, workspace, test_files, timeout, extra_args=()):
+    def pytest(self, workspace, test_files, timeout, extra_args=(), lib_only=False):
         crate = test_files[0] if test_files else next(iter(self.crates))
+        if lib_only and not getattr(self, "sandbox_image", None) and getattr(self, "has_lib", True):
+            # a candidate test lives in the library module: only the library's test binary has to be
+            # built and run, not every tests/*.rs binary (each would be relinked for every candidate)
+            cmd = ["cargo", "test", "--quiet", "--offline", "--lib", "-p", crate, *extra_args]
+            try:
+                res = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout,
+                                     env=_cargo_env(workspace))
+            except subprocess.TimeoutExpired:
+                return "timeout", "", None
+            out = (res.stdout or "") + (res.stderr or "")
+            if "no library targets found" not in out:
+                passed = _passed(out)
+                if res.returncode == 0:
+                    return ("pass" if passed else "zero_tests"), out, passed
+                return ("compile_error" if _COMPILE_RX.search(out) else "fail"), out, passed
+            self.has_lib = False   # a binary-only crate: fall back to the full run below
         if getattr(self, "sandbox_image", None):
             from blitz import sandbox
             args = " ".join(extra_args)
@@ -153,8 +196,7 @@ class RustProject(Project):
                                   env={"CARGO_NET_OFFLINE": "true"}, tmpfs_mb=sandbox.RUST_TMPFS_MB)
             if rc is None:
                 return "timeout", "", None
-            m = re.search(r"(\d+) passed", out)
-            passed = int(m.group(1)) if m else None
+            passed = _passed(out)
             if rc == 0:
                 return ("pass" if passed else "zero_tests"), out, passed
             if _COMPILE_RX.search(out):
@@ -169,8 +211,7 @@ class RustProject(Project):
         except subprocess.TimeoutExpired:
             return "timeout", "", None
         out = (res.stdout or "") + (res.stderr or "")
-        m = re.search(r"(\d+) passed", out)
-        passed = int(m.group(1)) if m else None
+        passed = _passed(out)
         if res.returncode == 0:
             if not passed:            # nothing ran (e.g. a filter that matched no test): not a pass
                 return "zero_tests", out, passed
@@ -229,7 +270,7 @@ class RustProject(Project):
         if status != "pass":
             raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
                                f"Fix them first.\n{out[-1500:]}")
-        m = re.search(r"(\d+) passed", out)
+        n_passed = _passed(out)
         # warm every worker copy with the built target dir: each mutant is then an incremental rebuild
         for w in self.ws.paths:
             target = w / "target"
@@ -241,7 +282,7 @@ class RustProject(Project):
                     shutil.rmtree(target, ignore_errors=True)
                     shutil.copytree(self.ws.base / "target", target)
         self.emit({"type": "baseline", "status": status, "ms": self.baseline_ms,
-                   "tests_passed": int(m.group(1)) if m else None, "venv": "cargo", "venv_cached": False})
+                   "tests_passed": n_passed, "venv": "cargo", "venv_cached": False})
 
     def _sample(self, muts):
         if len(muts) > self.max_mutants_per_file:
@@ -381,6 +422,44 @@ class RustProjectTarget(ProjectTarget):
     def __init__(self, project):
         super().__init__(project)
 
+    def _excerpt(self, text, line, radius=80):
+        """The lines around the mutant, plus the file's `use` lines (so the model sees the types)."""
+        lines = text.splitlines()
+        if len(lines) <= self.MAX_SOURCE_LINES:
+            return text
+        head = [l for l in lines if l.startswith(("use ", "pub use "))][:30]
+        lo, hi = max(0, line - radius), min(len(lines), line + radius)
+        return "\n".join(head + [f"// ... (excerpt: lines {lo + 1}-{hi}) ..."] + lines[lo:hi])
+
+    def example_test(self, rel):
+        """One short existing `#[test]` from the crate, as a style example: from this file if it has
+        unit tests, else from the crate's tests/*.rs, preferring one that uses this file's public
+        names. These are the tests already in the checkout (nothing is fetched or generated)."""
+        cache = self.p.__dict__.setdefault("_example_tests", {})
+        if rel in cache:
+            return cache[rel]
+        text = self.p.sources_text[rel]
+        try:
+            names = {w for w in re.findall(r"\b[A-Za-z_]\w*\b", rust_lang.public_api(text))
+                     if w[0].isupper() or len(w) > 3}
+        except Exception:  # noqa: BLE001
+            names = set()
+        crate_dir = self.p.root / (self.p.crates.get(self.p.crate_for(rel)) or ".")
+        files = [text] + [p.read_text(encoding="utf-8", errors="replace")
+                          for p in sorted((crate_dir / "tests").rglob("*.rs"))[:20]] if (crate_dir / "tests").is_dir() else [text]
+        best = None
+        for src in files:
+            for _name, fn in rust_lang.test_functions(src):
+                n_lines = fn.count("\n") + 1
+                if n_lines > 25:
+                    continue
+                hits = sum(1 for w in names if re.search(rf"\b{re.escape(w)}\b", fn))
+                key = (-min(hits, 3), n_lines)
+                if best is None or key < best[0]:
+                    best = (key, fn)
+        cache[rel] = best[1] if best else ""
+        return cache[rel]
+
     def prompt_info(self, mutant):
         rel = mutant["file"]
         text = self.p.sources_text[rel]
@@ -388,9 +467,14 @@ class RustProjectTarget(ProjectTarget):
         m = re.search(r"#\[cfg\(test\)\][\s\S]*$", text)
         if m:
             existing = m.group(0)
+        try:
+            api = rust_lang.public_api(text)
+        except Exception:  # noqa: BLE001
+            api = ""
         return {
             "source": self._excerpt(text, mutant["line"]),
-            "tests": existing or "// no unit tests in this file yet",
+            "tests": existing or "// no unit tests in this file (the crate's tests are in tests/)",
+            "api": api, "example": self.example_test(rel),
             "module": mutant["module"],
             "import_hint": ("calls the module's functions directly (the candidate is placed in "
                             "`mod blitz_candidate { use super::*; ... }` at the end of the same file)"),
@@ -417,11 +501,14 @@ class RustProjectTarget(ProjectTarget):
             path = w / rel
             try:
                 path.write_text(self._candidate_source(original, test_code))
+                # `--lib` only: the candidate is in the library module. A separate `cargo check`
+                # first was measured and dropped: rustc stops at the first error either way
+                # (0.3-0.6 s), and the check added 0.4-1.4 s to every candidate that compiles.
                 status, out, _ = self.p.pytest(w, [crate], timeout,
-                                               extra_args=[f"blitz_candidate::{name}"])
+                                               extra_args=[f"blitz_candidate::{name}"], lib_only=True)
                 if status == "compile_error":
                     return False, ("The new test does not compile on the ORIGINAL code. Compiler output:\n"
-                                   + out[-1200:].strip())
+                                   + _compiler_errors(out))
                 if status == "zero_tests":
                     return False, "The selected test did not run on the ORIGINAL code (0 tests executed)."
                 if status == "timeout":
@@ -434,7 +521,7 @@ class RustProjectTarget(ProjectTarget):
                     return False, "Timeout: budget expired before checking the mutant."
                 path.write_text(self._candidate_source(mutant["code"], test_code))
                 status_mut, out_mut, _ = self.p.pytest(w, [crate], timeout,
-                                                       extra_args=[f"blitz_candidate::{name}"])
+                                                       extra_args=[f"blitz_candidate::{name}"], lib_only=True)
                 if status_mut == "compile_error":
                     return False, "The new test compiles on the original but not on the mutant."
                 if status_mut == "zero_tests":

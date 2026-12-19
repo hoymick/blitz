@@ -92,7 +92,41 @@ def test_ok_err_swap_checked_and_macros_are_skipped():
     assert any("Err(v)" in a for a in afters)                                 # Ok -> Err
     assert not any("value {}\", x - 1" in a for a in afters)                  # macro token tree skipped
     assert any('if x <= 0' in a for a in afters) and any('if x < 1' in a for a in afters)
-    assert any(a.strip().startswith("// check removed: if x < 0 {") for a in afters)   # `return Err(..)` guard removed
+    assert any(a.strip().startswith("{} // check removed: if x < 0 {") for a in afters)   # `return Err(..)` guard removed
+
+
+def test_guard_removal_covers_every_early_exit():
+    """`if` / `if let` without `else` whose block ends in return / break / continue is removed
+    (the check never fires); a block that does real work is not."""
+    code = '''pub fn scan(xs: &[i64]) -> Option<i64> {
+    let mut total = 0;
+    for &x in xs {
+        if x == 0 {
+            continue;
+        }
+        if let Some(9) = Some(x) {
+            break;
+        }
+        if x < 0 {
+            return Some(total);
+        }
+        if x > 100 {
+            total += 100;
+        }
+        total += x;
+    }
+    Some(total)
+}
+'''
+    ms = rust_lang.generate_mutants(code)
+    removed = [m["after"].strip() for m in ms if "check removed" in m["after"]]
+    assert any("if x == 0 {" in a for a in removed)            # continue
+    assert any("if let Some(9) = Some(x) {" in a for a in removed)   # if let ... break
+    assert any("if x < 0 {" in a for a in removed)             # return Some(..)
+    assert not any("if x > 100 {" in a for a in removed)       # does work, no early exit: kept
+    for m in ms:                                               # every removal still parses
+        if "check removed" in m["after"]:
+            assert not rust_lang.parse(m["code"]).root_node.has_error
 
 
 def test_runner_judges_and_drops_compile_errors():

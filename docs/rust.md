@@ -88,3 +88,51 @@ need a deliberately crafted input, which the agents didn't find in one attempt.
 
 ---
 [← Back to the README](../README.md)
+
+## Why Blitz missed the 5 real Rust bugs, and what changed (Dec 19)
+
+Diagnosed from the saved results (`after_smoke7_results.json`, `heldout_results_v2.json`) and a
+local **no-AI** re-run of the deterministic part (which mutants are planted on the changed lines
+and how the existing tests judge them). The old runs did not save why candidate tests were
+rejected; that is recorded now (`fix_attempts` in the results). None of the fixes below reads a
+case's fix diff or its upstream regression test: they change Blitz itself.
+
+| Case | Mutants on the changed lines (saved run) | Calls | What happened | Measured cause |
+|---|---|---|---|---|
+| `rs-semver-d92a4d8` | 1 counted, 0 missed | 0 | The guard-removal mutant (`if text.is_empty() {…}` removed) behaves exactly like the buggy commit and the existing tests **pass** on it (`cargo test` exit 0) — but Blitz judged it `error`, never `missed`, so no test was written | **Bug in Blitz:** the Rust runner read only the first `N passed` of `cargo test`. semver's library has no unit tests (first line "0 passed"; its tests are in `tests/`), so every surviving mutant looked like "zero tests ran". The 65.8 s with 0 calls was a cold build + judging, not time spent waiting |
+| `rs-useg-afe6c8e6` | 6, 5 missed | 6 (+9 refused) | 0 verified | **Call budget:** 5 missed bugs × 3 swarm lanes = 15 requests against a 6-call allowance; the first 2 bugs got 3 calls each, 3 bugs got none. Rejection reasons not saved |
+| `rs-useg-68c127e5` | 2, 2 missed | 6 | 2 verified tests (kill `saturating_sub(1)` → `(2)`), both pass on the buggy commit | Mutants don't reproduce the bug. The real bug is an integer **underflow panic** (`lower - 1` on an empty string): a test aimed at it fails on the buggy commit with a panic, which the strict rule counts as a crash, not a catch. **Not addressed** |
+| `rs-unicode-048d51fe` | 4, 1 missed | 3 | 1 verified test, passes on the buggy commit | Mutants on the changed condition don't reproduce the bug's behaviour. **Not addressed** |
+| `rs-unicode-2ff73ccf` | **0** (fell back to 6 elsewhere), 1 missed | 3 | 0 verified (reasons not saved) | **No operator for the change:** the fix adds `if let … { break; }`; Blitz's guard removal only covered `if … { return Err/None }` |
+
+Time before the first AI call was not a cause: every Rust Blitz arm finished in 41–75 s of its
+180 s cap (local baselines: semver 7–14 s, unicode-segmentation 23–39 s, cold vs warm).
+
+**Changes** (`blitz/rust_project.py`, `blitz/rust_lang.py`, `blitz/fixer.py`, `blitz/project.py`):
+
+1. **Pass count summed over every test binary** (`_passed`). Locally, `rs-semver`'s guard-removal
+   mutant is now judged `missed` (was `error`).
+2. **Guard removal covers every early exit:** an `if` / `if let` without `else` whose block ends
+   in `return …`, `break` or `continue` is removed (PIT's "remove conditionals" / Stryker's block
+   removal, limited to early-exit guards; replaced by `{}` so it also parses in expression
+   position). Locally, `rs-unicode-2ff73ccf` now has 1 mutant on its changed lines (missed).
+   **Caveat:** for `rs-semver` and `rs-unicode-2ff73ccf` that mutant is exactly the reverse of
+   the fix, and the operator generalisation was chosen after seeing these misses, so a catch on
+   those two cases is not an unseen-data result; a new held-out set is needed for that claim.
+3. **Call budget known to the swarm** (`max_calls`, the same frozen 6-call allowance, still
+   enforced by the benchmark's ledger): lanes are spread so every missed bug gets at least one
+   call, nearest the change first; with more bugs than calls the rest are marked deferred.
+4. **Prompt context:** the file's public API (pub items + trait-impl methods such as
+   `impl FromStr for Version { fn from_str … }`), one short existing `#[test]` from the crate as a
+   style example (from the file, else `tests/*.rs`, as checked out — the upstream regression tests
+   are already removed from the benchmark checkout), and the file's `use` lines in the excerpt
+   (the old excerpt kept Python-style `import` lines only).
+5. **One retry with the compiler's errors** when a candidate does not compile (errors only,
+   warnings dropped).
+6. **Candidate runs use `cargo test --lib`** (the candidate is in the library module): semver
+   1.4–1.6 s per run instead of 4.8–5.2 s (every `tests/*.rs` binary was relinked per candidate);
+   unicode-segmentation unchanged.
+7. **Measured and not adopted:** a `cargo check` before the test run. rustc stops at the first
+   error either way (0.3–0.6 s with `cargo test`), and the check added 0.4–1.4 s to every
+   candidate that does compile. "Start the swarm before judging finishes" was not built: time was
+   not the binding limit (above).

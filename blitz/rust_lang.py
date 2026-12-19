@@ -137,22 +137,27 @@ def _sites(code_bytes, tree):
                 cons = node.child_by_field_name("consequence")
                 alt = node.child_by_field_name("alternative")
                 if cons is not None and alt is None and cons.type == "block":
+                    # guard removal: an `if` / `if let` with no `else` whose block ends in an early
+                    # exit (`return ...`, `break`, `continue`) is removed, i.e. the check never
+                    # fires (the "remove conditional" operator of PIT / Stryker's block removal,
+                    # limited to early-exit guards). Removals that don't compile are dropped later.
                     stmts = [c for c in cons.named_children if c.type not in ("line_comment", "block_comment")]
-                    if stmts and stmts[-1].type == "expression_statement" and len(stmts) <= 2:
-                        inner = stmts[-1].named_children
-                        if inner and inner[0].type == "return_expression":
-                            val = inner[0].named_children
-                            if val and val[0].type == "call_expression":
-                                vfn = val[0].child_by_field_name("function")
-                                if vfn is not None and vfn.type == "identifier" and _text(code_bytes, vfn) in ("Err", "None"):
-                                    parent = node.parent
-                                    target = parent if (parent is not None and parent.type == "expression_statement") else node
-                                    line_start = code_bytes.rfind(b"\n", 0, target.start_byte) + 1
-                                    indent = code_bytes[line_start:target.start_byte].decode("utf-8")
-                                    nl = code_bytes.find(b"\n", line_start)
-                                    orig_line = code_bytes[line_start:nl if nl != -1 else len(code_bytes)].decode("utf-8")
-                                    sites.append((target.start_byte, target.end_byte,
-                                                  f"{indent}// check removed: {orig_line.strip()}", "guard"))
+                    exit_node = None
+                    if stmts and len(stmts) <= 2:
+                        last = stmts[-1]
+                        inner = last.named_children if last.type == "expression_statement" else [last]
+                        if inner and inner[0].type in ("return_expression", "break_expression", "continue_expression"):
+                            exit_node = inner[0]
+                    if exit_node is not None:
+                        parent = node.parent
+                        target = parent if (parent is not None and parent.type == "expression_statement") else node
+                        line_start = code_bytes.rfind(b"\n", 0, target.start_byte) + 1
+                        nl = code_bytes.find(b"\n", line_start)
+                        orig_line = code_bytes[line_start:nl if nl != -1 else len(code_bytes)].decode("utf-8")
+                        # the block is replaced in place (an empty block keeps the statement
+                        # position valid inside expressions and match arms)
+                        sites.append((target.start_byte, target.end_byte,
+                                      f"{{}} // check removed: {orig_line.strip()}", "guard"))
         for child in node.children:
             visit(child, now)
 
@@ -223,6 +228,59 @@ def function_names(code):
                 names.add(_text(b, name))
         stack.extend(n.children)
     return names
+
+
+def public_api(code, limit=60):
+    """Signatures of the file's public items (`pub fn` with its parameters and return type, `pub
+    struct` / `enum` / `trait` / `type` / `const` heads), one per line, bodies left out."""
+    tree = parse(code)
+    b = code.encode("utf-8")
+    out = []
+    for n in _walk(tree.root_node):
+        if n.type not in ("function_item", "struct_item", "enum_item", "trait_item", "type_item", "const_item"):
+            continue
+        vis = next((c for c in n.children if c.type == "visibility_modifier"), None)
+        owner = n.parent.parent if n.parent is not None and n.parent.type == "declaration_list" else None
+        trait_impl = (n.type == "function_item" and owner is not None and owner.type == "impl_item"
+                      and owner.child_by_field_name("trait") is not None)
+        # public items, and the methods of trait impls (`impl FromStr for Version`): callable from
+        # outside through the trait even though they carry no `pub`
+        if not trait_impl and (vis is None or _text(b, vis).strip() != "pub"):
+            continue
+        if _is_test_item(n, b):
+            continue
+        body = n.child_by_field_name("body")
+        end = body.start_byte if body is not None else n.end_byte
+        head = " ".join(_text(b, n)[: end - n.start_byte].split())
+        if n.type == "function_item" and owner is not None and owner.type == "impl_item":
+            ty, tr = owner.child_by_field_name("type"), owner.child_by_field_name("trait")
+            on = (f"{_text(b, tr)} for " if tr is not None else "") + (_text(b, ty) if ty is not None else "?")
+            head = f"impl {on} {{ {head} }}"
+        elif n.type in ("struct_item", "enum_item", "trait_item"):
+            head = head.rstrip("{ ").rstrip()
+        out.append(head.rstrip(";") + (";" if n.type in ("type_item", "const_item") else ""))
+        if len(out) >= limit:
+            break
+    return "\n".join(out)
+
+
+def test_functions(code):
+    """[(name, source text)] of the `#[test]` functions in a Rust file (attribute included)."""
+    try:
+        tree = parse(code)
+    except Exception:  # noqa: BLE001
+        return []
+    b = code.encode("utf-8")
+    out = []
+    for n in _walk(tree.root_node):
+        if n.type != "function_item":
+            continue
+        prev = n.prev_named_sibling
+        if prev is None or prev.type != "attribute_item" or not re.search(r"#\[\s*test\s*\]", _text(b, prev)):
+            continue
+        name = n.child_by_field_name("name")
+        out.append((_text(b, name) if name is not None else "", _text(b, prev) + "\n" + _text(b, n)))
+    return out
 
 
 def wrap_tests(tests, module="blitz_existing_tests"):
@@ -336,7 +394,7 @@ Here are the existing tests:
 ```rust
 {tests}
 ```
-
+{context}
 A "mutant" is a copy of that module with exactly one small change. In this mutant, line {line} was changed:
 
 - original line: {before}
@@ -470,13 +528,23 @@ def _first_arg(inner):
 
 class RustLang:
     name = "rust"
+    retry_on_compile_error = True   # one more attempt with the compiler's errors (fixer.run_lane)
     label = "Rust"
     fence = "rust"
     framework = "cargo test"
 
     def build_prompt(self, info, mutant):
+        context = ""
+        if info.get("api"):
+            context += ("\nThe public API of this file (signatures only), so the test calls things that exist:\n\n"
+                        f"```rust\n{info['api'].strip()}\n```\n")
+        if info.get("example"):
+            context += ("\nOne existing test from this crate, to show how its tests build values and check results "
+                        "(style only: your test goes inside the module, with `use super::*;`, so call the items "
+                        "directly, without the crate name):\n\n"
+                        f"```rust\n{info['example'].strip()}\n```\n")
         return _RUST_PROMPT.format(source=info["source"].strip(), tests=(info.get("tests") or "").strip() or "// none",
-                                   import_hint=info["import_hint"], line=mutant["line"],
+                                   context=context, import_hint=info["import_hint"], line=mutant["line"],
                                    before=mutant["before"].strip(), after=mutant["after"].strip(), id=mutant["id"])
 
     def has_test_named(self, code, mid):

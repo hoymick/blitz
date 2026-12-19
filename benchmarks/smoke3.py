@@ -699,9 +699,11 @@ def run_blitz(case, buggy, fixed, ctx, deadline, ledger, emit=None):
     budget = max(5.0, _remaining(deadline, cap=10_000) - BLITZ_SCORING_RESERVE_S)
     os.environ["BLITZ_PR_TITLE"] = "(title hidden for this benchmark)"   # never leak the commit message
     try:
+        # max_calls: Blitz is told its (unchanged, frozen) call allowance so it can spread it over
+        # every missed bug; the ledger still enforces the same cap as for the matched baseline
         out = run_project(fixed, include=case["scope"], diff_ref=case["buggy"], max_mutants_per_file=25, smart=True,
                           fix=True, swarm=3, end_to_end_budget=budget, fast=True, regression_pass=False,
-                          emit=emit or (lambda ev: None))
+                          max_calls=CALL_ALLOWANCE["blitz"], emit=emit or (lambda ev: None))
     except Exception as exc:  # noqa: BLE001
         return _arm_summary("blitz", [], [], ledger, t0, {"error": f"{type(exc).__name__}: {str(exc)[:200]}",
                                                           "incomplete": True})
@@ -720,14 +722,22 @@ def run_blitz(case, buggy, fixed, ctx, deadline, ledger, emit=None):
         else:
             tests_in.append((r["id"], r.get("file") or case["scope"][0], r["test_code"]))
     tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
-    detail = [{"id": m.get("id"), "line": m.get("line"), "status": m.get("status"), "smart": bool(m.get("smart"))}
+    detail = [{"id": m.get("id"), "line": m.get("line"), "status": m.get("status"), "smart": bool(m.get("smart")),
+               "before": (m.get("before") or "").strip()[:160], "after": (m.get("after") or "").strip()[:160]}
               for m in out.get("mutants", [])]
+    # why each attempted bug did or didn't get a verified test (diagnosis; not used for scoring)
+    attempts = [{"id": r.get("id"), "line": r.get("line"), "verified": bool(r.get("verified")),
+                 "deferred": bool(r.get("deferred")), "detail": r.get("detail"),
+                 "lanes": [{"calls": l.get("calls"), "verified": l.get("verified"), "detail": l.get("detail"),
+                            "rejections": l.get("rejections", []), "compile_retried": l.get("compile_retried", False)}
+                           for l in r.get("lanes") or []]}
+                for r in (fix or {}).get("results", [])]
     return _arm_summary("blitz", tests, recs, ledger, t0, {
         "verified": len(verified), "status": out.get("status"),
         "incomplete": out.get("status") == "incomplete" or bool(unscored),
         "run_s": round(out.get("total_ms", 0) / 1000, 1),
         "mutants": {k: run.get(k) for k in ("total", "caught", "missed", "timeouts", "skipped", "deferred", "smart", "score")},
-        "mutants_detail": detail,
+        "mutants_detail": detail, "fix_attempts": attempts,
         "fix_status": (fix or {}).get("status"), "fix_deferred": (fix or {}).get("deferred"),
         "rescore_skipped": (fix or {}).get("rescore_skipped"),
         "budget_stage": (out.get("budget") or {}).get("stage"),

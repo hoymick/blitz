@@ -1288,14 +1288,15 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                 max_mutants_per_file=DEFAULT_MAX_MUTANTS_PER_FILE, diff_ref=None, smart=False,
                 fix=False, swarm=fixer.DEFAULT_SWARM, ultrafast=False, budget_seconds=DEFAULT_BUDGET_SECONDS,
                 baseline_timeout=DEFAULT_BASELINE_TIMEOUT, emit=None, keep=False, only_lines=None,
-                security=False, end_to_end_budget=None, fast=False, regression_pass=False):
+                security=False, end_to_end_budget=None, fast=False, regression_pass=False, max_calls=None):
     """End-to-end project run. Returns {"project", "run", "fix", "calls"} (and the Project if keep).
 
     `only_lines`: {(relpath, line)}: fix only the missed mutants on these lines (editor integrations).
     `end_to_end_budget`: seconds for the whole run (setup, baseline, mutation, AI fix). When it runs
     out the result is marked `status: "incomplete"` with the tested and deferred counts and any
     verified tests already produced. `fast`: stop at the first verified candidate per bug and skip
-    the equivalence checks (the PR fast path).
+    the equivalence checks (the PR fast path). `max_calls`: a fixed AI call budget for the whole run;
+    the swarm gets what the smart-mutant step left and spreads it so every missed bug gets a call.
     """
     emit = emit or (lambda ev: None)
     calls = []
@@ -1353,7 +1354,8 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
                     ids = {m["id"] for m in project.judged if m["status"] == "missed"
                            and (m["file"], m["line"]) in only_lines}
                 fix_summary = (fix_project(project, swarm=swarm, ultrafast=ultrafast, emit=emit, mutant_ids=ids,
-                                           deadline=deadline, fast=fast)
+                                           deadline=deadline, fast=fast,
+                                           max_calls=None if max_calls is None else max(0, max_calls - len(calls)))
                                if ids is None or ids else None)
                 calls.extend(fix_summary.get("ai_calls", []))
             elif fix and run_summary["missed"] and ai.is_enabled() and deadline is not None:
@@ -1414,11 +1416,12 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
 
 
 def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, mutant_ids=None,
-                deadline=None, fast=False, regression_pass=False):
+                deadline=None, fast=False, regression_pass=False, max_calls=None):
     """Swarm-fix the missed mutants of a judged project; re-score over all mutants."""
     emit = emit or (lambda ev: None)
-    missed = [m for m in project.judged if m["status"] == "missed"
-              and (mutant_ids is None or m["id"] in mutant_ids)]
+    # in plan order (ids follow the plan: nearest the changed lines first), not judging order
+    missed = sorted((m for m in project.judged if m["status"] == "missed"
+                     and (mutant_ids is None or m["id"] in mutant_ids)), key=lambda m: m["id"])
     if not missed:
         return None
     counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled")]
@@ -1445,7 +1448,7 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
     summary = fixer.fix_flow(project.target(), missed, counted, score_before,
                              swarm=swarm, ultrafast=ultrafast, emit=emit, deadline=deadline, fast=fast,
                              rescore_estimate_s=(run_ms / 1000) if (deadline is not None and run_ms) else None,
-                             regression_pass=regression_pass, regression_prompt=prompt)
+                             regression_pass=regression_pass, regression_prompt=prompt, max_calls=max_calls)
     summary["new_test_files"] = project.new_test_files(summary["results"])
     summary["new_tests_text"] = "\n\n".join(f"# ---- {rel} ----\n{text}"
                                             for rel, text in summary["new_test_files"].items())
