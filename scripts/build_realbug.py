@@ -1,4 +1,9 @@
-"""Bundle the "Real bug" example for live.html: blitz/static/realbug.json (committed).
+"""Bundle the "Real bug" examples for live.html (committed JSON, built from files that exist):
+
+  blitz/static/realbug.json     Python   boltons-76e92098de   (live.html?example=realbug)
+  blitz/static/realbug-ts.json  TypeScript  ts-ufo-4d024df    (live.html?example=realbug-ts)
+
+The Python case:
 
 One real open-source regression from the Python-10 set, chosen by a fixed rule (stated on the
 page): the only case where the project's existing tests and every plain-AI baseline missed the
@@ -11,6 +16,12 @@ already exist (no AI call, no benchmark run):
     removed, exactly what the benchmark ran)        "existing tests" arm ran them
   - Blitz's saved catching test                    benchmarks/after_python10_v2_merged.json
   - every arm's recorded verdict, both runs        after_python10_v2_merged.json, regressions_results.json
+
+The TypeScript case: the only one of the 4 TypeScript smoke cases that Blitz caught in both runs
+while the existing tests, plain one-shot and plain six-call (first run: min(6, Blitz's calls))
+all missed; the token-matched arm was not run for TypeScript. Its files: ufo's src/*.ts at both
+commits (unmodified), the existing tests (the buggy commit's test/query.test.ts, as the
+benchmark ran them), Blitz's catching tests from benchmarks/after_smoke7_results.json.
 
 Usage: .venv/bin/python scripts/build_realbug.py   (needs the benchmark checkouts; run
 benchmarks/smoke3.py's prepare_trees once if they are missing)
@@ -30,7 +41,7 @@ ARMS_AFTER = {"existing": "Existing tests", "oneshot": "Plain AI, 1 call", "ones
               "oneshot_token_matched": "Plain AI, same tokens as Blitz", "blitz": "Blitz"}
 
 
-def main():
+def build_python():
     spec = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "regressions.json").read_text())["cases"]}
     case = spec[CASE_ID]
     trees = ROOT / "benchmarks" / ".work" / "smoke3" / CASE_ID
@@ -77,5 +88,72 @@ def main():
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
 
 
+TS_CASE = "ts-ufo-4d024df"
+TS_OUT = ROOT / "blitz" / "static" / "realbug-ts.json"
+
+
+def build_ts():
+    spec = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "smoke3_cases.json").read_text())["cases"]}
+    case = spec[TS_CASE]
+    trees = ROOT / "benchmarks" / ".work" / "smoke3" / TS_CASE
+    if not (trees / "buggy").exists():
+        sys.exit(f"build_realbug: no checkout at {trees} (run the benchmark's prepare_trees for {TS_CASE})")
+    after = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "after_smoke7_results.json").read_text())["cases"]}
+    before = {c["id"]: c for c in json.loads((ROOT / "benchmarks" / "smoke3_results.json").read_text())["cases"]}
+    a, b = after[TS_CASE], before[TS_CASE]
+    tests = [t for t in a["arms"]["blitz"]["tests"] if t.get("verdict") == "catch"]
+    versions = {v: {f"src/{p.name}": p.read_text() for p in sorted((trees / v / "src").glob("*.ts"))}
+                for v in ("buggy", "fixed")}
+    diff = ""
+    for rel in sorted(versions["fixed"]):
+        if versions["buggy"].get(rel) != versions["fixed"][rel]:
+            diff += "".join(difflib.unified_diff(
+                versions["buggy"].get(rel, "").splitlines(True), versions["fixed"][rel].splitlines(True),
+                f"a/{rel} ({case['buggy'][:7]}, buggy)", f"b/{rel} ({case['fixed'][:7]}, fixed)", n=2))
+    existing_rel = case["test_files"][0]
+    data = {
+        "id": TS_CASE, "language": "typescript",
+        "set": "TypeScript smoke cases (benchmarks/smoke3_cases.json, 4 ufo bug fixes)",
+        "repo": case["repo"], "url": case["url"],
+        "title": "parseQuery: build the result on a null-prototype object",
+        "buggy": case["buggy"], "fixed": case["fixed"],
+        "buggy_url": f"{case['url']}/commit/{case['buggy']}", "fixed_url": f"{case['url']}/commit/{case['fixed']}",
+        "license": "ufo (unjs) — MIT licence; files bundled unmodified",
+        "files": versions, "diff": diff,
+        "existing_tests": {"path": existing_rel,
+                           "code": _existing_ts_tests(trees, existing_rel)},
+        "blitz_tests": [{"path": t["file"], "code": t["test_code"], "id": t["id"],
+                         "source": f"benchmarks/after_smoke7_results.json, Blitz arm, saved test #{t['id']} (Dec 18 run)"}
+                        for t in tests],
+        "recorded": {
+            "rows": ["Existing tests", "Plain AI, 1 call", "Plain AI, 6 calls", "Plain AI, same tokens as Blitz", "Blitz"],
+            "before": {"Existing tests": bool(b["arms"]["existing"].get("catch")),
+                       "Plain AI, 1 call": bool(b["arms"]["oneshot"].get("catch")),
+                       "Plain AI, 6 calls": bool(b["arms"]["oneshot_matched"].get("catch")),
+                       "Blitz": bool(b["arms"]["blitz"].get("catch"))},
+            "after": {"Existing tests": bool(a["arms"]["existing"].get("catch")),
+                      "Plain AI, 1 call": bool(a["arms"]["oneshot"].get("catch")),
+                      "Plain AI, 6 calls": bool(a["arms"]["oneshot_matched"].get("catch")),
+                      "Blitz": bool(a["arms"]["blitz"].get("catch"))},
+            "notes": {"Plain AI, 6 calls": "first run: min(6, Blitz's calls) one-shot calls; Dec 18 run: 6 calls",
+                      "Plain AI, same tokens as Blitz": "not run for TypeScript (either run)"},
+        },
+    }
+    rec = data["recorded"]
+    assert rec["after"]["Blitz"] and rec["before"]["Blitz"], rec
+    assert not any(v for k, v in rec["after"].items() if k != "Blitz"), rec
+    assert not any(v for k, v in rec["before"].items() if k != "Blitz"), rec
+    assert "oneshot_token_matched" not in a["arms"] and "oneshot_token_matched" not in b["arms"]
+    TS_OUT.write_text(json.dumps(data, indent=1) + "\n")
+    print(f"wrote {TS_OUT.relative_to(ROOT)} ({TS_OUT.stat().st_size // 1024} KB)")
+
+
+def _existing_ts_tests(trees, rel):
+    """The existing tests as the benchmark ran them: the buggy commit's test file (prepare_trees
+    copies it into the fixed tree too)."""
+    return (trees / "fixed" / rel).read_text()
+
+
 if __name__ == "__main__":
-    main()
+    build_python()
+    build_ts()

@@ -93,6 +93,12 @@ assertion. Per-case results, the misses and why, earlier runs and every replay:
   runs in your browser (Pyodide). The check needs no key. AI test writing: **free demo key** for the
   bundled examples (capped; the page shows a badge "Free demo AI: on (N left today)" or says it is
   off), your own key for custom code.
+- **Real bugs, checked in your browser (no key, no AI call):** Blitz's saved tests for two real
+  open-source regressions that every plain-AI baseline missed, run live on the buggy and fixed
+  commits, with a clean control on the fixed commit:
+  [boltons (Python)](https://blitz-tests.pages.dev/live.html?example=realbug) — fast check +
+  full pytest; [ufo (TypeScript)](https://blitz-tests.pages.dev/live.html?example=realbug-ts) — the
+  TypeScript compiler + a minimal Vitest shim (the token-matched arm was not run for that case).
 - **Recorded runs:** [demo.html](https://blitz-tests.pages.dev/demo.html?example=password&race=1)
   (swarm + parallel vs one at a time).
 - **CLI:** `blitz run path/to/project` — Python (pytest), TypeScript (Vitest/Jest), Rust (beta,

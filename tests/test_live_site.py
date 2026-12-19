@@ -162,7 +162,7 @@ def test_realbug_bundle_and_page():
                    "fast check", "full pytest", "The verdict follows pytest", "how it was chosen"):
         assert needle.lower() in js.lower(), needle
     live = (ROOT / "site_src" / "live.js").read_text()
-    assert 'example") === "realbug"' in live and "live.runFast" in live and "live.runPytest" in live
+    assert '/^realbug/.test(' in live and "live.runFast" in live and "live.runPytest" in live
     b = (ROOT / "scripts" / "build_site.py").read_text()
     assert "realbug.js" in b and "realbug.json" in b
 

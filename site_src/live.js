@@ -199,7 +199,8 @@
     }
   }
   // the Real bug example (realbug.js) runs a bundled real project in both verifiers; no AI
-  live.realbug = new URLSearchParams(location.search).get("example") === "realbug";
+  // (realbug-ts.js runs the TypeScript one in its own worker); neither page auto-starts the AI swarm
+  live.realbug = /^realbug/.test(new URLSearchParams(location.search).get("example") || "");
   live.runFast = async (files, tests) => {
     if (fast.broken) throw new Error("fast verifier unavailable in this browser");
     fastWorker();
@@ -209,7 +210,9 @@
   live.runPytest = (files, tests) => py("run_project", [files, tests], INIT_TIMEOUT_MS);
   live.pythonReady = () => pythonReadyFlag;
   // start both now (live.js runs in <head>): the wasm download and the worker
-  if (typeof Worker === "function") { try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; } }
+  if (typeof Worker === "function" && new URLSearchParams(location.search).get("example") !== "realbug-ts") {
+    try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; }
+  }
 
   // ---- Fireworks (user's own key) -----------------------------------------------------
   // read a streamed (SSE) chat completion: text, served model, usage (last chunk) and time to first token
@@ -988,8 +991,9 @@
       if (typeof window.initAiStatus === "function") window.initAiStatus();
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
-    startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
-    if (!fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
+    const tsOnly = new URLSearchParams(location.search).get("example") === "realbug-ts";   // TypeScript page: no Python needed
+    if (!tsOnly) startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
+    if (!tsOnly && !fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
     if (!live.realbug) autoStart();  // bundled example: precomputed results at once, AI swarm right away
     demoStatusP.then((d) => {
       const badge = document.getElementById("live-demo-badge");

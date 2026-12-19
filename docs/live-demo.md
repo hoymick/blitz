@@ -164,5 +164,32 @@ arm's recorded verdict. boltons files are bundled unmodified (BSD 3-clause). Pla
 `test_blitz_tableutils.py`. `node tests/js/realbug.test.mjs` runs the shipped MicroPython harness
 on the bundled files (buggy fails by assertion, fixed passes, twice each, fresh import).
 
+## Real bug example, TypeScript (no key, no AI call): `live.html?example=realbug-ts`
+
+`ts-ufo-4d024df` from the 4 TypeScript smoke cases (unjs/ufo): `parseQuery` built its result on
+`{}`, so query keys like `toString` collided with `Object.prototype`; the fix uses a
+null-prototype object. Chosen by a rule stated on the page: the only TypeScript case Blitz caught
+in both runs while the existing tests, plain one-shot and plain six-call (first run: min(6,
+Blitz's calls)) all missed. **The token-matched arm was not run for this case** (nor for any
+TypeScript case); the page says so and makes no same-tokens claim. In the Dec 18 run Blitz,
+one-shot and six-call each caught 2/4 TypeScript bugs (plain AI caught `ufo-5cd9e67`, Blitz did not).
+
+The page bundles ufo's `src/*.ts` at both commits (unmodified, MIT), the existing tests (the
+buggy commit's `test/query.test.ts`, as the benchmark ran them) and Blitz's 2 saved catching Vitest
+tests (each with a Download button). In a Web Worker (`site_src/ts-verify.js`) the real
+TypeScript compiler (typescript@5.9.3 from jsDelivr, ~1.5 MB compressed, transpile only — no type
+check) turns every file into CommonJS, a small loader resolves the relative imports (ufo's modules
+import each other in cycles), and a minimal Vitest shim (`site_src/ts_verify_harness.js`:
+describe / test / expect with toBe, toEqual, toStrictEqual, toMatchObject, … and `.not`) runs
+the tests. A failed `expect` is an assertion failure; any other exception is a crash, so the
+strict rule still applies. It is not real Vitest; the verdicts match what real Vitest recorded in
+the benchmark run. The page doesn't load Pyodide or MicroPython.
+
+Playwright (local): existing tests 30 passed on the buggy commit; both Blitz tests FAILED
+(assertion) on the buggy commit and PASSED on the fixed one; control on the fixed commit: "No
+verified finding — nothing to fix"; all verdicts 2.3 s after page load; 0 AI calls; both
+downloads work. `node tests/js/ts_verify.test.mjs` runs the shipped harness with the same pinned
+compiler (shim self-test + the bundled ufo files).
+
 ---
 [← Back to the README](../README.md)

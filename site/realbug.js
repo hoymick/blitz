@@ -10,10 +10,6 @@
  * The verdict follows pytest whenever pytest has run; the fast check is shown next to it.
  */
 (function () {
-  if (new URLSearchParams(location.search).get("example") !== "realbug") return;
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const S = { data: null, fast: {}, pytest: {}, pyErr: null, fastErr: null };
-
   const CSS = `
   #realbug{max-width:1100px;margin:22px auto 60px;padding:0 24px;font-size:14.5px;color:var(--text-2)}
   #realbug h1{font-size:24px;color:var(--text);margin:0 0 6px}
@@ -31,6 +27,11 @@
   #realbug .rb-found{border-color:var(--brand-border);background:var(--brand-soft)}
   #realbug .step{display:inline-block;min-width:22px;height:22px;border-radius:11px;background:var(--brand-strong);color:#fff;text-align:center;font:700 12.5px/22px var(--font);margin-right:6px}
   `;
+  window.BlitzRealbugCSS = CSS;   // shared with realbug-ts.js
+  if (new URLSearchParams(location.search).get("example") !== "realbug") return;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const S = { data: null, fast: {}, pytest: {}, pyErr: null, fastErr: null };
+
 
   const verdictCell = (r, want) => {
     if (!r) return `<span class="wait">running…</span>`;
@@ -83,7 +84,7 @@
     root.innerHTML = `
       <h1>Real bug: ${esc(d.repo)} — ${esc(d.title)}</h1>
       <div class="rb-note">No key, no AI call on this page: the test below was written by Blitz in an earlier benchmark run and is
-        checked here, live, in your browser.</div>
+        checked here, live, in your browser. <a href="live.html?example=realbug-ts">The TypeScript real bug (ufo) →</a></div>
       <div class="rb-card">
         <h2>Where this comes from and how it was chosen</h2>
         <div>From Blitz's <strong>Python-10 set</strong>: 10 real bug fixes from more-itertools, toolz and boltons (buggy and fixed
