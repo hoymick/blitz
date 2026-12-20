@@ -65,6 +65,31 @@ def detect_framework(root):
     return None
 
 
+def typecheck_enabled(root):
+    """True when the project's own test run type-checks its TypeScript.
+
+    Vitest: `typecheck: { enabled: true }` in vite/vitest config. Jest: ts-jest (it type-checks by
+    default). Then a type-only change can be caught, so it is not excluded from the score."""
+    root = Path(root)
+    try:
+        if detect_framework(root) == "jest":
+            pkg = (root / "package.json").read_text(encoding="utf-8", errors="replace") if (root / "package.json").exists() else ""
+            confs = "".join(p.read_text(encoding="utf-8", errors="replace")
+                            for p in root.glob("jest.config.*") if p.is_file())
+            return "ts-jest" in pkg or "ts-jest" in confs
+        for pat in ("vite.config.*", "vitest.config.*", "vitest.workspace.*"):
+            for p in root.glob(pat):
+                if not p.is_file():
+                    continue
+                text = p.read_text(encoding="utf-8", errors="replace")
+                if re.search(r"typecheck\s*:\s*\{[^}]*enabled\s*:\s*true", text, re.S) \
+                        or re.search(r"typecheck\s*:\s*true\b", text):
+                    return True
+    except OSError:
+        return False
+    return False
+
+
 def _is_test(rel):
     name = rel.name
     return any(m in name for m in TEST_MARKERS) or "__tests__" in rel.parts
@@ -436,7 +461,27 @@ class JsProject(Project):
                 for m in muts:
                     self.mutants.append({**m, "id": next_id, "file": rel, "module": rel})
                     next_id += 1
+        self._classify_noise()
         return self.mutants
+
+    def _classify_noise(self):
+        """Mark comment-only mutants (and TypeScript type-only mutants, unless the project's test
+        run type-checks) as excluded: they cannot change runtime behaviour, so they are not
+        missed behaviour and are kept out of the score."""
+        typecheck = typecheck_enabled(self.root)
+        by_file = {}
+        for m in self.mutants:
+            by_file.setdefault(m["file"], []).append(m)
+        for rel, ms in by_file.items():
+            try:
+                labels = js_runtime.classify_mutants(self.sources_text[rel], rel, [m["code"] for m in ms])
+            except js_runtime.JsError:
+                continue
+            for m, label in zip(ms, labels):
+                if label == "type-only" and typecheck:
+                    continue
+                if label in ("docstring-only", "type-only"):
+                    m["excluded"] = label
 
     # -- verified tests → files ------------------------------------------------------------
     def import_spec(self, rel):

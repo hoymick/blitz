@@ -205,3 +205,35 @@ def test_version_file_overlays(tmp_path):
         "src/shipcalc/_version.py": "__version__ = '1.2.3'\n"}
     (tmp_path / "src" / "shipcalc" / "_version.py").write_text("local\n")
     assert project.version_file_overlays(None, tmp_path, ["src"], site=site) == {}
+
+
+def test_docstring_only_smart_mutant_is_excluded_from_score(proj, monkeypatch):
+    # a docstring-only mutant cannot change behaviour: it is not missed behaviour, so it is
+    # excluded from the score, not judged, and the report says how many were excluded and why
+    src = proj / "src" / "shipcalc" / "docs.py"
+    src.write_text('def greet(name):\n    """Say hello to name."""\n    return "hi " + name\n')
+    (proj / "tests" / "test_docs.py").write_text(
+        'from shipcalc.docs import greet\n\n\ndef test_greet():\n    assert greet("a") == "hi a"\n')
+    before_line = '    """Say hello to name."""'
+    after_line = '    """Say hello to a name."""'
+
+    def fake_smart(text, chat_fn, start_id=0, existing_codes=(), **kw):
+        return ([{"id": 0, "line": 2, "before": before_line, "after": after_line,
+                  "why": "docstring wording", "smart": True,
+                  "code": text.replace(before_line, after_line)}], None, None)
+
+    monkeypatch.setattr(project, "generate_smart_mutants", fake_smart)
+    monkeypatch.setattr(project.ai, "is_enabled", lambda: True)
+    out = run_project(proj, include=["docs.py"], smart=True)
+    run = out["run"]
+    assert run["excluded"] == {"docstring-only": 1} and run["excluded_total"] == 1
+    excluded = [m for m in out["mutants"] if m["status"] == "excluded"]
+    assert len(excluded) == 1 and excluded[0]["excluded"] == "docstring-only"
+    assert project.excluded_lines(run) == ["1 excluded: docstring-only"]
+    # the score counts only the mutants that can change behaviour (here: the rule-based one)
+    counted = [m for m in out["mutants"] if m["status"] not in ("skipped", "uncompiled", "excluded")]
+    assert run["total"] == len(counted) == 1
+    assert run["caught"] + run["missed"] + run["timeouts"] == run["total"]
+    from blitz.report import render
+    html = render(out)
+    assert "excluded: docstring-only" in html and "not counted in the score" in html

@@ -23,7 +23,7 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn
 from rich.table import Table
 
 from blitz import __version__, ai, fixer
-from blitz.project import (DEFAULT_BASELINE_TIMEOUT, DEFAULT_BUDGET_SECONDS, DEFAULT_MAX_FILES,
+from blitz.project import (DEFAULT_BASELINE_TIMEOUT, DEFAULT_BUDGET_SECONDS, DEFAULT_MAX_FILES, excluded_lines,
                            DEFAULT_MAX_MUTANTS_PER_FILE, ProjectError, run_project)
 
 console = Console(stderr=True, highlight=False)
@@ -137,6 +137,7 @@ def _summary(out, show_all=False):
               + (f" ({run['smart']} 🧠 AI)" if run.get("smart") else "")
               + (f" · {run['skipped']} skipped (budget)" if run.get("skipped") else "")
               + (f" · {run['uncompiled']} didn't compile (not counted)" if run.get("uncompiled") else "")
+              + "".join(f" · {part}" for part in excluded_lines(run))
               + f" · judged in {run['run_ms'] / 1000:.1f}s")
     if fix.get("rescore_skipped"):
         detail += "\n⏱ re-score skipped (budget)"

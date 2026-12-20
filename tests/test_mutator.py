@@ -85,3 +85,12 @@ def test_generate_mutants_lines_filter_matches_full_list():
         want = [(m["line"], m["before"], m["after"], m["code"]) for m in full if m["line"] == line]
         assert [(m["line"], m["before"], m["after"], m["code"]) for m in part] == want
     assert generate_mutants(src, lines={999})[0] == []
+
+
+def test_classify_docstring_and_comment_only_mutants():
+    from blitz.mutator import classify_mutant
+    src = 'def f(x):\n    """Add one."""\n    # a note\n    return x + 1\n'
+    assert classify_mutant(src, src.replace("Add one.", "Add 1.")) == "docstring-only"
+    assert classify_mutant(src, src.replace("# a note", "# another note")) == "docstring-only"
+    assert classify_mutant(src, src.replace("x + 1", "x - 1")) is None
+    assert classify_mutant(src, "def f(x):\n    return (") is None   # broken code is not classified

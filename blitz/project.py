@@ -35,7 +35,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from blitz import ai, fixer
-from blitz.mutator import generate_mutants
+from blitz.mutator import classify_mutant, generate_mutants
 from blitz.runner import eval_call, safe_env
 from blitz.smart_mutants import generate_smart_mutants
 
@@ -68,6 +68,22 @@ class ProjectError(Exception):
 
 class BudgetExpired(ProjectError):
     """The end-to-end budget ran out before the work finished (a fast-path run is incomplete)."""
+
+# Mutants excluded from the behaviour score because they cannot change behaviour. Every report
+# shows how many were excluded and why, so a higher score is not mistaken for better coverage.
+EXCLUDED_LABELS = {
+    "docstring-only": "docstring-only",
+    "type-only": "type-only, not checked by a runtime test runner",
+}
+
+
+def excluded_lines(summary):
+    """Human-readable 'N excluded: reason' parts from a run summary (empty when none)."""
+    parts = []
+    for reason, n in sorted((summary.get("excluded") or {}).items()):
+        if n:
+            parts.append(f"{n} excluded: {EXCLUDED_LABELS.get(reason, reason)}")
+    return parts
 
 
 # --- detection -----------------------------------------------------------------
@@ -961,7 +977,16 @@ class Project:
                 for m in whole:
                     self.mutants.append({**m, "id": next_id, "file": rel, "module": mod})
                     next_id += 1
+        self._classify_noise()
         return self.mutants
+
+    def _classify_noise(self):
+        """Mark docstring/comment-only mutants as excluded: they cannot change behaviour, so
+        they are not missed behaviour and stay out of the score."""
+        for m in self.mutants:
+            reason = classify_mutant(self.sources_text.get(m["file"], ""), m.get("code", ""))
+            if reason:
+                m["excluded"] = reason
 
     def file_baselines(self, deadline=None, fast=False):
         """Run each file's relevant tests once (clean) to get a per-mutant timeout.
@@ -1003,13 +1028,18 @@ class Project:
         `deadline` (perf_counter time) is the end-to-end budget: mutants not started by then are
         "skipped" (deferred), and the summary says so (`status: incomplete`)."""
         self.emit({"type": "start", "total": len(self.mutants), "mutants": [
-            {k: m.get(k) for k in ("id", "line", "before", "after", "file", "smart", "why")} for m in self.mutants]})
+            {k: m.get(k) for k in ("id", "line", "before", "after", "file", "smart", "why", "excluded")} for m in self.mutants]})
         started = time.perf_counter()
         hard = deadline if deadline is not None else started + budget_seconds
         judged = []
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             futures = {}
             for m in self.mutants:
+                if m.get("excluded"):   # docstring/comment-only (or type-only) noise: not judged, not scored
+                    jm = {**m, "status": "excluded"}
+                    judged.append(jm)
+                    self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
+                    continue
                 futures[pool.submit(self._judge_budgeted, m, started, budget_seconds, hard)] = m
             for fut in as_completed(futures):
                 m = futures[fut]
@@ -1033,7 +1063,7 @@ class Project:
                     self.emit({"type": "mutant", "mutant": {k: v for k, v in jm.items() if k != "code"}})
         ms = int((time.perf_counter() - started) * 1000)
         judged.sort(key=lambda m: m["id"])
-        counted = [m for m in judged if m["status"] not in ("skipped", "uncompiled")]   # uncompiled: not counted
+        counted = [m for m in judged if m["status"] not in ("skipped", "uncompiled", "excluded")]
         caught = sum(1 for m in counted if m["status"] == "caught")
         by_file = {}
         for m in counted:
@@ -1046,6 +1076,9 @@ class Project:
             "missed": sum(1 for m in counted if m["status"] == "missed"),
             "timeouts": sum(1 for m in counted if m["status"] == "timeout"),
             "uncompiled": sum(1 for m in judged if m["status"] == "uncompiled"),
+            "excluded": {r: sum(1 for m in judged if m.get("excluded") == r)
+                         for r in sorted({m.get("excluded") for m in judged if m.get("excluded")})},
+            "excluded_total": sum(1 for m in judged if m.get("excluded")),
             "skipped": sum(1 for m in judged if m["status"] == "skipped"),
             "tested": len(counted),
             "deferred": sum(1 for m in judged if m["status"] == "skipped"),
@@ -1374,6 +1407,7 @@ def open_project(path, **kwargs):
 
 def _empty_run(planned):
     return {"score": None, "total": 0, "caught": 0, "missed": 0, "timeouts": 0, "uncompiled": 0,
+            "excluded": {}, "excluded_total": 0,
             "skipped": planned, "tested": 0, "deferred": planned, "budget_expired": True,
             "status": "incomplete", "smart": 0, "run_ms": 0, "by_file": {}}
 
@@ -1519,7 +1553,7 @@ def fix_project(project, swarm=fixer.DEFAULT_SWARM, ultrafast=False, emit=None, 
                      and (mutant_ids is None or m["id"] in mutant_ids)), key=lambda m: m["id"])
     if not missed:
         return None
-    counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled")]
+    counted = [m for m in project.judged if m["status"] not in ("skipped", "uncompiled", "excluded")]
     score_before = round(sum(1 for m in counted if m["status"] == "caught") / len(counted) * 100)
     emit({"type": "fix_start", "missed": len(missed), "swarm": swarm})
     last = getattr(project, "last_run_summary", None)

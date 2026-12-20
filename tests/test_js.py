@@ -219,3 +219,51 @@ def test_js_baseline_aborts_when_nothing_passes(jsproj):
     from blitz.project import ProjectError, run_project
     with pytest.raises(ProjectError, match="don't pass before mutation"):
         run_project(jsproj, include=["fees.ts"])
+
+
+def test_classify_mutants_type_only_and_comment_only():
+    src = ("export interface Opts {\n  default?: Resolvable<string>;\n}\n\n"
+           "export function run(opts: Opts): string {\n  // note\n  return opts.default ?? \"x\";\n}\n")
+    codes = [
+        src.replace("default?: Resolvable<string>;", "default?: Resolvable<number>;"),
+        src.replace("// note", "// other"),
+        src.replace('?? "x"', '?? "y"'),
+    ]
+    assert js_runtime.classify_mutants(src, "src/types.ts", codes) == ["type-only", "docstring-only", None]
+
+
+def test_js_plan_excludes_type_only_mutants_unless_typechecked(tmp_path, monkeypatch):
+    from blitz import js_project as jp
+    (tmp_path / "src").mkdir()
+    (tmp_path / "test").mkdir()
+    (tmp_path / "package.json").write_text(
+        '{"name": "t", "version": "1.0.0", "type": "module", "private": true,'
+        ' "scripts": {"test": "vitest run"}, "devDependencies": {"vitest": "5.1.2"}}\n')
+    (tmp_path / "src" / "types.ts").write_text(
+        "export interface Opts {\n  default?: Resolvable<string>;\n}\n\n"
+        "export function clamp(x: number) {\n  if (x > 10) return 10;\n  return x;\n}\n\n"
+        "export function run(opts: Opts): string {\n  // note\n  return opts.default ?? \"x\";\n}\n")
+    (tmp_path / "test" / "types.test.ts").write_text(
+        'import { test, expect } from "vitest";\nimport { clamp, run } from "../src/types";\n\n'
+        'test("clamp and run", () => {\n  expect(clamp(3)).toBe(3);\n  expect(run({})).toBe("x");\n});\n')
+    before = "  default?: Resolvable<string>;"
+    after = "  default?: Resolvable<number>;"
+
+    def fake_smart(code, chat_fn, start_id=0, existing_codes=(), **kw):
+        return ([{"id": 0, "line": 2, "before": before, "after": after, "why": "type", "smart": True,
+                  "code": code.replace(before, after)}], None, None)
+
+    monkeypatch.setattr(jp, "generate_smart_mutants", fake_smart)
+    monkeypatch.setattr(jp.ai, "is_enabled", lambda: True)
+    p = jp.JsProject(tmp_path)
+    p.plan(smart=True)
+    ex = [m for m in p.mutants if m.get("smart")]
+    assert len(ex) == 1 and ex[0].get("excluded") == "type-only"
+    assert any(m["status"] if "status" in m else not m.get("excluded") for m in p.mutants)
+    # with a type checker in the project's test run, the type-only mutant is judged normally
+    (tmp_path / "vitest.config.ts").write_text(
+        "export default { test: { typecheck: { enabled: true } } };\n")
+    p2 = jp.JsProject(tmp_path)
+    p2.plan(smart=True)
+    ex2 = [m for m in p2.mutants if m.get("smart")]
+    assert len(ex2) == 1 and "excluded" not in ex2[0]

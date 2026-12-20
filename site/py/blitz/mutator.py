@@ -175,3 +175,38 @@ def generate_mutants(source, lines=None, limit=None, near=None, near_radius=40):
             }
         )
     return mutants, baseline
+
+
+# --- noise classification: changes that cannot change behaviour ---------------------------
+# Docstring/comment-only and (for TypeScript) type-only changes are not missed behaviour:
+# they are excluded from the score and reported as excluded, with the reason.
+
+def _without_docstrings(tree):
+    """A copy of `tree` with module/class/function docstrings removed."""
+    tree = copy.deepcopy(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = list(node.body)
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+                    and isinstance(body[0].value.value, str):
+                body = body[1:]
+            node.body = body or [ast.Pass()]
+    return tree
+
+
+def classify_mutant(source, mutant_code):
+    """'docstring-only' when the mutant changes only docstrings, comments or formatting.
+
+    Comments and whitespace never appear in an AST, so `ast.dump` compares code structure only.
+    Returns None for a mutant that changes runtime behaviour (or does not parse).
+    """
+    try:
+        original = ast.parse(source)
+        mutated = ast.parse(mutant_code)
+    except SyntaxError:
+        return None
+    if ast.dump(original) == ast.dump(mutated):
+        return "docstring-only"            # comment / whitespace-only change
+    if ast.dump(_without_docstrings(original)) == ast.dump(_without_docstrings(mutated)):
+        return "docstring-only"
+    return None

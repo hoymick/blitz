@@ -133,6 +133,12 @@ def parse_check(code, filename):
     return out["ok"], out["normalized"] if out["ok"] else out["error"]
 
 
+def classify_mutants(code, filename, codes):
+    """Per mutant: "docstring-only" (comments/whitespace only), "type-only" (TypeScript type
+    syntax only, erased at runtime) or None (changes runtime behaviour)."""
+    return helper("classify", code=code, filename=filename, codes=list(codes))["labels"]
+
+
 def normalize_many(codes, filename):
     return helper("normalize_many", codes=list(codes), filename=filename)["normalized"]
 

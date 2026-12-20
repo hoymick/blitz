@@ -372,6 +372,9 @@
     .badge.timeout { color: var(--timeout); background: #FFFBEB; }
     .badge.fixed { color: var(--fixed); background: #F0FDFA; }
     .badge.pending { color: var(--muted-2); background: var(--bg-2); }
+    .badge.excluded { color: var(--muted-2); background: var(--bg-2); }
+    .card.excluded { border-left-color: var(--line-2); opacity: 0.72; }
+    .act .dot.excluded { background: var(--muted-2); }
     .badge.writing, .badge.verifying { color: var(--accent-hover); background: var(--accent-soft); }
     .badge.writing::after, .badge.verifying::after { content: "…"; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0.3; } }
@@ -1058,12 +1061,23 @@
     function shortModel(m) {
       return String(m || "").replace(/^accounts\/[^/]+\/(models|routers)\//, "").replace(/-\d{4}-/, "-");
     }
+    const EXCLUDED_LABELS = { "docstring-only": "docstring-only", "type-only": "type-only, not checked by a runtime test runner" };
+    function excludedText(ev) {
+      return Object.entries(ev.excluded || {}).filter(([, n]) => n)
+        .map(([r, n]) => ` · ${n} excluded: ${EXCLUDED_LABELS[r] || r}`).join("");
+    }
     function cardHtml(m, i) {
       const f = state.fix[m.id];
       const eq = state.equiv[m.id];
       let cls = m.status, badge = `<span class="badge ${m.status}">${m.status}</span>`;
       let tags = "";
       let extra = "";
+      if (m.excluded) {
+        const lbl = EXCLUDED_LABELS[m.excluded] || m.excluded;
+        cls = "excluded";
+        badge = `<span class="badge excluded" title="excluded from the score: cannot change behaviour">excluded: ${esc(lbl)}</span>`;
+        extra += `<div class="why">excluded: ${esc(lbl)} — not counted in the score (not missed behaviour)</div>`;
+      }
       if (m.status === "missed") extra += whyHtml(m);
       if (m.security && m.impact) extra += `<div class="why sec">If this shipped: ${esc(m.impact)}</div>`;
       else if (m.smart && m.why) extra += `<div class="why ai">AI: ${esc(m.why)}</div>`;
@@ -1379,8 +1393,8 @@
             if (!state.run) return;
             const i = state.run.mutants.findIndex((m) => m.id === ev.mutant.id);
             if (i !== -1) state.run.mutants[i] = ev.mutant;
-            const kind = ev.mutant.status === "caught" ? "caught" : ev.mutant.status === "missed" ? "missed" : "timeout";
-            log(kind, `Mutant #${ev.mutant.id} ${ev.mutant.status}${ev.mutant.smart ? " (🧠 AI)" : ""}`);
+            const kind = ev.mutant.status === "excluded" ? "excluded" : ev.mutant.status === "caught" ? "caught" : ev.mutant.status === "missed" ? "missed" : "timeout";
+            log(kind, `Mutant #${ev.mutant.id} ${ev.mutant.status}${ev.mutant.excluded ? " (" + ev.mutant.excluded + ")" : ""}${ev.mutant.smart ? " (🧠 AI)" : ""}`);
             scheduleRender();
           } else if (ev.type === "done") {
             if (!state.run) return;
@@ -1396,7 +1410,7 @@
               ? `Mutation run: precomputed for this bundled example (deterministic — same result every time): ${ev.total} mutants, ${ev.score}% caught. The AI test writing and every verification below are live.`
               : `Mutation run: ${(ev.run_ms / 1000).toFixed(1)}s for ${ev.total} mutants${ev.smart ? ` (${ev.smart} from AI)` : ""}` +
                 (ev.smart_ms != null ? ` · smart mutants: ${(ev.smart_ms / 1000).toFixed(1)}s` : "") +
-                (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "");
+                (ev.uncompiled ? ` · ${ev.uncompiled} didn't compile (not counted)` : "") + excludedText(ev);
             renderGrid();
             log("accent", `Run done: ${ev.score}% (${ev.caught}/${ev.total} caught) in ${(ev.run_ms / 1000).toFixed(1)}s`);
             if (ev.missed > 0 && state.aiEnabled) fixBtn.style.display = "inline-flex";

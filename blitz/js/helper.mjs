@@ -115,6 +115,63 @@ function normalized(ast) {
     .map((t) => String(t.value ?? (t.type && t.type.label) ?? "")).join(" ");
 }
 
+// --- noise classification: comment-only and TypeScript type-only mutants -----------------
+// A mutant that only changes comments/whitespace (same tokens) or only TypeScript type
+// syntax (same runtime AST: every pure type position erased) cannot change runtime behaviour.
+const SHAPE_SKIP = new Set(["loc", "start", "end", "range", "leadingComments", "trailingComments",
+  "innerComments", "extra", "typeAnnotation", "typeParameters", "typeArguments", "returnType",
+  "superTypeParameters", "implements", "predicate", "variance", "accessibility", "optional",
+  "definite", "declare", "abstract", "override", "readonly", "asserts"]);
+const TS_RUNTIME = new Set(["TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression",
+  "TSInstantiationExpression"]);
+
+function runtimeShape(node) {
+  if (node === null || typeof node !== "object") return node;
+  if (Array.isArray(node)) return node.map(runtimeShape);
+  const t = node.type;
+  if (typeof t === "string") {
+    if (t.startsWith("TS")) {
+      if (TS_RUNTIME.has(t)) return runtimeShape(node.expression);          // erased wrapper
+      if ((t === "TSEnumDeclaration" || t === "TSModuleDeclaration" || t === "TSExportAssignment"
+           || t === "TSImportEquals") && !node.declare) {
+        // runtime constructs: fall through and keep their shape
+      } else {
+        return null;                                                       // pure type syntax: erased
+      }
+    }
+    if (t === "ImportDeclaration" && node.importKind === "type") return null;
+    if (t === "ExportNamedDeclaration" && node.exportKind === "type") return null;
+    if (t === "ExportAllDeclaration" && node.exportKind === "type") return null;
+    if (t === "ImportSpecifier" && node.importKind === "type") return null;
+    if (t === "ExportSpecifier" && node.exportKind === "type") return null;
+  }
+  const o = {};
+  if (typeof t === "string") o.type = t;
+  for (const k of Object.keys(node)) {
+    if (k === "type" && typeof t === "string") continue;
+    if (SHAPE_SKIP.has(k)) continue;
+    o[k] = runtimeShape(node[k]);
+  }
+  return o;
+}
+
+function classify(code, filename, codes) {
+  let base;
+  try { base = parseCode(code, filename); } catch (e) { return { labels: codes.map(() => null) }; }
+  const baseNorm = normalized(base);
+  const baseShape = JSON.stringify(runtimeShape(base.program));
+  return {
+    labels: codes.map((c) => {
+      if (typeof c !== "string" || c === code) return null;
+      let ast;
+      try { ast = parseCode(c, filename); } catch (e) { return null; }
+      if (normalized(ast) === baseNorm) return "docstring-only";          // comment/whitespace-only
+      if (JSON.stringify(runtimeShape(ast.program)) === baseShape) return "type-only";
+      return null;
+    }),
+  };
+}
+
 function exportsOf(code, filename) {
   const ast = parseCode(code, filename);
   const names = new Set();
@@ -305,6 +362,8 @@ process.stdin.on("end", () => {
       } catch (e) {
         out = { ok: false, error: String(e.message || e), normalized: null };
       }
+    } else if (req.cmd === "classify") {
+      out = classify(req.code, req.filename, req.codes || []);
     } else if (req.cmd === "normalize_many") {
       out = { normalized: req.codes.map((c) => { try { return normalized(parseCode(c, req.filename)); } catch (e) { return null; } }) };
     } else if (req.cmd === "security") {
