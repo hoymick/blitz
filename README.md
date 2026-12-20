@@ -55,6 +55,31 @@ reports "2 holes found · 2 proven tests added".
 
 Green tests are a claim, not evidence. Blitz checks the claim.
 
+## Who it's for and what it saves
+
+**The user:** a developer on a small team who lets an AI coding agent (Claude Code, Cursor, Codex)
+write features and merges several AI-written PRs a week. The agent's tests pass; nobody knows what
+they actually check.
+
+**The workflow:** the agent opens the PR → the Blitz PR bot posts one comment with the score for
+the changed lines, the missed behaviours, and a verified test for each → you merge. The real bot
+comment on this repo's own PR #1:
+[github.com/hoymick/blitz/pull/1#issuecomment-7740245170](https://github.com/hoymick/blitz/pull/1#issuecomment-7740245170)
+— setup is one GitHub Action ([docs/pr-bot.md](docs/pr-bot.md)).
+
+**What it costs and how long it takes** — only numbers measured in this repo:
+
+| | Measured | Where |
+|---|---|---|
+| AI cost per PR check | **~$0.04** ($0.41 across 10 unseen-bug cases, 396k tokens; estimate from published Fireworks Nexus rates) | [held-out round 3, corrected](benchmarks/heldout3_corrected_results.json) |
+| First verified test | median **4.5 s** over 10 real-repo bugs · median 22.1 s on round 3's 10 unseen bugs | [regressions_results.json](benchmarks/regressions_results.json) · [heldout3_corrected_results.json](benchmarks/heldout3_corrected_results.json) |
+| Full PR check | median **71 s** over the same 10 real-repo bugs · **59.4 s** on this repo's PR #1 | same · [docs/pr-bot.md](docs/pr-bot.md) |
+| Delivers a proven test | **7/10** unseen cases (a test that runs, passes on the fixed code and fails by assertion on the bug) | [docs/results.md](docs/results.md) |
+
+*Assumption: your PR and test suite look like our benchmark cases — small real logic changes in
+Python/TypeScript libraries with existing test suites.* The agent-side Stop hook (before any AI
+step) uses plain AST mutants and makes no AI calls, so that check is free.
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
