@@ -5,10 +5,10 @@
 [![CI](https://github.com/hoymick/blitz/actions/workflows/ci.yml/badge.svg)](https://github.com/hoymick/blitz/actions/workflows/ci.yml)
 [![Blitz score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hoymick/blitz/main/blitz-badge.json)](docs/badge.md)
 
-**The referee for AI coding agents.** Your coding agent says "all tests pass ✅ ready to merge".
-Blitz proves whether those tests would actually catch a bug — before you merge: it plants small
-bugs in the change, shows which ones the tests miss, then writes the missing tests and proves each
-one (it fails on the bug and passes on the code).
+**The referee for AI coding agents.** Your AI agent's PR is green. Blitz finds the behaviour its
+tests missed and hands you a regression test you can merge, proven to fail on the bug. It plants
+small bugs in the change, shows which ones the tests miss, then writes the missing tests and proves
+each one (it fails on the bug and passes on the code).
 
 `Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust (beta)** · MIT
 
