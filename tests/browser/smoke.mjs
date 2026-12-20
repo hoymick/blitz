@@ -38,9 +38,11 @@ const waitText = (page, sel, re, timeout = LIMIT) =>
 // Python tab: the bundled example runs on load; the proof card shows a test that FAILS on the
 // planted bug and PASSES on the real code (verified in the browser)
 await check("Python tab (vote): proof card", "/live.html?example=vote", async (page) => {
-  await waitText(page, "#proof-card", /FAILED[\s\S]*PASSED/);
+  // the fast check (MicroPython) and the pytest re-check finish in either order: wait for both
+  // verdicts, not just the FAILED/PASSED lines (which the pytest event alone already shows)
+  await waitText(page, "#proof-card", /fast check ✓[\s\S]*full pytest ✓/);
   const t = await text(page, "#proof-card");
-  if (!/fast check ✓/.test(t)) throw new Error("proof card without a passing fast check: " + t.slice(0, 300));
+  if (!/FAILED[\s\S]*PASSED/.test(t)) throw new Error("proof card without FAILED/PASSED: " + t.slice(0, 300));
   return t.split("\n").slice(0, 2).join(" · ");
 });
 
