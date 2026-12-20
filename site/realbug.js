@@ -1,11 +1,17 @@
 /*
  * "Real bug" example on live.html (?example=realbug): one real open-source regression from the
  * Python-10 set (bundled in realbug.json by scripts/build_realbug.py), checked in the browser with
- * NO key and NO AI call:
+ * NO key and NO AI call. The FIRST thing on the page is the full-runner proof:
+ *   0. "Full pytest run (recorded) · replay with no key" — a real full-pytest execution from when
+ *      the page was built (commit hashes, exact command, raw output): the project's own tests pass
+ *      on the buggy commit, and Blitz's test FAILS by assertion on buggy / PASSES on fixed, plus
+ *      the one command to replay it locally (benchmarks/replay_case.py --case <id>)
+ * Then:
  *   1. the fix (buggy and fixed commits on GitHub, the diff)
  *   2. the project's own tests pass on the buggy commit (they missed it)
  *   3. Blitz's saved test from the benchmark run, with a Download button
- *   4. that exact test: fast check (MicroPython) and full pytest (Pyodide), buggy vs fixed
+ *   4. that exact test live in the browser: "Fast check (live, in your browser)" (MicroPython),
+ *      with "Confirm with full pytest" re-running the full suite live (Pyodide)
  *   5. control: the same check on the fixed commit -> "No verified finding — nothing to fix"
  * The verdict follows pytest whenever pytest has run; the fast check is shown next to it.
  */
@@ -52,6 +58,19 @@
     const kind = f.errors ? "error" : f.failed ? (assertionOnly ? "fail" : "error") : f.passed >= 1 ? "pass" : "zero_tests";
     return { kind, summary: `${f.failed ? f.failed + " failed, " : ""}${f.errors ? f.errors + " errors, " : ""}${f.passed} passed`, output: f.output };
   };
+  // a build-time recorded full-pytest run (real CPython pytest): {passed, failed, errors, exc_kinds, output}
+  const recRun = (f) => {
+    if (!f) return { kind: null, summary: "not recorded", output: "" };
+    const isAssert = (f.exc_kinds || []).includes("AssertionError") || /AssertionError/.test(f.output || "");
+    const kind = f.errors ? "error" : f.failed ? (isAssert ? "fail" : "error") : f.passed >= 1 ? "pass" : "zero_tests";
+    return { kind, summary: `${f.failed ? f.failed + " failed, " : ""}${f.errors ? f.errors + " errors, " : ""}${f.passed} passed`, output: f.output || "" };
+  };
+  const recCell = (f, want) => {
+    const r = recRun(f);
+    if (r.kind == null) return "—";
+    const label = r.kind === "pass" ? `✅ PASSED · ${esc(r.summary)}` : r.kind === "fail" ? `❌ FAILED (assertion) · ${esc(r.summary)}` : `⚠️ ${esc(r.kind)} · ${esc(r.summary)}`;
+    return `<span class="${r.kind === want ? "ok" : "bad"}">${label}</span>`;
+  };
 
   function render() {
     const d = S.data, root = document.getElementById("realbug");
@@ -88,9 +107,43 @@
     const ctrlFast = ff && !ff.err ? ff.kind === "pass" : null;
     const ctrlPy = ctrlEx && ctrlBl ? ctrlEx.kind === "pass" && ctrlBl.kind === "pass" : null;
     const ctrlFinal = ctrlPy != null ? ctrlPy : ctrlFast;
+    // FIRST: the full-runner proof, recorded from a real full-pytest execution at build time
+    // (commit hashes, exact command, raw output), with the one no-key command to replay it
+    const bp = d.build_pytest || {}, cmd = d.pytest_cmd || "python -m pytest …";
+    const bpB = bp.buggy || {}, bpF = bp.fixed || {};
+    const fullCard = bpB[d.blitz_test.path] && bpF[d.blitz_test.path] ? `
+      <div class="rb-card rb-found" id="rb-full">
+        <h2>Full pytest run (recorded) · replay with no key</h2>
+        <div class="rb-verdict">✅ Verified finding: the project's own tests pass on the buggy commit — they miss the bug —
+          and Blitz's test FAILS by assertion on the buggy commit and PASSES on the fixed one.</div>
+        <table style="margin-top:6px">
+          <tr><th>Full pytest, recorded when this page was built</th><th>Result</th></tr>
+          <tr><td>The project's own tests (<code>${esc(E)}</code>) on the buggy commit
+            <a href="${esc(d.buggy_url)}" target="_blank" rel="noopener"><code>${esc(d.buggy.slice(0, 10))}</code></a><br>
+            <span class="rb-note">they pass — so the bug ships</span></td>
+            <td>${recCell(bpB[E], "pass")}</td></tr>
+          <tr><td>Blitz's test on the buggy commit <code>${esc(d.buggy.slice(0, 10))}</code><br>
+            <span class="rb-note">should FAIL by assertion</span></td>
+            <td>${recCell(bpB[T], "fail")}</td></tr>
+          <tr><td>Blitz's test on the fixed commit <a href="${esc(d.fixed_url)}" target="_blank" rel="noopener"><code>${esc(d.fixed.slice(0, 10))}</code></a><br>
+            <span class="rb-note">should PASS</span></td>
+            <td>${recCell(bpF[T], "pass")}</td></tr>
+        </table>
+        <div class="rb-note" style="margin-top:6px">Recorded from a real full-pytest execution (buggy
+          <code>${esc(d.buggy)}</code> → fixed <code>${esc(d.fixed)}</code>), exact command per test file:
+          <code>${esc(cmd)}</code>. Replay it locally, no key:
+          <code>.venv/bin/python benchmarks/replay_case.py --case ${esc(d.id)}</code></div>
+        <details style="margin-top:6px"><summary>Raw pytest output — Blitz's test on the buggy commit</summary>
+          <pre>${esc((recRun(bpB[T]).output || "").trim())}</pre></details>
+        <details><summary>Raw pytest output — Blitz's test on the fixed commit</summary>
+          <pre>${esc((recRun(bpF[T]).output || "").trim())}</pre></details>
+        <details><summary>Raw pytest output — the project's own tests on the buggy commit</summary>
+          <pre>${esc((recRun(bpB[E]).output || "").trim())}</pre></details>
+      </div>` : "";
     const top = final == null
-      ? `<div class="rb-card"><div class="rb-verdict wait">Checking Blitz's test on both commits (fast check, MicroPython)…</div></div>`
+      ? `<div class="rb-card"><h2>Fast check (live, in your browser)</h2><div class="rb-verdict wait">Checking Blitz's test on both commits (fast check, MicroPython)…</div></div>`
       : `<div class="rb-card ${final ? "rb-found" : ""}" id="rb-top">
+          <h2>Fast check (live, in your browser)</h2>
           <div class="rb-verdict">${final ? "✅ Verified finding: the project's tests miss a real bug, and Blitz's test catches it" : "No verified finding"}</div>
           <div>Blitz's saved test, run just now in your browser: <strong>${fb && fb.kind === "fail" ? "❌ FAILED by assertion" : esc(fb && fb.kind || "…")}</strong>
             on the buggy commit, <strong>${ff && ff.kind === "pass" ? "✅ PASSED" : esc(ff && ff.kind || "…")}</strong> on the fixed commit
@@ -102,6 +155,7 @@
       <h1>Real bug: ${esc(d.repo)} — ${esc(d.title)}</h1>
       <div class="rb-note">No key, no AI call on this page: the test below was written by Blitz in an earlier benchmark run and is
         checked here, live, in your browser. <a href="live.html?example=realbug-ts">The TypeScript real bug (ufo) →</a></div>
+      ${fullCard}
       ${top}
       <div class="rb-card">
         <h2>Where this comes from and how it was chosen</h2>

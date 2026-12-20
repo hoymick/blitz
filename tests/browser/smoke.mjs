@@ -45,13 +45,20 @@ await check("Python tab (vote): proof card", "/live.html?example=vote", async (p
 });
 
 // the referee demo: the agent's tests have holes; Blitz adds proven tests
-await check("Agent PR demo: verdict", "/live.html?example=agent-pr", async (page) => {
+await check("Agent PR demo: recorded full pytest + live verdict", "/live.html?example=agent-pr", async (page) => {
+  // the recorded full-pytest block is up front: both labels and the recorded verdicts
+  await waitText(page, "#agentpr", /Full pytest run \(recorded\) · replay with no key/);
+  const rec = await text(page, "#agentpr");
+  if (!/The agent's own tests pass on the bugged code/.test(rec)) throw new Error("recorded block verdict: " + rec.slice(0, 400));
+  if (!/\d+ passed/.test(rec) || !/FAILED \(assertion\)/.test(rec) || !replayAgentOk(rec)) throw new Error("recorded block rows: " + rec.slice(0, 400));
+  if (rec.indexOf("Full pytest run (recorded)") > rec.indexOf("Agent's tests:")) throw new Error("recorded block not up front");
   await waitText(page, "#agentpr", /Agent's tests: \d+ holes? found · \d+ proven tests? added/);
   const t = await text(page, "#agentpr");
   const m = t.match(/Agent's tests: (\d+) holes? found · (\d+) proven tests? added/);
   if (!m || +m[1] < 1 || +m[2] < 1) throw new Error("no holes / no proven tests: " + t.slice(0, 300));
-  return m[0];
+  return m[0] + " · " + (t.match(/Full pytest run \(recorded\) · replay with no key/) || [])[0];
 });
+function replayAgentOk(rec) { return /replay_agent_pr\.py/.test(rec) && /python -m pytest/.test(rec); }
 
 // TypeScript tab: real-Vitest verdicts shown, then re-judged live in the browser; they must agree
 await check("TypeScript tab (checkout): live verdicts", "/live.html?example=checkout", async (page) => {
@@ -75,7 +82,19 @@ await check("Rust tab (ratelimit): recorded cargo run", "/live.html?example=rate
 });
 
 // Python real bug: the verdict at the top from the fast check (FAILED on buggy, PASSED on fixed)
-await check("Real bug, Python (boltons)", "/live.html?example=realbug", async (page) => {
+await check("Real bug, Python (boltons): recorded full pytest first, then live fast check", "/live.html?example=realbug", async (page) => {
+  // the recorded full-pytest proof is the FIRST card: both labels, the exact command, the replay command
+  await waitText(page, "#rb-full", /Full pytest run \(recorded\) · replay with no key/);
+  const rec = await text(page, "#rb-full");
+  if (!/FAILS by assertion on the buggy commit and PASSES on the fixed one/.test(rec)) throw new Error("recorded headline: " + rec.slice(0, 400));
+  if (!rec.includes("python -m pytest") || !rec.includes("replay_case.py --case boltons-76e92098de"))
+    throw new Error("recorded commands: " + rec.slice(0, 400));
+  if (!/\d+ passed[\s\S]*❌ FAILED \(assertion\)[\s\S]*✅ PASSED/.test(rec)) throw new Error("recorded rows: " + rec.slice(0, 400));
+  const whole = await text(page, "#realbug");
+  if (!(whole.indexOf("Full pytest run (recorded)") < whole.indexOf("Fast check (live, in your browser)")))
+    throw new Error("recorded block is not first");
+  // then the live fast check, labelled separately, and the clean control
+  await waitText(page, "#rb-top", /Fast check \(live, in your browser\)/);
   await waitText(page, "#rb-top", /Verified finding/);
   const t = await text(page, "#rb-top");
   if (!/FAILED by assertion[\s\S]*buggy[\s\S]*PASSED[\s\S]*fixed/.test(t)) throw new Error("top verdict: " + t.slice(0, 300));

@@ -1,0 +1,186 @@
+{
+ "command": "python -m pytest <test-file> -q --no-header -p no:cacheprovider --import-mode=importlib -rN",
+ "bugs": [
+  {
+   "id": 2,
+   "line": 3,
+   "before": "    if is_member or subtotal >= 50:",
+   "after": "    if is_member or subtotal > 50:",
+   "agent_tests_on_bug": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": [],
+    "output": ".....                                                                    [100%]\n5 passed in 0.02s\n"
+   },
+   "blitz_test": {
+    "path": "tests/test_blitz_agent_pr.py",
+    "code": "def test_blitz_2_exact_free_shipping_boundary():\n    from code_under_test import shipping_cost\n\n    assert shipping_cost(50) == 0",
+    "id": 2,
+    "on_bug": {
+     "passed": 0,
+     "failed": 1,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n__________________ test_blitz_2_exact_free_shipping_boundary ___________________\n\n    def test_blitz_2_exact_free_shipping_boundary():\n        from code_under_test import shipping_cost\n    \n>       assert shipping_cost(50) == 0\nE       assert 5 == 0\nE        +  where 5 = <function shipping_cost at 0x104ae61f0>(50)\n\ntests/test_blitz_agent_pr.py:4: AssertionError\n1 failed in 0.01s\n"
+    },
+    "on_clean": {
+     "passed": 1,
+     "failed": 0,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "line": 10,
+   "before": "    if code == 'SAVE10' and subtotal >= 30:",
+   "after": "    if code == 'SAVE10' and subtotal >= 31:",
+   "agent_tests_on_bug": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": [],
+    "output": ".....                                                                    [100%]\n5 passed in 0.02s\n"
+   },
+   "blitz_test": {
+    "path": "tests/test_blitz_agent_pr.py",
+    "code": "def test_blitz_6_promo_threshold():\n    from code_under_test import apply_promo\n\n    assert apply_promo(30, \"SAVE10\") == 20",
+    "id": 6,
+    "on_bug": {
+     "passed": 0,
+     "failed": 1,
+     "errors": 0,
+     "exc_kinds": [
+      "AssertionError"
+     ],
+     "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________ test_blitz_6_promo_threshold _________________________\n\n    def test_blitz_6_promo_threshold():\n        from code_under_test import apply_promo\n    \n>       assert apply_promo(30, \"SAVE10\") == 20\nE       AssertionError: assert 30 == 20\nE        +  where 30 = <function apply_promo at 0x104ae7270>(30, 'SAVE10')\n\ntests/test_blitz_agent_pr.py:4: AssertionError\n1 failed in 0.01s\n"
+    },
+    "on_clean": {
+     "passed": 1,
+     "failed": 0,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "line": 10,
+   "before": "    if code == 'SAVE10' and subtotal >= 30:",
+   "after": "    if code == 'SAVE10' and subtotal > 30:",
+   "agent_tests_on_bug": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": [],
+    "output": ".....                                                                    [100%]\n5 passed in 0.02s\n"
+   },
+   "blitz_test": {
+    "path": "tests/test_blitz_agent_pr.py",
+    "code": "def test_blitz_7_promo_boundary():\n    from code_under_test import apply_promo\n\n    assert apply_promo(30, \"SAVE10\") == 20",
+    "id": 7,
+    "on_bug": {
+     "passed": 0,
+     "failed": 1,
+     "errors": 0,
+     "exc_kinds": [
+      "AssertionError"
+     ],
+     "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________ test_blitz_7_promo_boundary __________________________\n\n    def test_blitz_7_promo_boundary():\n        from code_under_test import apply_promo\n    \n>       assert apply_promo(30, \"SAVE10\") == 20\nE       AssertionError: assert 30 == 20\nE        +  where 30 = <function apply_promo at 0x104ae7690>(30, 'SAVE10')\n\ntests/test_blitz_agent_pr.py:4: AssertionError\n1 failed in 0.01s\n"
+    },
+    "on_clean": {
+     "passed": 1,
+     "failed": 0,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    }
+   }
+  },
+  {
+   "id": 1,
+   "line": 3,
+   "before": "    if is_member or subtotal >= 50:",
+   "after": "    if is_member or subtotal >= 51:",
+   "agent_tests_on_bug": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": [],
+    "output": ".....                                                                    [100%]\n5 passed in 0.02s\n"
+   },
+   "blitz_test": {
+    "path": "tests/test_blitz_agent_pr.py",
+    "code": "def test_blitz_1_boundary():\n    from code_under_test import shipping_cost\n\n    assert shipping_cost(50) == 0",
+    "id": 1,
+    "on_bug": {
+     "passed": 0,
+     "failed": 1,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n____________________________ test_blitz_1_boundary _____________________________\n\n    def test_blitz_1_boundary():\n        from code_under_test import shipping_cost\n    \n>       assert shipping_cost(50) == 0\nE       assert 5 == 0\nE        +  where 5 = <function shipping_cost at 0x1027257a0>(50)\n\ntests/test_blitz_agent_pr.py:4: AssertionError\n1 failed in 0.02s\n"
+    },
+    "on_clean": {
+     "passed": 1,
+     "failed": 0,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "line": 11,
+   "before": "        return subtotal - 10",
+   "after": "        return subtotal * 0.9",
+   "agent_tests_on_bug": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "exc_kinds": [],
+    "output": ".....                                                                    [100%]\n5 passed in 0.02s\n"
+   },
+   "blitz_test": {
+    "path": "tests/test_blitz_agent_pr.py",
+    "code": "def test_blitz_13_exact_promo_amount():\n    from code_under_test import apply_promo\n\n    assert apply_promo(50, \"SAVE10\") == 40",
+    "id": 13,
+    "on_bug": {
+     "passed": 0,
+     "failed": 1,
+     "errors": 0,
+     "exc_kinds": [
+      "AssertionError"
+     ],
+     "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________________ test_blitz_13_exact_promo_amount _______________________\n\n    def test_blitz_13_exact_promo_amount():\n        from code_under_test import apply_promo\n    \n>       assert apply_promo(50, \"SAVE10\") == 40\nE       AssertionError: assert 45.0 == 40\nE        +  where 45.0 = <function apply_promo at 0x102725e80>(50, 'SAVE10')\n\ntests/test_blitz_agent_pr.py:4: AssertionError\n1 failed in 0.01s\n"
+    },
+    "on_clean": {
+     "passed": 1,
+     "failed": 0,
+     "errors": 0,
+     "exc_kinds": [],
+     "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    }
+   }
+  }
+ ],
+ "agent_tests_clean": {
+  "passed": 5,
+  "failed": 0,
+  "errors": 0,
+  "exc_kinds": [],
+  "output": ".....                                                                    [100%]\n5 passed in 0.01s\n"
+ },
+ "recorded_at": "2026-12-20T14:32+00:00",
+ "note": "Synthetic pull request bundled with this page (blitz/examples.py, id 'agent-pr') \u2014 not a real repo, so there are no commit hashes; the exact code and tests ship with the repo. These are real full-pytest runs executed when the page was built.",
+ "replay_cmd": ".venv/bin/python scripts/replay_agent_pr.py",
+ "agent": {
+  "title": "feat(checkout): free shipping for members + SAVE10 promo code",
+  "message": "Implemented free shipping for members and for orders from $50, plus the SAVE10 promo ($10 off orders of at least $30). Added 5 unit tests covering members, big orders, small orders, the promo and unknown codes.\n\nAll tests pass \u2705 ready to merge",
+  "note": "A synthetic pull request written for this demo in the style of an AI coding agent (not a real agent's output)."
+ }
+}

@@ -22,7 +22,7 @@
    "status": "fail",
    "kind": "assertion",
    "command": "cargo test --lib blitz_tests::blitz_0_empty_version_exact_error",
-   "output": "running 1 test\nparse::blitz_tests::blitz_0_empty_version_exact_error --- FAILED\nfailures:\n---- parse::blitz_tests::blitz_0_empty_version_exact_error stdout ----\nthread 'parse::blitz_tests::blitz_0_empty_version_exact_error' (3061939) panicked at src/parse.rs:414:9:\nassertion `left == right` failed\n  left: Err(\"unexpected end of input while parsing major version number\")\n right: Err(\"empty string, expected a semver version\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    parse::blitz_tests::blitz_0_empty_version_exact_error\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `--lib`"
+   "output": "running 1 test\nparse::blitz_tests::blitz_0_empty_version_exact_error --- FAILED\nfailures:\n---- parse::blitz_tests::blitz_0_empty_version_exact_error stdout ----\nthread 'parse::blitz_tests::blitz_0_empty_version_exact_error' (4556209) panicked at src/parse.rs:414:9:\nassertion `left == right` failed\n  left: Err(\"unexpected end of input while parsing major version number\")\n right: Err(\"empty string, expected a semver version\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    parse::blitz_tests::blitz_0_empty_version_exact_error\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `--lib`"
   },
   "fixed": {
    "status": "pass",
@@ -31,7 +31,7 @@
    "output": "running 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
   }
  },
- "recorded_at": "2026-12-19T02:12+00:00",
+ "recorded_at": "2026-12-20T14:32+00:00",
  "recorded": {
   "rows": [
    "Existing tests",

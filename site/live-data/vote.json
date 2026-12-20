@@ -2,7 +2,7 @@
  "example": "vote",
  "language": "python",
  "security": false,
- "built_at": "2026-12-19T02:31:09.703861+00:00",
+ "built_at": "2026-12-20T14:34:39.301275+00:00",
  "mutants": [
   {
    "id": 0,
@@ -74,5 +74,5 @@
  "missed": 4,
  "timeouts": 0,
  "score": 50,
- "run_ms": 718
+ "run_ms": 552
 }

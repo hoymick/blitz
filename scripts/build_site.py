@@ -191,7 +191,7 @@ def main():
     # the TypeScript Real bug example (live.html?example=realbug-ts): the TypeScript compiler in a worker
     for f in ("realbug-ts.js", "ts-verify.js", "ts_verify_harness.js", "agentpr.js", "realbug-rs.js"):
         shutil.copy(SRC / f, SITE / f)
-    for f in ("realbug-ts.json", "realbug-rs.json"):
+    for f in ("realbug-ts.json", "realbug-rs.json", "agentpr-pytest.json"):
         shutil.copy(STATIC / f, SITE / f)
     shutil.copy(SRC / "sw.js", SITE / "sw.js")
     shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")

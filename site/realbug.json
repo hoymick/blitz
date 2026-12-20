@@ -54,7 +54,8 @@
     "passed": 7,
     "failed": 0,
     "errors": 0,
-    "exc_kinds": []
+    "exc_kinds": [],
+    "output": ".......                                                                  [100%]\n7 passed in 0.03s\n"
    },
    "tests/test_blitz_tableutils.py": {
     "passed": 0,
@@ -62,7 +63,8 @@
     "errors": 0,
     "exc_kinds": [
      "AssertionError"
-    ]
+    ],
+    "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________ test_blitz_0_extend_no_headers_expands_width _________________\n\n    def test_blitz_0_extend_no_headers_expands_width():\n        from boltons.tableutils import Table\n    \n        t = Table([[1, 2]], headers=None)\n        t.extend([[3, 4, 5]])\n    \n        html = t.to_html()\n>       assert '<td>None</td>' in html\nE       AssertionError: assert '<td>None</td>' in '<table>\\n<tbody>\\n<tr><td>1</td><td>2</td></tr>\\n<tr><td>3</td><td>4</td><td>5</td></tr>\\n</tbody>\\n</table>'\n\ntests/test_blitz_tableutils.py:14: AssertionError\n1 failed in 0.03s\n"
    }
   },
   "fixed": {
@@ -70,14 +72,17 @@
     "passed": 7,
     "failed": 0,
     "errors": 0,
-    "exc_kinds": []
+    "exc_kinds": [],
+    "output": ".......                                                                  [100%]\n7 passed in 0.03s\n"
    },
    "tests/test_blitz_tableutils.py": {
     "passed": 1,
     "failed": 0,
     "errors": 0,
-    "exc_kinds": []
+    "exc_kinds": [],
+    "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
    }
   }
- }
+ },
+ "pytest_cmd": "python -m pytest <test-file> -q --no-header -p no:cacheprovider --import-mode=importlib -rN"
 }

@@ -91,7 +91,10 @@ def build_python():
     data["build_pytest"] = {}
     for v in ("buggy", "fixed"):
         r = blitz_live.run_project(versions[v], tests)
-        data["build_pytest"][v] = {k: {x: f[x] for x in ("passed", "failed", "errors", "exc_kinds")} for k, f in r["per_file"].items()}
+        data["build_pytest"][v] = {k: {x: f[x] for x in ("passed", "failed", "errors", "exc_kinds", "output")}
+                                   for k, f in r["per_file"].items()}
+    # the exact command the page's "Full pytest run (recorded)" block replayed (blitz_live.run_project)
+    data["pytest_cmd"] = "python -m pytest <test-file> -q --no-header -p no:cacheprovider --import-mode=importlib -rN"
     bp = data["build_pytest"]
     assert bp["buggy"][data["blitz_test"]["path"]]["failed"] == 1 and bp["buggy"][data["blitz_test"]["path"]]["exc_kinds"] == ["AssertionError"], bp
     assert bp["fixed"][data["blitz_test"]["path"]]["passed"] == 1 and bp["buggy"][data["existing_tests"]["path"]]["failed"] == 0, bp
@@ -237,7 +240,91 @@ def build_rs():
     print(f"wrote {RS_OUT.relative_to(ROOT)} ({RS_OUT.stat().st_size // 1024} KB)")
 
 
+AP_OUT = ROOT / "blitz" / "static" / "agentpr-pytest.json"
+AP_AGENT_TESTS = "tests/test_agent_pr.py"
+
+
+def _ap_pytest_runner():
+    import tempfile
+    sys.path.insert(0, str(ROOT / "site_src" / "py"))
+    sys.path.insert(0, str(ROOT))
+    import blitz_live
+    blitz_live.WORK = tempfile.mkdtemp(prefix="blitz-agentpr-")
+    return blitz_live.run_project
+
+
+def _ap_recorded_runs(ex, results):
+    """Full-pytest runs for the agent-PR page, executed here at build time (real CPython pytest,
+    no AI, no key): for every missed planted bug, the agent's own tests on the bugged code (they
+    pass — the hole) and the proven Blitz test on the bugged code (fails by assertion); and every
+    unique proven test on the agent's clean code (passes). Returns the recorded-runs dict."""
+    run_project = _ap_pytest_runner()
+    code, tests = ex["code"], ex["tests"]
+    cmd = "python -m pytest <test-file> -q --no-header -p no:cacheprovider --import-mode=importlib -rN"
+    out = {"command": cmd, "bugs": [], "agent_tests_clean": None}
+    r = run_project({"code_under_test.py": code}, {AP_AGENT_TESTS: tests})
+    f = r["per_file"][AP_AGENT_TESTS]
+    out["agent_tests_clean"] = {k: f[k] for k in ("passed", "failed", "errors", "exc_kinds", "output")}
+    assert f["passed"] >= 5 and not f["failed"] and not f["errors"], f
+    seen = set()
+    for res in results:
+        key = (res["line"], res["before"], res["after"])
+        if key in seen:
+            continue
+        seen.add(key)
+        # apply the recorded mutant at its line (the recorded before/after can normalise quotes,
+        # so match the line modulo quote style and write the recorded `after` verbatim)
+        norm = lambda s: s.replace("'", '"').strip()  # noqa: E731
+        lines = code.splitlines(True)
+        i = res["line"] - 1
+        assert 0 <= i < len(lines) and norm(lines[i]) == norm(res["before"]), (lines[i], res["before"])
+        repl = res["after"] if res["after"].endswith("\n") else res["after"] + "\n"
+        bugged = "".join(lines[:i] + [repl] + lines[i + 1:])
+        assert bugged != code, res
+        bug = {"id": res["id"], "line": res["line"], "before": res["before"], "after": res["after"]}
+        r = run_project({"code_under_test.py": bugged}, {AP_AGENT_TESTS: tests})
+        f = r["per_file"][AP_AGENT_TESTS]
+        bug["agent_tests_on_bug"] = {k: f[k] for k in ("passed", "failed", "errors", "exc_kinds", "output")}
+        assert f["passed"] >= 5 and not f["failed"] and not f["errors"], f   # the agent's tests miss it
+        if res.get("verified") and res.get("test_code"):
+            t = {"path": "tests/test_blitz_agent_pr.py", "code": res["test_code"], "id": res["id"]}
+            r = run_project({"code_under_test.py": bugged}, {t["path"]: t["code"]})
+            f = r["per_file"][t["path"]]
+            t["on_bug"] = {k: f[k] for k in ("passed", "failed", "errors", "exc_kinds", "output")}
+            # pytest's rewritten asserts can print `E  assert 5 == 0` without the exception name on
+            # the E line; the traceback still ends "...: AssertionError"
+            assert f["failed"] == 1 and "AssertionError" in f["output"], f
+            r = run_project({"code_under_test.py": code}, {t["path"]: t["code"]})
+            f = r["per_file"][t["path"]]
+            t["on_clean"] = {k: f[k] for k in ("passed", "failed", "errors", "exc_kinds", "output")}
+            assert f["passed"] == 1 and not f["failed"], f
+            bug["blitz_test"] = t
+        out["bugs"].append(bug)
+    assert any(b.get("blitz_test") for b in out["bugs"]), out
+    return out
+
+
+def build_agentpr():
+    """The agent-PR page's "Full pytest run (recorded)" block: everything comes from the bundled
+    example (blitz/examples.py, id 'agent-pr') and its recorded replay (site/replays/agent-pr.json)
+    — a synthetic PR, so there are no commit hashes; the exact code and tests ship with the repo."""
+    from blitz.examples import EXAMPLES
+    ex = next(e for e in EXAMPLES if e["id"] == "agent-pr")
+    rep = json.loads((ROOT / "site" / "replays" / "agent-pr.json").read_text())
+    results = [x["event"]["result"] for x in rep["fix"] if x["event"].get("type") == "result"]
+    data = _ap_recorded_runs(ex, results)
+    data["recorded_at"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="minutes")
+    data["note"] = ("Synthetic pull request bundled with this page (blitz/examples.py, id 'agent-pr') — "
+                    "not a real repo, so there are no commit hashes; the exact code and tests ship with the repo. "
+                    "These are real full-pytest runs executed when the page was built.")
+    data["replay_cmd"] = ".venv/bin/python scripts/replay_agent_pr.py"
+    data["agent"] = ex["agent"]
+    AP_OUT.write_text(json.dumps(data, indent=1) + "\n")
+    print(f"wrote {AP_OUT.relative_to(ROOT)} ({AP_OUT.stat().st_size // 1024} KB)")
+
+
 if __name__ == "__main__":
     build_python()
     build_ts()
     build_rs()
+    build_agentpr()
