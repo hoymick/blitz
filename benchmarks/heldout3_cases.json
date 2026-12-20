@@ -1,0 +1,193 @@
+{
+ "frozen": "2026-12-20",
+ "name": "held-out set round 3 (never seen by Blitz during development)",
+ "note": "Frozen and committed BEFORE any arm ran on these cases. 10 real public bug-fix commits: 7 Python and 3 TypeScript, from repos never used in any earlier Blitz benchmark (boltons, more-itertools, toolz, ufo, defu, semver, unicode-segmentation are all excluded). buggy = parent of fixed. Eligibility checked mechanically before freezing: the upstream regression test (the test function / cases the fix added) fails on the buggy commit and passes on the fixed one, and the touched test file's other tests pass on both commits. scope = source files the fix changed. The fix diff, the commit message and the upstream regression test are kept out of every prompt; the buggy checkout is used only for scoring. Protocol: the enforced equal-token comparison of budget_protocol.json (100k tokens per case, 180 s per arm) plus the 1-call baseline; strict catch = fails by assertion on buggy, passes (>= 1 test run) on fixed.",
+ "model": "auto",
+ "budget_seconds": 180,
+ "cases": [
+  {
+   "id": "py-click-a09c1c65",
+   "language": "python",
+   "repo": "click",
+   "url": "https://github.com/pallets/click",
+   "buggy": "fc6c7c47edd6110b6bd5a1a5297b2035214b0cd1",
+   "fixed": "a09c1c655eef3d43181eb46036b66cf058d72df4",
+   "scope": [
+    "src/click/termui.py"
+   ],
+   "test_files": [
+    "tests/test_termui.py"
+   ],
+   "regression_tests": [
+    "tests/test_termui.py::test_hide_input_error_message"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-freezegun-10c93f2d",
+   "language": "python",
+   "repo": "freezegun",
+   "url": "https://github.com/spulec/freezegun",
+   "buggy": "d2e0a00addb0653b0cf3be65f8fa7137c7e3bda1",
+   "fixed": "10c93f2d6c98f82e54470b05144cd0f17d3e1b46",
+   "scope": [
+    "freezegun/api.py"
+   ],
+   "test_files": [
+    "tests/test_class_decorator.py"
+   ],
+   "regression_tests": [
+    "tests/test_class_decorator.py::TestClassDecoratorWithFixture::test_with_yield_fixture"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-rich-1c5e03eb",
+   "language": "python",
+   "repo": "rich",
+   "url": "https://github.com/Textualize/rich",
+   "buggy": "fe55a131c2780fa856464ad04d7d6dc8a1079b72",
+   "fixed": "1c5e03eb32020011f5b13174e186c588d09d749c",
+   "scope": [
+    "rich/table.py"
+   ],
+   "test_files": [
+    "tests/test_columns.py",
+    "tests/test_table.py"
+   ],
+   "regression_tests": [
+    "tests/test_table.py::test_padding_width"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-arrow-5f9dfbef",
+   "language": "python",
+   "repo": "arrow",
+   "url": "https://github.com/arrow-py/arrow",
+   "buggy": "4eb070fd858dc4d167748e498d3be7b0ea01f1cc",
+   "fixed": "5f9dfbef9e5db15266205f0799d17ac8d0a79004",
+   "scope": [
+    "arrow/parser.py"
+   ],
+   "test_files": [
+    "tests/test_parser.py"
+   ],
+   "regression_tests": [
+    "tests/test_parser.py::TestTzinfoParser::test_parse_utc_withoffset"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-tabulate-5373ebfa",
+   "language": "python",
+   "repo": "tabulate",
+   "url": "https://github.com/astanin/python-tabulate",
+   "buggy": "8f32086665760bcb2bd729623dc58a8da259a68b",
+   "fixed": "5373ebfa9568db65cf6b9a4edfe22662d028ef12",
+   "scope": [
+    "tabulate/__init__.py"
+   ],
+   "test_files": [
+    "test/test_output.py"
+   ],
+   "regression_tests": [
+    "test/test_output.py::test_floatfmt_decimal"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-pygments-64226095",
+   "language": "python",
+   "repo": "pygments",
+   "url": "https://github.com/pygments/pygments",
+   "buggy": "53750ec8def276668ce4ce6b565a70105b5085e3",
+   "fixed": "64226095eb736dbf23e16786f04c82f3a3a86b92",
+   "scope": [
+    "pygments/regexopt.py"
+   ],
+   "test_files": [
+    "tests/test_regexopt.py"
+   ],
+   "regression_tests": [
+    "tests/test_regexopt.py::test_duplicates",
+    "tests/test_regexopt.py::test_duplicate_single_chars"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "py-parse-19cc9b58",
+   "language": "python",
+   "repo": "parse",
+   "url": "https://github.com/r1chardj0n3s/parse",
+   "buggy": "c8ec45a494c2abccd71849e1848e126a83eb6105",
+   "fixed": "19cc9b58ed5114542792873394d1a771cfe291da",
+   "scope": [
+    "parse/__init__.py"
+   ],
+   "test_files": [
+    "tests/test_bugs.py"
+   ],
+   "regression_tests": [
+    "tests/test_bugs.py::test_d_type_space_sign_with_base_prefix"
+   ],
+   "runner": "pytest"
+  },
+  {
+   "id": "ts-pathe-b52fcacc",
+   "language": "typescript",
+   "repo": "pathe",
+   "url": "https://github.com/unjs/pathe",
+   "buggy": "55a21be8a14b70ec67098d3f68f54a34f3796fd4",
+   "fixed": "b52fcacc59717a1e4a8783d4bbfae7fa81b4db07",
+   "scope": [
+    "src/_path.ts"
+   ],
+   "test_files": [
+    "test/index.spec.ts"
+   ],
+   "regression_tests": [
+    "test/index.spec.ts: the cases the fix added (existing tests = the buggy commit's test file)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "repo": "citty",
+   "url": "https://github.com/unjs/citty",
+   "buggy": "ea428c76e46eb959a17cd62089fa28604fe22e0a",
+   "fixed": "e6fa9ac717d5b175a67211311748df9825fe0ba0",
+   "scope": [
+    "src/_parser.ts"
+   ],
+   "test_files": [
+    "test/args.test.ts",
+    "test/parser.test.ts"
+   ],
+   "regression_tests": [
+    "test/args.test.ts: the cases the fix added (existing tests = the buggy commit's test file)",
+    "test/parser.test.ts: the cases the fix added (existing tests = the buggy commit's test file)"
+   ],
+   "runner": "vitest"
+  },
+  {
+   "id": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "repo": "unstorage",
+   "url": "https://github.com/unjs/unstorage",
+   "buggy": "2ce0e2323c14db2ff4953fd3d456be2dfb56df69",
+   "fixed": "a69b4d39cf72c888b389e68712df71a1af56f59d",
+   "scope": [
+    "src/drivers/memory.ts"
+   ],
+   "test_files": [
+    "test/drivers/memory.test.ts"
+   ],
+   "regression_tests": [
+    "test/drivers/memory.test.ts: the cases the fix added (existing tests = the buggy commit's test file)"
+   ],
+   "runner": "vitest"
+  }
+ ]
+}
