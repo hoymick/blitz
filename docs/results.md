@@ -790,3 +790,168 @@ AI outputs vary between runs.
 project's code and fails on its bug. Full table and JSON: [benchmarks/results.md](../benchmarks/results.md). Exact commands and what is
 deterministic: [benchmarks/README.md](../benchmarks/README.md).
 
+---
+
+# Moved from the README (Dec 20): per-language results, Nexus data, speed
+
+These sections were in the README; moved here unchanged so the README has one results table.
+
+## Why Blitz
+
+**Measured on 19 unseen real bugs** across two held-out sets, each frozen and committed before
+anything ran on it (set 1: real bug-fix commits in 5 Python, 2 TypeScript and 2 Rust projects;
+round 3, Dec 20: 10 more in 7 Python and 3 TypeScript projects Blitz had never been run on;
+180 s per run). A bug counts as caught only if the generated test fails *with an assertion* on the
+buggy commit and passes on the fixed one:
+
+Two runs on the same 9 bugs, side by side (est. AI cost for all 9 in brackets):
+
+| | Run 1 (Dec 18): call budget | Run 2 (Dec 18): enforced equal token budget |
+|---|---|---|
+| **Blitz** | **4/9** ($0.23; up to 6 calls per bug) | **2/9** ($0.23, 343k tokens) |
+| Plain AI, one call per bug | 3/9 ($0.21) | not run |
+| Plain AI, same 6 calls per bug as Blitz | **6/9** (~$2) | not run |
+| Plain AI, same tokens | 5/9 ($0.39; Blitz's tokens per bug, may overshoot by one call) | 1/9 ($0.55, 688k tokens; the same 100k per bug as Blitz, enforced) |
+| Your existing tests | 0/9 | 0/9 (deterministic) |
+
+Plainly: Blitz caught 4/9 in one run and 2/9 in the other, so the run-to-run spread is as large as
+the gaps between arms; run 2 also capped every reply at 4,096 tokens, which cut off long answers
+(details in [docs/results.md](results.md)). Blitz beats a single plain AI call for about the
+same money, and used half the tokens of plain AI in run 2. Plain AI given the same 6 calls catches
+more (6/9, at 8–9× the cost). Blitz's edge is that every test it hands you is already proven: it
+passes on your code and fails on a planted bug, by assertion. Per-case results, the misses and
+why, earlier runs and every replay: [docs/results.md](results.md).
+Which benchmark file is which, and why several exist: [Why there are several benchmark files](results.md#why-there-are-several-benchmark-files).
+
+**Held-out round 3 (Dec 20): 10 new unseen bugs** (7 Python, 3 TypeScript, in repos Blitz had
+never been run on; frozen and committed before the run). Audited strict numbers: **Blitz 4/10,
+plain AI at the same enforced 100k-token budget 2/10, plain AI one call 2/10.** Blitz used 396k
+tokens (est. $0.41) vs plain AI's 846k (est. $1.19) and produced a proven test in 7/10 cases vs
+5/10. Wins: `py-rich-1c5e03eb`, `py-pygments-64226095`, `ts-pathe-b52fcacc`, `ts-citty-e6fa9ac7`
+— every other arm missed all four. Losses: plain AI (same budget and one call) caught
+`py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, which Blitz missed; on `ts-unstorage` Blitz
+stopped before any call (its baseline failed on a TypeScript type error in an unrelated driver,
+0 calls, counted as a miss). One recorded Blitz catch (`py-arrow-5f9dfbef`) was re-classified by
+the audit as a bug_crash, not an assertion, and is not counted. The original round-3 same-budget
+comparison (plain AI 0/10) was withdrawn — a harness bug cut off 77 of 99 baseline replies — and
+this is the fixed-harness rerun on the same frozen 10 cases: audit 22 of 23 recorded catches
+confirmed, no-key replay 22/77 PASS, 0 mismatches. **Combined across all held-out rounds, valid
+comparisons only: Blitz 10/28 case-runs** (4/9 + 2/9 + 4/10), plain AI one call 5/19, plain AI
+six calls 6/9, plain AI same budget 3/19 (rounds 2 + 3: Blitz 6/19 vs 3/19). Details:
+[docs/results.md](results.md).
+
+**Real-world check — Blitz on 10 recently merged open-source PRs** (frozen list, the PR bot's
+default command): first run 5/10 ran; after the setup fixes (git-based version metadata,
+baseline-failing tests quarantined instead of aborting) 9/10 ran — click still correctly reports
+nothing to mutate. Of the 5 that ran the first time, 4 had at least one mutant the tests missed
+and 1 was clean; the rerun of the other 5 found missed mutants with verified tests on toolz
+(86% → 100%), one missed with no test delivered on humanize, nothing on ohash, and an incomplete
+run on rou3 (suite too slow for the 120 s budget); weak outcomes published too:
+[docs/real-prs.md](real-prs.md).
+
+**Across Python, TypeScript and Rust** (bugs caught, strict):
+
+| Language · run | Blitz | Plain AI, 1 call | Plain AI, 6 calls | Plain AI, same tokens | Blitz wins–losses vs 6 calls |
+|---|---|---|---|---|---|
+| Python · held-out run 1 (call budget) | 3/5 | 2/5 | 3/5 | 3/5 | 0–0 |
+| Python · held-out run 2 (100k tokens enforced) | 1/5 | — | — | 0/5 | — |
+| Python · 10 historical regressions | **4/10** | 2/10 | 2/10 | 1/9 (1 usage-cap INVALID) | 4–2 |
+| TypeScript · held-out run 1 | 1/2 | 0/2 | **2/2** | 1/2 | 0–1 |
+| TypeScript · held-out run 2 (100k tokens enforced) | 1/2 | — | — | 0/2 | — |
+| TypeScript · 4 ufo smoke cases | 2/4 | 2/4 | 2/4 | not run | 1–1 |
+| Rust · held-out run 1 | 0/2 | 1/2 | 1/2 | 1/2 | 0–1 |
+| Rust · held-out run 2 (100k tokens enforced) | 0/2 | — | — | 1/2 | — |
+| Rust · 5 cases **before** the Dec 19 fixes | 0/5 | 1/5 | 2/5 | — | 0–2 |
+| Rust · same 5 cases **after** the fixes (rerun) | **3/5** | 0/5 | 1/5 | not run | 3–1 |
+| Rust · held-out, after the Dec 19 fixes (unseen cases) | 1/2 | 0/2 | 1/2 | not run | 1–1 |
+| Python · held-out round 3 (100k tokens enforced, corrected harness) | 2/7 | 1/7 | — | 1/7 | — |
+| TypeScript · held-out round 3 (100k tokens enforced, corrected harness) | 2/3 | 1/3 | — | 1/3 | — |
+
+Strict, audited catches (assertion failure on the buggy commit, pass on the fixed one; replayed
+with no key). Every case an arm ran is in its denominator: timeouts, API errors and "no valid
+test" count as misses; only arms refused by the Fireworks usage cap are left out (listed).
+Budgets are enforced by the harness (a call ledger: 6 calls per case for Blitz and the matched
+baseline; in run 2 a token ledger: 100k per case for both arms). "—" = that arm was not part of
+that run. Per-case tables, every win and loss by name: [benchmarks/comparison.md](../benchmarks/comparison.md)
+(generated by `benchmarks/comparison.py`). The Rust "after" row was measured on the same 5 cases
+used to diagnose the fixes ([docs/rust.md](rust.md)), so it is not an unseen-data result.
+The Rust held-out rerun row uses the 2 Rust cases frozen on Dec 18, rerun with the current code;
+they were among the 5 cases diagnosed on Dec 19, so the fixes were informed by them (details in
+[docs/results.md](results.md)). Round 3's rows are the corrected rerun (fixed harness, same frozen 10 cases): the original run's
+same-budget column (plain AI 0/10) is **withdrawn** — its plain baseline was handicapped by the
+frozen 4,096-token reply cap (77 of 99 replies came back blank), a harness bug fixed on Dec 20.
+With the same 16,384 reply cap for both arms, plain's empty replies fell to 12 of 62 calls.
+
+- **Tests are verified both ways:** every test Blitz keeps passes on your real code and fails on the
+  planted bug it targets. Nothing else is kept.
+- **The cheapest AI arm per bug caught, with parallel fan-out on Fireworks Nexus:** several agents
+  write candidates at once through Nexus Auto and the simplest verified one wins. What the data
+  supports is cost per bug caught and wall-clock fan-out (table below) — not that the swarm catches
+  more bugs.
+- **Python, TypeScript and Rust (beta)**, in the CLI and the local app; the hosted browser demo
+  runs Python and TypeScript, and shows a recorded cargo run for Rust. Rust is still beta: after
+  the Dec 19 fixes Blitz caught 3/5 real Rust bugs (was 0/5), measured on the same 5 cases used to
+  diagnose the fixes ([docs/rust.md](rust.md)).
+- **Where you work:** GitHub Action (PR comment + verified tests), MCP server for coding agents,
+  VS Code extension.
+
+## Fireworks Nexus: what the data supports
+
+| Measured | Blitz | One plain call | Plain, same tokens | Plain, same 6 calls | Source |
+|---|---|---|---|---|---|
+| Cost per bug caught (strict), held-out 9 | **$0.057** (4 bugs, $0.23) | $0.070 (3, $0.21) | $0.079 (5, $0.39) | $0.30–0.36 (6, $1.77–2.14) | [after_tables.md](../benchmarks/after_tables.md) |
+| Cost per bug caught (strict), Python 10 | **$0.074** (4, $0.29) | $0.144 (2, $0.29) | $0.42 (1 of 9 valid, $0.42) | $0.77–1.28 (2, $1.55–2.56) | [after_tables.md](../benchmarks/after_tables.md) |
+
+- **Wall-clock fan-out:** 12 calls finished in 7.9 s wall-clock vs 41.6 s summed call time
+  ([nexus-telemetry.json](nexus-telemetry.json)); on the Password checker the swarm fixed 8 bugs
+  in 12.8 s vs 38.7 s one agent at a time — using 3× the calls (24 vs 8)
+  ([nexus-compare.json](nexus-compare.json)). The `firerouter` route took 17.6 s for the same job.
+- **What it does not show:** the swarm does not catch more. In the same comparison a single agent,
+  one call at a time, verified the same 8/8 and 2/2 bugs, with a *faster* first verified test
+  (3.2 s vs 7.1 s; 10.3 s vs 11.2 s), and on the 2-bug job it also finished sooner (41.7 s vs
+  48.4 s). And plain AI given a matched budget caught more real bugs on the held-out set (above).
+- **Equal-token comparison (enforced 100k tokens per case, overshoot 0; protocol frozen first in
+  [budget_protocol.json](../benchmarks/budget_protocol.json)), held-out 9:**
+  At the same enforced token budget on 9 frozen unseen bugs, Blitz produced **a proven test in 5/9
+  cases vs 2/9 for plain AI** (catches 2 vs 1, within noise), **using half the tokens** (343k vs 688k).
+  ("Proven test" here = a test that runs and passes on the fixed commit; Blitz's were also verified
+  to fail on a planted bug. A catch additionally needs it to fail, by assertion, on the real bug.)
+
+  | Arm | Bugs caught (strict) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost |
+  |---|---|---|---|---|---|---|
+  | Blitz | **2 / 9** | 5 / 9 | 44.4 s | 31 | 343k | $0.23 |
+  | Plain AI, same enforced budget | 1 / 9 | 2 / 9 | 31.1 s | 71 | 688k | $0.55 |
+  | Plain AI, 6 calls (earlier run, no token cap) | **6 / 9** | — | — | 6 per case | — | $1.77–2.14 total |
+
+- **Held-out round 3, corrected rerun (Dec 20, 10 new unseen bugs, fixed harness):** at the
+  same enforced 100k-token budget, **Blitz 4/10 vs plain AI 2/10** (396k vs 846k tokens, est.
+  $0.41 vs $1.19; a proven test in 7/10 cases vs 5/10); plain AI with 1 call 2/10 (it caught
+  `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, both Blitz misses). Across rounds 2 + 3
+  (19 unseen bugs at the enforced equal budget): Blitz caught **6 vs plain AI 3**, produced a
+  proven test in 12/19 cases vs 7/19, using 739k tokens vs 1.53M. The original round-3 run's
+  same-budget comparison (plain AI 0/10) is withdrawn — the reply-cap harness bug — and this is
+  the fixed rerun on the same frozen 10 cases. Per-case results:
+  [docs/results.md](results.md).
+
+  **Losses, published:** plain AI caught a Rust bug Blitz missed (`rs-unicode-048d51fe`, 4 tests,
+  first in 9.1 s), and its one catch came sooner than either of Blitz's. The earlier six-call
+  plain-AI baseline caught 6/9, more than either budget arm. The frozen 4,096-token cap per reply
+  cut off every plain Python reply (the more-itertools prompts are ~48k tokens, so one call fit),
+  so the Python half mostly measures that cap. Audit 6/6 catches confirmed, no-key replay 0
+  mismatches. Raw run log, audit and replay: [benchmarks/budget_heldout_run.log](../benchmarks/budget_heldout_run.log),
+  [budget_heldout_audit.log](../benchmarks/budget_heldout_audit.log), [budget_heldout_replay.log](../benchmarks/budget_heldout_replay.log);
+  full table in [docs/results.md](results.md).
+
+## Speed, with its boundaries
+
+| What | Time | Measured in |
+|---|---|---|
+| First verified test, median over 10 real bugs | **4.5 s** | [benchmarks/regressions_results.json](../benchmarks/regressions_results.json) (`median_first_catch_s`) |
+| Full run on the Password checker example (check 10.3 s + fix 25.1 s) | **35.5 s** | [site/replays/password.json](../site/replays/password.json) |
+| Real-repo PR check, median over the same 10 bugs (Blitz run; end-to-end 72.1 s) | **71.0 s** | [benchmarks/regressions_results.json](../benchmarks/regressions_results.json) (`run_p50_s`, `e2e_p50_s`) |
+| Real PR on GitHub (PR #1): first verified test / complete run | **1.6 s / 59.4 s** | [docs/pr-bot.md](pr-bot.md) |
+| TypeScript cases: first verified test / full run | **3.8–9.7 s / 32.7–70.9 s** | [benchmarks/smoke3_results.json](../benchmarks/smoke3_results.json) |
+
+"First verified test" is when Blitz has one test that passes on the code and fails on a planted
+bug; the full run also judges every mutant, writes the rest of the tests and re-scores. They are
+different boundaries and are never mixed.

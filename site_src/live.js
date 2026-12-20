@@ -209,7 +209,8 @@
   }
   // the Real bug example (realbug.js) runs a bundled real project in both verifiers; no AI
   // (realbug-ts.js runs the TypeScript one in its own worker); neither page auto-starts the AI swarm
-  live.realbug = /^(realbug|realpr)/.test(new URLSearchParams(location.search).get("example") || "");
+  live.realbug = /^realbug/.test(new URLSearchParams(location.search).get("example") || "") ||
+    /^realpr-/.test(new URLSearchParams(location.search).get("example") || "");   // realpr-pathe.js (recorded real PR)
   live.runFast = async (files, tests) => {
     if (fast.broken) throw new Error("fast verifier unavailable in this browser");
     fastWorker();
