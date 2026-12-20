@@ -80,6 +80,15 @@ comment on this repo's own PR #1:
 Python/TypeScript libraries with existing test suites.* The agent-side Stop hook (before any AI
 step) uses plain AST mutants and makes no AI calls, so that check is free.
 
+### Adoption questions
+
+| Question | Answer |
+|---|---|
+| Do I need an API key? | No, for plain mutation testing (score + the bugs your tests miss). The key is only used for the AI steps: smart mutants and writing tests ([docs/agents.md](docs/agents.md#install)). |
+| Does it scan my whole repo on every PR? | No. `blitz run . --diff origin/main`, the PR bot and the Claude Code Stop hook mutate only the changed lines ([docs/pr-bot.md](docs/pr-bot.md), [docs/cli.md](docs/cli.md)). |
+| Can my code or tests read my secrets? | No. Every user-code subprocess gets a whitelisted environment (`runner.safe_env`): no API keys, no `GITHUB_TOKEN`. It is not a sandbox by default; add `--sandbox docker` for a throwaway container ([docs/limitations.md](docs/limitations.md), [docs/sandbox.md](docs/sandbox.md)). |
+| How do I install it? | PR bot: one workflow file with `uses: hoymick/blitz@main` ([docs/pr-bot.md](docs/pr-bot.md)). Coding agent: `blitz agents install claude --hook` (or `codex`, `opencode`, `cursor`); it shows the diff and asks first ([docs/agents.md](docs/agents.md)). |
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
