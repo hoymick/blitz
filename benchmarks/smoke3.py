@@ -194,6 +194,19 @@ def prepare_trees(case):
     elif case["language"] == "typescript":
         for rel in case["test_files"]:      # the buggy commit's test file = the existing tests
             (fixed / rel).write_text(R.git(repo, "show", f"{case['buggy']}:{rel}"))
+        # same treatment as Python's trim_tests: keep only the case's test files in the trees, so
+        # every arm (Blitz's baseline included) runs the same suite scope — the touched test files
+        # the baselines are scored on. Without this, Blitz's baseline ran unrelated driver tests
+        # (e.g. one that needs a Cloudflare binding) and stopped before making any call.
+        from blitz.js_project import _is_test
+        keep = set(case["test_files"])
+        for tree in (buggy, fixed):
+            for p in list(tree.rglob("*")):
+                rel = p.relative_to(tree)
+                if not p.is_file() or any(x in rel.parts for x in ("node_modules", ".git", "dist", ".nuxt", "coverage")):
+                    continue
+                if _is_test(rel) and rel.as_posix() not in keep:
+                    p.unlink()
     else:
         for node in case["regression_tests"]:
             rel, _, name = node.partition("::")
@@ -505,6 +518,27 @@ def eval_test(case, buggy, fixed, rel, code, ctx=None, deadline=None):
 # frozen model-call allowance enforced at dispatch time (retries count).
 # ---------------------------------------------------------------------------------------------
 
+# Per-reply max_tokens cap for the enforced token-budget arms (both arms, same rule). Round 2 froze
+# 4,096; the round-3 fairness check showed that the reasoning model needs ~13–18k completion tokens
+# on the big plain-AI prompts before it emits the test, so with 4,096 (and even 8,192) every such
+# reply was cut off mid-reasoning and came back with no code at all (77 of 99 plain tests were
+# blank). 16,384 leaves room for the test while the 100k budget ledger still bounds every call.
+DEFAULT_MAX_REPLY_TOKENS = 16384
+
+
+def max_reply_tokens():
+    return int(os.environ.get("SMOKE3_MAX_REPLY_TOKENS") or DEFAULT_MAX_REPLY_TOKENS)
+
+
+def has_test_code(language, code):
+    """Does an extracted reply actually contain a test? (a blank / reasoning-only reply is not a test)"""
+    if language == "python":
+        return "def test_" in (code or "")
+    if language == "typescript":
+        return bool(re.search(r"\b(?:it|test|describe)\s*(?:\.\w+)?\s*\(", code or ""))
+    return bool(re.search(r"#\[test\]|fn\s+blitz_", code or ""))
+
+
 CALL_ALLOWANCE = {"existing": 0, "oneshot": 1, "oneshot_matched": 6, "blitz": 6,
                   "oneshot_token_matched": 40,   # safety net; its real limit is the token budget
                   # enforced equal TOKEN budget (benchmarks/token_budget.py): the budget is the limit,
@@ -763,7 +797,7 @@ def run_plain_budget(case, buggy, fixed, ctx, deadline, ledger, tokens):
     sequential, until the budget can't fit another call (the ledger refuses it) or the deadline."""
     t0 = time.monotonic()
     prompt = build_prompt(case, fixed)
-    recs, tests_in, errs, produced_at = [], [], [], {}
+    recs, tests_in, errs, produced_at, empty = [], [], [], {}, 0
     i = 0
     while _remaining(deadline) > 5 + BLITZ_SCORING_RESERVE_S / 2:
         i += 1
@@ -774,16 +808,20 @@ def run_plain_budget(case, buggy, fixed, ctx, deadline, ledger, tokens):
                 errs.append(f"{type(exc).__name__}: {str(exc)[:100]}")
             break
         recs.append(rec)
+        code = fenced_code(reply)
+        if not has_test_code(case["language"], code):
+            empty += 1          # a reply with no test in it: nothing to place or score (still charged)
+            continue
         tid = f"plain{i}"
         produced_at[tid] = time.monotonic() - t0
-        tests_in.append((tid, _test_file(case, tid), fenced_code(reply)))
+        tests_in.append((tid, _test_file(case, tid), code))
     tests, unscored = _score(case, buggy, fixed, ctx, deadline, tests_in)
     first_valid, first_catch, n_valid = _first_valid_s(tests, produced_at)
     return _arm_summary("plain_budget", tests, recs, ledger, t0, {
         "error": None if recs else ("no calls: " + "; ".join(errs[:2]) if errs else "budget could not fit one call"),
         "call_errors": errs, "incomplete": bool(unscored), "budget": tokens.summary(),
         "valid_tests": n_valid, "first_valid_s": first_valid, "first_catch_s": first_catch,
-        "tokens_by_model": _tokens_by_model(recs)})
+        "empty_replies": empty, "tokens_by_model": _tokens_by_model(recs)})
 
 
 def run_blitz_budget(case, buggy, fixed, ctx, deadline, ledger, tokens):
@@ -831,7 +869,7 @@ def arm_worker(case_id, arm, deadline, out_file, token_budget=None):
         if arm in BUDGET_ARMS:
             # an enforced token budget: every request reserves prompt + max_tokens under a lock
             from token_budget import TokenLedger
-            tokens = TokenLedger(token_budget or 0)
+            tokens = TokenLedger(token_budget or 0, max_output=max_reply_tokens())
             ai.TOKEN_GUARD = tokens
             res = ARMS[arm](case, buggy, fixed, ctx, deadline, ledger, tokens)
             res["budget"] = tokens.summary()
@@ -1018,12 +1056,16 @@ def main():
                                                  "e.g. blitz_budget,plain_budget")
     ap.add_argument("--token-budget", type=int, default=None,
                     help="the enforced per-case token budget for blitz_budget / plain_budget (same for every arm)")
+    ap.add_argument("--max-reply-tokens", type=int, default=None,
+                    help="per-reply max_tokens cap for both budget arms (default 16384; round 2 froze 4096)")
     args = ap.parse_args()
     arms = tuple(a for a in (args.arms or "").split(",") if a) or None
     if arms and any(a in BUDGET_ARMS for a in arms) and not args.token_budget:
         ap.error("--token-budget is required for the budget arms")
     if args.cases:
         os.environ["SMOKE3_CASES"] = str(Path(args.cases).resolve())
+    if args.max_reply_tokens:
+        os.environ["SMOKE3_MAX_REPLY_TOKENS"] = str(args.max_reply_tokens)
     out_path = Path(args.out) if args.out else OUT_JSON
     spec = json.loads(cases_file().read_text())
     if args.summary:
@@ -1044,8 +1086,10 @@ def main():
     if args.token_budget:
         from token_budget import MAX_OUTPUT, MIN_OUTPUT
         meta["token_budget_per_case"] = args.token_budget
+        meta["max_reply_tokens"] = max_reply_tokens()
         meta["token_budget_rule"] = (f"enforced per arm and case: each request reserves its prompt estimate + "
-                                     f"max_tokens (<= {MAX_OUTPUT}) under a lock; refused below {MIN_OUTPUT} reply tokens")
+                                     f"max_tokens (<= {max_reply_tokens()}) under a lock; refused below {MIN_OUTPUT} reply tokens; "
+                                     f"a reply with no test in it is counted (empty_replies) and not saved as a blank test")
     results = []
     if args.workers <= 1:
         for c in cases:

@@ -130,3 +130,28 @@ def test_crash_origin_splits_library_crashes_from_broken_tests():
     assert S._crash_origin("rust", rs_lib, "src/sentence.rs", 400) == "bug_crash"
     rs_test = "thread 'x' panicked at src/sentence.rs:405:9:\ncalled `Result::unwrap()` on an `Err` value"
     assert S._crash_origin("rust", rs_test, "src/sentence.rs", 400) == "broken_test"
+
+
+def test_has_test_code_and_max_reply_tokens():
+    """A reply with no test in it is not a test: empty/blank extractions are detected per language,
+    and the budget arms' reply cap is configurable (round 2 froze 4096; the round-3 fix raised it
+    because reasoning-model replies need ~13-18k completion tokens on the big plain prompts)."""
+    from benchmarks import smoke3 as S
+    assert S.has_test_code("python", "def test_x():\n    assert 1")
+    assert not S.has_test_code("python", "\n") and not S.has_test_code("python", "thoughts only, no code")
+    assert S.has_test_code("typescript", "it('works', () => {})")
+    assert S.has_test_code("typescript", "test('works', () => {})")
+    assert S.has_test_code("typescript", "describe('x', () => {})")
+    assert not S.has_test_code("typescript", "\n") and not S.has_test_code("typescript", "const x = 1")
+    assert S.has_test_code("rust", "#[test]\nfn blitz_x() {}")
+    assert not S.has_test_code("rust", "\n")
+    import os as _os
+    from benchmarks import token_budget as TB
+    led = TB.TokenLedger(100_000, max_output=S.max_reply_tokens())
+    r = led.reserve("x" * 3000)          # ~1k prompt tokens
+    assert r["max_tokens"] == S.max_reply_tokens()
+    _os.environ["SMOKE3_MAX_REPLY_TOKENS"] = "4096"
+    try:
+        assert S.max_reply_tokens() == 4096
+    finally:
+        del _os.environ["SMOKE3_MAX_REPLY_TOKENS"]
