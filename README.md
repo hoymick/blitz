@@ -12,6 +12,11 @@ one (it fails on the bug and passes on the code).
 
 `Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust (beta)** · MIT
 
+**Watch (60 s):** [PLACEHOLDER — trailer video link](https://github.com/hoymick/blitz) — then the
+three fastest ways in: [agent-PR live demo](https://blitz-tests.pages.dev/live.html?example=agent-pr) ·
+[real-bug demo](https://blitz-tests.pages.dev/live.html?example=realbug) ·
+[recorded Claude Code run](examples/agent-demo/RUN.md)
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
@@ -32,7 +37,6 @@ one (it fails on the bug and passes on the code).
    [docs/pr-bot.md](docs/pr-bot.md).
 4. **Replay real bugs with no key, one command:** `.venv/bin/python benchmarks/replay_case.py --lang python`
    (zero model calls; `--lang typescript`, `--lang rust --results benchmarks/rust_after_fix.json --cases benchmarks/rust_fix_cases.json` too).
-5. **Watch the 3-minute video:** [PLACEHOLDER — video link](https://github.com/hoymick/blitz) (to be filled).
 
 ## Why Blitz
 
