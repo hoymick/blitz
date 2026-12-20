@@ -31,6 +31,28 @@ Fireworks Indie criteria → where the evidence is:
 | **Presentation and demo (25%)** | the 74 s demo above ([full video](docs/blitz-demo.mp4)) · [live agent-PR demo](https://blitz-tests.pages.dev/live.html?example=agent-pr) · [real-bug page](https://blitz-tests.pages.dev/live.html?example=realbug) with the recorded full pytest run first |
 | **Documentation (5%)** | [Quickstart](#quickstart) · [docs/agents.md](docs/agents.md) · [docs/results.md](docs/results.md) |
 
+## The problem
+
+An AI agent opens a PR: free shipping for members and for orders from $50, plus a SAVE10 promo
+($10 off orders of at least $30). It adds five tests. They pass. The agent writes "All tests pass
+✅ ready to merge". The tests check an $80 order, a $20 order and a $100 promo order — never the
+exact boundary. A one-character bug (`>=` → `>`) survives them all, and a customer with a $30 cart
+who types SAVE10 gets charged $30 instead of $20. This is our bundled [agent-PR example](https://blitz-tests.pages.dev/live.html?example=agent-pr)
+(a synthetic PR written in an agent's style): its own tests pass on every planted bug, and Blitz
+reports "2 holes found · 2 proven tests added".
+
+- [Stack Overflow Developer Survey 2025](https://survey.stackoverflow.co/2025/ai): 66% of
+  developers name "AI solutions that are almost right, but not quite" as their top frustration with
+  AI tools, and 45% say debugging AI-generated code takes more time.
+- [METR, July 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/):
+  in a randomized study of 16 experienced open-source developers on 246 real issues, those allowed
+  to use AI tools took 19% longer.
+- [GitClear's 2025 code-quality report](https://www.gitclear.com/ai_assistant_code_quality_2025_research)
+  (211 million changed lines, 2020–2024): copy/pasted code rose from 8.3% to 12.3% of changed
+  lines, and refactoring fell from 25% of changed lines in 2021 to under 10% in 2024.
+
+Green tests are a claim, not evidence. Blitz checks the claim.
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
