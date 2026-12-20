@@ -20,6 +20,17 @@ Then the three fastest ways in: [agent-PR live demo](https://blitz-tests.pages.d
 [real-bug demo](https://blitz-tests.pages.dev/live.html?example=realbug) ·
 [recorded Claude Code run](examples/agent-demo/RUN.md)
 
+## For judges
+
+Fireworks Indie criteria → where the evidence is:
+
+| Criterion | Evidence |
+|---|---|
+| **User value (40%)** | [The problem](#the-problem) · [Why Blitz](#why-blitz): held-out results on 19 unseen real bugs, strict and audited · [docs/results.md](docs/results.md) |
+| **Technical execution (30%)** | [How it works](docs/how-it-works.md) · the strict verifier (a test is kept only if it passes on your code and fails by assertion on a planted bug) · [CI](.github/workflows/ci.yml) (unit tests + a Chrome browser smoke test that asserts every page's verdicts) · [audit](benchmarks/audit_catches.py) + [no-key replay](benchmarks/replay_case.py) |
+| **Presentation and demo (25%)** | the 74 s demo above ([full video](docs/blitz-demo.mp4)) · [live agent-PR demo](https://blitz-tests.pages.dev/live.html?example=agent-pr) · [real-bug page](https://blitz-tests.pages.dev/live.html?example=realbug) with the recorded full pytest run first |
+| **Documentation (5%)** | [Quickstart](#quickstart) · [docs/agents.md](docs/agents.md) · [docs/results.md](docs/results.md) |
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
