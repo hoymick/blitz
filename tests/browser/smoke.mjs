@@ -51,9 +51,10 @@ await check("Agent PR demo: recorded full pytest + live verdict", "/live.html?ex
   const rec = await text(page, "#agentpr");
   if (!/The agent's own tests pass on the bugged code/.test(rec)) throw new Error("recorded block verdict: " + rec.slice(0, 400));
   if (!/\d+ passed/.test(rec) || !/FAILED \(assertion\)/.test(rec) || !replayAgentOk(rec)) throw new Error("recorded block rows: " + rec.slice(0, 400));
-  if (rec.indexOf("Full pytest run (recorded)") > rec.indexOf("Agent's tests:")) throw new Error("recorded block not up front");
+  // wait for the live verdict banner too, THEN compare DOM order (indexOf is -1 before it renders)
   await waitText(page, "#agentpr", /Agent's tests: \d+ holes? found · \d+ proven tests? added/);
   const t = await text(page, "#agentpr");
+  if (t.indexOf("Full pytest run (recorded)") > t.indexOf("Agent's tests:")) throw new Error("recorded block not up front");
   const m = t.match(/Agent's tests: (\d+) holes? found · (\d+) proven tests? added/);
   if (!m || +m[1] < 1 || +m[2] < 1) throw new Error("no holes / no proven tests: " + t.slice(0, 300));
   return m[0] + " · " + (t.match(/Full pytest run \(recorded\) · replay with no key/) || [])[0];
