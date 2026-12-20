@@ -89,6 +89,30 @@ step) uses plain AST mutants and makes no AI calls, so that check is free.
 | Can my code or tests read my secrets? | No. Every user-code subprocess gets a whitelisted environment (`runner.safe_env`): no API keys, no `GITHUB_TOKEN`. It is not a sandbox by default; add `--sandbox docker` for a throwaway container ([docs/limitations.md](docs/limitations.md), [docs/sandbox.md](docs/sandbox.md)). |
 | How do I install it? | PR bot: one workflow file with `uses: hoymick/blitz@main` ([docs/pr-bot.md](docs/pr-bot.md)). Coding agent: `blitz agents install claude --hook` (or `codex`, `opencode`, `cursor`); it shows the diff and asks first ([docs/agents.md](docs/agents.md)). |
 
+### What developers asked
+
+Paraphrased from public questions after launch (no names).
+
+- **Does it run per edit or per PR?** Both. The Claude Code Stop hook runs each time the agent
+  is about to finish: it mutates only the lines changed vs `HEAD`, makes no AI calls, and blocks
+  the stop once if the tests miss bugs ([docs/agents.md](docs/agents.md#claude-code-stop-hook-and-blitz)).
+  The PR bot runs on every push to a PR and updates one sticky comment ([docs/pr-bot.md](docs/pr-bot.md)).
+- **How fast is it per PR?** On this repo's PR #1: first verified test at 1.6 s, complete run
+  59.4 s. Over 10 real historical bug-fix commits: median 71 s per run. The PR bot's default
+  end-to-end budget is 120 s; when it runs out, the run reports `incomplete` and keeps every test
+  already verified ([docs/pr-bot.md](docs/pr-bot.md), [benchmarks/regressions.md](benchmarks/regressions.md)).
+- **What about equivalent mutants (changes that can't change behaviour)?** In the deeper scan,
+  each missed mutant with no verified test gets an equivalence check: the AI's verdict plus a
+  probe call run on the original and the mutant. If the probe shows a difference, it is "uncovered"
+  (needs a test); if not and the AI says equivalent, it is "likely equivalent" and left out of the
+  **adjusted** score, shown next to the raw score (e.g. "90% · adjusted 100% (1 likely
+  equivalent)"). The fast PR path skips this check.
+- **Isn't this AI writing tests for AI code?** Only tests that are run and proven are kept: each
+  must pass on your code and fail, by assertion, on the planted bug it targets; tests that inspect
+  source or bytecode or monkeypatch the code under test are rejected. A proven test pins the code's
+  current behaviour, so you still review that the behaviour is the one you want — Blitz shows you
+  exactly which input it checks.
+
 ## Judge in 2 minutes
 
 1. **Referee an agent's pull request, live, no key:**
