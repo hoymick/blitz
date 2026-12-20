@@ -101,6 +101,7 @@ same money, and used half the tokens of plain AI in run 2. Plain AI given the sa
 more (6/9, at 8–9× the cost). Blitz's edge is that every test it hands you is already proven: it
 passes on your code and fails on a planted bug, by assertion. Per-case results, the misses and
 why, earlier runs and every replay: [docs/results.md](docs/results.md).
+Which benchmark file is which, and why several exist: [Why there are several benchmark files](docs/results.md#why-there-are-several-benchmark-files).
 
 **Held-out round 3 (Dec 20): 10 new unseen bugs** (7 Python, 3 TypeScript, in repos Blitz had
 never been run on; frozen and committed before the run). Audited strict numbers: **Blitz 4/10,
