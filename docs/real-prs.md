@@ -178,6 +178,72 @@ Per PR:
   6 of 16 mutants (3 caught, 3 timeouts, 10 deferred). Incomplete, published as such — the
   deeper scan (`budget-seconds: ""`) is the documented answer for a suite this size.
 
+## Noise mutants excluded from the score: rerun of boltons #610, citty #156 and pathe #241 (Dec 20, ~22:15–22:25 UTC)
+
+Change (commits `b564d25`, `04aee2d`): mutants that cannot change runtime behaviour are no
+longer counted as missed behaviour. **Docstring/comment-only mutants** (Python: same AST with
+docstrings stripped; TypeScript: same token stream) and **TypeScript type-only mutants** (same
+runtime AST after erasing pure type syntax) are **excluded from the behaviour score**, not
+judged, and every report shows how many were excluded and why: `excluded: docstring-only`, or
+`excluded: type-only, not checked by a runtime test runner`. Type-only mutants are judged
+normally only when a type checker actually evaluates them: vitest with `typecheck.enabled: true`
+**and** type tests (`*.test-d.*`) or an explicit typecheck `include`, or jest with ts-jest. Same
+frozen list (`benchmarks/real_prs_cases.json`), same PR-bot command, same 120 s budget. The
+original results above are unchanged.
+
+Why these three: the first run counted **2 docstring-only smart mutants** on boltons #610 (Blitz
+then wrote 2 tests asserting the docstring text) and **6 type-only smart mutants** on citty
+#156's `src/types.ts` (a runtime test runner cannot catch them). pathe #241 had no noise mutants
+and was rerun as a control.
+
+| PR | Original run (kept above, unchanged) | Exclusion rerun (Dec 20) |
+|---|---|---|
+| [boltons #610](https://github.com/mahmoud/boltons/pull/610) | completed · 64% → 79% · 14 counted: 9 caught, 3 missed, 2 timeouts · 5 missed incl. **2 docstring-only** · 2 verified tests (both asserting docstring text) · 13 calls, 136,115 tok, est. $0.18 · 118.9 s | **incomplete** (budget ran out during fix) · **50%** · 18 counted: 9 caught, 7 missed, 2 timeouts · **0 excluded** (this run's AI proposed no docstring mutants; all its smart mutants were runtime changes on `urlutils.py:1229`) · **0 verified tests**, 7 bugs deferred · 24 calls, 231,629 tok, est. $0.20 · 122.7 s |
+| [citty #156](https://github.com/unjs/citty/pull/156) | completed · 12% → 25% · 8 counted: 1 caught, 7 missed · 7 missed incl. **6 type-only** · 1 verified test · 25 calls, 245,875 tok, est. $0.28 · 66.1 s | **incomplete** (budget ran out during fix; re-score skipped) · **50%** · **8 counted**: 4 caught, 3 missed, 1 timeout · **6 excluded: type-only, not checked by a runtime test runner** · **3 verified tests** (first at 4.9 s) · 12 calls, 79,510 tok, est. $0.08 · 122.2 s |
+| [pathe #241](https://github.com/unjs/pathe/pull/241) | completed · 93% → 100% · 14 counted: 13 caught, 1 missed · 1 verified test · 6 calls, 76,739 tok, est. $0.10 · 60.6 s | **completed** · **92% → 100%** · 13 counted: 12 caught, 1 missed · **0 excluded** · 1 verified test (first at 4.2 s) · 6 calls, 78,395 tok, est. $0.09 · 57.4 s |
+
+Rerun totals: 42 calls, 389,534 tokens, est. $0.37. Raw files:
+[benchmarks/real_prs_exclusion_results.json](../benchmarks/real_prs_exclusion_results.json),
+[benchmarks/real_prs_exclusion_logs/](../benchmarks/real_prs_exclusion_logs/).
+
+Per PR:
+
+- **boltons #610 — no noise mutants this run; the fix stage ran out of budget.** 18 mutants
+  (12 from AI): 9 caught, 7 missed, 2 timeouts, score 50%. All 7 missed mutants are runtime
+  changes (6 on `urlutils.py:1229`, `update_extend` iterating `E.items(multi=True)`), so 0 were
+  excluded — AI smart mutants vary between runs, and this time it proposed none on the docstring.
+  The fix stage spent its 24 calls on those 7 bugs; every candidate was rejected (e.g. tests that
+  call `update_extend(qpd)` on itself did not fail by assertion on the mutant), and the 120 s
+  budget expired before any test was verified: **incomplete, 0 verified tests, 7 bugs deferred**.
+  The original run's 2 verified tests asserted docstring text — the kind of test the exclusion
+  change now prevents (docstring mutants are never judged or offered to the fixer).
+- **citty #156 — 6 type-only mutants excluded; 3 verified tests.** 14 mutants planned: 8 runtime
+  mutants on `src/command.ts` counted (4 caught, 3 missed, 1 timeout → 50%) and 6 type-only
+  mutants on `src/types.ts:102` excluded (`default?: Resolvable<string>` → `Resolvable<number>`,
+  `Resolvable<boolean>`, `string`, required, `defaultValue`, `Resolvable<string[]>`). The CLI
+  summary prints: `4 caught · 3 missed · 1 timeout · 8 mutants (6 🧠 AI) · 6 excluded: type-only,
+  not checked by a runtime test runner`. Note on the type checker: citty's own `pnpm test` runs
+  `tsgo --noEmit`, but Blitz runs `vitest run`; citty's `vitest.config.ts` sets
+  `typecheck: { enabled: true }` yet the repo has no `*.test-d.*` type tests and no explicit
+  typecheck include, so vitest evaluates no type tests and the type-only mutants stay excluded.
+  Three verified tests (first at 4.9 s), one per missed runtime bug:
+  - `#1 src/command.ts:84` `} else if (!cmd.run) {` → `} else if (cmd.run) {`:
+    `expect(result).toStrictEqual({ result: "main" })` after `runCommand(command, { rawArgs: [] })`
+    on a command with `subCommands` and its own `run` handler.
+  - `#4 src/command.ts:64` `} else {` → `} else if (cmd.default) {`:
+    `await expect(runCommand(command, { rawArgs: [] })).rejects.toThrow("No command specified.")`.
+  - `#7 src/command.ts:84` `} else if (!cmd.run) {` → `} else if (!cmd.default) {`:
+    `await expect(runCommand(command, { rawArgs: [] })).resolves.toEqual({ result: "main" })`.
+  Each passes on the PR's code and fails by assertion on its mutant; the re-score did not run
+  (budget expired during the fix stage), so there is no score-after.
+- **pathe #241 — control: nothing excluded, same outcome.** 13 counted mutants: 12 caught,
+  1 missed (`src/_path.ts:284` `&&` → `||`, the same mutant as the first run) → 92%; 1 verified
+  test, first at 4.2 s: `expect(parse("./foo").dir).toBe(".")` — breaking input `parse("./foo")`
+  → original `{"root":"","dir":".","base":"foo","ext":"","name":"foo"}` vs mutant
+  `{"root":"","dir":"","base":"foo","ext":"","name":"foo"}`; score after 100%. (13 vs 14 counted,
+  92% vs 93% and the input string are the AI's run-to-run variation; no noise mutants in either
+  run.)
+
 ---
 
 [← Back to the README](../README.md)

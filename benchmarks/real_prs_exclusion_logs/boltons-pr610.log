@@ -1,0 +1,86 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/boltons-pr610
+· 5 source file(s) · 30 test file(s) · diff vs 
+fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334 (47 changed lines)
+· Creating venv 0edac7581d20e907 and installing 2 deps + pytest…
+· Venv ready in 12.5s
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 621 tests in 4.6s
+· Asking Nexus for smart mutants in 5 file(s)…
+  #16 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #15 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #14 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #17 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #13 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #12 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+  #5 boltons/urlutils.py:1229 ✗ no verified test · 2 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┓
+┃                          ┃                    ┃        ┃ why / breaking      ┃
+┃ where                    ┃ before → after     ┃ status ┃ input               ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━┩
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │                     │
+│                          │ iter(E.items(mult… │        │                     │
+│                          │ iterator =         │        │                     │
+│                          │ iter(E.items(mult… │        │                     │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Drops duplicate  │
+│                          │ iter(E.items(mult… │        │ values when         │
+│                          │ iterator =         │        │ extending an        │
+│                          │ iter(E.items())    │        │ OrderedMultiDict    │
+│                          │                    │        │ from itself because │
+│                          │                    │        │ multi defaults to   │
+│                          │                    │        │ False.              │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Iterates over a  │
+│                          │ iter(E.items(mult… │        │ live generator      │
+│                          │ iterator =         │        │ while mutating the  │
+│                          │ E.iteritems(multi… │        │ same                │
+│                          │                    │        │ OrderedMultiDict,   │
+│                          │                    │        │ risking an infinite │
+│                          │                    │        │ loop.               │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Skips the first  │
+│                          │ iter(E.items(mult… │        │ existing item when  │
+│                          │ iterator =         │        │ self-extending the  │
+│                          │ iter(E.items(mult… │        │ dictionary.         │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Drops the last   │
+│                          │ iter(E.items(mult… │        │ existing item when  │
+│                          │ iterator =         │        │ self-extending the  │
+│                          │ iter(E.items(mult… │        │ dictionary.         │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Reverses         │
+│                          │ iter(E.items(mult… │        │ insertion order     │
+│                          │ iterator =         │        │ when extending an   │
+│                          │ iter(reversed(E.i… │        │ OrderedMultiDict    │
+│                          │                    │        │ from itself.        │
+│ boltons/urlutils.py:1229 │ iterator =         │ missed │ 🧠 Iterates keys    │
+│                          │ iter(E.items(mult… │        │ instead of          │
+│                          │ iterator =         │        │ key-value pairs,    │
+│                          │ iter(E.keys(multi… │        │ causing incorrect   │
+│                          │                    │        │ unpacking or errors │
+│                          │                    │        │ during              │
+│                          │                    │        │ self-extension.     │
+└──────────────────────────┴────────────────────┴────────┴─────────────────────┘
+╭──────────────────── Blitz — incomplete (budget expired) ─────────────────────╮
+│ Score 50% → 50%                                                              │
+│ 9 caught · 7 missed · 2 timeout · 18 mutants (12 🧠 AI) · judged in 34.7s    │
+│ 🐝 swarm 3 × 7 bugs = 20 attempts in 44.5s (parallel fan-out: 171.9s of      │
+│ summed call time in 44.5s) · 0 verified tests · explain 0.0s · re-score 0.0s │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ ⏱ Incomplete: the 120s budget ran out during fix. Tested 18 mutants,         │
+│ deferred 0 · 0 verified test(s), 7 bug(s) deferred                           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     2 │ deepseek-v4p1-flash-1214-… │  15809 │  17860 │  1090 │
+│ regression    │     2 │ deepseek-v4p1-flash-1214-… │  14155 │  16055 │   749 │
+│ swarm         │    20 │ deepseek-v4p1-flash-1214-… │   7740 │  18279 │   374 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out3/boltons-pr610.jso
+n
+done in 122.2s

@@ -1,0 +1,20 @@
+[
+ {
+  "id": "boltons-pr610",
+  "exit": 0,
+  "wall_s": 122.7,
+  "json": true
+ },
+ {
+  "id": "pathe-pr241",
+  "exit": 0,
+  "wall_s": 57.4,
+  "json": true
+ },
+ {
+  "id": "citty-pr156",
+  "exit": 0,
+  "wall_s": 122.2,
+  "json": true
+ }
+]

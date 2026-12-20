@@ -1,0 +1,47 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/pathe-pr241 ·
+1 source file(s) · 2 test file(s) · diff vs 
+a8b484075fed602ac68080e93f253cf0bf30e239 (76 changed lines)
+· Reusing cached node_modules 7bdc10989a3c4ce2
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+✓ baseline green: 413 tests in 1.1s
+· Asking Nexus for smart mutants in 1 file(s)…
+  #7 src/_path.ts:284 ✅ verified · 1 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ where            ┃ before → after          ┃ status ┃ why / breaking input   ┃
+┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ src/_path.ts:284 │ if (dir === "." &&      │ fixed  │ The existing tests     │
+│                  │ !normalizeWindowsPath(… │        │ never check `parse()`  │
+│                  │ "").includes("/")) {    │        │ on a relative path     │
+│                  │ if (dir === "." ||      │        │ like `"./foo"` where   │
+│                  │ !normalizeWindowsPath(… │        │ `dirname()` is `"."`   │
+│                  │ "").includes("/")) {    │        │ but the path still     │
+│                  │                         │        │ contains a slash.      │
+│                  │                         │        │ parse("./foo") →       │
+│                  │                         │        │ {"root":"","dir":".",… │
+│                  │                         │        │ vs bug                 │
+│                  │                         │        │ {"root":"","dir":"","… │
+└──────────────────┴─────────────────────────┴────────┴────────────────────────┘
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 92% → 100%                                                             │
+│ 12 caught · 1 missed · 0 timeout · 13 mutants (4 🧠 AI) · judged in 4.0s     │
+│ first verified test at 4.2s (complete run: 56.8s)                            │
+│ 🐝 swarm 3 × 1 bugs = 3 attempts in 19.1s (parallel fan-out: 24.1s of summed │
+│ call time in 19.1s) · 1 verified tests · explain 1.6s · re-score 4.6s        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     1 │ deepseek-v4p1-flash-1214-… │  11636 │  11636 │   883 │
+│ regression    │     2 │ deepseek-v4p1-flash-1214-… │  20125 │  23321 │  1056 │
+│ swarm         │     3 │ deepseek-v4p1-flash-1214-… │   3625 │  16250 │   187 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out3/pathe-pr241.json
+done in 56.9s

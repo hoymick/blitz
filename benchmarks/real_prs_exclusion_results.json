@@ -1,0 +1,323 @@
+{
+ "measured_at": "2026-12-20T22:25:49+00:00",
+ "source": "benchmarks/real_prs_cases.json (frozen 2026-12-20, commit a21c6c4); rerun of boltons #610, citty #156 and pathe #241 with noise-mutant exclusion (docstring-only / type-only excluded from the score; commit b564d25)",
+ "command": "blitz run . --diff <base_commit> --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out> (PR bot defaults, action.yml fix=comment)",
+ "runs": [
+  {
+   "id": "boltons-pr610",
+   "repo": "mahmoud/boltons",
+   "pr": 610,
+   "url": "https://github.com/mahmoud/boltons/pull/610",
+   "title": "October PR sweep follow-up: #482, #483, #605, #607, #608",
+   "merged_at": "2026-10-25T23:42:41Z",
+   "merge_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+   "base_commit": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "language": "python",
+   "source_files": [
+    "boltons/dictutils.py",
+    "boltons/fileutils.py",
+    "boltons/ioutils.py",
+    "boltons/timeutils.py",
+    "boltons/urlutils.py"
+   ],
+   "wall_s": 122.7,
+   "exit": 0,
+   "status": "incomplete",
+   "score_before": 50,
+   "tested": 18,
+   "caught": 9,
+   "excluded": {},
+   "excluded_total": 0,
+   "missed": 7,
+   "skipped": 0,
+   "timeouts": 2,
+   "score_after": 50,
+   "adjusted_after": 50,
+   "likely_equivalent": 0,
+   "first_verified_ms": null,
+   "verified_tests": 0,
+   "unique_tests": 0,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 7,
+   "budget_expired": true,
+   "budget_stage": "fix",
+   "ai_error": null,
+   "calls": 24,
+   "tokens": 231629,
+   "est_cost_usd": 0.2,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "boltons/ioutils.py",
+     "line": 464,
+     "before": "        if length == 0:",
+     "after": "        if length != 0:"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.items(multi=False))"
+    },
+    {
+     "file": "boltons/dictutils.py",
+     "line": 325,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = E.iteritems(multi=True)"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.items())"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = E.iteritems(multi=True)"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.items(multi=True)[1:])"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.items(multi=True)[:-1])"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(reversed(E.items(multi=True)))"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.keys(multi=True))"
+    }
+   ],
+   "verified_list": [],
+   "excluded_mutants": []
+  },
+  {
+   "id": "pathe-pr241",
+   "repo": "unjs/pathe",
+   "pr": 241,
+   "url": "https://github.com/unjs/pathe/pull/241",
+   "title": "fix!: align dirname/parse/extname with node for consecutive & trailing slashes",
+   "merged_at": "2026-07-04T12:33:17Z",
+   "merge_commit": "14928279dca5ff27287086256c361378fc12e429",
+   "base_commit": "a8b484075fed602ac68080e93f253cf0bf30e239",
+   "language": "typescript",
+   "source_files": [
+    "src/_path.ts"
+   ],
+   "wall_s": 57.4,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 92,
+   "tested": 13,
+   "caught": 12,
+   "excluded": {},
+   "excluded_total": 0,
+   "missed": 1,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 100,
+   "adjusted_after": 100,
+   "likely_equivalent": 0,
+   "first_verified_ms": 4242,
+   "verified_tests": 1,
+   "unique_tests": 1,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 6,
+   "tokens": 78395,
+   "est_cost_usd": 0.09,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/_path.ts",
+     "line": 284,
+     "before": "  if (dir === \".\" && !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {",
+     "after": "  if (dir === \".\" || !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 7,
+     "file": "src/_path.ts",
+     "line": 284,
+     "reason": "The existing tests never check `parse()` on a relative path like `\"./foo\"` where `dirname()` is `\".\"` but the path still contains a slash."
+    }
+   ],
+   "excluded_mutants": []
+  },
+  {
+   "id": "citty-pr156",
+   "repo": "unjs/citty",
+   "pr": 156,
+   "url": "https://github.com/unjs/citty/pull/156",
+   "title": "feat(default): support default sub command",
+   "merged_at": "2026-04-01T18:16:23Z",
+   "merge_commit": "f40f1a25dbf269aa827543ae1a958046a98d65a8",
+   "base_commit": "033daea3c9fb9c1efebf95e95ce694ed8b0ab924",
+   "language": "typescript",
+   "source_files": [
+    "src/command.ts",
+    "src/types.ts"
+   ],
+   "wall_s": 122.2,
+   "exit": 0,
+   "status": "incomplete",
+   "score_before": 50,
+   "tested": 8,
+   "caught": 4,
+   "excluded": {
+    "type-only": 6
+   },
+   "excluded_total": 6,
+   "missed": 3,
+   "skipped": 0,
+   "timeouts": 1,
+   "score_after": null,
+   "adjusted_after": 50,
+   "likely_equivalent": 0,
+   "first_verified_ms": 4905,
+   "verified_tests": 3,
+   "unique_tests": 3,
+   "regression_pass": false,
+   "rescore_skipped": true,
+   "deferred": 0,
+   "budget_expired": true,
+   "budget_stage": "fix",
+   "ai_error": null,
+   "calls": 12,
+   "tokens": 79510,
+   "est_cost_usd": 0.08,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/command.ts",
+     "line": 84,
+     "before": "        } else if (!cmd.run) {",
+     "after": "        } else if (cmd.run) {"
+    },
+    {
+     "file": "src/command.ts",
+     "line": 64,
+     "before": "      } else {",
+     "after": "      } else if (cmd.default) {"
+    },
+    {
+     "file": "src/command.ts",
+     "line": 81,
+     "before": "          await runCommand(subCommand, {",
+     "after": "          await runCommand(cmd, {"
+    },
+    {
+     "file": "src/command.ts",
+     "line": 84,
+     "before": "        } else if (!cmd.run) {",
+     "after": "        } else if (!cmd.default) {"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 1,
+     "file": "src/command.ts",
+     "line": 84,
+     "reason": "Existing tests never cover a command that has both subcommands and a main `run` handler when no subcommand or default is specified."
+    },
+    {
+     "id": 4,
+     "file": "src/command.ts",
+     "line": 64,
+     "reason": "Existing tests never cover the boundary case where a command has subcommands but no explicit subcommand, no default, and no run handler."
+    },
+    {
+     "id": 7,
+     "file": "src/command.ts",
+     "line": 84,
+     "reason": "The existing tests never cover a command that has subcommands and a main `run` handler when no subcommand or default is specified."
+    }
+   ],
+   "excluded_mutants": [
+    {
+     "id": 8,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Resolvable<number>;",
+     "excluded": "type-only",
+     "smart": true
+    },
+    {
+     "id": 9,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Resolvable<boolean>;",
+     "excluded": "type-only",
+     "smart": true
+    },
+    {
+     "id": 10,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: string;",
+     "excluded": "type-only",
+     "smart": true
+    },
+    {
+     "id": 11,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default: Resolvable<string>;",
+     "excluded": "type-only",
+     "smart": true
+    },
+    {
+     "id": 12,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  defaultValue?: Resolvable<string>;",
+     "excluded": "type-only",
+     "smart": true
+    },
+    {
+     "id": 13,
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Resolvable<string[]>;",
+     "excluded": "type-only",
+     "smart": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1702 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/boltons-pr610",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "boltons/dictutils.py",
+   "boltons/fileutils.py",
+   "boltons/ioutils.py",
+   "boltons/timeutils.py",
+   "boltons/urlutils.py"
+  ],
+  "tests": [
+   "tests/test_cacheutils.py",
+   "tests/test_debugutils_trace.py",
+   "tests/test_dictutils.py",
+   "tests/test_ecoutils.py",
+   "tests/test_excutils.py",
+   "tests/test_fileutils.py",
+   "tests/test_formatutils.py",
+   "tests/test_funcutils.py",
+   "tests/test_funcutils_fb.py",
+   "tests/test_funcutils_fb_py3.py",
+   "tests/test_gcutils.py",
+   "tests/test_ioutils.py",
+   "tests/test_iterutils.py",
+   "tests/test_jsonutils.py",
+   "tests/test_listutils.py",
+   "tests/test_mathutils.py",
+   "tests/test_namedutils.py",
+   "tests/test_pathutils.py",
+   "tests/test_queueutils.py",
+   "tests/test_setutils.py",
+   "tests/test_socketutils.py",
+   "tests/test_statsutils.py",
+   "tests/test_statsutils_histogram.py",
+   "tests/test_strutils.py",
+   "tests/test_tableutils.py",
+   "tests/test_tbutils.py",
+   "tests/test_tbutils_parsed_exc.py",
+   "tests/test_timeutils.py",
+   "tests/test_typeutils.py",
+   "tests/test_urlutils.py"
+  ],
+  "conftests": [
+   "tests/conftest.py"
+  ],
+  "configs": [
+   "pyproject.toml",
+   "setup.cfg",
+   "tox.ini"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "lines": {
+    "boltons/dictutils.py": [
+     325
+    ],
+    "boltons/fileutils.py": [
+     721,
+     722,
+     723
+    ],
+    "boltons/ioutils.py": [
+     464,
+     465,
+     466
+    ],
+    "boltons/timeutils.py": [
+     118,
+     119
+    ],
+    "boltons/urlutils.py": [
+     1229
+    ],
+    "tests/test_dictutils.py": [
+     225,
+     226,
+     227,
+     228,
+     229,
+     230,
+     231,
+     232,
+     233
+    ],
+    "tests/test_fileutils.py": [
+     144,
+     152,
+     156,
+     161,
+     169,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183
+    ],
+    "tests/test_ioutils.py": [
+     377,
+     378,
+     379,
+     380,
+     381,
+     382,
+     383,
+     384,
+     385,
+     386,
+     387,
+     388
+    ]
+   }
+  },
+  "baseline_ms": 4580
+ },
+ "run": {
+  "score": 50,
+  "total": 18,
+  "caught": 9,
+  "missed": 7,
+  "timeouts": 2,
+  "uncompiled": 0,
+  "excluded": {},
+  "excluded_total": 0,
+  "skipped": 0,
+  "tested": 18,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 12,
+  "run_ms": 34720,
+  "by_file": {
+   "boltons/dictutils.py": {
+    "total": 7,
+    "caught": 6
+   },
+   "boltons/fileutils.py": {
+    "total": 2,
+    "caught": 2
+   },
+   "boltons/ioutils.py": {
+    "total": 2,
+    "caught": 1
+   },
+   "boltons/urlutils.py": {
+    "total": 7,
+    "caught": 0
+   }
+  },
+  "smart_ms": 24830
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 5,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.items(multi=False))",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": null,
+    "reason": "The existing tests never call `update_extend` with the same dictionary as its argument, so they do not check that all duplicate values are preserved when self-extending.",
+    "why_matters": "If this bug shipped, calling `update_extend(q)` on a query parameter dictionary would drop earlier duplicate values for each key and duplicate only the last value, corrupting repeated query parameters.",
+    "attempts": 2,
+    "model_used": null,
+    "ms": 44520,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 5563,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_5_update_extend_self_multi_boundary():\n    from boltons.urlutils import QueryParamDict\n\n    q = QueryParamDict([('a', '1'), ('a', '2'), ('b', '3')])\n    q.update_extend(q)\n\n    assert q.getlist('a') == ['1', '2', '1', '2']\n    assert q.getlist('b') == ['3', '3']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 7972,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_5_update_extend_self():\n    omd = QueryParamDict([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]\n    assert len(omd) == 2",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": null,
+      "note": null,
+      "ms": 44512,
+      "verified": false,
+      "detail": "AI call failed: Request timed out.",
+      "metrics": null,
+      "test_code": null,
+      "calls": 0,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 12,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.items())",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_12_update_extend_self_duplicates():\n    from boltons.urlutils import QueryParamDict\n\n    qpd = QueryParamDict([('a', '1'), ('a', '2'), ('b', '3')])\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('a') == ['1', '2', '1', '2']\n    assert qpd.getlist('b') == ['3', '3']",
+    "reason": "The existing tests never call `update_extend` with the same `QueryParamDict` as both source and destination while it contains duplicate keys, so they do not exercise the self-update branch that must preserve all values.",
+    "why_matters": "A user extending a query parameter dictionary with itself would silently lose earlier duplicate values for each key, changing the resulting URL query parameters.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 19898,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 3127,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_12_update_extend_self_preserves_duplicates():\n    from boltons.urlutils import QueryParamDict\n\n    q = QueryParamDict()\n    q.add('a', '1')\n    q.add('a', '2')\n\n    q.update_extend(q)\n\n    assert q.getlist('a') == ['1', '2', '1', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 19881,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_12_update_extend_self_keeps_all_values():\n    # update_extend(omd) hits the \"E is self\" branch, which must snapshot\n    # *all* items (multi=True) before adding them back.\n    qpd = QueryParamDict([('a', '1'), ('a', '2'), ('b', '3')])\n\n    qpd.update_extend(qpd)\n\n    # every value, including repeats, must be duplicated in order\n    assert qpd.getlist('a') == ['1', '2', '1', '2']\n    assert qpd.getlist('b') == ['3', '3']\n    assert len(qpd) == 2",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 6949,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_12_update_extend_self_duplicates():\n    from boltons.urlutils import QueryParamDict\n\n    qpd = QueryParamDict([('a', '1'), ('a', '2'), ('b', '3')])\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('a') == ['1', '2', '1', '2']\n    assert qpd.getlist('b') == ['3', '3']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 13,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = E.iteritems(multi=True)",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_13_update_extend_self_snapshot():\n    from boltons.urlutils import QueryParamDict\n\n    class _SnapshotQPD(QueryParamDict):\n        def items(self, multi=False):\n            if multi:\n                return [('snapshot', 1)]\n            return []\n\n        def iteritems(self, multi=False):\n            if multi:\n                return iter([('live', 2)])\n            return iter([])\n\n    q = _SnapshotQPD()\n    q.update_extend(q)\n\n    assert q.getlist('snapshot') == [1]\n    assert q.getlist('live') == []",
+    "reason": "The existing tests never call `update_extend` with the dictionary itself as the argument, so they never exercise the `E is self` branch where the snapshot list and live iterator differ.",
+    "why_matters": "A user calling `q.update_extend(q)` on a `QueryParamDict` would enter an infinite loop instead of duplicating the current items once.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 19122,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 19121,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_13_update_extend_self_snapshot():\n    from boltons.urlutils import QueryParamDict\n\n    class BudgetQueryParamDict(QueryParamDict):\n        def __init__(self):\n            super().__init__()\n            self.add_calls = 0\n            self.insert_budget = 0\n\n        def add(self, k, v):\n            self.add_calls += 1\n            if self.insert_budget > 0:\n                self.insert_budget -= 1\n                super().add(k, v)\n\n    q = BudgetQueryParamDict()\n    q.insert_budget = 10\n    q.add('a', 1)\n    q.add('b', 2)\n\n    q.add_calls = 0\n    q.insert_budget = 1\n    q.update_extend(q)\n\n    assert q.add_calls == 2\n    assert q.getlist('a') == [1, 1]\n    assert q.getlist('b') == [2]",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 9830,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_13_update_extend_self_snapshot():\n    import pytest\n    from boltons.urlutils import QueryParamDict\n\n    class _TooManyAdds(Exception):\n        pass\n\n    class GuardedQueryParamDict(QueryParamDict):\n        def __init__(self, *args, **kwargs):\n            self._add_limit = None\n            self._add_count = 0\n            super().__init__(*args, **kwargs)\n\n        def add(self, k, v):\n            if self._add_limit is not None:\n                self._add_count += 1\n                if self._add_count > self._add_limit:\n                    raise _TooManyAdds()\n            super().add(k, v)\n\n    q = GuardedQueryParamDict([('a', 1), ('b', 2)])\n    q._add_limit = len(list(q.iteritems(multi=True)))\n    q._add_count = 0\n\n    try:\n        q.update_extend(q)\n    except _TooManyAdds:\n        pytest.fail(\"update_extend(self) iterated over newly added items\")\n\n    assert list(q.iteritems(multi=True)) == [\n        ('a', 1),\n        ('b', 2),\n        ('a', 1),\n        ('b', 2),\n    ]\n    assert q.getlist('a') == [1, 1]\n    assert q.getlist('b') == [2, 2]",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 15367,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_13_update_extend_self_snapshot():\n    from boltons.urlutils import QueryParamDict\n\n    class _SnapshotQPD(QueryParamDict):\n        def items(self, multi=False):\n            if multi:\n                return [('snapshot', 1)]\n            return []\n\n        def iteritems(self, multi=False):\n            if multi:\n                return iter([('live', 2)])\n            return iter([])\n\n    q = _SnapshotQPD()\n    q.update_extend(q)\n\n    assert q.getlist('snapshot') == [1]\n    assert q.getlist('live') == []",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 14,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.items(multi=True)[1:])",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_14_update_extend_self():\n    # update_extend(d) on itself must iterate over ALL items, including\n    # the first one. The mutant slices off the first item, so key 'a'\n    # would only be duplicated... i.e. not duplicated at all.\n    qpd = QueryParamDict([('a', '1'), ('b', '2'), ('c', '3')])\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('a') == ['1', '1']\n    assert qpd.getlist('b') == ['2', '2']\n    assert qpd.getlist('c') == ['3', '3']\n    assert len(qpd) == 3",
+    "reason": "The existing tests never call `update_extend` with the same dictionary as its argument, so they do not check that the first item is also duplicated.",
+    "why_matters": "A user who calls `update_extend` on a dictionary with itself would silently fail to duplicate the first key/value pair, losing an expected query parameter value.",
+    "attempts": 3,
+    "model_used": "glm-5p3",
+    "ms": 12097,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 5001,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_14_update_extend_self_first_item():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1'), ('b', '2')])\n    params.update_extend(params)\n\n    assert params.getlist('a') == ['1', '1']\n    assert params.getlist('b') == ['2', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 6310,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_14_update_extend_self_exact():\n    from boltons.urlutils import QueryParamDict\n\n    qpd = QueryParamDict()\n    qpd.add('a', '1')\n    qpd.add('b', '2')\n    qpd.add('a', '3')\n\n    qpd.update_extend(qpd)\n\n    assert list(qpd.items(multi=True)) == [\n        ('a', '1'), ('b', '2'), ('a', '3'),\n        ('a', '1'), ('b', '2'), ('a', '3'),\n    ]",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 12086,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_14_update_extend_self():\n    # update_extend(d) on itself must iterate over ALL items, including\n    # the first one. The mutant slices off the first item, so key 'a'\n    # would only be duplicated... i.e. not duplicated at all.\n    qpd = QueryParamDict([('a', '1'), ('b', '2'), ('c', '3')])\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('a') == ['1', '1']\n    assert qpd.getlist('b') == ['2', '2']\n    assert qpd.getlist('c') == ['3', '3']\n    assert len(qpd) == 3",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 15,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.items(multi=True)[:-1])",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_15_update_extend_self_single_item():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1')])\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '1']",
+    "reason": "The existing tests never call `update_extend` with the dictionary itself as the argument and verify that every item, including the last one, is duplicated.",
+    "why_matters": "A user extending a query parameter dictionary with itself would silently lose the final parameter value instead of duplicating it.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 10416,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 6529,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_15_update_extend_self_preserves_last_item():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1'), ('b', '2')])\n    params.update_extend(params)\n\n    assert params.getlist('a') == ['1', '1']\n    assert params.getlist('b') == ['2', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 10408,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_15_update_extend_self_exact():\n    from boltons.urlutils import QueryParamDict\n\n    q = QueryParamDict([('a', '1'), ('b', '2'), ('a', '3')])\n    q.update_extend(q)\n\n    assert q.items(multi=True) == [\n        ('a', '1'),\n        ('b', '2'),\n        ('a', '3'),\n        ('a', '1'),\n        ('b', '2'),\n        ('a', '3'),\n    ]\n    assert q.getlist('a') == ['1', '3', '1', '3']\n    assert q.getlist('b') == ['2', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 7364,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_15_update_extend_self_single_item():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1')])\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '1']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 16,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(reversed(E.items(multi=True)))",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_16_update_extend_self_preserves_order():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict()\n    params.add('a', '1')\n    params.add('a', '2')\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '2', '1', '2']",
+    "reason": "The existing tests never call `update_extend` with the same dictionary as its argument, so they do not check that self-extension preserves the order of repeated values.",
+    "why_matters": "A user extending query parameters with themselves would get repeated values appended in reverse order, changing the resulting URL parameter order.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 9309,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 9306,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_16_update_extend_self_preserves_order():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1'), ('a', '2')])\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '2', '1', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 4084,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_16_update_extend_self_preserves_order():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', '1'), ('a', '2'), ('a', '3')])\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '2', '3', '1', '2', '3']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 7582,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_16_update_extend_self_preserves_order():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict()\n    params.add('a', '1')\n    params.add('a', '2')\n    params.update_extend(params)\n    assert params.getlist('a') == ['1', '2', '1', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   },
+   {
+    "id": 17,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.keys(multi=True))",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_17_update_extend_self_two_char_keys():\n    from boltons.urlutils import QueryParamDict\n\n    qpd = QueryParamDict()\n    qpd.add('ab', '1')\n    qpd.add('cd', '2')\n\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('ab') == ['1', '1']\n    assert qpd.getlist('cd') == ['2', '2']",
+    "reason": "The existing tests never exercise the self-extension boundary where `update_extend` is called with the same dictionary as both target and source.",
+    "why_matters": "A user extending a query parameter dictionary with itself would fail to duplicate its values and instead get bogus entries created by splitting two-character keys.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14159,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 9302,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_17_update_extend_self_boundary():\n    from boltons.urlutils import QueryParamDict\n\n    q = QueryParamDict([('aa', '1'), ('bb', '2')])\n    q.update_extend(q)\n\n    assert q.getlist('aa') == ['1', '1']\n    assert q.getlist('bb') == ['2', '2']\n    assert q.getlist('a') == []",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 9565,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\ndef test_blitz_17_update_extend_self_exact():\n    q = QueryParamDict([('ab', 'cd')])\n    q.update_extend(q)\n    assert q.getlist('ab') == ['cd', 'cd']\n    assert q.todict(multi=True) == {'ab': ['cd', 'cd']}",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 14149,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_17_update_extend_self_two_char_keys():\n    from boltons.urlutils import QueryParamDict\n\n    qpd = QueryParamDict()\n    qpd.add('ab', '1')\n    qpd.add('cd', '2')\n\n    qpd.update_extend(qpd)\n\n    assert qpd.getlist('ab') == ['1', '1']\n    assert qpd.getlist('cd') == ['2', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   }
+  ],
+  "duplicates_removed": 0,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test passes on the original code and on every mutant of the changed lines, so it does not pin the changed behaviour.",
+   "ms": 40268
+  },
+  "new_tests_text": "",
+  "score_before": 50,
+  "score_after": 50,
+  "unique_tests": 0,
+  "caught_before": 9,
+  "caught_after": 9,
+  "adjusted_score_before": 50,
+  "adjusted_score_after": 50,
+  "likely_equivalent": 0,
+  "total_mutants": 18,
+  "total_ms": 44561,
+  "swarm": {
+   "agents": 3,
+   "bugs": 7,
+   "attempts": 20,
+   "verified_candidates": 0,
+   "wall_ms": 44525,
+   "sum_call_ms": 171880,
+   "speedup": 3.9,
+   "p50_ms": 7740,
+   "p95_ms": 18279,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 44525,
+   "explain_ms": 0,
+   "rescore_ms": 0
+  },
+  "deferred": 7,
+  "rescore_skipped": false,
+  "status": "incomplete",
+  "first_verified_ms": null,
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 2231,
+    "tokens": {
+     "prompt": 3107,
+     "completion": 1372,
+     "total": 4479
+    },
+    "tokens_per_second": 615.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #16 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 3211,
+    "tokens": {
+     "prompt": 3118,
+     "completion": 1672,
+     "total": 4790
+    },
+    "tokens_per_second": 520.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #14 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4124,
+    "tokens": {
+     "prompt": 3119,
+     "completion": 968,
+     "total": 4087
+    },
+    "tokens_per_second": 234.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4645,
+    "tokens": {
+     "prompt": 3113,
+     "completion": 2802,
+     "total": 5915
+    },
+    "tokens_per_second": 603.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #14 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5398,
+    "tokens": {
+     "prompt": 3120,
+     "completion": 2290,
+     "total": 5410
+    },
+    "tokens_per_second": 424.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #15 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5639,
+    "tokens": {
+     "prompt": 3119,
+     "completion": 924,
+     "total": 4043
+    },
+    "tokens_per_second": 163.9,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6066,
+    "tokens": {
+     "prompt": 3116,
+     "completion": 1988,
+     "total": 5104
+    },
+    "tokens_per_second": 327.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #15 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6486,
+    "tokens": {
+     "prompt": 3128,
+     "completion": 1268,
+     "total": 4396
+    },
+    "tokens_per_second": 195.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #16 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6692,
+    "tokens": {
+     "prompt": 3126,
+     "completion": 1062,
+     "total": 4188
+    },
+    "tokens_per_second": 158.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 7124,
+    "tokens": {
+     "prompt": 3008,
+     "completion": 776,
+     "total": 3784
+    },
+    "tokens_per_second": 108.9,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #16 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 8362,
+    "tokens": {
+     "prompt": 3117,
+     "completion": 1627,
+     "total": 4744
+    },
+    "tokens_per_second": 194.6,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #17 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 8357,
+    "tokens": {
+     "prompt": 3113,
+     "completion": 2191,
+     "total": 5304
+    },
+    "tokens_per_second": 262.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #17 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 8603,
+    "tokens": {
+     "prompt": 3114,
+     "completion": 2493,
+     "total": 5607
+    },
+    "tokens_per_second": 289.8,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 8893,
+    "tokens": {
+     "prompt": 3113,
+     "completion": 7475,
+     "total": 10588
+    },
+    "tokens_per_second": 840.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #15 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 9572,
+    "tokens": {
+     "prompt": 3120,
+     "completion": 3668,
+     "total": 6788
+    },
+    "tokens_per_second": 383.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #14 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 11279,
+    "tokens": {
+     "prompt": 3021,
+     "completion": 1035,
+     "total": 4056
+    },
+    "tokens_per_second": 91.8,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #17 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 13351,
+    "tokens": {
+     "prompt": 3122,
+     "completion": 6541,
+     "total": 9663
+    },
+    "tokens_per_second": 489.9,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14561,
+    "tokens": {
+     "prompt": 3121,
+     "completion": 10806,
+     "total": 13927
+    },
+    "tokens_per_second": 742.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 18239,
+    "tokens": {
+     "prompt": 3112,
+     "completion": 9960,
+     "total": 13072
+    },
+    "tokens_per_second": 546.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 19047,
+    "tokens": {
+     "prompt": 3002,
+     "completion": 3434,
+     "total": 6436
+    },
+    "tokens_per_second": 180.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {}
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 boltons/dictutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 13531,
+   "tokens": {
+    "prompt": 10171,
+    "completion": 12965,
+    "total": 23136
+   },
+   "tokens_per_second": 958.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 boltons/urlutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 18088,
+   "tokens": {
+    "prompt": 15337,
+    "completion": 21509,
+    "total": 36846
+   },
+   "tokens_per_second": 1189.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 16267,
+   "tokens": {
+    "prompt": 12030,
+    "completion": 12433,
+    "total": 24463
+   },
+   "tokens_per_second": 764.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 12044,
+   "tokens": {
+    "prompt": 12030,
+    "completion": 8773,
+    "total": 20803
+   },
+   "tokens_per_second": 728.4,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 2231,
+   "tokens": {
+    "prompt": 3107,
+    "completion": 1372,
+    "total": 4479
+   },
+   "tokens_per_second": 615.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #16 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3211,
+   "tokens": {
+    "prompt": 3118,
+    "completion": 1672,
+    "total": 4790
+   },
+   "tokens_per_second": 520.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #14 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4124,
+   "tokens": {
+    "prompt": 3119,
+    "completion": 968,
+    "total": 4087
+   },
+   "tokens_per_second": 234.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4645,
+   "tokens": {
+    "prompt": 3113,
+    "completion": 2802,
+    "total": 5915
+   },
+   "tokens_per_second": 603.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #14 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5398,
+   "tokens": {
+    "prompt": 3120,
+    "completion": 2290,
+    "total": 5410
+   },
+   "tokens_per_second": 424.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #15 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5639,
+   "tokens": {
+    "prompt": 3119,
+    "completion": 924,
+    "total": 4043
+   },
+   "tokens_per_second": 163.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6066,
+   "tokens": {
+    "prompt": 3116,
+    "completion": 1988,
+    "total": 5104
+   },
+   "tokens_per_second": 327.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #15 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6486,
+   "tokens": {
+    "prompt": 3128,
+    "completion": 1268,
+    "total": 4396
+   },
+   "tokens_per_second": 195.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #16 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6692,
+   "tokens": {
+    "prompt": 3126,
+    "completion": 1062,
+    "total": 4188
+   },
+   "tokens_per_second": 158.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 7124,
+   "tokens": {
+    "prompt": 3008,
+    "completion": 776,
+    "total": 3784
+   },
+   "tokens_per_second": 108.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #16 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 8362,
+   "tokens": {
+    "prompt": 3117,
+    "completion": 1627,
+    "total": 4744
+   },
+   "tokens_per_second": 194.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #17 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 8357,
+   "tokens": {
+    "prompt": 3113,
+    "completion": 2191,
+    "total": 5304
+   },
+   "tokens_per_second": 262.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #17 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 8603,
+   "tokens": {
+    "prompt": 3114,
+    "completion": 2493,
+    "total": 5607
+   },
+   "tokens_per_second": 289.8,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 8893,
+   "tokens": {
+    "prompt": 3113,
+    "completion": 7475,
+    "total": 10588
+   },
+   "tokens_per_second": 840.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #15 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 9572,
+   "tokens": {
+    "prompt": 3120,
+    "completion": 3668,
+    "total": 6788
+   },
+   "tokens_per_second": 383.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #14 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 11279,
+   "tokens": {
+    "prompt": 3021,
+    "completion": 1035,
+    "total": 4056
+   },
+   "tokens_per_second": 91.8,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #17 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 13351,
+   "tokens": {
+    "prompt": 3122,
+    "completion": 6541,
+    "total": 9663
+   },
+   "tokens_per_second": 489.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 14561,
+   "tokens": {
+    "prompt": 3121,
+    "completion": 10806,
+    "total": 13927
+   },
+   "tokens_per_second": 742.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 18239,
+   "tokens": {
+    "prompt": 3112,
+    "completion": 9960,
+    "total": 13072
+   },
+   "tokens_per_second": 546.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 19047,
+   "tokens": {
+    "prompt": 3002,
+    "completion": 3434,
+    "total": 6436
+   },
+   "tokens_per_second": 180.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  }
+ ],
+ "baseline_failures": [],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=False))",
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 721,
+   "before": "    if os.path.exists(kept_names[-1]):",
+   "after": "    if os.path.exists(kept_names[-2]):",
+   "file": "boltons/fileutils.py",
+   "module": "boltons.fileutils",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 722,
+   "before": "        os.remove(kept_names[-1])",
+   "after": "        os.remove(kept_names[-2])",
+   "file": "boltons/fileutils.py",
+   "module": "boltons.fileutils",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 464,
+   "before": "        if length == 0:",
+   "after": "        if length == 1:",
+   "file": "boltons/ioutils.py",
+   "module": "boltons.ioutils",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 464,
+   "before": "        if length == 0:",
+   "after": "        if length != 0:",
+   "file": "boltons/ioutils.py",
+   "module": "boltons.ioutils",
+   "status": "timeout"
+  },
+  {
+   "id": 5,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=False))",
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = E.iteritems(multi=True)",
+   "why": "Using the live generator instead of materialized items lets self-additions extend the list being iterated, causing an infinite loop.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "timeout"
+  },
+  {
+   "id": 7,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items())",
+   "why": "The default multi=False keeps only the latest value per key, dropping earlier values from self.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 8,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=True)[1:])",
+   "why": "Slicing off the first item silently omits the first self-entry during self-extension.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=True)[:-1])",
+   "why": "Slicing off the last item silently omits the final self-entry during self-extension.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.todict(multi=True).items())",
+   "why": "Converting to todict collapses each key's multiple values into one list-valued entry.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.values(multi=True))",
+   "why": "Iterating values instead of key-value pairs makes the subsequent tuple unpacking fail.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items())",
+   "why": "Drops duplicate values when extending an OrderedMultiDict from itself because multi defaults to False.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 13,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = E.iteritems(multi=True)",
+   "why": "Iterates over a live generator while mutating the same OrderedMultiDict, risking an infinite loop.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 14,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=True)[1:])",
+   "why": "Skips the first existing item when self-extending the dictionary.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 15,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=True)[:-1])",
+   "why": "Drops the last existing item when self-extending the dictionary.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 16,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(reversed(E.items(multi=True)))",
+   "why": "Reverses insertion order when extending an OrderedMultiDict from itself.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 17,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.keys(multi=True))",
+   "why": "Iterates keys instead of key-value pairs, causing incorrect unpacking or errors during self-extension.",
+   "smart": true,
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  }
+ ],
+ "status": "incomplete",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": true,
+  "stage": "fix"
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 7,
+  "verified_tests": 0
+ },
+ "first_verified_ms": null,
+ "total_ms": 122060
+}

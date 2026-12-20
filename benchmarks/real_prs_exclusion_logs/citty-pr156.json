@@ -1,0 +1,907 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/citty-pr156",
+  "language": "javascript",
+  "framework": "vitest",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "src/command.ts",
+   "src/types.ts"
+  ],
+  "tests": [
+   "test/args.test.ts",
+   "test/main.test.ts",
+   "test/parser.test.ts",
+   "test/plugin.test.ts",
+   "test/usage.test.ts",
+   "test/utils.test.ts"
+  ],
+  "conftests": [],
+  "configs": [
+   "package.json",
+   "tsconfig.json",
+   "vitest.config.ts"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "033daea3c9fb9c1efebf95e95ce694ed8b0ab924",
+   "lines": {
+    "src/command.ts": [
+     54,
+     55,
+     56,
+     57,
+     59,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86
+    ],
+    "src/types.ts": [
+     102
+    ],
+    "test/main.test.ts": [
+     426,
+     427,
+     428,
+     429,
+     430,
+     431,
+     432,
+     433,
+     434,
+     435,
+     436,
+     437,
+     438,
+     439,
+     440,
+     441,
+     442,
+     443,
+     444,
+     445,
+     446,
+     447,
+     448,
+     449,
+     450,
+     451,
+     452,
+     453,
+     454,
+     455,
+     456,
+     457,
+     458,
+     459,
+     460,
+     461,
+     462,
+     463,
+     464,
+     465,
+     466,
+     467,
+     468,
+     469,
+     470,
+     471,
+     472,
+     473,
+     474,
+     475,
+     476,
+     477,
+     478,
+     479,
+     480,
+     481,
+     482,
+     483,
+     484,
+     485,
+     486,
+     487,
+     488,
+     489,
+     490,
+     491,
+     492,
+     493,
+     494,
+     495,
+     496,
+     497,
+     498,
+     499,
+     500,
+     501,
+     502,
+     503,
+     504,
+     505,
+     506,
+     507,
+     508,
+     509,
+     510,
+     511,
+     512,
+     513,
+     514,
+     515,
+     516,
+     517,
+     518,
+     519,
+     520,
+     521,
+     522,
+     523,
+     524,
+     525,
+     526,
+     527,
+     528,
+     529,
+     530,
+     531,
+     532,
+     533
+    ]
+   }
+  },
+  "baseline_ms": 853
+ },
+ "run": {
+  "score": 50,
+  "total": 8,
+  "caught": 4,
+  "missed": 3,
+  "timeouts": 1,
+  "uncompiled": 0,
+  "excluded": {
+   "type-only": 6
+  },
+  "excluded_total": 6,
+  "skipped": 0,
+  "tested": 8,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 6,
+  "run_ms": 90097,
+  "by_file": {
+   "src/command.ts": {
+    "total": 8,
+    "caught": 4
+   }
+  },
+  "smart_ms": 14387
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 1,
+    "line": 84,
+    "before": "        } else if (!cmd.run) {",
+    "after": "        } else if (cmd.run) {",
+    "file": "src/command.ts",
+    "module": "src/command.ts",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subcommands exist but no subcommand or default is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  let result: unknown;\n  try {\n    result = await runCommand(command, { rawArgs: [] });\n  } catch (error) {\n    result = error;\n  }\n\n  expect(result).toStrictEqual({ result: \"main\" });\n});",
+    "reason": "Existing tests never cover a command that has both subcommands and a main `run` handler when no subcommand or default is specified.",
+    "why_matters": "A user invoking such a command without a subcommand would get a \"No command specified\" error instead of the command's main handler running.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4905,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 4892,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 19,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subcommands exist but no subcommand or default is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  let result: unknown;\n  try {\n    result = await runCommand(command, { rawArgs: [] });\n  } catch (error) {\n    result = error;\n  }\n\n  expect(result).toStrictEqual({ result: \"main\" });\n});",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 4,
+    "line": 64,
+    "before": "      } else {",
+    "after": "      } else if (cmd.default) {",
+    "file": "src/command.ts",
+    "module": "src/command.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_4 throws when subcommands exist but no subcommand, default, or run handler is provided\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"foo\",\n      },\n    },\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).rejects.toThrow(\"No command specified.\");\n});",
+    "reason": "Existing tests never cover the boundary case where a command has subcommands but no explicit subcommand, no default, and no run handler.",
+    "why_matters": "A user who forgets to specify a subcommand would silently get a successful no-op instead of an error telling them no command was specified.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7323,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 7296,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 12,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_4 throws when subcommands exist but no subcommand, default, or run handler is provided\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"foo\",\n      },\n    },\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).rejects.toThrow(\"No command specified.\");\n});",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 7,
+    "line": 84,
+    "before": "        } else if (!cmd.run) {",
+    "after": "        } else if (!cmd.default) {",
+    "file": "src/command.ts",
+    "module": "src/command.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_7 runs the main command when subcommands exist but no subcommand or default is given\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).resolves.toEqual({ result: \"main\" });\n});",
+    "reason": "The existing tests never cover a command that has subcommands and a main `run` handler when no subcommand or default is specified.",
+    "why_matters": "A user invoking such a command without a subcommand would get a \"No command specified\" error instead of the main command running.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6372,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 6360,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 13,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_7 runs the main command when subcommands exist but no subcommand or default is given\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).resolves.toEqual({ result: \"main\" });\n});",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   }
+  ],
+  "duplicates_removed": 0,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test does not pass on the ORIGINAL code (pytest status: fail). Output:\nRUN  v4.1.2 /var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/blitz-project-aj5fpxse/w3\n\n\nTesting types with tsc and vue-tsc is an experimental feature.\nBreaking changes might not follow SemVer, please pin Vitest's version when using it.\nNo test files found, exiting with code 1\n\nfilter: test/test_blitz_regression_pass.py\ninclude: **/*.{test,spec}.?(c|m)[jt]s?(x)\nexclude:  **/node_modules/**, **/.git/**\ntypecheck include: **/*.{test,spec}-d.?(c|m)[jt]s?(x)\ntypecheck exclude: **/node_modules/**, **/.git/**",
+   "ms": 18884
+  },
+  "new_tests_text": "# ---- test/blitz_command.test.ts ----\n// Tests written by Blitz for src/command.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subcommands exist but no subcommand or default is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  let result: unknown;\n  try {\n    result = await runCommand(command, { rawArgs: [] });\n  } catch (error) {\n    result = error;\n  }\n\n  expect(result).toStrictEqual({ result: \"main\" });\n});\n\ntest(\"blitz_4 throws when subcommands exist but no subcommand, default, or run handler is provided\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"foo\",\n      },\n    },\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).rejects.toThrow(\"No command specified.\");\n});\n\ntest(\"blitz_7 runs the main command when subcommands exist but no subcommand or default is given\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).resolves.toEqual({ result: \"main\" });\n});\n",
+  "score_before": 50,
+  "score_after": null,
+  "unique_tests": 3,
+  "caught_before": 4,
+  "caught_after": 4,
+  "adjusted_score_before": 50,
+  "adjusted_score_after": 50,
+  "likely_equivalent": 0,
+  "total_mutants": 8,
+  "total_ms": 15357,
+  "swarm": {
+   "agents": 3,
+   "bugs": 3,
+   "attempts": 8,
+   "verified_candidates": 3,
+   "wall_ms": 15115,
+   "sum_call_ms": 51779,
+   "speedup": 3.4,
+   "p50_ms": 5953,
+   "p95_ms": 11166,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 15115,
+   "explain_ms": 0,
+   "rescore_ms": 0
+  },
+  "deferred": 0,
+  "rescore_skipped": true,
+  "status": "incomplete",
+  "first_verified_ms": 4905,
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 3309,
+    "tokens": {
+     "prompt": 3174,
+     "completion": 1531,
+     "total": 4705
+    },
+    "tokens_per_second": 462.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4695,
+    "tokens": {
+     "prompt": 3173,
+     "completion": 1439,
+     "total": 4612
+    },
+    "tokens_per_second": 306.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4845,
+    "tokens": {
+     "prompt": 3173,
+     "completion": 2384,
+     "total": 5557
+    },
+    "tokens_per_second": 492.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5687,
+    "tokens": {
+     "prompt": 3163,
+     "completion": 1530,
+     "total": 4693
+    },
+    "tokens_per_second": 269.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6220,
+    "tokens": {
+     "prompt": 3174,
+     "completion": 2978,
+     "total": 6152
+    },
+    "tokens_per_second": 478.8,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6485,
+    "tokens": {
+     "prompt": 3172,
+     "completion": 3011,
+     "total": 6183
+    },
+    "tokens_per_second": 464.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 7278,
+    "tokens": {
+     "prompt": 2990,
+     "completion": 670,
+     "total": 3660
+    },
+    "tokens_per_second": 92.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 13260,
+    "tokens": {
+     "prompt": 2990,
+     "completion": 1066,
+     "total": 4056
+    },
+    "tokens_per_second": 80.4,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {
+   "test/blitz_command.test.ts": "// Tests written by Blitz for src/command.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subcommands exist but no subcommand or default is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  let result: unknown;\n  try {\n    result = await runCommand(command, { rawArgs: [] });\n  } catch (error) {\n    result = error;\n  }\n\n  expect(result).toStrictEqual({ result: \"main\" });\n});\n\ntest(\"blitz_4 throws when subcommands exist but no subcommand, default, or run handler is provided\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"foo\",\n      },\n    },\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).rejects.toThrow(\"No command specified.\");\n});\n\ntest(\"blitz_7 runs the main command when subcommands exist but no subcommand or default is given\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub\",\n      },\n    },\n    run: () => \"main\",\n  });\n\n  await expect(runCommand(command, { rawArgs: [] })).resolves.toEqual({ result: \"main\" });\n});\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 src/types.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3504,
+   "tokens": {
+    "prompt": 1361,
+    "completion": 2633,
+    "total": 3994
+   },
+   "tokens_per_second": 751.4,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 src/command.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 12262,
+   "tokens": {
+    "prompt": 1826,
+    "completion": 12593,
+    "total": 14419
+   },
+   "tokens_per_second": 1027.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 7352,
+   "tokens": {
+    "prompt": 1671,
+    "completion": 7413,
+    "total": 9084
+   },
+   "tokens_per_second": 1008.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 10718,
+   "tokens": {
+    "prompt": 1671,
+    "completion": 10724,
+    "total": 12395
+   },
+   "tokens_per_second": 1000.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3309,
+   "tokens": {
+    "prompt": 3174,
+    "completion": 1531,
+    "total": 4705
+   },
+   "tokens_per_second": 462.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4695,
+   "tokens": {
+    "prompt": 3173,
+    "completion": 1439,
+    "total": 4612
+   },
+   "tokens_per_second": 306.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4845,
+   "tokens": {
+    "prompt": 3173,
+    "completion": 2384,
+    "total": 5557
+   },
+   "tokens_per_second": 492.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5687,
+   "tokens": {
+    "prompt": 3163,
+    "completion": 1530,
+    "total": 4693
+   },
+   "tokens_per_second": 269.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6220,
+   "tokens": {
+    "prompt": 3174,
+    "completion": 2978,
+    "total": 6152
+   },
+   "tokens_per_second": 478.8,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6485,
+   "tokens": {
+    "prompt": 3172,
+    "completion": 3011,
+    "total": 6183
+   },
+   "tokens_per_second": 464.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 7278,
+   "tokens": {
+    "prompt": 2990,
+    "completion": 670,
+    "total": 3660
+   },
+   "tokens_per_second": 92.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 13260,
+   "tokens": {
+    "prompt": 2990,
+    "completion": 1066,
+    "total": 4056
+   },
+   "tokens_per_second": 80.4,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  }
+ ],
+ "baseline_failures": [],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 75,
+   "before": "          if (!subCommand) {",
+   "after": "          if (subCommand) {",
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 84,
+   "before": "        } else if (!cmd.run) {",
+   "after": "        } else if (cmd.run) {",
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 54,
+   "before": "      const explicitName = opts.rawArgs[subCommandArgIndex];",
+   "after": "      const explicitName = opts.rawArgs[subCommandArgIndex + 1];",
+   "why": "Off-by-one index reads the argument after the subcommand name instead of the subcommand itself.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 57,
+   "before": "        const subCommand = await _findSubCommand(subCommands, explicitName);",
+   "after": "        const subCommand = await _findSubCommand(subCommands, opts.rawArgs[0]!);",
+   "why": "Uses the first raw argument instead of the resolved subcommand position, breaking when flags precede the subcommand.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 64,
+   "before": "      } else {",
+   "after": "      } else if (cmd.default) {",
+   "why": "Skips the else branch when no default exists, so the missing-command error is never thrown.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "missed"
+  },
+  {
+   "id": 5,
+   "line": 81,
+   "before": "          await runCommand(subCommand, {",
+   "after": "          await runCommand(cmd, {",
+   "why": "Runs the parent command instead of the resolved default subcommand, causing recursion or ignoring the default.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "timeout"
+  },
+  {
+   "id": 6,
+   "line": 82,
+   "before": "            rawArgs: opts.rawArgs,",
+   "after": "            rawArgs: opts.rawArgs.slice(1),",
+   "why": "Drops the first raw argument when invoking the default subcommand even though no subcommand token was consumed.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 84,
+   "before": "        } else if (!cmd.run) {",
+   "after": "        } else if (!cmd.default) {",
+   "why": "Checks the default property instead of run, so commands with run but no default incorrectly throw E_NO_COMMAND.",
+   "smart": true,
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "missed"
+  },
+  {
+   "id": 8,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Resolvable<number>;",
+   "why": "Types the command default as a number instead of a string, rejecting valid default subcommand names.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  },
+  {
+   "id": 9,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Resolvable<boolean>;",
+   "why": "Uses the wrong primitive type for the command default value.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  },
+  {
+   "id": 10,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: string;",
+   "why": "Drops the Resolvable wrapper, so Promise- or function-based defaults are no longer accepted.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  },
+  {
+   "id": 11,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default: Resolvable<string>;",
+   "why": "Makes the optional default property required, breaking commands that do not define one.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  },
+  {
+   "id": 12,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  defaultValue?: Resolvable<string>;",
+   "why": "Renames the property to defaultValue, so CommandDef no longer exposes the expected default field.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  },
+  {
+   "id": 13,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Resolvable<string[]>;",
+   "why": "Types the default as an array rather than a single string, rejecting normal string defaults.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "excluded": "type-only",
+   "status": "excluded"
+  }
+ ],
+ "status": "incomplete",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": true,
+  "stage": "fix"
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 0,
+  "verified_tests": 3
+ },
+ "first_verified_ms": 4905,
+ "total_ms": 121656
+}

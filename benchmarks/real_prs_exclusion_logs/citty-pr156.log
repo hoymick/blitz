@@ -1,0 +1,72 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/citty-pr156 ·
+2 source file(s) · 6 test file(s) · diff vs 
+033daea3c9fb9c1efebf95e95ce694ed8b0ab924 (137 changed lines)
+· Reusing cached node_modules 7c1ca192c665a1be
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+✓ baseline green: 109 tests in 0.9s
+· Asking Nexus for smart mutants in 2 file(s)…
+· Confirming 1 timeout(s) one at a time…
+  #1 src/command.ts:84 ✅ verified · 1 attempts
+  #7 src/command.ts:84 ✅ verified · 1 attempts
+  #4 src/command.ts:64 ✅ verified · 1 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ where             ┃ before → after         ┃ status ┃ why / breaking input   ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ src/command.ts:84 │ } else if (!cmd.run) { │ fixed  │ Existing tests never   │
+│                   │ } else if (cmd.run) {  │        │ cover a command that   │
+│                   │                        │        │ has both subcommands   │
+│                   │                        │        │ and a main `run`       │
+│                   │                        │        │ handler when no        │
+│                   │                        │        │ subcommand or default  │
+│                   │                        │        │ is specified.          │
+│ src/command.ts:64 │ } else {               │ fixed  │ Existing tests never   │
+│                   │ } else if              │        │ cover the boundary     │
+│                   │ (cmd.default) {        │        │ case where a command   │
+│                   │                        │        │ has subcommands but no │
+│                   │                        │        │ explicit subcommand,   │
+│                   │                        │        │ no default, and no run │
+│                   │                        │        │ handler.               │
+│ src/command.ts:84 │ } else if (!cmd.run) { │ fixed  │ The existing tests     │
+│                   │ } else if              │        │ never cover a command  │
+│                   │ (!cmd.default) {       │        │ that has subcommands   │
+│                   │                        │        │ and a main `run`       │
+│                   │                        │        │ handler when no        │
+│                   │                        │        │ subcommand or default  │
+│                   │                        │        │ is specified.          │
+└───────────────────┴────────────────────────┴────────┴────────────────────────┘
+╭──────────────────── Blitz — incomplete (budget expired) ─────────────────────╮
+│ Score 50%                                                                    │
+│ 4 caught · 3 missed · 1 timeout · 8 mutants (6 🧠 AI) · 6 excluded:          │
+│ type-only, not checked by a runtime test runner · judged in 90.1s            │
+│ ⏱ re-score skipped (budget)                                                  │
+│ first verified test at 4.9s (complete run: 121.7s)                           │
+│ 🐝 swarm 3 × 3 bugs = 8 attempts in 15.1s (parallel fan-out: 51.8s of summed │
+│ call time in 15.1s) · 3 verified tests · explain 0.0s · re-score 0.0s        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ ⏱ Incomplete: the 120s budget ran out during fix. Tested 8 mutants, deferred │
+│ 0 · 3 verified test(s), 0 bug(s) deferred                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ✓ verified src/command.ts:84 — Existing tests never cover a command that has 
+both subcommands and a main `run` handler wh
+  ✓ verified src/command.ts:64 — Existing tests never cover the boundary case 
+where a command has subcommands but no explic
+  ✓ verified src/command.ts:84 — The existing tests never cover a command that 
+has subcommands and a main `run` handler whe
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     2 │ deepseek-v4p1-flash-1214-… │   7883 │  11824 │   966 │
+│ regression    │     2 │ deepseek-v4p1-flash-1214-… │   9035 │  10549 │  1004 │
+│ swarm         │     8 │ deepseek-v4p1-flash-1214-… │   5953 │  11166 │   282 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out4/citty-pr156.json
+done in 121.7s

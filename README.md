@@ -178,13 +178,14 @@ commit and passes on the fixed one.
 | Held-out round 3: 10 unseen real bugs (frozen before any run; strict, audited) | **4 / 10** | 2 / 10 | 2 / 10 |
 | Tokens · est. AI cost (10 cases) | 396k · $0.41 | 846k · $1.19 | 229k |
 | Cases with a valid test | 7 / 10 | 5 / 10 | — |
-| Real-world check: 10 recently merged open-source PRs (frozen list, PR bot defaults, Dec 20) | **9 / 10 ran** after the setup fixes (first run: 5 / 10); verified tests on toolz (86% → 100%, 3 verified tests), boltons (2), pathe (93% → 100%, 1), citty (1) | — | — |
+| Real-world check: 10 recently merged open-source PRs (frozen list, PR bot defaults, Dec 20) | **9 / 10 ran** after the setup fixes (first run: 5 / 10); verified tests on toolz (86% → 100%, 3 verified tests), boltons (2), pathe (93% → 100%, 1), citty (1). Rerun with noise mutants excluded (docstring-only / type-only): pathe 92% → 100%, 1 verified test; citty 50% with 6 type-only mutants excluded, 3 verified tests; boltons incomplete, 0 verified tests | — | — |
 
 **The limits, plainly:** the run-to-run spread (4/9 vs 2/9 on the same 9 bugs) is as large as the
 gaps between arms, plain AI given 6 calls caught 6/9 on the earlier held-out set, and on the real
-PRs the wins were partial — ohash found nothing, humanize and rou3 delivered no verified test, and
-click had nothing to mutate. Every benchmark table, per-case win and loss by name, audit, replay,
-the per-language table, Nexus cost data and speed numbers: [docs/results.md](docs/results.md).
+PRs the wins were partial — ohash found nothing, humanize, rou3 and the boltons rerun delivered no
+verified test, and click had nothing to mutate. Every benchmark table, per-case win and loss by
+name, audit, replay, the per-language table, Nexus cost data and speed numbers:
+[docs/results.md](docs/results.md); the real-PR runs and reruns: [docs/real-prs.md](docs/real-prs.md).
 
 ## Judge in 2 minutes
 
