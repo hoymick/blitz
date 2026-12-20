@@ -179,9 +179,13 @@ six calls 6/9, plain AI same budget 3/19 (rounds 2 + 3: Blitz 6/19 vs 3/19). Det
 [docs/results.md](docs/results.md).
 
 **Real-world check — Blitz on 10 recently merged open-source PRs** (frozen list, the PR bot's
-default command): 5 of 10 ran to a result (5 stopped at setup/baseline before any AI call, reasons
-published); of those 5, 4 had at least one mutant the tests missed and 1 was clean; useful hits on
-pathe and citty, weak ones published too: [docs/real-prs.md](docs/real-prs.md).
+default command): first run 5/10 ran; after the setup fixes (git-based version metadata,
+baseline-failing tests quarantined instead of aborting) 9/10 ran — click still correctly reports
+nothing to mutate. Of the 5 that ran the first time, 4 had at least one mutant the tests missed
+and 1 was clean; the rerun of the other 5 found missed mutants with verified tests on toolz
+(86% → 100%), one missed with no test delivered on humanize, nothing on ohash, and an incomplete
+run on rou3 (suite too slow for the 120 s budget); weak outcomes published too:
+[docs/real-prs.md](docs/real-prs.md).
 
 **Across Python, TypeScript and Rust** (bugs caught, strict):
 

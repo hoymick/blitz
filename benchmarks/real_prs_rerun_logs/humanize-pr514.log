@@ -1,0 +1,53 @@
+
+--- stderr ---
+📁 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/humanize-pr514 ·
+1 source file(s) · 6 test file(s) · diff vs 
+2ee2a831701860f8c8bd91e205116d74fb4a37c6 (33 changed lines)
+· Creating venv 14f7b46f8f31cf58 and installing 5 deps + pytest…
+· Venv ready in 27.9s
+· Added 1 generated version file(s) to the workspace copies 
+(src/humanize/_version.py)
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 749 tests in 13.6s
+· Asking Nexus for smart mutants in 1 file(s)…
+  #0 src/humanize/filesize.py:8 ✗ no verified test · 1 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┓
+┃                            ┃                   ┃        ┃ why / breaking     ┃
+┃ where                      ┃ before → after    ┃ status ┃ input              ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━┩
+│ src/humanize/filesize.py:8 │ from              │ missed │ 🧠 Developer       │
+│                            │ humanize.i18n     │        │ imports the wrong  │
+│                            │ import            │        │ i18n function      │
+│                            │ _gettext_noop as  │        │ under the N_       │
+│                            │ N_                │        │ alias, so suffixes │
+│                            │ from              │        │ get eagerly        │
+│                            │ humanize.i18n     │        │ translated instead │
+│                            │ import _gettext   │        │ of being marked    │
+│                            │ as N_             │        │ noop.              │
+└────────────────────────────┴───────────────────┴────────┴────────────────────┘
+╭──────────────────── Blitz — incomplete (budget expired) ─────────────────────╮
+│ Score 83% → 83%                                                              │
+│ 5 caught · 1 missed · 0 timeout · 6 mutants (6 🧠 AI) · judged in 7.7s       │
+│ 🐝 swarm 3 × 1 bugs = 1 attempts in 63.0s (parallel fan-out: 7.8s of summed  │
+│ call time in 63.0s) · 0 verified tests · explain 0.0s · re-score 0.0s        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ ⏱ Incomplete: the 120s budget ran out during fix. Tested 6 mutants, deferred │
+│ 0 · 0 verified test(s), 1 bug(s) deferred                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     1 │ glm-5p3                    │   8644 │   8644 │   147 │
+│ regression    │     2 │ glm-5p3                    │  18877 │  19445 │   166 │
+│ swarm         │     1 │ deepseek-v4p1-flash-1214-… │   7814 │   7814 │   568 │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out2/humanize-pr514.js
+on
+done in 123.0s

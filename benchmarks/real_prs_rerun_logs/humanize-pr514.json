@@ -1,0 +1,386 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/humanize-pr514",
+  "src_roots": [
+   "src"
+  ],
+  "sources": [
+   "src/humanize/filesize.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_filesize.py",
+   "tests/test_i18n.py",
+   "tests/test_lists.py",
+   "tests/test_number.py",
+   "tests/test_time.py"
+  ],
+  "conftests": [],
+  "configs": [
+   "pyproject.toml",
+   "tox.ini"
+  ],
+  "requirements": [
+   "requirements-mypy.txt"
+  ],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "2ee2a831701860f8c8bd91e205116d74fb4a37c6",
+   "lines": {
+    "src/humanize/filesize.py": [
+     8,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33
+    ],
+    "tests/test_i18n.py": [
+     105,
+     130,
+     164,
+     183,
+     273,
+     304,
+     315,
+     337,
+     360,
+     385,
+     458,
+     475
+    ]
+   }
+  },
+  "baseline_ms": 13597
+ },
+ "run": {
+  "score": 83,
+  "total": 6,
+  "caught": 5,
+  "missed": 1,
+  "timeouts": 0,
+  "uncompiled": 0,
+  "skipped": 0,
+  "tested": 6,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 6,
+  "run_ms": 7732,
+  "by_file": {
+   "src/humanize/filesize.py": {
+    "total": 6,
+    "caught": 5
+   }
+  },
+  "smart_ms": 9564
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 0,
+    "line": 8,
+    "before": "from humanize.i18n import _gettext_noop as N_",
+    "after": "from humanize.i18n import _gettext as N_",
+    "file": "src/humanize/filesize.py",
+    "module": "humanize.filesize",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": null,
+    "reason": "The existing tests only call `naturalsize` under the default English locale and never verify that suffix translations are resolved at call time after changing the active locale, so they cannot detect that suffixes were translated eagerly at import.",
+    "why_matters": "A user who changes the active humanize locale after importing the module could see filesize units remain in the previous language instead of matching the selected locale.",
+    "attempts": 1,
+    "model_used": null,
+    "ms": 62993,
+    "detail": "AI call failed: Request timed out.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": null,
+      "note": null,
+      "ms": 62990,
+      "verified": false,
+      "detail": "AI call failed: Request timed out.",
+      "metrics": null,
+      "test_code": null,
+      "calls": 0,
+      "rejections": [],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 8650,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "def test_blitz_0_filesize_suffix_locale_timing():\n    import importlib\n    import humanize.filesize\n    from humanize.i18n import activate, deactivate\n\n    activate(\"fr\")\n    try:\n        importlib.reload(humanize.filesize)\n    finally:\n        deactivate()\n\n    assert humanize.filesize.naturalsize(1000) == \"1.0 kB\"",
+      "calls": 1,
+      "rejections": [
+       "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:"
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": null,
+      "note": null,
+      "ms": 62320,
+      "verified": false,
+      "detail": "AI call failed: Request timed out.",
+      "metrics": null,
+      "test_code": null,
+      "calls": 0,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null,
+    "deferred": true
+   }
+  ],
+  "duplicates_removed": 0,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test does not pass on the ORIGINAL code (pytest status: fail). Output:\nn.py:1396: in parametrize\n    argnames, parametersets = ParameterSet._for_parametrize(\n/Users/user/.blitz/venvs/14f7b46f8f31cf58/lib/python3.14/site-packages/_pytest/mark/structures.py:212: in _for_parametrize\n    warnings.warn(\nE   pytest.PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.\nE   Test: tests/test_blitz_regression_pass.py::test_decimal_units_are_translated, argvalues type: enumerate\nE   Please convert to a list or tuple.\nE   See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators\n=========================== short test summary info ============================\nERROR tests/test_blitz_regression_pass.py - pytest.PytestRemovedIn10Warning: ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.21s",
+   "ms": 46506
+  },
+  "new_tests_text": "",
+  "score_before": 83,
+  "score_after": 83,
+  "unique_tests": 0,
+  "caught_before": 5,
+  "caught_after": 5,
+  "adjusted_score_before": 83,
+  "adjusted_score_after": 83,
+  "likely_equivalent": 0,
+  "total_mutants": 6,
+  "total_ms": 62997,
+  "swarm": {
+   "agents": 3,
+   "bugs": 1,
+   "attempts": 1,
+   "verified_candidates": 0,
+   "wall_ms": 62995,
+   "sum_call_ms": 7814,
+   "speedup": 0.1,
+   "p50_ms": 7814,
+   "p95_ms": 7814,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 62995,
+   "explain_ms": 0,
+   "rescore_ms": 0
+  },
+  "deferred": 1,
+  "rescore_skipped": false,
+  "status": "incomplete",
+  "first_verified_ms": null,
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #0 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7814,
+    "tokens": {
+     "prompt": 2241,
+     "completion": 4436,
+     "total": 6677
+    },
+    "tokens_per_second": 567.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {}
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 src/humanize/filesize.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 8644,
+   "tokens": {
+    "prompt": 1174,
+    "completion": 1268,
+    "total": 2442
+   },
+   "tokens_per_second": 146.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 18246,
+   "tokens": {
+    "prompt": 3123,
+    "completion": 3090,
+    "total": 6213
+   },
+   "tokens_per_second": 169.4,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 19509,
+   "tokens": {
+    "prompt": 3123,
+    "completion": 3167,
+    "total": 6290
+   },
+   "tokens_per_second": 162.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #0 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 7814,
+   "tokens": {
+    "prompt": 2241,
+    "completion": 4436,
+    "total": 6677
+   },
+   "tokens_per_second": 567.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  }
+ ],
+ "baseline_failures": [],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 8,
+   "before": "from humanize.i18n import _gettext_noop as N_",
+   "after": "from humanize.i18n import _gettext as N_",
+   "why": "Developer imports the wrong i18n function under the N_ alias, so suffixes get eagerly translated instead of being marked noop.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "missed"
+  },
+  {
+   "id": 1,
+   "line": 12,
+   "before": "        N_(\"kB\"),",
+   "after": "        N_(\"KB\"),",
+   "why": "Wrong SI capitalization: 'KB' instead of the correct decimal prefix 'kB'.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 15,
+   "before": "        N_(\"TB\"),",
+   "after": "        N_(\"PB\"),",
+   "why": "Copy-paste slip skips TB, so the decimal suffix sequence contains PB twice and never TB.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 21,
+   "before": "        N_(\"QB\"),",
+   "after": "        N_(\"RB\"),",
+   "why": "Duplicate RB from copy-pasting the previous line, dropping the largest QB suffix entirely.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 24,
+   "before": "        N_(\"KiB\"),",
+   "after": "        N_(\"kiB\"),",
+   "why": "Wrong capitalization of the binary prefix, producing 'kiB' instead of 'KiB'.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "caught"
+  },
+  {
+   "id": 5,
+   "line": 28,
+   "before": "        N_(\"PiB\"),",
+   "after": "        N_(\"PB\"),",
+   "why": "A decimal-style suffix is pasted into the binary list, mixing PB where PiB belongs.",
+   "smart": true,
+   "file": "src/humanize/filesize.py",
+   "module": "humanize.filesize",
+   "status": "caught"
+  }
+ ],
+ "status": "incomplete",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": true,
+  "stage": "fix"
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 1,
+  "verified_tests": 0
+ },
+ "first_verified_ms": null,
+ "total_ms": 122684
+}

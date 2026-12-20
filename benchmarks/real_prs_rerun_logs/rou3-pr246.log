@@ -1,0 +1,33 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/rou3-pr246 · 
+6 source file(s) · 15 test file(s) · diff vs 
+0215ea48790939830454660162a09da88d6b4389 (318 changed lines)
+· Reusing cached node_modules 854de30e498e366d
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+· 1 test file(s) failed before Blitz ran — quarantined (excluded from judging): 
+test/wpt.test.ts
+✓ baseline green: 3705 tests in 70.4s
+· Asking Nexus for smart mutants in 6 file(s)…
+
+╭──────────────────── Blitz — incomplete (budget expired) ─────────────────────╮
+│ Score 50% → 50%                                                              │
+│ 3 caught · 0 missed · 3 timeout · 6 mutants · 12 skipped (budget) · judged   │
+│ in 18.4s                                                                     │
+│ ⚠ 1 test(s) failed before Blitz ran — quarantined (excluded from judging):   │
+│ test/wpt.test.ts                                                             │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ ⏱ Incomplete: the 120s budget ran out during mutation. Tested 6 mutants,     │
+│ deferred 12 · 0 verified test(s), 0 bug(s) deferred                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     3 │ deepseek-v4p1-flash-1214-… │  16074 │  19488 │  1083 │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out2/rou3-pr246.json
+done in 122.3s

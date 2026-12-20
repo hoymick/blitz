@@ -1,0 +1,266 @@
+{
+ "measured_at": "2026-12-20T20:46:45+00:00",
+ "source": "benchmarks/real_prs_cases.json (frozen 2026-12-20, commit a21c6c4); rerun of the 5 PRs that failed the first run, with the setup fixes (commit 2824dad)",
+ "command": "blitz run . --diff <base_commit> --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out> (PR bot defaults, action.yml fix=comment)",
+ "runs": [
+  {
+   "id": "toolz-pr634",
+   "repo": "pytoolz/toolz",
+   "pr": 634,
+   "url": "https://github.com/pytoolz/toolz/pull/634",
+   "title": "Expose combined `__annotations__` on composed functions (#496)",
+   "merged_at": "2026-09-17T17:53:32Z",
+   "merge_commit": "a1e25cbd2c398b534f0736f5838e416202b0cb28",
+   "base_commit": "80ddcb3e104eda18838a2e7f7a10b9dc4e8086a8",
+   "language": "python",
+   "source_files": [
+    "toolz/functoolz.py"
+   ],
+   "wall_s": 107.5,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 86,
+   "tested": 14,
+   "caught": 12,
+   "missed": 2,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 100,
+   "adjusted_after": 100,
+   "likely_equivalent": 0,
+   "first_verified_ms": 12895,
+   "verified_tests": 3,
+   "unique_tests": 2,
+   "regression_pass": true,
+   "rescore_skipped": false,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 8,
+   "tokens": 184856,
+   "est_cost_usd": 0.2,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "toolz/functoolz.py",
+     "line": 10,
+     "before": "if sys.version_info >= (3, 14):",
+     "after": "if sys.version_info > (3, 14):"
+    },
+    {
+     "file": "toolz/functoolz.py",
+     "line": 632,
+     "before": "    if sys.version_info >= (3, 14):",
+     "after": "    if sys.version_info > (3, 14):"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 2,
+     "file": "toolz/functoolz.py",
+     "line": 10,
+     "reason": "The existing tests never exercise the exact `sys.version_info == (3, 14)` boundary, so the `>=` versus `>` change is invisible to them."
+    },
+    {
+     "id": 9,
+     "file": "toolz/functoolz.py",
+     "line": 632,
+     "reason": "The existing tests never force `sys.version_info` to be exactly `(3, 14)`, so they never exercise the boundary where `>=` and `>` differ."
+    },
+    {
+     "id": "regression",
+     "file": "toolz/functoolz.py",
+     "line": 10,
+     "reason": "one-shot regression test for the changed behaviour"
+    }
+   ]
+  },
+  {
+   "id": "click-pr3929",
+   "repo": "pallets/click",
+   "pr": 3929,
+   "url": "https://github.com/pallets/click/pull/3929",
+   "title": "Remove deprecations 9.0",
+   "merged_at": "2026-12-10T00:37:22Z",
+   "merge_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+   "base_commit": "4f776f287abe8ccccad8085ecfd8e1dbf33466f0",
+   "language": "python",
+   "source_files": [
+    "src/click/__init__.py",
+    "src/click/core.py",
+    "src/click/testing.py",
+    "src/click/utils.py"
+   ],
+   "wall_s": 0.4,
+   "exit": 2,
+   "status": "no_changes",
+   "reason": "no_changes: the PR only deletes deprecated code (230 deleted lines, 0 added/modified source lines) - nothing to mutate on the changed lines"
+  },
+  {
+   "id": "humanize-pr514",
+   "repo": "python-humanize/humanize",
+   "pr": 514,
+   "url": "https://github.com/python-humanize/humanize/pull/514",
+   "title": "Fix untranslated `filesize` units and compile catalogs in tox",
+   "merged_at": "2026-11-12T11:18:13Z",
+   "merge_commit": "874eeb7ae265dc92192e42520940378d3869817c",
+   "base_commit": "2ee2a831701860f8c8bd91e205116d74fb4a37c6",
+   "language": "python",
+   "source_files": [
+    "src/humanize/filesize.py"
+   ],
+   "wall_s": 123.5,
+   "exit": 0,
+   "status": "incomplete",
+   "score_before": 83,
+   "tested": 6,
+   "caught": 5,
+   "missed": 1,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 83,
+   "adjusted_after": 83,
+   "likely_equivalent": 0,
+   "first_verified_ms": null,
+   "verified_tests": 0,
+   "unique_tests": 0,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 1,
+   "budget_expired": true,
+   "budget_stage": "fix",
+   "ai_error": null,
+   "calls": 4,
+   "tokens": 21622,
+   "est_cost_usd": 0.05,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/humanize/filesize.py",
+     "line": 8,
+     "before": "from humanize.i18n import _gettext_noop as N_",
+     "after": "from humanize.i18n import _gettext as N_"
+    }
+   ],
+   "verified_list": []
+  },
+  {
+   "id": "ohash-pr195",
+   "repo": "unjs/ohash",
+   "pr": 195,
+   "url": "https://github.com/unjs/ohash/pull/195",
+   "title": "perf(diff): fused single-pass traversal",
+   "merged_at": "2026-08-14T12:03:34Z",
+   "merge_commit": "b08d2807224e79876f81f11d7527ad514261d41a",
+   "base_commit": "a9e658cb6f895c83890a4dca4296440773f14dc4",
+   "language": "typescript",
+   "source_files": [
+    "src/utils/diff.ts"
+   ],
+   "wall_s": 54.5,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 100,
+   "tested": 16,
+   "caught": 16,
+   "missed": 0,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 100,
+   "adjusted_after": null,
+   "likely_equivalent": 0,
+   "first_verified_ms": null,
+   "verified_tests": 0,
+   "unique_tests": null,
+   "regression_pass": false,
+   "rescore_skipped": null,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 3,
+   "tokens": 34709,
+   "est_cost_usd": 0.05,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [],
+   "verified_list": []
+  },
+  {
+   "id": "rou3-pr246",
+   "repo": "h3js/rou3",
+   "pr": 246,
+   "url": "https://github.com/h3js/rou3/pull/246",
+   "title": "fix(router)!: resolve `.` / `..` segments in patterns like URLPattern",
+   "merged_at": "2026-10-02T19:39:41Z",
+   "merge_commit": "e88eced5184c28d472e0b7bc345ea0067a6dfa7a",
+   "base_commit": "0215ea48790939830454660162a09da88d6b4389",
+   "language": "typescript",
+   "source_files": [
+    "src/_group-delimiters.ts",
+    "src/operations/_utils.ts",
+    "src/operations/add.ts",
+    "src/operations/remove.ts",
+    "src/regexp-to-route.ts",
+    "src/regexp.ts"
+   ],
+   "wall_s": 123.0,
+   "exit": 0,
+   "status": "incomplete",
+   "score_before": 50,
+   "tested": 6,
+   "caught": 3,
+   "missed": 0,
+   "skipped": 12,
+   "timeouts": 3,
+   "score_after": 50,
+   "adjusted_after": null,
+   "likely_equivalent": 0,
+   "first_verified_ms": null,
+   "verified_tests": 0,
+   "unique_tests": null,
+   "regression_pass": false,
+   "rescore_skipped": null,
+   "deferred": 0,
+   "budget_expired": true,
+   "budget_stage": "mutation",
+   "ai_error": null,
+   "calls": 3,
+   "tokens": 83475,
+   "est_cost_usd": 0.07,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/operations/_utils.ts",
+     "line": 258,
+     "before": "  const out = [s[0]];",
+     "after": "  const out = [s[1]];"
+    },
+    {
+     "file": "src/operations/_utils.ts",
+     "line": 265,
+     "before": "      if (m[1] && (out.length > 1 || out[0]) && !isText(out.pop()!)) {",
+     "after": "      if (m[1] && (out.length >= 1 || out[0]) && !isText(out.pop()!)) {"
+    },
+    {
+     "file": "src/operations/_utils.ts",
+     "line": 265,
+     "before": "      if (m[1] && (out.length > 1 || out[0]) && !isText(out.pop()!)) {",
+     "after": "      if (m[1] && (out.length > 1 && out[0]) && !isText(out.pop()!)) {"
+    }
+   ],
+   "verified_list": []
+  }
+ ]
+}

@@ -7,7 +7,11 @@ is published — PRs where Blitz found nothing, and PRs where it could not run a
 - **Frozen list:** [`benchmarks/real_prs_cases.json`](../benchmarks/real_prs_cases.json), committed
   before any run (commit `a21c6c4`). Selection rule, command and checkout are in the file.
 - **Results:** [`benchmarks/real_prs_results.json`](../benchmarks/real_prs_results.json); raw
-  per-PR output and logs in [`benchmarks/real_prs_logs/`](../benchmarks/real_prs_logs/).
+  per-PR output and logs in [`benchmarks/real_prs_logs/`](../benchmarks/real_prs_logs/). The
+  **rerun after the setup fixes** (only the 5 PRs that failed the first run) is in
+  [`benchmarks/real_prs_rerun_results.json`](../benchmarks/real_prs_rerun_results.json) and
+  [`benchmarks/real_prs_rerun_logs/`](../benchmarks/real_prs_rerun_logs/); the original results
+  above are kept unchanged.
 - **Command** (the PR bot's defaults in `action.yml`, `fix: comment`):
   `blitz run . --diff <base_commit> --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out>`
   on the PR's merge commit; model `auto`; run sequentially on Dec 20, 2026, 19:36–19:44 UTC.
@@ -106,7 +110,7 @@ in `node_modules`; the baseline test run fails on that.
 `'toMatchFileSnapshot' cannot be used without test context` (an unhandled rejection) under
 Blitz's Vitest run, so the baseline fails.
 
-## Honest summary
+## Honest summary (first run — see the rerun below for the 5 that failed)
 
 - **5 of 10 PRs could be checked at all.** The other 5 stopped before any AI call: 3 because
   Blitz's setup could not run the project's own test suite in its workspace (toolz, humanize,
@@ -124,6 +128,55 @@ Blitz's Vitest run, so the baseline fails.
   snapshot API failing under Blitz's runner (rou3); TypeScript type-level mutants counted as
   missed (citty); docstring mutants accepted as worth testing (boltons). None was fixed or rerun
   for this report.
+
+---
+
+## Rerun of the 5 failed PRs, after the setup fixes (Dec 20, ~20:39 UTC)
+
+Two fixes, prompted by the first run's failures ([commit `2824dad`](https://github.com/hoymick/blitz/commit/2824dad)):
+version metadata is now built with the checkout's `.git` (so `setuptools-git-versioning` /
+`hatch-vcs` see the git tags instead of falling back to `0.0.1`) and generated `_version.py`
+files are copied into the workspace; and a baseline that fails no longer aborts the run — the
+already-failing tests are **quarantined** (excluded from mutant judging, so mutants are judged
+only by tests that pass on the original code, listed in the run and report as "failed before
+Blitz ran"). The run still aborts if no test passes at all. Same frozen list, same command, same
+120 s budget. The original results above are unchanged.
+
+| PR | Status (first run → rerun) | Rerun: score, mutants on changed lines | Verified tests | Quarantined (failing before Blitz ran) | Wall time | AI calls | Tokens | Est. cost |
+|---|---|---|---|---|---|---|---|---|
+| [toolz #634](https://github.com/pytoolz/toolz/pull/634) | baseline fail → **completed** | 86% → 100% · 14 tested: 12 caught, **2 missed** | **3** (2 swarm + 1 regression) | none (the `.git` fix made the baseline green) | 107.5 s | 8 | 184,856 | $0.20 |
+| [click #3929](https://github.com/pallets/click/pull/3929) | no changes → **no changes** (unchanged, correctly: the PR only deletes code) | — | — | — | 0.4 s | 0 | 0 | $0 |
+| [humanize #514](https://github.com/python-humanize/humanize/pull/514) | baseline fail → **incomplete** (budget ran out during fix) | 83% · 6 tested: 5 caught, **1 missed** | 0 (the one candidate was rejected) | none (the `_version.py` overlay made the baseline green) | 123.5 s | 4 | 21,622 | $0.05 |
+| [ohash #195](https://github.com/unjs/ohash/pull/195) | baseline fail → **completed** | 100% · 16 tested: 16 caught, 0 missed — **found nothing** | 0 (nothing missed) | **3 test files**: `test/hash.test.ts`, `test/serialize.test.ts`, `test/bundle.test.ts` | 54.5 s | 3 | 34,709 | $0.05 |
+| [rou3 #246](https://github.com/h3js/rou3/pull/246) | baseline fail → **incomplete** (budget ran out during mutation) | 50% · 6 tested: 3 caught, 0 missed, **3 timeouts**, 10 deferred | 0 (nothing missed among the judged) | **1 test file**: `test/wpt.test.ts` | 123.0 s | 3 | 83,475 | $0.07 |
+
+**After the setup fixes, 9 of 10 PRs run to a result** (the first run: 5 of 10); click still
+correctly reports `no_changes` for a pure-deletion PR. The rerun used 18 AI calls, 324,662
+tokens, est. $0.37.
+
+Per PR:
+
+- **toolz #634 — the clearest gain.** The baseline is now green (the build saw `.git`, so
+  `toolz.__version__` is the real `1.1.0+…` and the project's `test_has_version` passes). Score
+  86%: 2 missed mutants, both the same boundary — `functoolz.py:10` and `:632`
+  `if sys.version_info >= (3, 14):` → `>`. Blitz wrote **3 verified tests** (two swarm tests that
+  force `sys.version_info` to exactly `(3, 14)`, plus the one-shot regression test for the changed
+  behaviour), first verified at 12.9 s; score after 100%.
+- **humanize #514 — runs, but did not finish the fix.** The baseline is green (the generated
+  `src/humanize/_version.py` was copied into the workspace). 6 mutants: 1 missed
+  (`filesize.py:8`, `_gettext_noop as N_` → `_gettext`). The one fix candidate was rejected (it
+  did not verify), and the 120 s budget ran out during the fix stage — no verified test delivered.
+- **ohash #195 — runs, and finds nothing to complain about.** The discovery run showed
+  **3 test files** already fail on the unmodified code in this environment (`test/hash.test.ts`,
+  `test/serialize.test.ts`, `test/bundle.test.ts` — they build/import the package by its own
+  name). They are quarantined; the remaining suite (20 tests) passes and catches all 16 mutants on
+  the changed lines: score 100%, nothing to fix.
+- **rou3 #246 — runs, but the suite is too big for the 120 s PR budget.** The real baseline
+  failure is `test/wpt.test.ts` (Node's `URLPattern` differs; with `--bail=1` this surfaced as the
+  misleading `toMatchFileSnapshot` error in the first run). It is quarantined; the remaining suite
+  is 3,705 tests and the baseline alone took 70.4 s of the 120 s budget, so judging stopped after
+  6 of 16 mutants (3 caught, 3 timeouts, 10 deferred). Incomplete, published as such — the
+  deeper scan (`budget-seconds: ""`) is the documented answer for a suite this size.
 
 ---
 

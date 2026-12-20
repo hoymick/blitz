@@ -1,0 +1,55 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/toolz-pr634 ·
+1 source file(s) · 15 test file(s) · diff vs 
+80ddcb3e104eda18838a2e7f7a10b9dc4e8086a8 (221 changed lines)
+· Creating venv 79577c9efdd23408 and installing 0 deps + pytest…
+· Venv ready in 17.8s
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 192 tests in 2.1s
+· Asking Nexus for smart mutants in 1 file(s)…
+  #regression toolz/functoolz.py:10 ✅ verified · 1 attempts
+  #2 toolz/functoolz.py:10 ✅ verified · 1 attempts
+  #9 toolz/functoolz.py:632 ✅ verified · 1 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┓
+┃ where                  ┃ before → after      ┃ status ┃ why / breaking input ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━┩
+│ toolz/functoolz.py:10  │ if sys.version_info │ fixed  │ The existing tests   │
+│                        │ >= (3, 14):         │        │ never exercise the   │
+│                        │ if sys.version_info │        │ exact                │
+│                        │ > (3, 14):          │        │ `sys.version_info == │
+│                        │                     │        │ (3, 14)` boundary,   │
+│                        │                     │        │ so the `>=` versus   │
+│                        │                     │        │ `>` change is        │
+│                        │                     │        │ invisible to them.   │
+│ toolz/functoolz.py:632 │ if sys.version_info │ fixed  │ The existing tests   │
+│                        │ >= (3, 14):         │        │ never force          │
+│                        │ if sys.version_info │        │ `sys.version_info`   │
+│                        │ > (3, 14):          │        │ to be exactly `(3,   │
+│                        │                     │        │ 14)`, so they never  │
+│                        │                     │        │ exercise the         │
+│                        │                     │        │ boundary where `>=`  │
+│                        │                     │        │ and `>` differ.      │
+└────────────────────────┴─────────────────────┴────────┴──────────────────────┘
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 86% → 100%                                                             │
+│ 12 caught · 2 missed · 0 timeout · 14 mutants (4 🧠 AI) · judged in 8.9s     │
+│ first verified test at 12.9s (complete run: 106.8s)                          │
+│ 🐝 swarm 3 × 2 bugs = 6 attempts in 55.7s (parallel fan-out: 182.1s of       │
+│ summed call time in 55.7s) · 3 verified tests · explain 0.0s · re-score 8.7s │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     1 │ deepseek-v4p1-flash-1214-… │  11467 │  11467 │  1057 │
+│ regression    │     1 │ deepseek-v4p1-flash-1214-… │   8689 │   8689 │   759 │
+│ swarm         │     6 │ deepseek-v4p1-flash-1214-… │  30604 │  50769 │   708 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out2/toolz-pr634.json
+done in 107.0s

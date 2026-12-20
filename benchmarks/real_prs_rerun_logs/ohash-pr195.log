@@ -1,0 +1,30 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/ohash-pr195 ·
+1 source file(s) · 5 test file(s) · diff vs 
+a9e658cb6f895c83890a4dca4296440773f14dc4 (259 changed lines)
+· Reusing cached node_modules 42224e5dbc51cd46
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+· 3 test file(s) failed before Blitz ran — quarantined (excluded from judging): 
+test/hash.test.ts, test/serialize.test.ts, test/bundle.test.ts
+✓ baseline green: 20 tests in 2.7s
+· Asking Nexus for smart mutants in 1 file(s)…
+
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 100% → 100%                                                            │
+│ 16 caught · 0 missed · 0 timeout · 16 mutants (6 🧠 AI) · judged in 4.8s     │
+│ ⚠ 3 test(s) failed before Blitz ran — quarantined (excluded from judging):   │
+│ test/hash.test.ts, test/serialize.test.ts, test/bundle.test.ts               │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     1 │ deepseek-v4p1-flash-1214-… │  11011 │  11011 │  1106 │
+│ regression    │     2 │ deepseek-v4p1-flash-1214-… │  18251 │  23997 │   439 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out2/ohash-pr195.json
+done in 54.0s
