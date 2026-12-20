@@ -1,0 +1,648 @@
+##############################################################################
+# py-click-a09c1c65 (python, pytest)  buggy fc6c7c47ed -> fixed a09c1c655e
+##############################################################################
+  MISS  py-click-a09c1c65 oneshot test-id oneshot
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-click-a09c1c65 blitz_budget test-id 8
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-click-a09c1c65 plain_budget test-id plain6
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# py-freezegun-10c93f2d (python, pytest)  buggy d2e0a00add -> fixed 10c93f2d6c
+##############################################################################
+  PASS  py-freezegun-10c93f2d oneshot test-id oneshot
+        buggy: fail — 4 passed, 1 failed (assertion) — tests/test_blitz_smoke_oneshot.py:81: AssertionError
+        fixed: pass — 5 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-freezegun-10c93f2d blitz_budget test-id 0
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ERROR py-freezegun-10c93f2d plain_budget test-id plain1
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-freezegun-10c93f2d plain_budget test-id plain7
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_plain7.py:35: AssertionError
+        fixed: fail — 0 passed, 1 failed — tests/test_blitz_smoke_plain7.py:35: AssertionError
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# py-rich-1c5e03eb (python, pytest)  buggy fe55a131c2 -> fixed 1c5e03eb32
+##############################################################################
+  MISSING  py-rich-1c5e03eb oneshot: no saved test — AI call failed: APITimeoutError: Request timed out.
+  PASS  py-rich-1c5e03eb blitz_budget test-id 3
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_0.py:15: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  py-rich-1c5e03eb blitz_budget test-id 4
+        buggy: fail — 0 passed, 1 failed (assertion) — tests/test_blitz_smoke_1.py:18: AssertionError
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-rich-1c5e03eb plain_budget test-id plain1
+        buggy: fail — 1 passed, 2 failed (assertion) — E       AssertionError: assert ['1x'] == ['1', 'x']
+        fixed: fail — 1 passed, 2 failed — E       AssertionError: assert ['1x'] == ['1', 'x']
+        recorded: MISS · matches recorded result: yes
+  MISS  py-rich-1c5e03eb plain_budget test-id plain2
+        buggy: fail — 0 passed, 4 failed (assertion)
+        fixed: fail — 0 passed, 4 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-rich-1c5e03eb plain_budget test-id plain4
+        buggy: fail — 0 passed, 3 failed (assertion) — AssertionError: assert '   x\n   y\nonez\n' == '    x   \n  ... \none z   \n'
+        fixed: fail — 0 passed, 3 failed — AssertionError: assert '   x\n   y\nonez\n' == '    x   \n  ... \none z   \n'
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-arrow-5f9dfbef (python, pytest)  buggy 4eb070fd85 -> fixed 5f9dfbef9e
+##############################################################################
+  MISS  py-arrow-5f9dfbef oneshot test-id oneshot
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-arrow-5f9dfbef blitz_budget test-id 4
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-arrow-5f9dfbef plain_budget test-id plain1
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-arrow-5f9dfbef plain_budget test-id plain3
+        buggy: fail — 0 passed, 1 failed (assertion)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-arrow-5f9dfbef plain_budget test-id plain5
+        buggy: fail — 1 passed, 1 failed (assertion)
+        fixed: fail — 1 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-tabulate-5373ebfa (python, pytest)  buggy 8f32086665 -> fixed 5373ebfa95
+##############################################################################
+  MISS  py-tabulate-5373ebfa oneshot test-id oneshot
+        buggy: pass — 16 passed, 0 failed
+        fixed: pass — 16 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-tabulate-5373ebfa blitz_budget test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-tabulate-5373ebfa plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-tabulate-5373ebfa plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-pygments-64226095 (python, pytest)  buggy 53750ec8de -> fixed 64226095eb
+##############################################################################
+  MISSING  py-pygments-64226095 oneshot: no saved test — AI call failed: APITimeoutError: Request timed out.
+  PASS  py-pygments-64226095 blitz_budget test-id 1
+        buggy: fail — 0 passed, 1 failed (assertion) — E       AssertionError: assert '([aa])' == '(a)'
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISS  py-pygments-64226095 blitz_budget test-id 2
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 blitz_budget test-id 3
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 blitz_budget test-id 5
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain2
+        buggy: fail — 4 passed, 2 failed (assertion) — tests/test_blitz_smoke_plain2.py:27: AssertionError
+        fixed: fail — 4 passed, 2 failed — tests/test_blitz_smoke_plain2.py:27: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain3
+        buggy: fail — 0 passed, 3 failed (assertion) — tests/test_blitz_smoke_plain3.py:54: AssertionError
+        fixed: fail — 0 passed, 3 failed — tests/test_blitz_smoke_plain3.py:54: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain4
+        buggy: pass — 4 passed, 0 failed
+        fixed: pass — 4 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain8
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain10
+        buggy: pass — 3 passed, 0 failed
+        fixed: pass — 3 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain11
+        buggy: fail — 4 passed, 2 failed (assertion) — tests/test_blitz_smoke_plain11.py:28: AssertionError
+        fixed: fail — 4 passed, 2 failed — tests/test_blitz_smoke_plain11.py:28: AssertionError
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain12
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain13
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain14
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain15
+        buggy: fail — 3 passed, 3 failed (assertion) — tests/test_blitz_smoke_plain15.py:76: AssertionError
+        fixed: fail — 3 passed, 3 failed — tests/test_blitz_smoke_plain15.py:76: AssertionError
+        recorded: MISS · matches recorded result: yes
+  MISS  py-pygments-64226095 plain_budget test-id plain16
+        buggy: fail — 2 passed, 1 failed (assertion) — tests/test_blitz_smoke_plain16.py:19: AssertionError
+        fixed: fail — 2 passed, 1 failed — tests/test_blitz_smoke_plain16.py:19: AssertionError
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain17
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain18
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain19
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain20
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain21
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# py-parse-19cc9b58 (python, pytest)  buggy c8ec45a494 -> fixed 19cc9b58ed
+##############################################################################
+  MISS  py-parse-19cc9b58 oneshot test-id oneshot
+        buggy: pass — 17 passed, 0 failed
+        fixed: pass — 17 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  py-parse-19cc9b58 blitz_budget: no saved test — recorded completed, no verified tests saved
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-parse-19cc9b58 plain_budget test-id plain2
+        buggy: fail — 15 passed, 1 failed (assertion) — E       AssertionError: assert 'UTC-05:30' == '-05:30'
+        fixed: fail — 15 passed, 1 failed — E       AssertionError: assert 'UTC-05:30' == '-05:30'
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  py-parse-19cc9b58 plain_budget test-id plain5
+        buggy: pass — 12 passed, 0 failed
+        fixed: pass — 12 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  MISS  py-parse-19cc9b58 plain_budget test-id plain6
+        buggy: fail — 7 passed, 1 failed (bug_crash)
+        fixed: fail — 7 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+##############################################################################
+# ts-pathe-b52fcacc (typescript, vitest)  buggy 55a21be8a1 -> fixed b52fcacc59
+##############################################################################
+  MISS  ts-pathe-b52fcacc oneshot test-id oneshot
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  MISSING  ts-pathe-b52fcacc blitz_budget: no saved test — recorded completed, no verified tests saved
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ERROR ts-pathe-b52fcacc plain_budget test-id plain4
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  ts-pathe-b52fcacc plain_budget test-id plain8
+        buggy: fail — 0 passed, 1 failed (broken_test)
+        fixed: fail — 0 passed, 1 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain10
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# ts-citty-e6fa9ac7 (typescript, vitest)  buggy ea428c76e4 -> fixed e6fa9ac717
+##############################################################################
+  ERROR ts-citty-e6fa9ac7 oneshot test-id oneshot
+        buggy: error — 0 passed, 0 failed
+        fixed: error — 0 passed, 0 failed
+        recorded: ERROR · matches recorded result: yes
+  PASS  ts-citty-e6fa9ac7 blitz_budget test-id 0
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { _: [], flag: true } to deeply equal { _: [], flag: '' }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-citty-e6fa9ac7 blitz_budget test-id 2
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { _: [], n: true, name: true } to deeply equal { _: [], n: '', name: '' }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  PASS  ts-citty-e6fa9ac7 blitz_budget test-id 6
+        buggy: fail — 0 passed, 1 failed (assertion) — AssertionError: expected { _: [], verbose: 'false' } to deeply equal { _: [], verbose: false }
+        fixed: pass — 1 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain8
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain10
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain11
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain12
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain13
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+##############################################################################
+# ts-unstorage-a69b4d39 (typescript, vitest)  buggy 2ce0e2323c -> fixed a69b4d39cf
+##############################################################################
+  PASS  ts-unstorage-a69b4d39 oneshot test-id oneshot
+        buggy: fail — 3 passed, 1 failed (assertion) — AssertionError: expected 2147484647 to be less than or equal to 2147483647
+        fixed: pass — 4 passed, 0 failed
+        recorded: PASS · matches recorded result: yes
+  MISSING  ts-unstorage-a69b4d39 blitz_budget: no saved test — ProjectError: The project's tests don't pass before mutation (baseline fail). Fix them first.
+udflare-r2-binding.ts:50:53
+     48|       key = r(key);
+     49|       const binding = await getR2Binding(opts.binding)
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain1
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain2
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain3
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain4
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain5
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain6
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain7
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain8
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain9
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain10
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain11
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain12
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain13
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain14
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  MISS  ts-unstorage-a69b4d39 plain_budget test-id plain15
+        buggy: pass — 1 passed, 0 failed
+        fixed: pass — 1 passed, 0 failed
+        recorded: MISS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain16
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain17
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain18
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain19
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain20
+        buggy: zero_tests — 0 passed, 0 failed
+        fixed: zero_tests — 0 passed, 0 failed
+        recorded: ZERO_TESTS · matches recorded result: yes
+==============================================================================
+REPLAY SUMMARY
+==============================================================================
+  MISS    py-click-a09c1c65 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    py-click-a09c1c65 blitz_budget test-id 8 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-click-a09c1c65 plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-click-a09c1c65 plain_budget test-id plain6 — buggy pass / fixed pass · recorded MISS
+  PASS    py-freezegun-10c93f2d oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  MISS    py-freezegun-10c93f2d blitz_budget test-id 0 — buggy pass / fixed pass · recorded MISS
+  ERROR   py-freezegun-10c93f2d plain_budget test-id plain1 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-freezegun-10c93f2d plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-freezegun-10c93f2d plain_budget test-id plain7 — buggy fail / fixed fail · recorded MISS
+  MISSING py-rich-1c5e03eb oneshot test-id - — AI call failed: APITimeoutError: Request timed out.
+  PASS    py-rich-1c5e03eb blitz_budget test-id 3 — buggy fail / fixed pass · recorded PASS
+  PASS    py-rich-1c5e03eb blitz_budget test-id 4 — buggy fail / fixed pass · recorded PASS
+  MISS    py-rich-1c5e03eb plain_budget test-id plain1 — buggy fail / fixed fail · recorded MISS
+  MISS    py-rich-1c5e03eb plain_budget test-id plain2 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-rich-1c5e03eb plain_budget test-id plain4 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-rich-1c5e03eb plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-arrow-5f9dfbef oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    py-arrow-5f9dfbef blitz_budget test-id 4 — buggy pass / fixed pass · recorded MISS
+  MISS    py-arrow-5f9dfbef plain_budget test-id plain1 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-arrow-5f9dfbef plain_budget test-id plain3 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-arrow-5f9dfbef plain_budget test-id plain5 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-arrow-5f9dfbef plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-tabulate-5373ebfa oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISS    py-tabulate-5373ebfa blitz_budget test-id 3 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-tabulate-5373ebfa plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-tabulate-5373ebfa plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISSING py-pygments-64226095 oneshot test-id - — AI call failed: APITimeoutError: Request timed out.
+  PASS    py-pygments-64226095 blitz_budget test-id 1 — buggy fail / fixed pass · recorded PASS
+  MISS    py-pygments-64226095 blitz_budget test-id 2 — buggy pass / fixed pass · recorded MISS
+  MISS    py-pygments-64226095 blitz_budget test-id 3 — buggy pass / fixed pass · recorded MISS
+  MISS    py-pygments-64226095 blitz_budget test-id 5 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-pygments-64226095 plain_budget test-id plain2 — buggy fail / fixed fail · recorded MISS
+  MISS    py-pygments-64226095 plain_budget test-id plain3 — buggy fail / fixed fail · recorded MISS
+  MISS    py-pygments-64226095 plain_budget test-id plain4 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain8 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-pygments-64226095 plain_budget test-id plain10 — buggy pass / fixed pass · recorded MISS
+  MISS    py-pygments-64226095 plain_budget test-id plain11 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain12 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain13 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain14 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-pygments-64226095 plain_budget test-id plain15 — buggy fail / fixed fail · recorded MISS
+  MISS    py-pygments-64226095 plain_budget test-id plain16 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain17 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain18 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain19 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain20 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-pygments-64226095 plain_budget test-id plain21 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-parse-19cc9b58 oneshot test-id oneshot — buggy pass / fixed pass · recorded MISS
+  MISSING py-parse-19cc9b58 blitz_budget test-id - — recorded completed, no verified tests saved
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-parse-19cc9b58 plain_budget test-id plain2 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS py-parse-19cc9b58 plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    py-parse-19cc9b58 plain_budget test-id plain5 — buggy pass / fixed pass · recorded MISS
+  MISS    py-parse-19cc9b58 plain_budget test-id plain6 — buggy fail / fixed fail · recorded MISS
+  MISS    ts-pathe-b52fcacc oneshot test-id oneshot — buggy fail / fixed fail · recorded MISS
+  MISSING ts-pathe-b52fcacc blitz_budget test-id - — recorded completed, no verified tests saved
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-pathe-b52fcacc plain_budget test-id plain4 — buggy error / fixed error · recorded ERROR
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    ts-pathe-b52fcacc plain_budget test-id plain8 — buggy fail / fixed fail · recorded MISS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-pathe-b52fcacc plain_budget test-id plain10 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ERROR   ts-citty-e6fa9ac7 oneshot test-id oneshot — buggy error / fixed error · recorded ERROR
+  PASS    ts-citty-e6fa9ac7 blitz_budget test-id 0 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-citty-e6fa9ac7 blitz_budget test-id 2 — buggy fail / fixed pass · recorded PASS
+  PASS    ts-citty-e6fa9ac7 blitz_budget test-id 6 — buggy fail / fixed pass · recorded PASS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain8 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain10 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain11 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain12 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-citty-e6fa9ac7 plain_budget test-id plain13 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  PASS    ts-unstorage-a69b4d39 oneshot test-id oneshot — buggy fail / fixed pass · recorded PASS
+  MISSING ts-unstorage-a69b4d39 blitz_budget test-id - — ProjectError: The project's tests don't pass before mutation (baseline fail). Fi
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain1 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain2 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain3 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain4 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain5 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain6 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain7 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain8 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain9 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain10 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain11 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain12 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain13 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain14 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  MISS    ts-unstorage-a69b4d39 plain_budget test-id plain15 — buggy pass / fixed pass · recorded MISS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain16 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain17 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain18 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain19 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+  ZERO_TESTS ts-unstorage-a69b4d39 plain_budget test-id plain20 — buggy zero_tests / fixed zero_tests · recorded ZERO_TESTS
+8/125 replayed tests pass (PASS = the exact saved test fails with an assertion on the buggy revision and passes (>= 1 test run) on the fixed one; BUG_CRASH is reported separately; BROKEN_TEST, ZERO_TESTS, ERROR, TIMEOUT never count)
+mismatches vs recorded results: 0

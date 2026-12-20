@@ -170,6 +170,35 @@ Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicod
 
 Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicode-048d51fe`.
 
+## Held-out round 3 (Dec 20): 10 new unseen bugs, enforced equal token budget
+`benchmarks/heldout3_results.json`
+
+### Python (7 cases)
+
+| Case | Plain AI, 1 call | Plain AI, 100k tokens | Blitz, 100k tokens |
+|---|---|---|---|
+| `py-click-a09c1c65` | · | · | · |
+| `py-freezegun-10c93f2d` | ✅ | · | · |
+| `py-rich-1c5e03eb` | · | · | ✅ |
+| `py-arrow-5f9dfbef` | · | · | · |
+| `py-tabulate-5373ebfa` | · | · | · |
+| `py-pygments-64226095` | · | · | ✅ |
+| `py-parse-19cc9b58` | · | · | · |
+| **Caught / cases** | **1/7** | **0/7** | **2/7** |
+| Blitz wins – losses vs this arm |  | 2–0 |  |
+| Timed out / incomplete (counted as misses) | 2 | 0 | 1 |
+
+### TypeScript (3 cases)
+
+| Case | Plain AI, 1 call | Plain AI, 100k tokens | Blitz, 100k tokens |
+|---|---|---|---|
+| `ts-pathe-b52fcacc` | · | · | · |
+| `ts-citty-e6fa9ac7` | · | · | ✅ |
+| `ts-unstorage-a69b4d39` | ✅ | · | · |
+| **Caught / cases** | **1/3** | **0/3** | **1/3** |
+| Blitz wins – losses vs this arm |  | 1–0 |  |
+| Timed out / incomplete (counted as misses) | 0 | 0 | 1 |
+
 ## Rust: the same 5 cases before → after the Dec 19 fixes
 
 | Case | Arm | Before | After |

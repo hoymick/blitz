@@ -19,7 +19,7 @@ from pathlib import Path
 
 B = Path(__file__).resolve().parent
 AUDITS = ["audit_after.json", "audit_after_smoke7.json", "audit_after_py10_merged.json",
-          "budget_heldout_audit.json", "rust_after_fix_audit.json", "rust_heldout_after_fix_audit.json"]
+          "budget_heldout_audit.json", "rust_after_fix_audit.json", "rust_heldout_after_fix_audit.json", "heldout3_audit.json"]
 ROWS = []
 for f in AUDITS:
     if (B / f).exists():
@@ -39,10 +39,14 @@ RUNS = [
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
     ("rust_heldout_after_fix.json", "Rust held-out 2, after the Dec 19 fixes (rerun with current code)",
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
+    ("heldout3_results.json", "Held-out round 3 (Dec 20): 10 new unseen bugs, enforced equal token budget",
+     ["oneshot", "plain_budget", "blitz_budget"]),
 ]
 NAMES = {"existing": "Existing tests", "oneshot": "Plain AI, 1 call", "oneshot_matched": "Plain AI, 6 calls",
          "oneshot_token_matched": "Plain AI, Blitz's tokens", "blitz": "Blitz (6 calls)",
          "plain_budget": "Plain AI, 100k tokens", "blitz_budget": "Blitz, 100k tokens"}
+# a run that has no 6-call arm (round 3): compare against the 1-call baseline instead
+WL_ARM = {"heldout3_results.json": "oneshot"}
 LANG = {"py": "Python", "ts": "TypeScript", "rs": "Rust"}
 
 
@@ -78,6 +82,7 @@ def run_table(source, label, arms):
     for c in d["cases"]:
         by_lang.setdefault(lang_of(c["id"]), []).append(c)
     blitz = "blitz_budget" if "blitz_budget" in arms else "blitz"
+    wl_base = WL_ARM.get(source, blitz)
     stats = {}
     out = []
     for lang in ("Python", "TypeScript", "Rust"):
@@ -86,7 +91,7 @@ def run_table(source, label, arms):
             continue
         tot = {a: [0, 0] for a in arms}      # caught, denominator
         excluded = {a: [] for a in arms}
-        wl = {a: [0, 0, []] for a in arms if a != blitz}   # wins, losses, loss case ids
+        wl = {a: [0, 0, []] for a in arms if a not in (blitz, wl_base)}   # wins, losses, loss case ids
         timeouts = {a: 0 for a in arms}
         rows = []
         for c in cases:
@@ -134,6 +139,7 @@ def main():
         if d is None:
             continue
         blitz = "blitz_budget" if "blitz_budget" in arms else "blitz"
+        wl_base = WL_ARM.get(source, blitz)
         md += [f"## {label}", f"`benchmarks/{source}`", ""]
         for lang, st in stats.items():
             md += [f"### {lang} ({len(st['rows'])} cases)", "",

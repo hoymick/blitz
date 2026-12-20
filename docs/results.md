@@ -11,9 +11,10 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
 - Rust rerun after the Dec 19 fixes: [rust_fix_cases.json](../benchmarks/rust_fix_cases.json), [rust_after_fix.json](../benchmarks/rust_after_fix.json), run log [rust_after_fix_run.log](../benchmarks/rust_after_fix_run.log), audit [rust_after_fix_audit.json](../benchmarks/rust_after_fix_audit.json), no-key replay [rust_after_fix_replay.log](../benchmarks/rust_after_fix_replay.log); diagnosis and before → after in [rust.md](rust.md); all runs side by side: [comparison.md](../benchmarks/comparison.md)
 - Rust held-out 2 rerun after the Dec 19 fixes (current code): [rust_heldout_after_fix_cases.json](../benchmarks/rust_heldout_after_fix_cases.json), [rust_heldout_after_fix.json](../benchmarks/rust_heldout_after_fix.json), run log [rust_heldout_after_fix_run.log](../benchmarks/rust_heldout_after_fix_run.log), audit [rust_heldout_after_fix_audit.json](../benchmarks/rust_heldout_after_fix_audit.json), no-key replay [rust_heldout_after_fix_replay.log](../benchmarks/rust_heldout_after_fix_replay.log)
+- Held-out round 3 (Dec 20, 10 new unseen bugs, enforced equal token budget): [heldout3_cases.json](../benchmarks/heldout3_cases.json) (frozen before the run), [heldout3_results.json](../benchmarks/heldout3_results.json), run log [heldout3_run.log](../benchmarks/heldout3_run.log), audit [heldout3_audit.json](../benchmarks/heldout3_audit.json) + [heldout3_audit.log](../benchmarks/heldout3_audit.log), no-key replay [heldout3_replay.log](../benchmarks/heldout3_replay.log)
 - Equal-token comparison (enforced budget): [budget_protocol.json](../benchmarks/budget_protocol.json) (frozen before the run), [budget_heldout_results.json](../benchmarks/budget_heldout_results.json), raw run log [budget_heldout_run.log](../benchmarks/budget_heldout_run.log), audit [budget_heldout_audit.json](../benchmarks/budget_heldout_audit.json) + [budget_heldout_audit.log](../benchmarks/budget_heldout_audit.log), no-key replay [budget_heldout_replay.log](../benchmarks/budget_heldout_replay.log)
 
-## One comparison: Python, TypeScript and Rust (updated Dec 19)
+## One comparison: Python, TypeScript and Rust (updated Dec 20)
 
 | Language · run | Blitz | Plain AI, 1 call | Plain AI, 6 calls | Plain AI, same tokens | Blitz wins–losses vs 6 calls |
 |---|---|---|---|---|---|
@@ -28,6 +29,8 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 | Rust · 5 cases **before** the Dec 19 fixes | 0/5 | 1/5 | 2/5 | — | 0–2 |
 | Rust · same 5 cases **after** the fixes (rerun) | **3/5** | 0/5 | 1/5 | not run | 3–1 |
 | Rust · held-out, after the Dec 19 fixes (unseen cases) | 1/2 | 0/2 | 1/2 | not run | 1–1 |
+| Python · held-out round 3 (100k tokens enforced) | 2/7 | 1/7 | — | 0/7 | — |
+| TypeScript · held-out round 3 (100k tokens enforced) | 1/3 | 1/3 | — | 0/3 | — |
 
 Strict, audited catches (assertion failure on the buggy commit, pass on the fixed one; replayed
 with no key). Every case an arm ran is in its denominator: timeouts, API errors and "no valid
@@ -52,6 +55,71 @@ Caveat: these 2 cases were unseen when frozen on Dec 18, but they were among the
 diagnosed on Dec 19 ([docs/rust.md](rust.md)), so the fixes were informed by them; the
 `rs-unicode-2ff73ccf` catch comes from the guard-removal operator added after diagnosing that
 miss. No usage-cap refusals.
+
+## Held-out round 3 (Dec 20): 10 new unseen bugs, enforced equal token budget
+
+The most important run for us: **10 real bug-fix commits Blitz had never seen, in repos Blitz had
+never been run on**, frozen and committed ([heldout3_cases.json](../benchmarks/heldout3_cases.json),
+commit `bfea019`) before any arm ran on them — 7 Python (click `a09c1c65`, freezegun `10c93f2d`,
+rich `1c5e03eb`, arrow `5f9dfbef`, tabulate `5373ebfa`, pygments `64226095`, parse `19cc9b58`) and
+3 TypeScript (pathe `b52fcacc`, citty `e6fa9ac7`, unstorage `a69b4d39`). Eligibility was checked
+mechanically before freezing: the upstream regression test fails on the buggy commit and passes on
+the fixed one, and the touched test file's other tests pass on both commits. Nothing was tuned on
+these cases; the code was as shipped at `c166220`.
+
+Protocol: the enforced equal-token comparison of [budget_protocol.json](../benchmarks/budget_protocol.json)
+(100k tokens per case for both arms — every request reserves its prompt estimate + max_tokens
+(≤ 4,096) under a lock; overshoot recorded, 0 on both arms — 180 s per arm in its own process,
+through scoring, model `auto`), plus the 1-call baseline. `SMOKE3_STOP_ON_QUOTA=1`; no usage-cap
+refusals (probed clear at 11:37 UTC). Results: [heldout3_results.json](../benchmarks/heldout3_results.json),
+raw run log [heldout3_run.log](../benchmarks/heldout3_run.log).
+
+| Case | Blitz, 100k tokens | Plain AI, 100k tokens | Plain AI, 1 call |
+|---|---|---|---|
+| `py-click-a09c1c65` | · (1 valid test, 29k tok) | · (1 valid, 87k) | · |
+| `py-freezegun-10c93f2d` | · (1 valid, 25k) | · (0 valid, 92k) | **✅** |
+| `py-rich-1c5e03eb` | **✅** (2 catching tests, 90k) | · (0 valid, 94k) | · (API timeout) |
+| `py-arrow-5f9dfbef` | · (1 valid, 30k) | · (0 valid, 90k) | · |
+| `py-tabulate-5373ebfa` | · (1 valid, 58k) | · (0 valid, 70k) | · |
+| `py-pygments-64226095` | **✅** (1 catching, 4 valid, 26k) | · (2 valid, 100k) | · (API timeout) |
+| `py-parse-19cc9b58` | · (0 valid, 15k; its 1 mutant was caught — no hole found) | · (1 valid, 90k) | · |
+| `ts-pathe-b52fcacc` | · (0 valid, 34k) | · (0 valid, 96k) | · |
+| `ts-citty-e6fa9ac7` | **✅** (3 catching, 3 valid, 31k) | · (0 valid, 99k) | · (test error) |
+| `ts-unstorage-a69b4d39` | **error** (baseline fail, 0 calls) | · (1 valid, 100k) | **✅** |
+| **Caught / 10 (strict)** | **3 / 10** | **0 / 10** | **2 / 10** |
+
+| Arm | Caught (strict) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost |
+|---|---|---|---|---|---|---|
+| Blitz | **3 / 10** | **7 / 10** | 17.1 s | 44 | 337k | $0.30 |
+| Plain AI, same enforced budget | 0 / 10 | 4 / 10 | 30.8 s | 109 | 917k | $0.75 |
+| Plain AI, 1 call | 2 / 10 | 5 valid non-catching replies of 10 | — | 10 (2 timed out) | 199k | — |
+
+**Wins, by name:** Blitz caught `py-rich-1c5e03eb` (2 tests), `py-pygments-64226095` (1) and
+`ts-citty-e6fa9ac7` (3) — every other arm missed all three. **Losses, by name:** a single plain
+call caught `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, which Blitz missed; and on
+`ts-unstorage` Blitz did not run at all — its baseline (the project's whole test suite) fails on
+`test/drivers/cloudflare-r2-binding.test.ts` (needs a real Cloudflare R2 binding), so Blitz stops
+by design and the case is counted as a miss (0 calls, 0 tokens). The plain arms never hit this
+because they only run the touched test file. Also honest: on `py-rich-1c5e03eb` Blitz's fix stage
+ended `incomplete` (5 mutants deferred) though both catching tests were verified in time; and the
+1-call baseline had 2 API timeouts and 1 test error (counted as misses).
+
+Plain AI at the same budget mostly produced tests that ran **0 tests** (`zero_tests`: e.g. 13 of
+13 replies on `ts-citty-e6fa9ac7`, 9 of 20 on `ts-unstorage-a69b4d39`) — replies whose test files
+matched nothing in the runner — so its 917k tokens bought 5 valid tests and no catches.
+
+**Verification:** strict audit ([heldout3_audit.json](../benchmarks/heldout3_audit.json) /
+[heldout3_audit.log](../benchmarks/heldout3_audit.log)): 8/8 recorded catches confirmed (fails by
+assertion on buggy, passes on fixed). No-key replay
+([heldout3_replay.log](../benchmarks/heldout3_replay.log), `FIREWORKS_API_KEY` unset): 8/125 saved
+tests PASS, 0 mismatches vs the recorded verdicts. Results files checked for key strings: none.
+
+**Combined across all held-out rounds** (round 1: 9 cases, call budget; round 2: the same 9 at an
+enforced 100k tokens; round 3: 10 new cases at the same enforced budget):
+**Blitz 9/28 case-runs** (4/9 + 2/9 + 3/10) · plain AI 1 call 5/19 (3/9 + 2/10) · plain AI at the
+same enforced budget 1/19 (1/9 + 0/10) · plain AI 6 calls 6/9 (round 1 only). At the enforced
+equal budget (rounds 2 + 3, 19 cases): Blitz produced a proven test in 12/19 cases vs 6/19 for
+plain AI, and caught 5 bugs vs 1, using 680k tokens vs 1.61M.
 
 ## Equal-token comparison: Blitz vs plain AI, same enforced token budget (run Dec 18, 22:48 UTC)
 

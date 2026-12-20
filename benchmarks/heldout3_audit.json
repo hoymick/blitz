@@ -1,0 +1,282 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "heldout3_results.json \u00b7 python": {
+   "recorded_catches": 4,
+   "catch": 4
+  },
+  "heldout3_results.json \u00b7 typescript": {
+   "recorded_catches": 4,
+   "catch": 4
+  }
+ },
+ "per_case": [
+  {
+   "source": "heldout3_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "py-pygments-64226095",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arms": {
+    "blitz_budget": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "heldout3_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "E       assert <generator object TestClassDecoratorWithFixtures.yield_ff at 0x1076531c0> == FakeDatetime(2022, 10, 1, 0, 0)"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 3 == 2"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 3 == 2"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "py-pygments-64226095",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert '([aa])' == '(a)'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], flag: true } to deeply equal { _: [], flag: '' }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], n: true, name: true } to deeply equal { _: [], n: '', name: '' }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], verbose: 'false' } to deeply equal { _: [], verbose: false }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 1
+    },
+    "why": "AssertionError: expected 2147484647 to be less than or equal to 2147483647"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}
