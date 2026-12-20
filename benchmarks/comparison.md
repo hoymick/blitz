@@ -170,7 +170,7 @@ Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicod
 
 Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicode-048d51fe`.
 
-## Held-out round 3 (Dec 20): 10 new unseen bugs, enforced equal token budget
+## Held-out round 3, original run (Dec 20): same-budget baseline withdrawn (reply-cap harness bug)
 `benchmarks/heldout3_results.json`
 
 ### Python (7 cases)
@@ -198,6 +198,39 @@ Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 6 calls: `rs-unicod
 | **Caught / cases** | **1/3** | **0/3** | **1/3** |
 | Blitz wins – losses vs this arm |  | 1–0 |  |
 | Timed out / incomplete (counted as misses) | 0 | 0 | 1 |
+
+## Held-out round 3, corrected harness (Dec 20): enforced equal token budget
+`benchmarks/heldout3_corrected_results.json`
+
+### Python (7 cases)
+
+| Case | Plain AI, 1 call | Plain AI, 100k tokens | Blitz, 100k tokens |
+|---|---|---|---|
+| `py-click-a09c1c65` | · | · | · |
+| `py-freezegun-10c93f2d` | ✅ | ✅ | · |
+| `py-rich-1c5e03eb` | · | · | ✅ |
+| `py-arrow-5f9dfbef` | · | · | · |
+| `py-tabulate-5373ebfa` | · | · | · |
+| `py-pygments-64226095` | · | · | ✅ |
+| `py-parse-19cc9b58` | · | · | · |
+| **Caught / cases** | **1/7** | **1/7** | **2/7** |
+| Blitz wins – losses vs this arm | 2–1 | 2–1 |  |
+| Timed out / incomplete (counted as misses) | 1 | 2 | 2 |
+
+Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 1 call: `py-freezegun-10c93f2d`; vs Plain AI, 100k tokens: `py-freezegun-10c93f2d`.
+
+### TypeScript (3 cases)
+
+| Case | Plain AI, 1 call | Plain AI, 100k tokens | Blitz, 100k tokens |
+|---|---|---|---|
+| `ts-pathe-b52fcacc` | · | · | ✅ |
+| `ts-citty-e6fa9ac7` | · | · | ✅ |
+| `ts-unstorage-a69b4d39` | ✅ | ✅ | · |
+| **Caught / cases** | **1/3** | **1/3** | **2/3** |
+| Blitz wins – losses vs this arm | 2–1 | 2–1 |  |
+| Timed out / incomplete (counted as misses) | 0 | 0 | 2 |
+
+Blitz's losses (baseline caught, Blitz missed): vs Plain AI, 1 call: `ts-unstorage-a69b4d39`; vs Plain AI, 100k tokens: `ts-unstorage-a69b4d39`.
 
 ## Rust: the same 5 cases before → after the Dec 19 fixes
 

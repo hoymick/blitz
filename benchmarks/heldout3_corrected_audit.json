@@ -1,0 +1,696 @@
+{
+ "rule": "strict catch = assertion failure on buggy AND pass (>= 1 test run) on fixed; bug_crash = the code under test raised/panicked on buggy AND the test passes on fixed (reported separately); broken_test = missing symbol / import / attribute, or an error raised in the test's own code (never a catch)",
+ "summary": {
+  "heldout3_corrected_results.json \u00b7 python": {
+   "recorded_catches": 9,
+   "catch": 8,
+   "bug_crash": 1
+  },
+  "heldout3_corrected_results.json \u00b7 typescript": {
+   "recorded_catches": 14,
+   "catch": 14
+  }
+ },
+ "per_case": [
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "plain_budget": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-arrow-5f9dfbef",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 0,
+     "bug_crash": 1,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-pygments-64226095",
+   "language": "python",
+   "arms": {
+    "blitz_budget": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-pathe-b52fcacc",
+   "language": "typescript",
+   "arms": {
+    "blitz_budget": {
+     "strict": 2,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arms": {
+    "blitz_budget": {
+     "strict": 3,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arms": {
+    "oneshot": {
+     "strict": 1,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    },
+    "plain_budget": {
+     "strict": 8,
+     "bug_crash": 0,
+     "broken_test": 0,
+     "other": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 2
+    },
+    "why": "E       assert [datetime.dat...3, 7, 361179)] == [FakeDatetime... 10, 1, 0, 0)]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 2,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arm": "plain_budget",
+   "test_id": "plain1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 1
+    },
+    "why": "E       assert <generator object TestClassDecoratorFreezesPytestFixtures.yield_fixture at 0x10d462740> == FakeDatetime(2022, 10, 1, 0, 0)"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arm": "plain_budget",
+   "test_id": "plain3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "E       assert <generator object TestClassDecoratorWithPytestFixtures.yield_ff at 0x107bd6800> == FakeDatetime(2022, 10, 1, 0, 0)"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-freezegun-10c93f2d",
+   "language": "python",
+   "arm": "plain_budget",
+   "test_id": "plain5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 6,
+     "failed": 1
+    },
+    "why": "E       assert <generator object TestClassDecoratorWithPytestFixtures.yield_fixture at 0x10fe6eb00> == FakeDatetime(2022, 10, 1, 0, 0)"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 7,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 1 == 0"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 7 == 5"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-rich-1c5e03eb",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       assert 9 < 9"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-arrow-5f9dfbef",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "1",
+   "recorded": "bug_crash",
+   "audited": "bug_crash",
+   "buggy": {
+    "status": "fail",
+    "kind": "bug_crash",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E           arrow.parser.ParserError: Could not parse timezone expression '+05:3'."
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "py-pygments-64226095",
+   "language": "python",
+   "arm": "blitz_budget",
+   "test_id": "1",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "E       AssertionError: assert '([aa])' == '(a)'"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-pathe-b52fcacc",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/server/share/file' to be '//server/share/file' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-pathe-b52fcacc",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected '/server/share' to be '//server/share' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "0",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], flag: true } to deeply equal { _: [], flag: '' }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], verbose: true, v: true } to deeply equal { _: [], verbose: '', v: '' }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-citty-e6fa9ac7",
+   "language": "typescript",
+   "arm": "blitz_budget",
+   "test_id": "11",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected { _: [], v: true, verbose: true } to deeply equal { _: [], v: '', verbose: '' }"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 1,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "oneshot",
+   "test_id": "oneshot",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "AssertionError: expected 3000000000 to be less than or equal to 2147483647"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain2",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 2,
+     "failed": 1
+    },
+    "why": "AssertionError: expected 3000000000 to be 2147483647 // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain3",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 0,
+     "failed": 1
+    },
+    "why": "AssertionError: expected false to be true // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 6,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain4",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 1,
+     "failed": 1
+    },
+    "why": "AssertionError: expected 3000000000 to be 2147483647 // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 3,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain5",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 1
+    },
+    "why": "AssertionError: expected null to be 'value' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain6",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 1
+    },
+    "why": "AssertionError: expected null to be 'value' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain8",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "AssertionError: expected null to be 'value' // Object.is equality"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain9",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 4,
+     "failed": 1
+    },
+    "why": "AssertionError: expected 2147484648 to be less than or equal to 2147483647"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 5,
+     "failed": 0
+    }
+   }
+  },
+  {
+   "source": "heldout3_corrected_results.json",
+   "case": "ts-unstorage-a69b4d39",
+   "language": "typescript",
+   "arm": "plain_budget",
+   "test_id": "plain10",
+   "recorded": "catch",
+   "audited": "catch",
+   "buggy": {
+    "status": "fail",
+    "kind": "assertion",
+    "counts": {
+     "passed": 3,
+     "failed": 1
+    },
+    "why": "AssertionError: expected \"setTimeout\" to be called with arguments: [ Any<Function>, 2147483647 ]"
+   },
+   "fixed": {
+    "status": "pass",
+    "counts": {
+     "passed": 4,
+     "failed": 0
+    }
+   }
+  }
+ ]
+}

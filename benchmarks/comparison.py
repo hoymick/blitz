@@ -19,7 +19,7 @@ from pathlib import Path
 
 B = Path(__file__).resolve().parent
 AUDITS = ["audit_after.json", "audit_after_smoke7.json", "audit_after_py10_merged.json",
-          "budget_heldout_audit.json", "rust_after_fix_audit.json", "rust_heldout_after_fix_audit.json", "heldout3_audit.json"]
+          "budget_heldout_audit.json", "rust_after_fix_audit.json", "rust_heldout_after_fix_audit.json", "heldout3_audit.json", "heldout3_corrected_audit.json"]
 ROWS = []
 for f in AUDITS:
     if (B / f).exists():
@@ -39,7 +39,9 @@ RUNS = [
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
     ("rust_heldout_after_fix.json", "Rust held-out 2, after the Dec 19 fixes (rerun with current code)",
      ["existing", "oneshot", "oneshot_matched", "blitz"]),
-    ("heldout3_results.json", "Held-out round 3 (Dec 20): 10 new unseen bugs, enforced equal token budget",
+    ("heldout3_results.json", "Held-out round 3, original run (Dec 20): same-budget baseline withdrawn (reply-cap harness bug)",
+     ["oneshot", "plain_budget", "blitz_budget"]),
+    ("heldout3_corrected_results.json", "Held-out round 3, corrected harness (Dec 20): enforced equal token budget",
      ["oneshot", "plain_budget", "blitz_budget"]),
 ]
 NAMES = {"existing": "Existing tests", "oneshot": "Plain AI, 1 call", "oneshot_matched": "Plain AI, 6 calls",

@@ -11,7 +11,7 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 - PR bot on PR #1: [pr-bot.md](pr-bot.md)
 - Rust rerun after the Dec 19 fixes: [rust_fix_cases.json](../benchmarks/rust_fix_cases.json), [rust_after_fix.json](../benchmarks/rust_after_fix.json), run log [rust_after_fix_run.log](../benchmarks/rust_after_fix_run.log), audit [rust_after_fix_audit.json](../benchmarks/rust_after_fix_audit.json), no-key replay [rust_after_fix_replay.log](../benchmarks/rust_after_fix_replay.log); diagnosis and before → after in [rust.md](rust.md); all runs side by side: [comparison.md](../benchmarks/comparison.md)
 - Rust held-out 2 rerun after the Dec 19 fixes (current code): [rust_heldout_after_fix_cases.json](../benchmarks/rust_heldout_after_fix_cases.json), [rust_heldout_after_fix.json](../benchmarks/rust_heldout_after_fix.json), run log [rust_heldout_after_fix_run.log](../benchmarks/rust_heldout_after_fix_run.log), audit [rust_heldout_after_fix_audit.json](../benchmarks/rust_heldout_after_fix_audit.json), no-key replay [rust_heldout_after_fix_replay.log](../benchmarks/rust_heldout_after_fix_replay.log)
-- Held-out round 3 (Dec 20, 10 new unseen bugs, enforced equal token budget): [heldout3_cases.json](../benchmarks/heldout3_cases.json) (frozen before the run), [heldout3_results.json](../benchmarks/heldout3_results.json), run log [heldout3_run.log](../benchmarks/heldout3_run.log), audit [heldout3_audit.json](../benchmarks/heldout3_audit.json) + [heldout3_audit.log](../benchmarks/heldout3_audit.log), no-key replay [heldout3_replay.log](../benchmarks/heldout3_replay.log)
+- Held-out round 3 (Dec 20, 10 new unseen bugs): [heldout3_cases.json](../benchmarks/heldout3_cases.json) (frozen before the run); original run (same-budget baseline withdrawn): [heldout3_results.json](../benchmarks/heldout3_results.json), [heldout3_run.log](../benchmarks/heldout3_run.log), [heldout3_audit.json](../benchmarks/heldout3_audit.json) + [heldout3_audit.log](../benchmarks/heldout3_audit.log), [heldout3_replay.log](../benchmarks/heldout3_replay.log); corrected rerun (fixed harness, the round-3 same-budget result): [heldout3_corrected_results.json](../benchmarks/heldout3_corrected_results.json), [heldout3_corrected_run.log](../benchmarks/heldout3_corrected_run.log), [heldout3_corrected_audit.json](../benchmarks/heldout3_corrected_audit.json) + [heldout3_corrected_audit.log](../benchmarks/heldout3_corrected_audit.log), [heldout3_corrected_replay.log](../benchmarks/heldout3_corrected_replay.log)
 - Equal-token comparison (enforced budget): [budget_protocol.json](../benchmarks/budget_protocol.json) (frozen before the run), [budget_heldout_results.json](../benchmarks/budget_heldout_results.json), raw run log [budget_heldout_run.log](../benchmarks/budget_heldout_run.log), audit [budget_heldout_audit.json](../benchmarks/budget_heldout_audit.json) + [budget_heldout_audit.log](../benchmarks/budget_heldout_audit.log), no-key replay [budget_heldout_replay.log](../benchmarks/budget_heldout_replay.log)
 
 ## One comparison: Python, TypeScript and Rust (updated Dec 20)
@@ -29,8 +29,8 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 | Rust · 5 cases **before** the Dec 19 fixes | 0/5 | 1/5 | 2/5 | — | 0–2 |
 | Rust · same 5 cases **after** the fixes (rerun) | **3/5** | 0/5 | 1/5 | not run | 3–1 |
 | Rust · held-out, after the Dec 19 fixes (unseen cases) | 1/2 | 0/2 | 1/2 | not run | 1–1 |
-| Python · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 2/7 | 1/7 | — | withdrawn | — |
-| TypeScript · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 1/3 | 1/3 | — | withdrawn | — |
+| Python · held-out round 3 (100k tokens enforced, corrected harness) | 2/7 | 1/7 | — | 1/7 | — |
+| TypeScript · held-out round 3 (100k tokens enforced, corrected harness) | 2/3 | 1/3 | — | 1/3 | — |
 
 Strict, audited catches (assertion failure on the buggy commit, pass on the fixed one; replayed
 with no key). Every case an arm ran is in its denominator: timeouts, API errors and "no valid
@@ -88,8 +88,9 @@ raw run log [heldout3_run.log](../benchmarks/heldout3_run.log).
 | `ts-unstorage-a69b4d39` | **error** (baseline fail, 0 calls) | withdrawn | **✅** |
 | **Caught / 10 (strict)** | **3 / 10** | **withdrawn** | **2 / 10** |
 
-**The same-budget baseline in round 3 was handicapped by a harness bug (77 of 99 replies cut off
-by the reply cap); that comparison is withdrawn and a corrected rerun is below / pending.** The
+**The same-budget baseline in the original round-3 run was handicapped by a harness bug (77 of 99
+replies cut off by the reply cap); that comparison is withdrawn, and the corrected rerun — the same
+frozen 10 cases with the fixed harness — is below.** The
 frozen protocol's 4,096-token per-reply cap truncated the plain arm's replies mid-reasoning, so
 77 of its 99 saved "tests" were blank files no runner could collect (0 for the other arms; file
 placement was identical). Measured with probe calls: an 8,192 cap still truncates; uncapped
@@ -118,17 +119,67 @@ The diagnosis behind the withdrawal: 77 of the plain arm's 99 saved tests ran **
 (`zero_tests`, e.g. 13 of 13 replies on `ts-citty-e6fa9ac7`, 9 of 20 on `ts-unstorage-a69b4d39`)
 — they were blank files, because their replies had been cut off before any code was emitted.
 
+### Corrected rerun (fixed harness, same frozen 10 cases, Dec 20)
+
+The same 10 frozen cases ([heldout3_cases.json](../benchmarks/heldout3_cases.json), unchanged),
+same enforced 100k-token budget and 180 s per arm, run after the harness fix (commit `b6f6cc8`):
+the same 16,384-token reply cap for both budget arms (the frozen 4,096 cap had truncated the
+plain arm's replies mid-reasoning), replies with no test counted as `empty_replies` instead of
+saved as blank files, and TypeScript trees trimmed to the touched test files. Audited **strict**
+numbers (a `bug_crash` is not a catch):
+
+| Case | Blitz, 100k tokens | Plain AI, 100k tokens | Plain AI, 1 call |
+|---|---|---|---|
+| `py-click-a09c1c65` | · (4 verified tests) | · (1 valid, 96k tok) | · |
+| `py-freezegun-10c93f2d` | · (1 verified) | **✅** (3 catching tests, 5 valid, 79k) | **✅** |
+| `py-rich-1c5e03eb` | **✅** (3 catching, 3 verified, 74k) | · (0 valid, 48k) | · |
+| `py-arrow-5f9dfbef` | **bug_crash** (audited: the library raises on the bug, not an assertion) | · (3 valid, 90k) | · |
+| `py-tabulate-5373ebfa` | · (0 verified, 68k) | · (0 valid, 91k) | · |
+| `py-pygments-64226095` | **✅** (1 catching, 3 verified, 18k) | · (3 valid, 89k) | · (API timeout) |
+| `py-parse-19cc9b58` | · (0 valid; its 1 mutant was caught — no hole found) | · (0 valid, 54k) | · |
+| `ts-pathe-b52fcacc` | **✅** (2 catching, 2 verified, 39k) | · (0 valid, 99k) | · |
+| `ts-citty-e6fa9ac7` | **✅** (3 catching, 4 verified, 51k) | · (0 valid, 99k) | · (test error) |
+| `ts-unstorage-a69b4d39` | **error** (baseline typecheck fail, 0 calls) | **✅** (8 catching, 9 valid, 100k) | **✅** |
+| **Caught / 10 (strict, audited)** | **4 / 10** | **2 / 10** | **2 / 10** |
+
+| Arm | Caught (strict, audited) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost | Empty replies |
+|---|---|---|---|---|---|---|---|
+| Blitz | **4 / 10** (8 catching tests) | **7 / 10** | 22.1 s | 46 | 396k | $0.41 | 0 |
+| Plain AI, same enforced budget | 2 / 10 (11 catching tests) | 5 / 10 | 30.0 s | 62 | 846k | $1.19 | 12 |
+| Plain AI, 1 call | 2 / 10 | 5 valid non-catching replies of 10 | — | 10 (1 timed out) | 229k | — | 0 |
+
+**Wins, by name:** Blitz caught `py-rich-1c5e03eb`, `py-pygments-64226095`, `ts-pathe-b52fcacc`
+and `ts-citty-e6fa9ac7` — every other arm missed all four. **Losses, by name:** plain AI (both the
+same-budget arm and a single call) caught `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`,
+which Blitz missed; and on `ts-unstorage` Blitz did not run at all — its baseline failed on a
+TypeScript type error pulled in through the project's own test helper (`test/drivers/utils.ts`
+imports `src/index.ts`, which re-exports a Cloudflare driver whose `R2ObjectBody` type doesn't
+resolve in this environment; the project's `vite.config.mjs` enables vitest typecheck). 0 calls,
+0 tokens, counted as a miss. The plain arms never hit this because their generated tests imported
+the driver directly. Also honest: `py-arrow-5f9dfbef` was recorded as a Blitz catch in the run,
+but the audit re-classified it as `bug_crash` (the library raises on the bug; not an assertion),
+so it is **not** counted; with it, Blitz would be 5/10.
+
+**Verification:** strict audit ([heldout3_corrected_audit.json](../benchmarks/heldout3_corrected_audit.json) /
+[heldout3_corrected_audit.log](../benchmarks/heldout3_corrected_audit.log)): 22 of 23 recorded
+catches confirmed as strict catches, 1 re-classified `bug_crash`. No-key replay
+([heldout3_corrected_replay.log](../benchmarks/heldout3_corrected_replay.log), `FIREWORKS_API_KEY`
+unset): 22/77 saved tests PASS, 0 mismatches. No usage-cap refusals; overshoot 0; plain's empty
+replies fell from 77/99 to 12/62 after the reply-cap fix.
+
 **Verification:** strict audit ([heldout3_audit.json](../benchmarks/heldout3_audit.json) /
 [heldout3_audit.log](../benchmarks/heldout3_audit.log)): 8/8 recorded catches confirmed (fails by
 assertion on buggy, passes on fixed). No-key replay
 ([heldout3_replay.log](../benchmarks/heldout3_replay.log), `FIREWORKS_API_KEY` unset): 8/125 saved
 tests PASS, 0 mismatches vs the recorded verdicts. Results files checked for key strings: none.
 
-**Combined across all held-out rounds** (round 1: 9 cases, call budget; round 2: the same 9 at an
-enforced 100k tokens; round 3: 10 new cases): **Blitz 9/28 case-runs** (4/9 + 2/9 + 3/10) ·
-plain AI 1 call 5/19 (3/9 + 2/10) · plain AI 6 calls 6/9 (round 1 only). Round 2's own
-equal-budget comparison (2/9 vs 1/9, published with its truncation disclosure) stands; round 3's
-does not, and the rounds-2+3 combined same-budget figures are withdrawn with it.
+**Combined across all held-out rounds, valid comparisons only** (round 1: 9 cases, call budget;
+round 2: the same 9 at an enforced 100k tokens; round 3 corrected: 10 new cases):
+**Blitz 10/28 case-runs** (4/9 + 2/9 + 4/10) · plain AI 1 call 5/19 (3/9 + 2/10) · plain AI 6
+calls 6/9 (round 1 only) · plain AI at the same enforced budget 3/19 (1/9 + 2/10). At the
+enforced equal budget (rounds 2 + 3, 19 cases): Blitz caught 6 vs plain AI 3, produced a proven
+test in 12/19 cases vs 7/19, using 739k tokens vs 1.53M. The original round-3 same-budget
+numbers (0/10 plain, and every combined figure built on them) are withdrawn.
 
 ## Equal-token comparison: Blitz vs plain AI, same enforced token budget (run Dec 18, 22:48 UTC)
 
