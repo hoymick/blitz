@@ -24,6 +24,7 @@
   <script src="realbug-ts.js"></script>
   <script src="agentpr.js"></script>
   <script src="realbug-rs.js"></script>
+  <script src="realpr-pathe.js"></script>
   <script src="prefetch.js" defer></script>
   <link rel="stylesheet" href="blitz.css" />
   <style>
@@ -497,6 +498,7 @@
         your code never leaves this page. The TypeScript example runs here too (the TypeScript compiler +
         a Vitest shim); the Rust example shows a recorded cargo test run (cargo can't run in a browser).
         <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a>
+        · <a href="live.html?example=realpr-pathe" style="color:var(--accent);font-weight:600">Real merged PR (unjs/pathe #241, recorded) →</a>
         · <a href="live.html?example=realbug" style="color:var(--accent);font-weight:600">Real bug from boltons (no key) →</a>
         · <a href="live.html?example=realbug-ts" style="color:var(--accent);font-weight:600">Real bug from ufo, TypeScript (no key) →</a>
         · <a href="live.html?example=realbug-rs" style="color:var(--accent);font-weight:600">Real bug from semver, Rust (recorded) →</a></span>
@@ -987,11 +989,22 @@
         url.searchParams.set("example", ex.id);
         history.replaceState(null, "", url);
       };
+      // Real merged PR (recorded run) — always the FIRST example on the static site; the synthetic
+      // agent-PR demo is second (the local web app keeps its own bundled examples only)
+      if (window.BLITZ_MODE) {
+        const rp = document.createElement("button");
+        rp.className = "ex-card";
+        rp.dataset.id = "realpr-pathe";
+        rp.innerHTML = `<div class="t">Real merged PR · unjs/pathe #241</div><div class="d">Recorded Blitz run · Dec 20 · mutation score 93% → 100%, 1 verified test (opens its own page)</div>`;
+        rp.addEventListener("click", () => { location.href = "live.html?example=realpr-pathe"; });
+        box.appendChild(rp);
+      }
       for (const ex of examples) {
         const card = document.createElement("button");
         card.className = "ex-card";
         card.dataset.id = ex.id;
-        card.innerHTML = `<div class="t">${esc(ex.name)}</div><div class="d">${esc(ex.blurb || "")}</div>`;
+        const nm = ex.id === "agent-pr" ? "AI agent's PR (synthetic)" : ex.name;
+        card.innerHTML = `<div class="t">${esc(nm)}</div><div class="d">${esc(ex.blurb || "")}</div>`;
         card.addEventListener("click", () => pick(ex));
         box.appendChild(card);
       }

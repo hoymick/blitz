@@ -1,0 +1,78 @@
+{
+ "label": "Real merged PR \u00b7 recorded Blitz run \u00b7 Dec 20",
+ "repo": "unjs/pathe",
+ "pr": 241,
+ "url": "https://github.com/unjs/pathe/pull/241",
+ "title": "fix!: align dirname/parse/extname with node for consecutive & trailing slashes",
+ "merged_at": "2026-07-04T12:33:17Z",
+ "merge_commit": "14928279dca5ff27287086256c361378fc12e429",
+ "base_commit": "a8b484075fed602ac68080e93f253cf0bf30e239",
+ "recorded_at": "2026-12-20T19:45:40+00:00",
+ "command": "blitz run . --diff a8b484075fed602ac68080e93f253cf0bf30e239 --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out>  (PR bot defaults)",
+ "diff": "diff --git a/src/_path.ts b/src/_path.ts\nindex a076e0a..8d4423f 100644\n--- a/src/_path.ts\n+++ b/src/_path.ts\n@@ -1,6 +1,6 @@\n /*\n Based on Node.js implementation:\n- - Forked from: https://github.com/nodejs/node/blob/4b030d057375e58d2e99182f6ef7aa70f6ebcf99/lib/path.js\n+ - Last synced with: https://github.com/nodejs/node/blob/c4429c85ecae65750fecb6c4c342fe2e9888317e/lib/path.js (2026-06-30)\n  - Latest: https://github.com/nodejs/node/blob/main/lib/path.js\n Check LICENSE file\n \n@@ -160,7 +160,7 @@ export function normalizeString(path: string, allowAboveRoot: boolean) {\n           res[res.length - 2] !== \".\"\n         ) {\n           if (res.length > 2) {\n-            const lastSlashIndex = res.lastIndexOf(\"/\");\n+            const lastSlashIndex = res.length - lastSegmentLength - 1;\n             if (lastSlashIndex === -1) {\n               res = \"\";\n               lastSegmentLength = 0;\n@@ -211,8 +211,12 @@ export const toNamespacedPath: typeof path.toNamespacedPath = function (p) {\n };\n \n export const extname: typeof path.extname = function (p) {\n-  if (p === \"..\") return \"\";\n-  const match = _EXTNAME_RE.exec(normalizeWindowsPath(p));\n+  // Resolve the extension from the last path segment only, so a separator or\n+  // trailing slash earlier in the input does not leak into the result. This\n+  // keeps `extname()` in agreement with `parse().ext` and `node:path`.\n+  const base = basename(p);\n+  if (base === \"..\") return \"\";\n+  const match = _EXTNAME_RE.exec(base);\n   return (match && match[1]) || \"\";\n };\n \n@@ -238,7 +242,7 @@ export const relative: typeof path.relative = function (from, to) {\n };\n \n export const dirname: typeof path.dirname = function (p) {\n-  const segments = normalizeWindowsPath(p).replace(/\\/$/, \"\").split(\"/\").slice(0, -1);\n+  const segments = normalizeWindowsPath(p).replace(/\\/+$/, \"\").split(\"/\").slice(0, -1);\n   if (segments.length === 1 && _DRIVE_LETTER_RE.test(segments[0] as string)) {\n     segments[0] += \"/\";\n   }\n@@ -274,9 +278,15 @@ export const parse: typeof path.parse = function (p) {\n   const root = _PATH_ROOT_RE.exec(p)?.[0]?.replace(/\\\\/g, \"/\") || \"\";\n   const base = basename(p);\n   const extension = extname(base);\n+  // Node returns an empty `dir` (not \".\") when the path has no directory segment.\n+  // A purely trailing separator (e.g. \"b/\") does not count as a directory segment.\n+  let dir = dirname(p);\n+  if (dir === \".\" && !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {\n+    dir = \"\";\n+  }\n   return {\n     root,\n-    dir: dirname(p),\n+    dir,\n     base,\n     ext: extension,\n     name: base.slice(0, base.length - extension.length),\ndiff --git a/test/index.spec.ts b/test/index.spec.ts\nindex 229f9be..4f51821 100644\n--- a/test/index.spec.ts\n+++ b/test/index.spec.ts\n@@ -113,6 +113,13 @@ runTest(\"dirname\", dirname, {\n   \"/temp/myfile.html\": \"/temp\",\n   \"./myfile.html\": \".\",\n \n+  // Consecutive / trailing slashes (matches node posix)\n+  \"aa//\": \".\",\n+  \"x///\": \".\",\n+  \"a/b//\": \"a\",\n+  \"a//b\": \"a/\",\n+  \"/foo//bar//\": \"/foo/\",\n+\n   // Windows\n   \"C:\\\\temp\\\\\": \"C:/\",\n   \"C:.\\\\temp\\\\\": \"C:.\",\n@@ -138,6 +145,15 @@ runTest(\"extname\", extname, {\n   \"foo.\": \".\",\n   \"...\": \".\",\n \n+  // Multi-segment input: extension is resolved from the last segment only,\n+  // consistent with node:path and `parse().ext`.\n+  \"dir/.bashrc\": \"\",\n+  \"foo/bar.tar.gz\": \".gz\",\n+  \"a/..\": \"\",\n+  \"/foo/..\": \"\",\n+  \"a/.\": \"\",\n+  \"trailing.dir/\": \".dir\",\n+\n   // Windows\n   \"C:\\\\temp\\\\myfile.html\": \".html\",\n   \"\\\\temp\\\\myfile.html\": \".html\",\n@@ -241,6 +257,50 @@ it(\"parse\", () => {\n     ext: \"\",\n     name: \"file\",\n   });\n+  // No directory segment -> empty `dir` (matches node, not \".\")\n+  expect(parse(\"file.txt\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \"file.txt\",\n+    ext: \".txt\",\n+    name: \"file\",\n+  });\n+  // A purely trailing separator is not a directory segment\n+  expect(parse(\"file.txt/\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \"file.txt\",\n+    ext: \".txt\",\n+    name: \"file\",\n+  });\n+  expect(parse(\"foo\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \"foo\",\n+    ext: \"\",\n+    name: \"foo\",\n+  });\n+  expect(parse(\".\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \".\",\n+    ext: \"\",\n+    name: \".\",\n+  });\n+  expect(parse(\"..\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \"..\",\n+    ext: \"\",\n+    name: \"..\",\n+  });\n+  expect(parse(\".gitignore\")).to.deep.equal({\n+    root: \"\",\n+    dir: \"\",\n+    base: \".gitignore\",\n+    ext: \"\",\n+    name: \".gitignore\",\n+  });\n \n   // Windows\n   expect(parse(String.raw`C:\\path\\dir\\file.txt`)).to.deep.equal({\n",
+ "missed_behaviour": {
+  "what": "The PR made parse() return an empty dir (not \".\") when a path has no directory segment, and added tests for that. Its tests never checked parse().dir for a relative path that starts with \"./\" \u2014 e.g. \"./myfile.html\", where dirname() is \".\" and the path still contains a slash, so dir must stay \".\" (as node does).",
+  "reason": "Existing tests never check `parse().dir` for a relative path like `\"./myfile.html\"` where `dirname()` returns `\".\"` but the path still contains a slash.",
+  "why_matters": "A user parsing a relative path such as `\"./myfile.html\"` would get an empty `dir` instead of `\".\"`, breaking code that relies on the parsed directory.",
+  "breaking": {
+   "call": "parse(\"./myfile.html\")",
+   "original": "{\"root\":\"\",\"dir\":\".\",\"base\":\"myfile.html\",\"ext\":\".html\",\"name\":\"myfile\"}",
+   "mutant": "{\"root\":\"\",\"dir\":\"\",\"base\":\"myfile.html\",\"ext\":\".html\",\"name\":\"myfile\"}"
+  }
+ },
+ "mutant": {
+  "file": "src/_path.ts",
+  "line": 284,
+  "before": "  if (dir === \".\" && !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {",
+  "after": "  if (dir === \".\" || !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {"
+ },
+ "blitz_test": {
+  "file": "test/blitz__path.test.ts",
+  "code": "// Tests written by Blitz for src/_path.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { parse } from \"../src/_path\";\n\ntest(\"blitz_7 preserves '.' as parse().dir for relative paths starting with './'\", () => {\n  expect(parse(\"./myfile.html\").dir).toBe(\".\");\n});\n",
+  "verified_in_run": true,
+  "first_verified_ms": 5889,
+  "model": "deepseek-v4p1-flash-1214-ultrafast"
+ },
+ "verdicts": {
+  "note": "Raw vitest 4.1.9 output captured by replaying the recorded run's exact test file and exact planted bug on the PR's merge commit (Dec 20). Nothing runs on this page; the recorded run itself judged this mutant missed by the project's tests and verified the same test \u2014 benchmarks/real_prs_results.json, docs/real-prs.md.",
+  "pr_code": {
+   "title": "The PR's code (merge commit 1492827, unmutated)",
+   "command": "node_modules/.bin/vitest run test/blitz__path.test.ts",
+   "status": "pass",
+   "output": "\n RUN  v4.1.9 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/pathe-verify/repo\n\n \u2713 test/blitz__path.test.ts (1 test) 4ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  22:48:54\n   Duration  330ms (transform 53ms, setup 0ms, import 96ms, tests 4ms, environment 0ms)\n\n"
+  },
+  "mutant": {
+   "title": "The planted regression (merge commit + mutant on src/_path.ts:284, && \u2192 ||)",
+   "command": "node_modules/.bin/vitest run test/blitz__path.test.ts",
+   "status": "fail_assertion",
+   "output": "\n RUN  v4.1.9 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/pathe-verify/repo\n\n \u276f test/blitz__path.test.ts (1 test | 1 failed) 10ms\n   \u00d7 blitz_7 preserves '.' as parse().dir for relative paths starting with './' 9ms\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af Failed Tests 1 \u23af\u23af\u23af\u23af\u23af\u23af\u23af\n\n FAIL  test/blitz__path.test.ts > blitz_7 preserves '.' as parse().dir for relative paths starting with './'\nAssertionError: expected '' to be '.' // Object.is equality\n\n- Expected\n+ Received\n\n- .\n\n \u276f test/blitz__path.test.ts:8:38\n      6|\n      7| test(\"blitz_7 preserves '.' as parse().dir for relative paths starting\u2026\n      8|   expect(parse(\"./myfile.html\").dir).toBe(\".\");\n       |                                      ^\n      9| });\n     10|\n\n\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/1]\u23af\n\n\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n   Start at  22:49:05\n   Duration  288ms (transform 47ms, setup 0ms, import 72ms, tests 10ms, environment 0ms)\n\n"
+  },
+  "own_tests_on_mutant": {
+   "title": "The PR's own 413 tests on the planted regression",
+   "command": "node_modules/.bin/vitest run  (Blitz's test file removed)",
+   "status": "pass",
+   "output": "\n RUN  v4.1.9 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/pathe-verify/repo\n\n \u2713 test/utils.spec.ts (44 tests) 31ms\n \u2713 test/index.spec.ts (369 tests) 50ms\n\n Test Files  2 passed (2)\n      Tests  413 passed (413)\n   Start at  22:49:17\n   Duration  411ms (transform 183ms, setup 0ms, import 277ms, tests 81ms, environment 0ms)\n\n"
+  }
+ },
+ "run_summary": {
+  "status": "completed",
+  "score_before": 93,
+  "score_after": 100,
+  "mutants": 14,
+  "caught_before": 13,
+  "missed_before": 1,
+  "verified_tests": 1,
+  "first_verified_ms": 5889,
+  "wall_s": 60.6,
+  "calls": 6,
+  "tokens": 76739,
+  "est_cost_usd": 0.1,
+  "models": [
+   "deepseek-v4p1-flash-1214-ultrafast",
+   "glm-5p3"
+  ],
+  "test_files": [
+   "test/index.spec.ts"
+  ]
+ }
+}

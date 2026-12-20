@@ -64,6 +64,8 @@ def build_landing():
     # the referee demo and the real bug run live (no key, no server)
     html = replace(html, 'href="/app?example=agent-pr"', 'href="live.html?example=agent-pr"', label="landing")
     html = replace(html, 'href="/app?example=realbug"', 'href="live.html?example=realbug"', label="landing")
+    # the Real merged PR example (recorded run on unjs/pathe #241): its own page, no key, no AI call
+    html = replace(html, 'href="/app?example=realpr-pathe"', 'href="live.html?example=realpr-pathe"', label="landing")
     if 'href="/app?example=password&amp;race=1"' in html:
         html = replace(html, 'href="/app?example=password&amp;race=1"', 'href="demo.html?example=password&amp;race=1"',
                        label="landing")
@@ -93,6 +95,7 @@ LIVE_HEAD = (
     '  <script src="realbug-ts.js"></script>\n'
     '  <script src="agentpr.js"></script>\n'
     '  <script src="realbug-rs.js"></script>\n'
+    '  <script src="realpr-pathe.js"></script>\n'
     '  <script src="prefetch.js" defer></script>\n'
     '  <link rel="stylesheet" href="blitz.css" />'
 )
@@ -104,6 +107,7 @@ LIVE_BANNER = f"""
         your code never leaves this page. The TypeScript example runs here too (the TypeScript compiler +
         a Vitest shim); the Rust example shows a recorded cargo test run (cargo can't run in a browser).
         <a href="demo.html" style="color:var(--accent)">Watch a recorded run instead →</a>
+        · <a href="live.html?example=realpr-pathe" style="color:var(--accent);font-weight:600">Real merged PR (unjs/pathe #241, recorded) →</a>
         · <a href="live.html?example=realbug" style="color:var(--accent);font-weight:600">Real bug from boltons (no key) →</a>
         · <a href="live.html?example=realbug-ts" style="color:var(--accent);font-weight:600">Real bug from ufo, TypeScript (no key) →</a>
         · <a href="live.html?example=realbug-rs" style="color:var(--accent);font-weight:600">Real bug from semver, Rust (recorded) →</a></span>
@@ -189,9 +193,10 @@ def main():
     shutil.copy(SRC / "realbug.js", SITE / "realbug.js")
     shutil.copy(STATIC / "realbug.json", SITE / "realbug.json")
     # the TypeScript Real bug example (live.html?example=realbug-ts): the TypeScript compiler in a worker
-    for f in ("realbug-ts.js", "ts-verify.js", "ts_verify_harness.js", "agentpr.js", "realbug-rs.js"):
+    for f in ("realbug-ts.js", "ts-verify.js", "ts_verify_harness.js", "agentpr.js", "realbug-rs.js",
+              "realpr-pathe.js"):
         shutil.copy(SRC / f, SITE / f)
-    for f in ("realbug-ts.json", "realbug-rs.json", "agentpr-pytest.json"):
+    for f in ("realbug-ts.json", "realbug-rs.json", "agentpr-pytest.json", "realpr-pathe.json"):
         shutil.copy(STATIC / f, SITE / f)
     shutil.copy(SRC / "sw.js", SITE / "sw.js")
     shutil.copy(SRC / "prefetch.js", SITE / "prefetch.js")

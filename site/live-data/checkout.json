@@ -4,7 +4,7 @@
  "security": false,
  "judged_by": "vitest (build time)",
  "module_file": "code_under_test.ts",
- "built_at": "2026-12-20T14:34:56.379245+00:00",
+ "built_at": "2026-12-20T21:52:20.125762+00:00",
  "mutants": [
   {
    "id": 0,
@@ -196,5 +196,5 @@
  "missed": 11,
  "timeouts": 0,
  "score": 52,
- "run_ms": 14564
+ "run_ms": 14981
 }

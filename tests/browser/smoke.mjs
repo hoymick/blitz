@@ -46,6 +46,35 @@ await check("Python tab (vote): proof card", "/live.html?example=vote", async (p
   return t.split("\n").slice(0, 2).join(" · ");
 });
 
+// Real merged PR (unjs/pathe #241): recorded Blitz run — diff, mutant, verified test, raw verdicts
+await check("Real merged PR (unjs/pathe #241, recorded)", "/live.html?example=realpr-pathe", async (page) => {
+  await waitText(page, "#realpr", /Real merged PR · recorded Blitz run · Dec 20/);
+  const t = await text(page, "#realpr");
+  if (!/Mutation score 93% → 100% · 1 verified test/.test(t)) throw new Error("delivered line missing: " + t.slice(0, 300));
+  if (!/blitz_7 preserves '.' as parse\(\)\.dir/.test(t)) throw new Error("verified test missing");
+  if (!/1 passed \(1\)/.test(t)) throw new Error("PASS on PR code missing");
+  if (!/AssertionError: expected '' to be '\.'/.test(t) || !/1 failed \(1\)/.test(t)) throw new Error("FAIL by assertion on mutant missing");
+  if (!/413 passed \(413\)/.test(t)) throw new Error("PR's own tests passing on the mutant missing");
+  if (!/No verified finding on the PR's code/.test(t)) throw new Error("clean control missing");
+  if (!(await page.locator("#rp-download").count())) throw new Error("Download test button missing");
+  const dl = page.waitForEvent("download", { timeout: 5000 });
+  await page.click("#rp-download");
+  const name = (await dl).suggestedFilename();
+  if (name !== "blitz__path.test.ts") throw new Error("download name: " + name);
+  return "recorded: 93% → 100%, 1 verified test, PASS on PR / FAIL (assertion) on mutant";
+});
+
+// the examples list: the real merged PR is first, the synthetic agent-PR demo is second and labelled
+await check("Examples list: real PR first, synthetic agent-PR second", "/live.html?example=vote", async (page) => {
+  await page.waitForFunction(() => document.querySelectorAll("#examples .ex-card").length >= 2, null, { timeout: LIMIT });
+  const cards = await page.evaluate(() => [...document.querySelectorAll("#examples .ex-card")].slice(0, 2).map((c) => c.innerText.replace(/\s+/g, " ")));
+  if (!/^Real merged PR · unjs\/pathe #241/.test(cards[0])) throw new Error("first example is not the real PR: " + cards[0]);
+  if (!/^AI agent's PR \(synthetic\)/.test(cards[1])) throw new Error("second example is not the synthetic agent-PR demo: " + cards[1]);
+  await page.locator("#examples .ex-card").first().click();
+  await page.waitForURL(/example=realpr-pathe/, { timeout: 10000 });
+  return cards[0].slice(0, 60) + " | " + cards[1].slice(0, 40);
+});
+
 // the referee demo: the agent's tests have holes; Blitz adds proven tests
 await check("Agent PR demo: recorded full pytest + live verdict", "/live.html?example=agent-pr", async (page) => {
   // the recorded full-pytest block is up front: both labels and the recorded verdicts

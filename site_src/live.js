@@ -209,7 +209,7 @@
   }
   // the Real bug example (realbug.js) runs a bundled real project in both verifiers; no AI
   // (realbug-ts.js runs the TypeScript one in its own worker); neither page auto-starts the AI swarm
-  live.realbug = /^realbug/.test(new URLSearchParams(location.search).get("example") || "");
+  live.realbug = /^(realbug|realpr)/.test(new URLSearchParams(location.search).get("example") || "");
   live.runFast = async (files, tests) => {
     if (fast.broken) throw new Error("fast verifier unavailable in this browser");
     fastWorker();
@@ -219,7 +219,7 @@
   live.runPytest = (files, tests) => py("run_project", [files, tests], INIT_TIMEOUT_MS);
   live.pythonReady = () => pythonReadyFlag;
   // start both now (live.js runs in <head>): the wasm download and the worker
-  if (typeof Worker === "function" && !["realbug-ts", "realbug-rs"].includes(new URLSearchParams(location.search).get("example"))) {
+  if (typeof Worker === "function" && !["realbug-ts", "realbug-rs", "realpr-pathe"].includes(new URLSearchParams(location.search).get("example"))) {
     try { fastWasm(); fastWorker(); } catch (_) { fast.broken = true; }
   }
 
@@ -1120,7 +1120,7 @@
     });
     document.querySelectorAll("#live-langs button").forEach((b) => b.addEventListener("click", () => pickLanguage(b.dataset.lang)));
     // the TypeScript and Rust real-bug pages need no Python (no Pyodide, no MicroPython download)
-    const tsOnly = ["realbug-ts", "realbug-rs"].includes(new URLSearchParams(location.search).get("example"));
+    const tsOnly = ["realbug-ts", "realbug-rs", "realpr-pathe"].includes(new URLSearchParams(location.search).get("example"));
     if (!tsOnly) startWorker().catch(() => {});   // warm up the full engine (Pyodide) while the user reads
     if (!tsOnly && !fast.broken) { try { fastWorker(); } catch (_) { fast.broken = true; } }   // and the fast verifier (MicroPython)
     if (!live.realbug) autoStart();  // bundled example: precomputed results at once, AI swarm right away
