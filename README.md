@@ -68,16 +68,14 @@ passes on your code and fails on a planted bug, by assertion. Per-case results, 
 why, earlier runs and every replay: [docs/results.md](docs/results.md).
 
 **Held-out round 3 (Dec 20): 10 new unseen bugs** (7 Python, 3 TypeScript, in repos Blitz had
-never been run on; frozen and committed before the run), same enforced 100k-token budget per case:
-**Blitz 3/10, plain AI at the same budget 0/10, plain AI one call 2/10.** Blitz used 337k tokens
-(est. $0.30) vs 917k (est. $0.75) and produced a proven test in 7/10 cases vs 4/10. Wins:
-`py-rich-1c5e03eb`, `py-pygments-64226095`, `ts-citty-e6fa9ac7`. Losses: a single plain call caught
-`py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`; on the latter Blitz stopped with a baseline
-error (an unrelated driver test needs a Cloudflare binding), 0 calls, counted as a miss. Plain AI
-at the same budget mostly wrote tests that ran 0 tests. Audit confirmed 8/8 catches; no-key replay
-8/125 PASS, 0 mismatches. **Combined across all held-out rounds: Blitz 9/28 case-runs** (4/9 + 2/9
-+ 3/10), plain AI one call 5/19, plain AI at the same enforced budget 1/19, plain AI six calls 6/9.
-Details: [docs/results.md](docs/results.md).
+never been run on; frozen and committed before the run): **Blitz 3/10, plain AI one call 2/10.**
+A single plain call caught `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, both Blitz misses;
+on the latter Blitz stopped with a baseline error (an unrelated driver test needs a Cloudflare
+binding), 0 calls, counted as a miss. Audit confirmed 8/8 catches; no-key replay 8/125 PASS,
+0 mismatches. **The same-budget baseline in round 3 was handicapped by a harness bug (77 of 99
+replies cut off by the reply cap); that comparison is withdrawn and a corrected rerun is below /
+pending.** **Combined across all held-out rounds: Blitz 9/28 case-runs** (4/9 + 2/9 + 3/10),
+plain AI one call 5/19, plain AI six calls 6/9. Details: [docs/results.md](docs/results.md).
 
 **Across Python, TypeScript and Rust** (bugs caught, strict):
 
@@ -94,8 +92,8 @@ Details: [docs/results.md](docs/results.md).
 | Rust · 5 cases **before** the Dec 19 fixes | 0/5 | 1/5 | 2/5 | — | 0–2 |
 | Rust · same 5 cases **after** the fixes (rerun) | **3/5** | 0/5 | 1/5 | not run | 3–1 |
 | Rust · held-out, after the Dec 19 fixes (unseen cases) | 1/2 | 0/2 | 1/2 | not run | 1–1 |
-| Python · held-out round 3 (100k tokens enforced) | 2/7 | 1/7 | — | 0/7 | — |
-| TypeScript · held-out round 3 (100k tokens enforced) | 1/3 | 1/3 | — | 0/3 | — |
+| Python · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 2/7 | 1/7 | — | withdrawn | — |
+| TypeScript · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 1/3 | 1/3 | — | withdrawn | — |
 
 Strict, audited catches (assertion failure on the buggy commit, pass on the fixed one; replayed
 with no key). Every case an arm ran is in its denominator: timeouts, API errors and "no valid
@@ -107,7 +105,9 @@ that run. Per-case tables, every win and loss by name: [benchmarks/comparison.md
 used to diagnose the fixes ([docs/rust.md](docs/rust.md)), so it is not an unseen-data result.
 The Rust held-out rerun row uses the 2 Rust cases frozen on Dec 18, rerun with the current code;
 they were among the 5 cases diagnosed on Dec 19, so the fixes were informed by them (details in
-[docs/results.md](docs/results.md)).
+[docs/results.md](docs/results.md)). Round 3's "same tokens" column is **withdrawn**: the plain
+baseline's replies were cut off by the frozen 4,096-token reply cap (77 of 99 came back blank),
+a harness bug found and fixed on Dec 20; the corrected rerun is pending and will replace it.
 
 - **Tests are verified both ways:** every test Blitz keeps passes on your real code and fails on the
   planted bug it targets. Nothing else is kept.
@@ -150,13 +150,12 @@ they were among the 5 cases diagnosed on Dec 19, so the fixes were informed by t
   | Plain AI, same enforced budget | 1 / 9 | 2 / 9 | 31.1 s | 71 | 688k | $0.55 |
   | Plain AI, 6 calls (earlier run, no token cap) | **6 / 9** | — | — | 6 per case | — | $1.77–2.14 total |
 
-- **Held-out round 3 (Dec 20, 10 new unseen bugs, same enforced 100k-token budget):**
-  **Blitz 3/10 vs plain AI 0/10** at the same budget (337k vs 917k tokens; est. $0.30 vs $0.75;
-  a proven test in 7/10 cases vs 4/10), and plain AI with 1 call 2/10 (it caught
-  `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, both Blitz misses; on `ts-unstorage` Blitz
-  stopped with a baseline error before any call). Across rounds 2 + 3 (19 unseen bugs at the
-  enforced equal budget): Blitz caught 5 vs plain AI 1, produced a proven test in 12/19 cases vs
-  6/19, using 680k tokens vs 1.61M. Per-case results: [docs/results.md](docs/results.md).
+- **Held-out round 3 (Dec 20, 10 new unseen bugs):** Blitz **3/10**, plain AI with 1 call **2/10**
+  (it caught `py-freezegun-10c93f2d` and `ts-unstorage-a69b4d39`, both Blitz misses; on
+  `ts-unstorage` Blitz stopped with a baseline error before any call). The same-budget comparison
+  from this round is **withdrawn** — the baseline was handicapped by the reply-cap harness bug
+  (77 of 99 blank replies) — and a corrected rerun is pending. Per-case results:
+  [docs/results.md](docs/results.md).
 
   **Losses, published:** plain AI caught a Rust bug Blitz missed (`rs-unicode-048d51fe`, 4 tests,
   first in 9.1 s), and its one catch came sooner than either of Blitz's. The earlier six-call

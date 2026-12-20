@@ -29,8 +29,8 @@ Everything measured, with the files it comes from. Moved out of the README to ke
 | Rust · 5 cases **before** the Dec 19 fixes | 0/5 | 1/5 | 2/5 | — | 0–2 |
 | Rust · same 5 cases **after** the fixes (rerun) | **3/5** | 0/5 | 1/5 | not run | 3–1 |
 | Rust · held-out, after the Dec 19 fixes (unseen cases) | 1/2 | 0/2 | 1/2 | not run | 1–1 |
-| Python · held-out round 3 (100k tokens enforced) | 2/7 | 1/7 | — | 0/7 | — |
-| TypeScript · held-out round 3 (100k tokens enforced) | 1/3 | 1/3 | — | 0/3 | — |
+| Python · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 2/7 | 1/7 | — | withdrawn | — |
+| TypeScript · held-out round 3 (Blitz at 100k tokens; same-budget baseline withdrawn) | 1/3 | 1/3 | — | withdrawn | — |
 
 Strict, audited catches (assertion failure on the buggy commit, pass on the fixed one; replayed
 with no key). Every case an arm ran is in its denominator: timeouts, API errors and "no valid
@@ -74,24 +74,34 @@ through scoring, model `auto`), plus the 1-call baseline. `SMOKE3_STOP_ON_QUOTA=
 refusals (probed clear at 11:37 UTC). Results: [heldout3_results.json](../benchmarks/heldout3_results.json),
 raw run log [heldout3_run.log](../benchmarks/heldout3_run.log).
 
-| Case | Blitz, 100k tokens | Plain AI, 100k tokens | Plain AI, 1 call |
+| Case | Blitz, 100k tokens | Plain AI, 100k tokens (withdrawn) | Plain AI, 1 call |
 |---|---|---|---|
-| `py-click-a09c1c65` | · (1 valid test, 29k tok) | · (1 valid, 87k) | · |
-| `py-freezegun-10c93f2d` | · (1 valid, 25k) | · (0 valid, 92k) | **✅** |
-| `py-rich-1c5e03eb` | **✅** (2 catching tests, 90k) | · (0 valid, 94k) | · (API timeout) |
-| `py-arrow-5f9dfbef` | · (1 valid, 30k) | · (0 valid, 90k) | · |
-| `py-tabulate-5373ebfa` | · (1 valid, 58k) | · (0 valid, 70k) | · |
-| `py-pygments-64226095` | **✅** (1 catching, 4 valid, 26k) | · (2 valid, 100k) | · (API timeout) |
-| `py-parse-19cc9b58` | · (0 valid, 15k; its 1 mutant was caught — no hole found) | · (1 valid, 90k) | · |
-| `ts-pathe-b52fcacc` | · (0 valid, 34k) | · (0 valid, 96k) | · |
-| `ts-citty-e6fa9ac7` | **✅** (3 catching, 3 valid, 31k) | · (0 valid, 99k) | · (test error) |
-| `ts-unstorage-a69b4d39` | **error** (baseline fail, 0 calls) | · (1 valid, 100k) | **✅** |
-| **Caught / 10 (strict)** | **3 / 10** | **0 / 10** | **2 / 10** |
+| `py-click-a09c1c65` | · (1 valid test, 29k tok) | withdrawn | · |
+| `py-freezegun-10c93f2d` | · (1 valid, 25k) | withdrawn | **✅** |
+| `py-rich-1c5e03eb` | **✅** (2 catching tests, 90k) | withdrawn | · (API timeout) |
+| `py-arrow-5f9dfbef` | · (1 valid, 30k) | withdrawn | · |
+| `py-tabulate-5373ebfa` | · (1 valid, 58k) | withdrawn | · |
+| `py-pygments-64226095` | **✅** (1 catching, 4 valid, 26k) | withdrawn | · (API timeout) |
+| `py-parse-19cc9b58` | · (0 valid, 15k; its 1 mutant was caught — no hole found) | withdrawn | · |
+| `ts-pathe-b52fcacc` | · (0 valid, 34k) | withdrawn | · |
+| `ts-citty-e6fa9ac7` | **✅** (3 catching, 3 valid, 31k) | withdrawn | · (test error) |
+| `ts-unstorage-a69b4d39` | **error** (baseline fail, 0 calls) | withdrawn | **✅** |
+| **Caught / 10 (strict)** | **3 / 10** | **withdrawn** | **2 / 10** |
+
+**The same-budget baseline in round 3 was handicapped by a harness bug (77 of 99 replies cut off
+by the reply cap); that comparison is withdrawn and a corrected rerun is below / pending.** The
+frozen protocol's 4,096-token per-reply cap truncated the plain arm's replies mid-reasoning, so
+77 of its 99 saved "tests" were blank files no runner could collect (0 for the other arms; file
+placement was identical). Measured with probe calls: an 8,192 cap still truncates; uncapped
+replies finish at 13–18k completion tokens. The harness fix (commit `b6f6cc8`, no Blitz change):
+the same 16,384 reply cap for both budget arms, empty replies counted instead of saved, and
+TypeScript trees trimmed to the touched test files (which also un-skips `ts-unstorage`, where
+Blitz's baseline had died on an out-of-scope driver test needing a Cloudflare binding).
 
 | Arm | Caught (strict) | Cases with a valid test | First valid test (median) | Calls | Tokens | Est. cost |
 |---|---|---|---|---|---|---|
 | Blitz | **3 / 10** | **7 / 10** | 17.1 s | 44 | 337k | $0.30 |
-| Plain AI, same enforced budget | 0 / 10 | 4 / 10 | 30.8 s | 109 | 917k | $0.75 |
+| Plain AI, same enforced budget | withdrawn (harness bug) | withdrawn | withdrawn | 109 | 917k | $0.75 |
 | Plain AI, 1 call | 2 / 10 | 5 valid non-catching replies of 10 | — | 10 (2 timed out) | 199k | — |
 
 **Wins, by name:** Blitz caught `py-rich-1c5e03eb` (2 tests), `py-pygments-64226095` (1) and
@@ -104,9 +114,9 @@ because they only run the touched test file. Also honest: on `py-rich-1c5e03eb` 
 ended `incomplete` (5 mutants deferred) though both catching tests were verified in time; and the
 1-call baseline had 2 API timeouts and 1 test error (counted as misses).
 
-Plain AI at the same budget mostly produced tests that ran **0 tests** (`zero_tests`: e.g. 13 of
-13 replies on `ts-citty-e6fa9ac7`, 9 of 20 on `ts-unstorage-a69b4d39`) — replies whose test files
-matched nothing in the runner — so its 917k tokens bought 5 valid tests and no catches.
+The diagnosis behind the withdrawal: 77 of the plain arm's 99 saved tests ran **0 tests**
+(`zero_tests`, e.g. 13 of 13 replies on `ts-citty-e6fa9ac7`, 9 of 20 on `ts-unstorage-a69b4d39`)
+— they were blank files, because their replies had been cut off before any code was emitted.
 
 **Verification:** strict audit ([heldout3_audit.json](../benchmarks/heldout3_audit.json) /
 [heldout3_audit.log](../benchmarks/heldout3_audit.log)): 8/8 recorded catches confirmed (fails by
@@ -115,11 +125,10 @@ assertion on buggy, passes on fixed). No-key replay
 tests PASS, 0 mismatches vs the recorded verdicts. Results files checked for key strings: none.
 
 **Combined across all held-out rounds** (round 1: 9 cases, call budget; round 2: the same 9 at an
-enforced 100k tokens; round 3: 10 new cases at the same enforced budget):
-**Blitz 9/28 case-runs** (4/9 + 2/9 + 3/10) · plain AI 1 call 5/19 (3/9 + 2/10) · plain AI at the
-same enforced budget 1/19 (1/9 + 0/10) · plain AI 6 calls 6/9 (round 1 only). At the enforced
-equal budget (rounds 2 + 3, 19 cases): Blitz produced a proven test in 12/19 cases vs 6/19 for
-plain AI, and caught 5 bugs vs 1, using 680k tokens vs 1.61M.
+enforced 100k tokens; round 3: 10 new cases): **Blitz 9/28 case-runs** (4/9 + 2/9 + 3/10) ·
+plain AI 1 call 5/19 (3/9 + 2/10) · plain AI 6 calls 6/9 (round 1 only). Round 2's own
+equal-budget comparison (2/9 vs 1/9, published with its truncation disclosure) stands; round 3's
+does not, and the rounds-2+3 combined same-budget figures are withdrawn with it.
 
 ## Equal-token comparison: Blitz vs plain AI, same enforced token budget (run Dec 18, 22:48 UTC)
 
