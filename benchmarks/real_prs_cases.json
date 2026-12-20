@@ -1,0 +1,239 @@
+{
+ "frozen": "2026-12-20",
+ "purpose": "Real-world check: Blitz on 10 recently merged PRs from popular open-source Python/TypeScript repos. Not a bug benchmark: there is no known bug; we report what Blitz finds on each PR's changed lines.",
+ "selection_rule": [
+  "Repos fixed first (Python: more-itertools, toolz, boltons, click, humanize, cachetools; TypeScript: unjs/ufo, unjs/pathe, unjs/defu, unjs/citty; reserve in order: unjs/destr, unjs/scule, unjs/rou3, unjs/ohash, unjs/std-env, unjs/cookie-es, unjs/knitwork).",
+  "Per repo: the most recently merged PR (scanning newest first) that is not from a bot, changes >=1 source file and >=1 test file in the project's language, and has <=300 changed source lines.",
+  "Excluded: any PR whose merge or head commit already appears in benchmarks/*.json (never used in an earlier benchmark) - this skipped toolz #635, pathe #246 (held-out round 3), ufo #335 (TS smoke set), defu #156 (held-out set 1).",
+  "Recency: the pick must be merged in 2026; otherwise the repo is replaced by the next reserve repo whose pick is from 2026. ufo (#287, 2025-04) -> replaced; defu (#121, 2024-01) -> replaced; reserve destr (2023) and scule (2024) failed the recency rule, rou3 and ohash qualified."
+ ],
+ "command": "blitz run . --diff <base_commit> --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out>   (exactly the PR bot's defaults: action.yml, fix=comment)",
+ "checkout": "the PR's merge commit (squash/merge result on the base branch); diff vs its first parent = the PR's changes, including the tests the PR added",
+ "model": "auto",
+ "reported_per_pr": "missed behaviours found (survived mutants on changed lines), proven tests written (verified: pass on the code, fail by assertion on a planted bug), score before/after, status, wall time, AI calls and tokens; 'found nothing' and setup failures published as is",
+ "prs": [
+  {
+   "repo": "more-itertools/more-itertools",
+   "language": "python",
+   "pr": 1338,
+   "title": "Fix replace() leaking a padding value for an empty iterable (#1336)",
+   "url": "https://github.com/more-itertools/more-itertools/pull/1338",
+   "merged_at": "2026-12-10T21:51:33Z",
+   "merge_commit": "745d91d9c7f01080a4aa572797846fbdd3aad25c",
+   "base_ref": "master",
+   "source_files": [
+    "more_itertools/more.py"
+   ],
+   "test_files": [
+    "tests/test_more.py"
+   ],
+   "source_lines_changed": 7,
+   "base_commit": "a4e162b0ae81863dbd06843d71966ebda6270b89",
+   "merge_parents": 2,
+   "id": "more-itertools-pr1338"
+  },
+  {
+   "repo": "pytoolz/toolz",
+   "language": "python",
+   "pr": 634,
+   "title": "Expose combined `__annotations__` on composed functions (#496)",
+   "url": "https://github.com/pytoolz/toolz/pull/634",
+   "merged_at": "2026-09-17T17:53:32Z",
+   "merge_commit": "a1e25cbd2c398b534f0736f5838e416202b0cb28",
+   "base_ref": "master",
+   "source_files": [
+    "toolz/functoolz.py"
+   ],
+   "test_files": [
+    "toolz/tests/test_functoolz.py"
+   ],
+   "source_lines_changed": 94,
+   "base_commit": "80ddcb3e104eda18838a2e7f7a10b9dc4e8086a8",
+   "merge_parents": 1,
+   "id": "toolz-pr634"
+  },
+  {
+   "repo": "mahmoud/boltons",
+   "language": "python",
+   "pr": 610,
+   "title": "October PR sweep follow-up: #482, #483, #605, #607, #608",
+   "url": "https://github.com/mahmoud/boltons/pull/610",
+   "merged_at": "2026-10-25T23:42:41Z",
+   "merge_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+   "base_ref": "master",
+   "source_files": [
+    "boltons/dictutils.py",
+    "boltons/fileutils.py",
+    "boltons/ioutils.py",
+    "boltons/timeutils.py",
+    "boltons/urlutils.py"
+   ],
+   "test_files": [
+    "tests/test_dictutils.py",
+    "tests/test_fileutils.py",
+    "tests/test_ioutils.py"
+   ],
+   "source_lines_changed": 17,
+   "base_commit": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "merge_parents": 2,
+   "id": "boltons-pr610"
+  },
+  {
+   "repo": "pallets/click",
+   "language": "python",
+   "pr": 3929,
+   "title": "Remove deprecations 9.0",
+   "url": "https://github.com/pallets/click/pull/3929",
+   "merged_at": "2026-12-10T00:37:22Z",
+   "merge_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+   "base_ref": "main",
+   "source_files": [
+    "src/click/__init__.py",
+    "src/click/core.py",
+    "src/click/testing.py",
+    "src/click/utils.py"
+   ],
+   "test_files": [
+    "tests/test_deprecations.py",
+    "tests/test_testing.py"
+   ],
+   "source_lines_changed": 230,
+   "base_commit": "4f776f287abe8ccccad8085ecfd8e1dbf33466f0",
+   "merge_parents": 2,
+   "id": "click-pr3929"
+  },
+  {
+   "repo": "python-humanize/humanize",
+   "language": "python",
+   "pr": 514,
+   "title": "Fix untranslated `filesize` units and compile catalogs in tox",
+   "url": "https://github.com/python-humanize/humanize/pull/514",
+   "merged_at": "2026-11-12T11:18:13Z",
+   "merge_commit": "874eeb7ae265dc92192e42520940378d3869817c",
+   "base_ref": "main",
+   "source_files": [
+    "src/humanize/filesize.py"
+   ],
+   "test_files": [
+    "tests/test_i18n.py"
+   ],
+   "source_lines_changed": 41,
+   "base_commit": "2ee2a831701860f8c8bd91e205116d74fb4a37c6",
+   "merge_parents": 2,
+   "id": "humanize-pr514"
+  },
+  {
+   "repo": "tkem/cachetools",
+   "language": "python",
+   "pr": 445,
+   "title": "Restore autospec calls to @cachedmethod decorated methods",
+   "url": "https://github.com/tkem/cachetools/pull/445",
+   "merged_at": "2026-10-19T17:13:58Z",
+   "merge_commit": "95e6addbd82afd75f81cb5650f32f6d74af2f1f9",
+   "base_ref": "dev/v7.2.x",
+   "source_files": [
+    "src/cachetools/_descriptor.py"
+   ],
+   "test_files": [
+    "tests/test_cachedmethod.py"
+   ],
+   "source_lines_changed": 29,
+   "base_commit": "eba200635273fe45b67e669b84cb45f995b27c24",
+   "merge_parents": 1,
+   "id": "cachetools-pr445"
+  },
+  {
+   "repo": "unjs/pathe",
+   "language": "typescript",
+   "pr": 241,
+   "title": "fix!: align dirname/parse/extname with node for consecutive & trailing slashes",
+   "url": "https://github.com/unjs/pathe/pull/241",
+   "merged_at": "2026-07-04T12:33:17Z",
+   "merge_commit": "14928279dca5ff27287086256c361378fc12e429",
+   "base_ref": "main",
+   "source_files": [
+    "src/_path.ts"
+   ],
+   "test_files": [
+    "test/index.spec.ts"
+   ],
+   "source_lines_changed": 22,
+   "base_commit": "a8b484075fed602ac68080e93f253cf0bf30e239",
+   "merge_parents": 1,
+   "id": "pathe-pr241"
+  },
+  {
+   "repo": "unjs/citty",
+   "language": "typescript",
+   "pr": 156,
+   "title": "feat(default): support default sub command",
+   "url": "https://github.com/unjs/citty/pull/156",
+   "merged_at": "2026-04-01T18:16:23Z",
+   "merge_commit": "f40f1a25dbf269aa827543ae1a958046a98d65a8",
+   "base_ref": "main",
+   "source_files": [
+    "src/command.ts",
+    "src/types.ts"
+   ],
+   "test_files": [
+    "test/main.test.ts"
+   ],
+   "source_lines_changed": 35,
+   "base_commit": "033daea3c9fb9c1efebf95e95ce694ed8b0ab924",
+   "merge_parents": 1,
+   "id": "citty-pr156"
+  },
+  {
+   "repo": "unjs/ohash",
+   "language": "typescript",
+   "pr": 195,
+   "title": "perf(diff): fused single-pass traversal",
+   "url": "https://github.com/unjs/ohash/pull/195",
+   "merged_at": "2026-08-14T12:03:34Z",
+   "merge_commit": "b08d2807224e79876f81f11d7527ad514261d41a",
+   "base_ref": "main",
+   "source_files": [
+    "src/utils/diff.ts"
+   ],
+   "test_files": [
+    "test/bundle.test.ts",
+    "test/utils.test.ts"
+   ],
+   "source_lines_changed": 185,
+   "base_commit": "a9e658cb6f895c83890a4dca4296440773f14dc4",
+   "merge_parents": 1,
+   "id": "ohash-pr195"
+  },
+  {
+   "repo": "h3js/rou3",
+   "language": "typescript",
+   "pr": 246,
+   "title": "fix(router)!: resolve `.` / `..` segments in patterns like URLPattern",
+   "url": "https://github.com/h3js/rou3/pull/246",
+   "merged_at": "2026-10-02T19:39:41Z",
+   "merge_commit": "e88eced5184c28d472e0b7bc345ea0067a6dfa7a",
+   "base_ref": "main",
+   "source_files": [
+    "src/_group-delimiters.ts",
+    "src/operations/_utils.ts",
+    "src/operations/add.ts",
+    "src/operations/remove.ts",
+    "src/regexp-to-route.ts",
+    "src/regexp.ts"
+   ],
+   "test_files": [
+    "test/_regexp-cases.ts",
+    "test/bench/bundle.test.ts",
+    "test/regexp-to-route.test.ts",
+    "test/route-node-keys.test.ts",
+    "test/router.test.ts",
+    "test/scenarios/encoding.json",
+    "test/wpt.test.ts"
+   ],
+   "source_lines_changed": 110,
+   "base_commit": "0215ea48790939830454660162a09da88d6b4389",
+   "merge_parents": 1,
+   "id": "rou3-pr246"
+  }
+ ]
+}
