@@ -66,10 +66,12 @@ def detect_framework(root):
 
 
 def typecheck_enabled(root):
-    """True when the project's own test run type-checks its TypeScript.
+    """True when the project's own test run actually type-checks its TypeScript.
 
-    Vitest: `typecheck: { enabled: true }` in vite/vitest config. Jest: ts-jest (it type-checks by
-    default). Then a type-only change can be caught, so it is not excluded from the score."""
+    Vitest: `typecheck.enabled: true` in vite/vitest config AND either an explicit typecheck
+    `include` or a type-test file (vitest's default include is `*.test-d.*` / `*.spec-d.*`) —
+    enabling typecheck without any type tests evaluates nothing. Jest: ts-jest type-checks the
+    files it compiles. Only then can a type-only mutant be caught, so only then is it judged."""
     root = Path(root)
     try:
         if detect_framework(root) == "jest":
@@ -82,8 +84,14 @@ def typecheck_enabled(root):
                 if not p.is_file():
                     continue
                 text = p.read_text(encoding="utf-8", errors="replace")
-                if re.search(r"typecheck\s*:\s*\{[^}]*enabled\s*:\s*true", text, re.S) \
-                        or re.search(r"typecheck\s*:\s*true\b", text):
+                block = re.search(r"typecheck\s*:\s*\{([^}]*)\}", text, re.S)
+                enabled = (block is not None and re.search(r"enabled\s*:\s*true", block.group(1))) \
+                    or re.search(r"typecheck\s*:\s*true\b", text)
+                if not enabled:
+                    continue
+                if block is not None and re.search(r"include\s*:", block.group(1)):
+                    return True
+                if any(re.search(r"(test|spec)-d\.(ts|tsx|mts|cts)$", f.name) for f in _walk_js(root)):
                     return True
     except OSError:
         return False

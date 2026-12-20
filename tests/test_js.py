@@ -260,10 +260,19 @@ def test_js_plan_excludes_type_only_mutants_unless_typechecked(tmp_path, monkeyp
     ex = [m for m in p.mutants if m.get("smart")]
     assert len(ex) == 1 and ex[0].get("excluded") == "type-only"
     assert any(m["status"] if "status" in m else not m.get("excluded") for m in p.mutants)
-    # with a type checker in the project's test run, the type-only mutant is judged normally
+    # typecheck enabled without any type tests evaluates nothing: still excluded
     (tmp_path / "vitest.config.ts").write_text(
         "export default { test: { typecheck: { enabled: true } } };\n")
+    assert jp.typecheck_enabled(tmp_path) is False
     p2 = jp.JsProject(tmp_path)
     p2.plan(smart=True)
-    ex2 = [m for m in p2.mutants if m.get("smart")]
-    assert len(ex2) == 1 and "excluded" not in ex2[0]
+    assert [m.get("excluded") for m in p2.mutants if m.get("smart")] == ["type-only"]
+    # a type test file (vitest default include *.test-d.ts): the type checker evaluates them
+    (tmp_path / "test" / "types.test-d.ts").write_text(
+        'import { expectTypeOf } from "vitest";\nimport { run } from "../src/types";\n'
+        'expectTypeOf(run).toBeFunction();\n')
+    assert jp.typecheck_enabled(tmp_path) is True
+    p3 = jp.JsProject(tmp_path)
+    p3.plan(smart=True)
+    ex3 = [m for m in p3.mutants if m.get("smart")]
+    assert len(ex3) == 1 and "excluded" not in ex3[0]
