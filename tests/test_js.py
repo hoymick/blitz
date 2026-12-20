@@ -194,3 +194,28 @@ def test_js_project_fix_flow_verifies_and_writes_next_to_tests(jsproj, monkeypat
         assert summary["score_after"] > summary["score_before"]
     finally:
         p.cleanup()
+
+
+def test_js_baseline_quarantines_failing_test_files(jsproj):
+    # a test file that already fails on the unmodified code: quarantined (excluded from judging,
+    # listed as failing before Blitz ran) and the run completes instead of aborting. The file
+    # imports src/fees, so if it were still judged every mutant would look caught.
+    (jsproj / "test" / "broken.test.ts").write_text(
+        'import { test, expect } from "vitest";\nimport { shippingFee } from "../src/fees";\n\n'
+        'test("already broken", () => {\n  expect(shippingFee(3)).toBe(999);\n});\n')
+    from blitz.project import ProjectError, run_project
+    from blitz.report import render
+    out = run_project(jsproj, include=["fees.ts"])
+    assert out["baseline_failures"] == ["test/broken.test.ts"]
+    run = out["run"]
+    assert run["total"] >= 8 and 0 < run["caught"] < run["total"]   # not everything "caught"
+    assert "failed before Blitz ran" in render(out) and "broken.test.ts" in render(out)
+
+
+def test_js_baseline_aborts_when_nothing_passes(jsproj):
+    (jsproj / "test" / "fees.test.ts").write_text(
+        'import { test, expect } from "vitest";\nimport { shippingFee } from "../src/fees";\n\n'
+        'test("broken", () => {\n  expect(shippingFee(3)).toBe(999);\n});\n')
+    from blitz.project import ProjectError, run_project
+    with pytest.raises(ProjectError, match="don't pass before mutation"):
+        run_project(jsproj, include=["fees.ts"])

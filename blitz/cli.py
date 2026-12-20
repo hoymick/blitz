@@ -152,6 +152,10 @@ def _summary(out, show_all=False):
             detail += f"\n⚡ {sw['fallback_note']}"
     if fix.get("ai_error"):
         detail += f"\n[red]⚠ {fix['ai_error']}[/]"
+    quarantined = out.get("baseline_failures") or []
+    if quarantined:
+        detail += (f"\n[yellow]⚠ {len(quarantined)} test(s) failed before Blitz ran — quarantined "
+                   f"(excluded from judging): {', '.join(quarantined)[:300]}[/]")
     status = out.get("status") or "completed"
     title = "Blitz" if status == "completed" else "Blitz — incomplete (budget expired)"
     console.print(Panel(f"{line}\n[dim]{detail}[/]", title=title,

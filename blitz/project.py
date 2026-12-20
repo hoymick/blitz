@@ -501,6 +501,8 @@ def ensure_venv(root, emit=None):
     h.update("\n".join(reqs).encode())
     for f in files:
         h.update(f.name.encode() + f.read_bytes())
+    if (root / ".git").is_dir():   # metadata is now built with .git (see below): don't reuse old venvs
+        h.update(b"meta-build-with-git")
     key = h.hexdigest()[:16]
     venv = VENV_ROOT / key
     python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -545,13 +547,18 @@ def ensure_venv(root, emit=None):
             # and Blitz must never change the user's project
             build_root = Path(tempfile.mkdtemp(prefix="blitz-meta-"))
             try:
-                _copy_tree(root, build_root / "p")
-                meta = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-deps",
-                                       "--disable-pip-version-check", str(build_root / "p")],
-                                      capture_output=True, text=True, timeout=max(30, remaining),
-                                      env=safe_env(for_pip=True))
-                if meta.returncode != 0:
-                    emit({"type": "status", "message": "Couldn't install the project's own metadata (continuing)."})
+                try:
+                    _metadata_tree(root, build_root / "p")
+                except OSError as tree_exc:
+                    emit({"type": "status",
+                          "message": f"Couldn't prepare the metadata build copy (continuing): {tree_exc}"})
+                else:
+                    meta = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-deps",
+                                           "--disable-pip-version-check", str(build_root / "p")],
+                                          capture_output=True, text=True, timeout=max(30, remaining),
+                                          env=safe_env(for_pip=True))
+                    if meta.returncode != 0:
+                        emit({"type": "status", "message": "Couldn't install the project's own metadata (continuing)."})
             except subprocess.TimeoutExpired:
                 emit({"type": "status", "message": "Installing the project's metadata timed out (continuing)."})
             finally:
@@ -586,6 +593,50 @@ def _copy_tree(src, dst):
     def ignore(d, names):
         return [n for n in names if n in _SKIP_DIRS or is_secret_file(n)]
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
+
+
+def _metadata_tree(root, dst):
+    """The throwaway copy pip builds the project's metadata from. It also gets `.git`:
+    version metadata often comes from git tags (setuptools-git-versioning, setuptools-scm,
+    hatch-vcs), and without it the build silently falls back to a placeholder like 0.0.1."""
+    _copy_tree(root, dst)
+    if (Path(root) / ".git").is_dir():
+        shutil.copytree(Path(root) / ".git", dst / ".git", symlinks=True)
+
+
+def _site_packages(python):
+    try:
+        res = subprocess.run([python, "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+                             capture_output=True, text=True, timeout=30, env=safe_env())
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    p = (res.stdout or "").strip()
+    return Path(p) if res.returncode == 0 and p else None
+
+
+def version_file_overlays(python, root, src_roots, site=None):
+    """{relpath: text} for generated version modules (hatch-vcs / setuptools-scm write
+    `<pkg>/_version.py` only into the built wheel). The workspace copy shadows the installed
+    package on PYTHONPATH, so `from pkg._version import __version__` would fail there. These
+    files are copied into every workspace copy at setup; the user's project is never touched."""
+    site = Path(site) if site is not None else _site_packages(python)
+    if site is None or not site.is_dir():
+        return {}
+    root = Path(root)
+    out = {}
+    for src_root in (["."] if not src_roots else list(src_roots)):
+        for vf in site.glob("*/_version.py"):
+            pkg_dir = root / src_root / vf.parent.name
+            if (pkg_dir / "__init__.py").exists() and not (pkg_dir / "_version.py").exists():
+                try:
+                    rel = (pkg_dir / "_version.py").relative_to(root)
+                except ValueError:
+                    continue
+                try:
+                    out[str(rel).replace("\\", "/")] = vf.read_text(errors="replace")
+                except OSError:
+                    continue
+    return out
 
 
 class Workspaces:
@@ -663,17 +714,26 @@ class Project:
         self.file_baseline_s = {}  # source rel -> seconds for its relevant tests (clean)
         self.sources_text = {}
         self.mutants = []
+        self.quarantined = []      # tests failing on the unmodified code (excluded from judging)
 
     # -- environment for subprocesses: PYTHONPATH = source roots of the workspace copy --
     def env(self, workspace):
         paths = [str((workspace / s).resolve()) for s in self.info["src_roots"]]
         return {"PYTHONPATH": os.pathsep.join(paths)}
 
+    def _quarantine_args(self):
+        """pytest args excluding the quarantined tests: `--deselect` for a test nodeid,
+        `--ignore` for a whole file (a module whose collection itself fails)."""
+        args = []
+        for q in self.quarantined:
+            args += (["--ignore", q] if "::" not in q else ["--deselect", q])
+        return args
+
     def pytest(self, workspace, test_files, timeout, extra_args=()):
         if getattr(self, "sandbox_image", None):
             return self._pytest_sandboxed(workspace, test_files, timeout, extra_args)
         cmd = [self.python, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
-               "-o", "addopts=", "-x", *extra_args, *test_files]
+               "-o", "addopts=", *self._quarantine_args(), "-x", *extra_args, *test_files]
         try:
             res = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout,
                                  env=safe_env(self.env(workspace)))
@@ -689,7 +749,7 @@ class Project:
         from blitz import sandbox
         pp = ":".join("/work" if s == "." else f"/work/{s}" for s in self.info["src_roots"])
         args = " ".join(shlex.quote(a) for a in ["-q", "--no-header", "-p", "no:cacheprovider", "-o", "addopts=",
-                                                    "-x", *extra_args, *test_files])
+                                                    *self._quarantine_args(), "-x", *extra_args, *test_files])
         rc, out = sandbox.run(self.sandbox_image, workspace, sandbox.COPY_IN + f"PYTHONPATH={pp} python -m pytest {args}",
                               timeout + 10)
         if rc is None:
@@ -745,9 +805,18 @@ class Project:
         else:
             self.python, key, cached = ensure_venv(self.root, self.emit)
         self.ws = Workspaces(self.root, self.workers)
+        if self.python:   # generated version modules (_version.py) live only in the built wheel
+            overlays = version_file_overlays(self.python, self.root, self.info["src_roots"])
+            if overlays:
+                for rel, text in overlays.items():
+                    self.ws.write_everywhere(rel, text)
+                self.emit({"type": "status",
+                           "message": f"Added {len(overlays)} generated version file(s) to the workspace copies "
+                                      f"({', '.join(sorted(overlays))[:120]})"})
         self.emit({"type": "status", "message": f"Workspace ready: {self.workers} worker copies"})
 
-        # baseline: the whole suite must pass
+        # baseline: the whole suite must pass, or (if at least one test passes) the already-failing
+        # tests are quarantined — excluded from mutant judging — instead of aborting the run
         self.emit({"type": "status", "message": "Running the baseline test suite…"})
         t0 = time.perf_counter()
         limit = self._limit(deadline, self.baseline_timeout)
@@ -756,12 +825,37 @@ class Project:
         if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
             raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
         if status != "pass":
-            raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
-                               f"Fix them first.\n{out[-1500:]}")
+            status, out, passed, quarantined = self._quarantine_baseline(out, limit)
+            if not quarantined:
+                raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
+                                   f"Fix them first.\n{out[-1500:]}")
+            self.quarantined = quarantined
+            baseline_ms = int((time.perf_counter() - t0) * 1000)
+            self.emit({"type": "status", "message": f"{len(quarantined)} test(s) failed before Blitz ran — "
+                           f"quarantined (excluded from judging): {', '.join(quarantined)[:400]}"})
         self.emit({"type": "baseline", "status": status, "ms": baseline_ms, "tests_passed": passed,
-                   "venv": key, "venv_cached": cached})
+                   "venv": key, "venv_cached": cached, "quarantined": self.quarantined})
         self.baseline_ms = baseline_ms
         self.test_imports = {t: test_imports(self.ws.base / t) for t in self.info["tests"]}
+
+    def _quarantine_baseline(self, orig_out, limit):
+        """The baseline failed: find which tests already fail on the unmodified code (one run
+        without -x). Returns (status, out, passed, quarantined). Quarantine is only allowed when
+        at least one test passes; otherwise the caller aborts as before."""
+        cmd = [self.python, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
+               "-o", "addopts=", "--tb=no", "-ra", *self.info["tests"]]
+        try:
+            res = subprocess.run(cmd, cwd=self.ws.base, capture_output=True, text=True,
+                                 timeout=limit, env=safe_env(self.env(self.ws.base)))
+        except subprocess.TimeoutExpired:
+            return "fail", orig_out, None, []
+        out = (res.stdout or "") + (res.stderr or "")
+        fails = sorted(set(re.findall(r"^(?:FAILED|ERROR)\s+(\S+?)(?=\s+-\s|\s*$)", out, re.M)))
+        m = re.search(r"(\d+) passed", out)
+        n_pass = int(m.group(1)) if m else 0
+        if res.returncode != 0 and fails and n_pass >= 1:
+            return "pass", out, n_pass, fails
+        return "fail", out, n_pass or None, []
 
     def _with_security(self, text, muts, rel, language="python"):
         """Add 🛡 security mutants; sampling never drops them."""
@@ -1400,6 +1494,7 @@ def run_project(path, *, include=None, max_files=DEFAULT_MAX_FILES,
             budget_info["stage"] = ("fix" if (fix_summary or {}).get("status") == "incomplete" else "mutation")
         out = {"project": {**project.info, "diff": project.diff, "baseline_ms": getattr(project, "baseline_ms", 0)},
                "run": run_summary, "fix": fix_summary, "calls": calls,
+               "baseline_failures": list(getattr(project, "quarantined", []) or []),
                "mutants": [{k: v for k, v in m.items() if k != "code"} for m in project.judged],
                "status": status, "budget": budget_info, "diff_fallback": bool(getattr(project, "diff_fallback", False)),
                "deferred": {"mutants": run_summary.get("deferred", 0),

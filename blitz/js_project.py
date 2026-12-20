@@ -14,6 +14,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -207,6 +208,7 @@ class JsProject(Project):
         self.file_baseline_s = {}
         self.sources_text = {}
         self.mutants = []
+        self.quarantined = []      # test FILES failing on the unmodified code (excluded from judging)
         self.test_home = {}        # source rel -> (dir for new tests, test file extension)
 
     # -- language of a file -------------------------------------------------------------
@@ -271,17 +273,59 @@ class JsProject(Project):
         self.emit({"type": "status", "message": f"Running the baseline test suite ({self.framework})…"})
         t0 = time.perf_counter()
         limit = self._limit(deadline, self.baseline_timeout)
+        # baseline: the whole suite must pass, or (if at least one test passes) the test files that
+        # already fail on the unmodified code are quarantined — excluded from mutant judging —
+        # instead of aborting the run
         status, out, passed = self.pytest(self.ws.base, [], limit)
         self.baseline_ms = int((time.perf_counter() - t0) * 1000)
         if status == "timeout" and deadline is not None and time.perf_counter() >= deadline:
             from blitz.project import BudgetExpired
             raise BudgetExpired("The end-to-end budget ran out during the baseline tests.")
         if status != "pass":
-            raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
-                               f"Fix them first.\n{out[-1500:]}")
+            status, out, passed, quarantined = self._quarantine_baseline(limit)
+            if not quarantined:
+                raise ProjectError(f"The project's tests don't pass before mutation (baseline {status}). "
+                                   f"Fix them first.\n{out[-1500:]}")
+            self.quarantined = quarantined
+            qset = set(quarantined)
+            self.info["tests"] = [t for t in self.info["tests"] if t not in qset]
+            self.baseline_ms = int((time.perf_counter() - t0) * 1000)
+            self.emit({"type": "status", "message": f"{len(quarantined)} test file(s) failed before Blitz "
+                           f"ran — quarantined (excluded from judging): {', '.join(quarantined)[:400]}"})
         self.emit({"type": "baseline", "status": status, "ms": self.baseline_ms, "tests_passed": passed,
-                   "venv": key, "venv_cached": cached})
+                   "venv": key, "venv_cached": cached, "quarantined": self.quarantined})
         self.test_imports = {t: self._resolved_imports(t) for t in self.info["tests"]}
+
+    def _quarantine_baseline(self, limit):
+        """The baseline failed: run the whole suite once without --bail to list every failing
+        test FILE (vitest/jest report `FAIL <file>`; a single test can't be excluded across
+        runner versions, so the whole file is quarantined). Returns (status, out, passed,
+        failing_files). Quarantine is only allowed when at least one test passes and at least
+        one test file remains; otherwise the caller aborts as before. Not available in sandbox
+        mode (the raw command differs): the run aborts as before."""
+        if getattr(self, "sandbox_image", None):
+            return "fail", "", None, []
+        if self.framework == "vitest":
+            entry = self.ws.base / "node_modules" / "vitest" / "vitest.mjs"
+            cmd = js_runtime.vitest_cmd(entry, self.ws.base, [], own_runtime=False, bail=False)
+        else:
+            entry = self.ws.base / "node_modules" / "jest" / "bin" / "jest.js"
+            cmd = ["node", str(entry), "--ci", "--silent", "--no-cache", "--watchman=false"]
+        status, out = js_runtime.run_cmd(cmd, self.ws.base, limit, self.env(self.ws.base))
+        if status == "timeout":
+            return "fail", out, None, []
+        fails = []
+        for tok in re.findall(r"^\s*FAIL\s+(\S+)", out, re.M):
+            tok = tok.replace("\\", "/")
+            for t in self.info["tests"]:
+                if (t == tok or t.endswith("/" + tok)) and t not in fails:
+                    fails.append(t)
+        m = re.search(r"Tests\s+[^\n]*?(\d+)\s+passed", out)
+        n_pass = int(m.group(1)) if m else 0
+        remaining = [t for t in self.info["tests"] if t not in set(fails)]
+        if status != "pass" and fails and n_pass >= 1 and remaining:
+            return "pass", out, n_pass, fails
+        return "fail", out, n_pass or None, []
 
     def _resolve(self, from_rel, spec):
         if not spec.startswith("."):

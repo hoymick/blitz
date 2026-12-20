@@ -150,3 +150,58 @@ def test_workspaces_never_contain_dotenv_secrets(proj):
         assert (ws.base / ".env.example").exists()
     finally:
         ws.cleanup()
+
+
+def test_baseline_quarantines_failing_tests(proj):
+    # a test that already fails on the unmodified code: quarantined (excluded from judging),
+    # listed in the report as failing before Blitz ran — the run completes instead of aborting
+    (proj / "tests" / "test_flaky.py").write_text(
+        "from shipcalc.fees import shipping_fee\n\n\ndef test_always_fails():\n    assert shipping_fee(3) == 999\n")
+    out = run_project(proj, include=["fees.py"])
+    assert out["baseline_failures"] == ["tests/test_flaky.py::test_always_fails"]
+    run = out["run"]
+    assert run["total"] == 12 and run["caught"] == 4 and run["missed"] == 8  # same as the clean suite
+    from blitz.report import render
+    assert "failed before Blitz ran" in render(out) and "test_flaky.py" in render(out)
+
+
+def test_baseline_aborts_when_nothing_passes(proj):
+    (proj / "tests" / "test_fees.py").write_text(
+        "from shipcalc.fees import shipping_fee\n\n\ndef test_basic():\n    assert shipping_fee(3) == 999\n")
+    with pytest.raises(project.ProjectError, match="don't pass before mutation"):
+        run_project(proj, include=["fees.py"])
+
+
+def test_metadata_tree_copies_git_for_version_metadata(tmp_path):
+    # version metadata often comes from git tags: the metadata build copy must see .git
+    root = tmp_path
+    (root / ".git").mkdir()
+    (root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+    (root / "pyproject.toml").write_text('[project]\nname = "x"\n')
+    dst = tmp_path / "build"
+    project._metadata_tree(root, dst)
+    assert (dst / "pyproject.toml").exists() and (dst / ".git" / "HEAD").exists()
+    # a project without .git: nothing extra copied
+    root2 = tmp_path / "nogit"
+    root2.mkdir()
+    (root2 / "setup.py").write_text("")
+    dst2 = tmp_path / "build2"
+    project._metadata_tree(root2, dst2)
+    assert (dst2 / "setup.py").exists() and not (dst2 / ".git").exists()
+
+
+def test_version_file_overlays(tmp_path):
+    # generated version modules (hatch-vcs / setuptools-scm) exist only in the built wheel:
+    # they are copied into every workspace copy; an unrelated package and an already-present
+    # _version.py are ignored
+    (tmp_path / "src" / "shipcalc").mkdir(parents=True)
+    (tmp_path / "src" / "shipcalc" / "__init__.py").write_text("")
+    site = tmp_path / "site-packages"
+    (site / "shipcalc").mkdir(parents=True)
+    (site / "shipcalc" / "_version.py").write_text("__version__ = '1.2.3'\n")
+    (site / "unrelated").mkdir()
+    (site / "unrelated" / "_version.py").write_text("x = 1\n")
+    assert project.version_file_overlays(None, tmp_path, ["src"], site=site) == {
+        "src/shipcalc/_version.py": "__version__ = '1.2.3'\n"}
+    (tmp_path / "src" / "shipcalc" / "_version.py").write_text("local\n")
+    assert project.version_file_overlays(None, tmp_path, ["src"], site=site) == {}

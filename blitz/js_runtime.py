@@ -169,10 +169,13 @@ def breaking_call(test_code, filename, names):
 
 # --- running tests ---------------------------------------------------------------------
 
-def vitest_cmd(vitest_entry, root, files, extra=(), own_runtime=True):
+def vitest_cmd(vitest_entry, root, files, extra=(), own_runtime=True, bail=True):
     """`own_runtime`: Blitz's pinned Vitest 5 (caches off). A project's Vitest may be any version,
-    so only long-stable flags are passed to it."""
-    flags = ["--reporter=dot", "--bail=1", "--no-color"]
+    so only long-stable flags are passed to it. `bail=False` runs every test file (baseline
+    discovery: which files already fail on the unmodified code)."""
+    flags = ["--reporter=dot", "--no-color"]
+    if bail:
+        flags += ["--bail=1"]
     if own_runtime:
         flags += ["--no-cache", "--no-fsModuleCache"]
     return ["node", str(vitest_entry), "run", "--root", str(root), *flags, *extra, *files]

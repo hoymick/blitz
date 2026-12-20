@@ -55,10 +55,13 @@ def render(out):
     sw = fix.get("swarm") or {}
     proj = out.get("project") or {}
     diff = proj.get("diff")
+    quarantined = out.get("baseline_failures") or []
+    quar = (f'<div class="sub">⚠ {len(quarantined)} test(s) failed before Blitz ran (excluded '
+            f'from judging): {_e(", ".join(quarantined))}</div>' if quarantined else "")
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Blitz report</title><style>{_CSS}</style></head><body>
 <h1>&gt;_ Blitz report</h1>
 <div class="sub">{_e(proj.get("root", ""))}{f" · diff vs {_e(diff['ref'])}" if diff else ""} · {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}</div>
-<div class="score">Score {before}%{f" → {after}%" if after is not None else ""}</div>
+{quar}<div class="score">Score {before}%{f" → {after}%" if after is not None else ""}</div>
 <div class="sub">{run["caught"]} caught · {run["missed"]} missed · {run["total"]} mutants{f" ({run['smart']} 🧠 AI)" if run.get("smart") else ""}
 {f" · adjusted {fix['adjusted_score_after']}% ({fix['likely_equivalent']} likely equivalent)" if fix.get("likely_equivalent") else ""}
 {f" · swarm {sw['agents']}×{sw['bugs']} = {sw['attempts']} attempts in {sw['wall_ms'] / 1000:.1f}s" if sw else ""}</div>
