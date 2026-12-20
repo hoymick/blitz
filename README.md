@@ -20,6 +20,8 @@ Then the three fastest ways in: [agent-PR live demo](https://blitz-tests.pages.d
 [real-bug demo](https://blitz-tests.pages.dev/live.html?example=realbug) ·
 [recorded Claude Code run](examples/agent-demo/RUN.md)
 
+**See it stop a real coding agent (70 s):** [recorded Claude Code run](examples/agent-demo/RUN.md)
+
 ## For judges
 
 Fireworks Indie criteria → where the evidence is:
