@@ -12,8 +12,11 @@ one (it fails on the bug and passes on the code).
 
 `Indie track · Nexus Auto (Open + closed)` · **Python · TypeScript · Rust (beta)** · MIT
 
-**Watch (60 s):** [PLACEHOLDER — trailer video link](https://github.com/hoymick/blitz) — then the
-three fastest ways in: [agent-PR live demo](https://blitz-tests.pages.dev/live.html?example=agent-pr) ·
+**Watch Blitz run for real on the live site (74 s, [full video with captions](docs/blitz-demo.mp4)):**
+
+[![Blitz referees an AI agent pull request: 2 holes found, 2 proven tests added](docs/blitz-demo-preview.gif)](docs/blitz-demo.mp4)
+
+Then the three fastest ways in: [agent-PR live demo](https://blitz-tests.pages.dev/live.html?example=agent-pr) ·
 [real-bug demo](https://blitz-tests.pages.dev/live.html?example=realbug) ·
 [recorded Claude Code run](examples/agent-demo/RUN.md)
 
