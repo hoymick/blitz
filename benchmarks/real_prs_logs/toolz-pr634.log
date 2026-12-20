@@ -1,0 +1,37 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/toolz-pr634 ·
+1 source file(s) · 15 test file(s) · diff vs 
+80ddcb3e104eda18838a2e7f7a10b9dc4e8086a8 (221 changed lines)
+· Reusing cached venv 01ce6a9450a76e45 (0 deps)
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✗ The project's tests don't pass before mutation (baseline fail). Fix them 
+first.
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+...............................F
+=================================== FAILURES ===================================
+_______________________________ test_has_version _______________________________
+
+    def test_has_version():
+        # If this test fails, then toolz probably isn't installed properly.
+        # For local development, try `pip install -e .` from the project 
+directory.
+        version = toolz.__version__
+        assert isinstance(version, str)
+>       assert version.startswith("1.")
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 
+0x110b49ad0>('1.')
+E        +    where <built-in method startswith of str object at 0x110b49ad0> = 
+'0.0.1'.startswith
+
+toolz/tests/test_package.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED toolz/tests/test_package.py::test_has_version - AssertionError: assert...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 175 passed in 1.56s
+
+
+done in 4.1s

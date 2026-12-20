@@ -1,0 +1,61 @@
+
+--- stderr ---
+📁 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/more-itertools-p
+r1338 · 1 source file(s) · 2 test file(s) · diff vs 
+a4e162b0ae81863dbd06843d71966ebda6270b89 (30 changed lines)
+· Reusing cached venv 262ca0dc78384b94 (0 deps)
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 779 tests in 26.5s
+· Asking Nexus for smart mutants in 1 file(s)…
+· No mutants on the changed lines — falling back to the whole changed files.
+  #3 more_itertools/more.py:3512 ✅ verified · 1 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓
+┃                             ┃                   ┃        ┃ why / breaking    ┃
+┃ where                       ┃ before → after    ┃ status ┃ input             ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩
+│ more_itertools/more.py:3512 │ it =              │ fixed  │ The existing      │
+│                             │ chain(iterable,   │        │ tests only use    │
+│                             │ repeat(_marker,   │        │ ordinary integer  │
+│                             │ window_size - 1)) │        │ window sizes, for │
+│                             │ it =              │        │ which the extra   │
+│                             │ chain(iterable,   │        │ padding markers   │
+│                             │ repeat(_marker,   │        │ become all-marker │
+│                             │ window_size + 1)) │        │ windows that      │
+│                             │                   │        │ `replace()`       │
+│                             │                   │        │ silently skips,   │
+│                             │                   │        │ so they never     │
+│                             │                   │        │ check the exact   │
+│                             │                   │        │ number of windows │
+│                             │                   │        │ produced.         │
+└─────────────────────────────┴───────────────────┴────────┴───────────────────┘
+╭──────────────────── Blitz — incomplete (budget expired) ─────────────────────╮
+│ Score 90% → 90%                                                              │
+│ 9 caught · 1 missed · 0 timeout · 10 mutants · judged in 26.7s               │
+│ ⏱ re-score skipped (budget)                                                  │
+│ first verified test at 19.3s (complete run: 121.1s)                          │
+│ 🐝 swarm 3 × 1 bugs = 2 attempts in 40.0s (parallel fan-out: 40.1s of summed │
+│ call time in 40.0s) · 2 verified tests · explain 0.0s · re-score 0.0s        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ ⏱ Incomplete: the 120s budget ran out during fix. Tested 10 mutants,         │
+│ deferred 0 · 2 verified test(s), 0 bug(s) deferred                           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ✓ verified more_itertools/more.py:3512 — The existing tests only use ordinary 
+integer window sizes, for which the extra padding mar
+  ✓ verified more_itertools/more.py:3504 — one-shot regression test for the 
+changed behaviour
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step       ┃ calls ┃ models                        ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ regression │     1 │ glm-5p3                       │  23825 │  23825 │    91 │
+│ swarm      │     2 │ deepseek-v4p1-flash-1214-ult… │  20035 │  21573 │   871 │
+└────────────┴───────┴───────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out/more-itertools-pr1
+338.json
+done in 121.2s

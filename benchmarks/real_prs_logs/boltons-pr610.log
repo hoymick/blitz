@@ -1,0 +1,61 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/boltons-pr610
+· 5 source file(s) · 30 test file(s) · diff vs 
+fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334 (47 changed lines)
+· Reusing cached venv ee6093c223e6c88f (2 deps)
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 621 tests in 6.2s
+· Asking Nexus for smart mutants in 5 file(s)…
+  #13 boltons/timeutils.py:119 ✅ verified · 1 attempts
+  #12 boltons/timeutils.py:118 ✅ verified · 1 attempts
+  #5 boltons/urlutils.py:1229 ✗ no verified test · 3 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┓
+┃                          ┃                     ┃        ┃ why / breaking     ┃
+┃ where                    ┃ before → after      ┃ status ┃ input              ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━┩
+│ boltons/urlutils.py:1229 │ iterator =          │ missed │                    │
+│                          │ iter(E.items(multi… │        │                    │
+│                          │ iterator =          │        │                    │
+│                          │ iter(E.items(multi… │        │                    │
+│ boltons/timeutils.py:118 │ ISO parsing and     │ fixed  │ The existing tests │
+│                          │ `dateutil           │        │ only exercise      │
+│                          │ <https://pypi.pyth… │        │ `isoparse` return  │
+│                          │ ISO parsing and     │        │ values and never   │
+│                          │ `dateutil           │        │ check the          │
+│                          │ <https://pypi.pyth… │        │ documentation URL  │
+│                          │                     │        │ embedded in its    │
+│                          │                     │        │ docstring.         │
+│ boltons/timeutils.py:119 │ package for loose   │ fixed  │ The existing tests │
+│                          │ parsing and more.   │        │ only exercise      │
+│                          │ package for strict  │        │ `isoparse`'s       │
+│                          │ parsing and more.   │        │ return values and  │
+│                          │                     │        │ never check its    │
+│                          │                     │        │ documented         │
+│                          │                     │        │ guidance, so a     │
+│                          │                     │        │ docstring-only     │
+│                          │                     │        │ change goes        │
+│                          │                     │        │ undetected.        │
+└──────────────────────────┴─────────────────────┴────────┴────────────────────┘
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 64% → 79%                                                              │
+│ 9 caught · 3 missed · 2 timeout · 14 mutants (8 🧠 AI) · judged in 35.8s     │
+│ first verified test at 4.4s (complete run: 118.0s)                           │
+│ 🐝 swarm 3 × 3 bugs = 9 attempts in 7.9s (parallel fan-out: 51.0s of summed  │
+│ call time in 7.9s) · 2 verified tests · explain 0.0s · re-score 41.5s        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     2 │ deepseek-v4p1-flash-1214-… │  13351 │  14656 │   972 │
+│ regression    │     2 │ glm-5p3                    │  37231 │  47750 │   192 │
+│ swarm         │     9 │ deepseek-v4p1-flash-1214-… │   5749 │   6926 │   396 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out/boltons-pr610.json
+done in 118.2s

@@ -1,0 +1,1642 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/citty-pr156",
+  "language": "javascript",
+  "framework": "vitest",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "src/command.ts",
+   "src/types.ts"
+  ],
+  "tests": [
+   "test/args.test.ts",
+   "test/main.test.ts",
+   "test/parser.test.ts",
+   "test/plugin.test.ts",
+   "test/usage.test.ts",
+   "test/utils.test.ts"
+  ],
+  "conftests": [],
+  "configs": [
+   "package.json",
+   "tsconfig.json",
+   "vitest.config.ts"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "033daea3c9fb9c1efebf95e95ce694ed8b0ab924",
+   "lines": {
+    "src/command.ts": [
+     54,
+     55,
+     56,
+     57,
+     59,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86
+    ],
+    "src/types.ts": [
+     102
+    ],
+    "test/main.test.ts": [
+     426,
+     427,
+     428,
+     429,
+     430,
+     431,
+     432,
+     433,
+     434,
+     435,
+     436,
+     437,
+     438,
+     439,
+     440,
+     441,
+     442,
+     443,
+     444,
+     445,
+     446,
+     447,
+     448,
+     449,
+     450,
+     451,
+     452,
+     453,
+     454,
+     455,
+     456,
+     457,
+     458,
+     459,
+     460,
+     461,
+     462,
+     463,
+     464,
+     465,
+     466,
+     467,
+     468,
+     469,
+     470,
+     471,
+     472,
+     473,
+     474,
+     475,
+     476,
+     477,
+     478,
+     479,
+     480,
+     481,
+     482,
+     483,
+     484,
+     485,
+     486,
+     487,
+     488,
+     489,
+     490,
+     491,
+     492,
+     493,
+     494,
+     495,
+     496,
+     497,
+     498,
+     499,
+     500,
+     501,
+     502,
+     503,
+     504,
+     505,
+     506,
+     507,
+     508,
+     509,
+     510,
+     511,
+     512,
+     513,
+     514,
+     515,
+     516,
+     517,
+     518,
+     519,
+     520,
+     521,
+     522,
+     523,
+     524,
+     525,
+     526,
+     527,
+     528,
+     529,
+     530,
+     531,
+     532,
+     533
+    ]
+   }
+  },
+  "baseline_ms": 3411
+ },
+ "run": {
+  "score": 12,
+  "total": 8,
+  "caught": 1,
+  "missed": 7,
+  "timeouts": 0,
+  "uncompiled": 0,
+  "skipped": 0,
+  "tested": 8,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 6,
+  "run_ms": 2591,
+  "by_file": {
+   "src/command.ts": {
+    "total": 2,
+    "caught": 1
+   },
+   "src/types.ts": {
+    "total": 6,
+    "caught": 0
+   }
+  },
+  "smart_ms": 14947
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 1,
+    "line": 84,
+    "before": "        } else if (!cmd.run) {",
+    "after": "        } else if (cmd.run) {",
+    "file": "src/command.ts",
+    "module": "src/command.ts",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subCommands exist but no subcommand is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub-result\",\n      },\n    },\n    run: () => \"main-result\",\n  });\n\n  const outcome = await runCommand(command, { rawArgs: [] }).then(\n    (value) => ({ value }),\n    (error) => ({ error }),\n  );\n\n  expect(outcome).toStrictEqual({ value: { result: \"main-result\" } });\n});",
+    "reason": "The existing tests only exercise explicit subcommands and commands without subcommands, never a parent command that has both subcommands and its own `run` handler with no subcommand specified.",
+    "why_matters": "A user invoking a parent command that defines subcommands plus its own `run` handler would get a \"No command specified\" error instead of having the main command run.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5190,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 5187,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 17,
+       "asserts": 1,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "import { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subCommands exist but no subcommand is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub-result\",\n      },\n    },\n    run: () => \"main-result\",\n  });\n\n  const outcome = await runCommand(command, { rawArgs: [] }).then(\n    (value) => ({ value }),\n    (error) => ({ error }),\n  );\n\n  expect(outcome).toStrictEqual({ value: { result: \"main-result\" } });\n});",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 1,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 2,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  default: Resolvable<string>;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types.ts\";\n\ntest(\"blitz_2 CommandDef.default is optional so commands without a default sub-command still typecheck\", () => {\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  expectTypeOf<CommandDef[\"default\"]>().toBeOptional();\n\n  const minimalCommand = { meta: { name: \"build\" } };\n  expect(minimalCommand.meta.name).toBe(\"build\");\n});",
+    "reason": "The existing tests never construct a `CommandDef` with the `default` property omitted, so they never exercise the optional-property boundary.",
+    "why_matters": "A user defining a command without a default would get a TypeScript error requiring a `default` that should be optional.",
+    "attempts": 3,
+    "model_used": "glm-5p3",
+    "ms": 20503,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 13414,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_2 CommandDef.default remains optional when omitted\", () => {\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  expect(true).toBe(true);\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 18301,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_2 CommandDef.default remains optional\", () => {\n  const command = {} as CommandDef;\n  expect(command.default).toBeUndefined();\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 20488,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types.ts\";\n\ntest(\"blitz_2 CommandDef.default is optional so commands without a default sub-command still typecheck\", () => {\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  expectTypeOf<CommandDef[\"default\"]>().toBeOptional();\n\n  const minimalCommand = { meta: { name: \"build\" } };\n  expect(minimalCommand.meta.name).toBe(\"build\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test does not pass on the ORIGINAL code (vitest status: fail). Output:"
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 3,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  default?: string;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_3 CommandDef.default accepts Resolvable<string> (string, function, or promise)\", () => {\n  // These assignments are only valid when `default` is Resolvable<string>;\n  // against the mutant (`default?: string`) they become type errors.\n  const fnDef: CommandDef = { default: () => \"fallback\" };\n  const promiseDef: CommandDef = { default: Promise.resolve(\"fallback\") };\n  const stringDef: CommandDef = { default: \"fallback\" };\n\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<\n    Resolvable<string> | undefined\n  >();\n  expectTypeOf(fnDef.default).not.toBeNever();\n  expectTypeOf(promiseDef.default).not.toBeNever();\n\n  expect(typeof fnDef.default).toBe(\"function\");\n  expect(stringDef.default).toBe(\"fallback\");\n});",
+    "reason": "The existing tests never exercise `CommandDef.default` with a non-string `Resolvable` value such as a function returning a string.",
+    "why_matters": "A user defining a command with a lazy default function would get a TypeScript error and could not use a supported `Resolvable<string>` default.",
+    "attempts": 3,
+    "model_used": "glm-5p3",
+    "ms": 31202,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 9342,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_3 accepts a function returning string as CommandDef.default\", () => {\n  const cmd = { default: () => \"value\" } satisfies CommandDef;\n\n  expect(cmd.default()).toBe(\"value\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 31194,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_3 CommandDef.default is exactly Resolvable<string> | undefined (accepts plain string, promise, sync and async factory)\", () => {\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  expectTypeOf(\"build\").toMatchTypeOf<CommandDef[\"default\"]>();\n  expectTypeOf(Promise.resolve(\"build\")).toMatchTypeOf<CommandDef[\"default\"]>();\n  expectTypeOf(() => \"build\").toMatchTypeOf<CommandDef[\"default\"]>();\n  expectTypeOf(async () => \"build\").toMatchTypeOf<CommandDef[\"default\"]>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 14414,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_3 CommandDef.default accepts Resolvable<string> (string, function, or promise)\", () => {\n  // These assignments are only valid when `default` is Resolvable<string>;\n  // against the mutant (`default?: string`) they become type errors.\n  const fnDef: CommandDef = { default: () => \"fallback\" };\n  const promiseDef: CommandDef = { default: Promise.resolve(\"fallback\") };\n  const stringDef: CommandDef = { default: \"fallback\" };\n\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<\n    Resolvable<string> | undefined\n  >();\n  expectTypeOf(fnDef.default).not.toBeNever();\n  expectTypeOf(promiseDef.default).not.toBeNever();\n\n  expect(typeof fnDef.default).toBe(\"function\");\n  expect(stringDef.default).toBe(\"fallback\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 4,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  default?: Resolvable<number>;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_4 CommandDef.default accepts string-resolvable values only\", () => {\n  const command: CommandDef = {};\n  expect(command.default).toBeUndefined();\n  expectTypeOf<NonNullable<CommandDef[\"default\"]>>().toEqualTypeOf<Resolvable<string>>();\n});",
+    "reason": "The existing tests only exercise runtime argument parsing and never check that `CommandDef.default` accepts a string at the type level, so changing it to `Resolvable<number>` goes unnoticed.",
+    "why_matters": "A user defining a command with a string default such as `\"\"` would get a type error and could not compile valid command definitions.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14503,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 14498,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { expectTypeOf } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_4 CommandDef default accepts the empty-string boundary\", () => {\n  const boundary = \"\" as const;\n  expect(boundary).toBe(\"\");\n  expectTypeOf<typeof boundary extends NonNullable<CommandDef[\"default\"]> ? true : false>().toEqualTypeOf<true>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 10884,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_4 CommandDef.default accepts a string command default\", () => {\n  expect<CommandDef[\"default\"]>(\"run\").toBe(\"run\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 11466,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_4 CommandDef.default accepts string-resolvable values only\", () => {\n  const command: CommandDef = {};\n  expect(command.default).toBeUndefined();\n  expectTypeOf<NonNullable<CommandDef[\"default\"]>>().toEqualTypeOf<Resolvable<string>>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 5,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  default?: Resolvable<string[]>;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect } from \"vitest\";\nimport { expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_5 CommandDef.default accepts a string default and not a string array\", () => {\n  const command = { default: \"serve\" } as unknown as CommandDef;\n  expect(command.default).toBe(\"serve\");\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  // @ts-expect-error CommandDef.default must not accept string[]\n  const invalid: CommandDef = { default: [\"serve\"] };\n  expect(invalid.default).toEqual([\"serve\"]);\n});",
+    "reason": "The existing tests never reference `CommandDef.default`, so they do not notice that its type changed from a string resolver to a string-array resolver.",
+    "why_matters": "A user defining a command with a string default, such as a default subcommand, would get a type error or be forced to supply an array instead of a string.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 17400,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 16946,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_5 CommandDef.default accepts a string default and not a string-array default\", () => {\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  const def: CommandDef = { default: \"run\" };\n  expect(def.default).toBe(\"run\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 13261,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_5 CommandDef default accepts a string value\", () => {\n  const getDefault = () => \"run\";\n  expect<CommandDef[\"default\"]>(getDefault()).toBe(\"run\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 17387,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { expectTypeOf } from \"vitest\";\nimport type { CommandDef, Resolvable } from \"../src/types\";\n\ntest(\"blitz_5 CommandDef.default accepts a string default and not a string array\", () => {\n  const command = { default: \"serve\" } as unknown as CommandDef;\n  expect(command.default).toBe(\"serve\");\n  expectTypeOf<CommandDef[\"default\"]>().toEqualTypeOf<Resolvable<string> | undefined>();\n  // @ts-expect-error CommandDef.default must not accept string[]\n  const invalid: CommandDef = { default: [\"serve\"] };\n  expect(invalid.default).toEqual([\"serve\"]);\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 6,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  default?: Awaitable<string>;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_6 CommandDef.default accepts a plain string default\", () => {\n  const command: { default: string } = { default: \"fallback\" };\n  expect(command.default).toBe(\"fallback\");\n  expectTypeOf(command).toMatchTypeOf<CommandDef>();\n});",
+    "reason": "The existing tests never construct a `CommandDef` with a plain string `default`, so they do not exercise the type-level acceptance of `default: \"...\"`.",
+    "why_matters": "A user defining a command with a plain string default would get a TypeScript error and be forced to wrap it in a function.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 16537,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 16535,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport { expectTypeOf } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_6 CommandDef.default accepts a plain string\", () => {\n  const command = { default: \"run\" } as unknown as CommandDef;\n  expect(command.default).toBe(\"run\");\n  expectTypeOf<string>().toMatchTypeOf<NonNullable<CommandDef[\"default\"]>>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 14132,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_6 CommandDef.default accepts a plain string\", () => {\n  expect(\"hello\" satisfies CommandDef[\"default\"]).toBe(\"hello\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 15858,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect, expectTypeOf } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_6 CommandDef.default accepts a plain string default\", () => {\n  const command: { default: string } = { default: \"fallback\" };\n  expect(command.default).toBe(\"fallback\");\n  expectTypeOf(command).toMatchTypeOf<CommandDef>();\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 7,
+    "line": 102,
+    "before": "  default?: Resolvable<string>;",
+    "after": "  defaults?: Resolvable<string>;",
+    "file": "src/types.ts",
+    "module": "src/types.ts",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_7 CommandDef accepts a default subcommand property\", () => {\n  expect({ default: \"serve\" } satisfies CommandDef).toEqual({ default: \"serve\" });\n});",
+    "reason": "The existing tests only exercise `ArgsDef` and never type-check `CommandDef`'s `default` property, so renaming it to `defaults` goes unnoticed.",
+    "why_matters": "A user defining a command with a default subcommand would get a TypeScript error because `default` is no longer recognized on `CommandDef`.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 19553,
+    "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 18916,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_7 CommandDef accepts a default command property\", () => {\n  const def: CommandDef = { default: \"run\" };\n  expect(def.default).toBe(\"run\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 15084,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_7 CommandDef accepts a default command property\", () => {\n  const command = { default: \"run\" } satisfies CommandDef;\n  expect(command.default).toBe(\"run\");\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 19546,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "import { test, expect } from \"vitest\";\nimport type { CommandDef } from \"../src/types\";\n\ntest(\"blitz_7 CommandDef accepts a default subcommand property\", () => {\n  expect({ default: \"serve\" } satisfies CommandDef).toEqual({ default: \"serve\" });\n});",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   }
+  ],
+  "duplicates_removed": 0,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test does not pass on the ORIGINAL code (pytest status: fail). Output:\nRUN  v4.1.2 /var/folders/p6/2zc395ys36g14mk1kv2_ls600000gn/T/blitz-project-1i5omnu2/w3\n\n\nTesting types with tsc and vue-tsc is an experimental feature.\nBreaking changes might not follow SemVer, please pin Vitest's version when using it.\nNo test files found, exiting with code 1\n\nfilter: test/test_blitz_regression_pass.py\ninclude: **/*.{test,spec}.?(c|m)[jt]s?(x)\nexclude:  **/node_modules/**, **/.git/**\ntypecheck include: **/*.{test,spec}-d.?(c|m)[jt]s?(x)\ntypecheck exclude: **/node_modules/**, **/.git/**",
+   "ms": 19868
+  },
+  "new_tests_text": "# ---- test/blitz_command.test.ts ----\n// Tests written by Blitz for src/command.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subCommands exist but no subcommand is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub-result\",\n      },\n    },\n    run: () => \"main-result\",\n  });\n\n  const outcome = await runCommand(command, { rawArgs: [] }).then(\n    (value) => ({ value }),\n    (error) => ({ error }),\n  );\n\n  expect(outcome).toStrictEqual({ value: { result: \"main-result\" } });\n});\n",
+  "score_before": 12,
+  "score_after": 25,
+  "unique_tests": 1,
+  "caught_before": 1,
+  "caught_after": 2,
+  "adjusted_score_before": 12,
+  "adjusted_score_after": 25,
+  "likely_equivalent": 0,
+  "total_mutants": 8,
+  "total_ms": 34364,
+  "swarm": {
+   "agents": 3,
+   "bugs": 7,
+   "attempts": 21,
+   "verified_candidates": 1,
+   "wall_ms": 31216,
+   "sum_call_ms": 282043,
+   "speedup": 9.0,
+   "p50_ms": 12169,
+   "p95_ms": 19785,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 31216,
+   "explain_ms": 367,
+   "rescore_ms": 2779
+  },
+  "deferred": 0,
+  "rescore_skipped": false,
+  "status": "completed",
+  "first_verified_ms": 5190,
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 3297,
+    "tokens": {
+     "prompt": 3174,
+     "completion": 1846,
+     "total": 5020
+    },
+    "tokens_per_second": 559.9,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 6558,
+    "tokens": {
+     "prompt": 2990,
+     "completion": 730,
+     "total": 3720
+    },
+    "tokens_per_second": 111.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7874,
+    "tokens": {
+     "prompt": 2862,
+     "completion": 5850,
+     "total": 8712
+    },
+    "tokens_per_second": 743.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 9431,
+    "tokens": {
+     "prompt": 2872,
+     "completion": 5137,
+     "total": 8009
+    },
+    "tokens_per_second": 544.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 9943,
+    "tokens": {
+     "prompt": 2880,
+     "completion": 5083,
+     "total": 7963
+    },
+    "tokens_per_second": 511.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 11136,
+    "tokens": {
+     "prompt": 2871,
+     "completion": 9184,
+     "total": 12055
+    },
+    "tokens_per_second": 824.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 11285,
+    "tokens": {
+     "prompt": 2869,
+     "completion": 7737,
+     "total": 10606
+    },
+    "tokens_per_second": 685.6,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 11772,
+    "tokens": {
+     "prompt": 2870,
+     "completion": 10439,
+     "total": 13309
+    },
+    "tokens_per_second": 886.8,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #1 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 11921,
+    "tokens": {
+     "prompt": 2981,
+     "completion": 785,
+     "total": 3766
+    },
+    "tokens_per_second": 65.9,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 12107,
+    "tokens": {
+     "prompt": 2733,
+     "completion": 1485,
+     "total": 4218
+    },
+    "tokens_per_second": 122.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #4 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 12169,
+    "tokens": {
+     "prompt": 2871,
+     "completion": 8476,
+     "total": 11347
+    },
+    "tokens_per_second": 696.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 12695,
+    "tokens": {
+     "prompt": 2871,
+     "completion": 6487,
+     "total": 9358
+    },
+    "tokens_per_second": 511.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14268,
+    "tokens": {
+     "prompt": 2878,
+     "completion": 9520,
+     "total": 12398
+    },
+    "tokens_per_second": 667.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #6 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 14915,
+    "tokens": {
+     "prompt": 2869,
+     "completion": 9431,
+     "total": 12300
+    },
+    "tokens_per_second": 632.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 15308,
+    "tokens": {
+     "prompt": 2870,
+     "completion": 8302,
+     "total": 11172
+    },
+    "tokens_per_second": 542.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 15725,
+    "tokens": {
+     "prompt": 2879,
+     "completion": 10100,
+     "total": 12979
+    },
+    "tokens_per_second": 642.3,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 16677,
+    "tokens": {
+     "prompt": 2870,
+     "completion": 10944,
+     "total": 13814
+    },
+    "tokens_per_second": 656.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 17396,
+    "tokens": {
+     "prompt": 2870,
+     "completion": 11577,
+     "total": 14447
+    },
+    "tokens_per_second": 665.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #7 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 18044,
+    "tokens": {
+     "prompt": 2879,
+     "completion": 11073,
+     "total": 13952
+    },
+    "tokens_per_second": 613.7,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #2 lane 3",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 19785,
+    "tokens": {
+     "prompt": 2737,
+     "completion": 2695,
+     "total": 5432
+    },
+    "tokens_per_second": 136.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #3 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 29737,
+    "tokens": {
+     "prompt": 2725,
+     "completion": 4039,
+     "total": 6764
+    },
+    "tokens_per_second": 135.8,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {
+   "test/blitz_command.test.ts": "// Tests written by Blitz for src/command.ts.\n// Each test was verified: it passes on the current code and fails on the planted bug it targets.\n\nimport { test, expect } from \"vitest\";\nimport { defineCommand, runCommand } from \"../src/command\";\n\ntest(\"blitz_1 runs the main command when subCommands exist but no subcommand is specified\", async () => {\n  const command = defineCommand({\n    subCommands: {\n      foo: {\n        run: () => \"sub-result\",\n      },\n    },\n    run: () => \"main-result\",\n  });\n\n  const outcome = await runCommand(command, { rawArgs: [] }).then(\n    (value) => ({ value }),\n    (error) => ({ error }),\n  );\n\n  expect(outcome).toStrictEqual({ value: { result: \"main-result\" } });\n});\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 src/types.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3941,
+   "tokens": {
+    "prompt": 1361,
+    "completion": 3142,
+    "total": 4503
+   },
+   "tokens_per_second": 797.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 src/command.ts",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 13499,
+   "tokens": {
+    "prompt": 1826,
+    "completion": 14003,
+    "total": 15829
+   },
+   "tokens_per_second": 1037.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 8290,
+   "tokens": {
+    "prompt": 1671,
+    "completion": 8359,
+    "total": 10030
+   },
+   "tokens_per_second": 1008.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 10575,
+   "tokens": {
+    "prompt": 1671,
+    "completion": 12501,
+    "total": 14172
+   },
+   "tokens_per_second": 1182.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3297,
+   "tokens": {
+    "prompt": 3174,
+    "completion": 1846,
+    "total": 5020
+   },
+   "tokens_per_second": 559.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 6558,
+   "tokens": {
+    "prompt": 2990,
+    "completion": 730,
+    "total": 3720
+   },
+   "tokens_per_second": 111.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 7874,
+   "tokens": {
+    "prompt": 2862,
+    "completion": 5850,
+    "total": 8712
+   },
+   "tokens_per_second": 743.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 9431,
+   "tokens": {
+    "prompt": 2872,
+    "completion": 5137,
+    "total": 8009
+   },
+   "tokens_per_second": 544.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 9943,
+   "tokens": {
+    "prompt": 2880,
+    "completion": 5083,
+    "total": 7963
+   },
+   "tokens_per_second": 511.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 11136,
+   "tokens": {
+    "prompt": 2871,
+    "completion": 9184,
+    "total": 12055
+   },
+   "tokens_per_second": 824.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 11285,
+   "tokens": {
+    "prompt": 2869,
+    "completion": 7737,
+    "total": 10606
+   },
+   "tokens_per_second": 685.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 11772,
+   "tokens": {
+    "prompt": 2870,
+    "completion": 10439,
+    "total": 13309
+   },
+   "tokens_per_second": 886.8,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #1 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 11921,
+   "tokens": {
+    "prompt": 2981,
+    "completion": 785,
+    "total": 3766
+   },
+   "tokens_per_second": 65.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 12107,
+   "tokens": {
+    "prompt": 2733,
+    "completion": 1485,
+    "total": 4218
+   },
+   "tokens_per_second": 122.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #4 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 12169,
+   "tokens": {
+    "prompt": 2871,
+    "completion": 8476,
+    "total": 11347
+   },
+   "tokens_per_second": 696.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 12695,
+   "tokens": {
+    "prompt": 2871,
+    "completion": 6487,
+    "total": 9358
+   },
+   "tokens_per_second": 511.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 14268,
+   "tokens": {
+    "prompt": 2878,
+    "completion": 9520,
+    "total": 12398
+   },
+   "tokens_per_second": 667.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #6 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 14915,
+   "tokens": {
+    "prompt": 2869,
+    "completion": 9431,
+    "total": 12300
+   },
+   "tokens_per_second": 632.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 15308,
+   "tokens": {
+    "prompt": 2870,
+    "completion": 8302,
+    "total": 11172
+   },
+   "tokens_per_second": 542.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 15725,
+   "tokens": {
+    "prompt": 2879,
+    "completion": 10100,
+    "total": 12979
+   },
+   "tokens_per_second": 642.3,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 16677,
+   "tokens": {
+    "prompt": 2870,
+    "completion": 10944,
+    "total": 13814
+   },
+   "tokens_per_second": 656.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 17396,
+   "tokens": {
+    "prompt": 2870,
+    "completion": 11577,
+    "total": 14447
+   },
+   "tokens_per_second": 665.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #7 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 18044,
+   "tokens": {
+    "prompt": 2879,
+    "completion": 11073,
+    "total": 13952
+   },
+   "tokens_per_second": 613.7,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #2 lane 3",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 19785,
+   "tokens": {
+    "prompt": 2737,
+    "completion": 2695,
+    "total": 5432
+   },
+   "tokens_per_second": 136.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #3 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 29737,
+   "tokens": {
+    "prompt": 2725,
+    "completion": 4039,
+    "total": 6764
+   },
+   "tokens_per_second": 135.8,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 75,
+   "before": "          if (!subCommand) {",
+   "after": "          if (subCommand) {",
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 84,
+   "before": "        } else if (!cmd.run) {",
+   "after": "        } else if (cmd.run) {",
+   "file": "src/command.ts",
+   "module": "src/command.ts",
+   "status": "missed"
+  },
+  {
+   "id": 2,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default: Resolvable<string>;",
+   "why": "Removing the optional marker makes every command require a default, breaking commands that omit it.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  },
+  {
+   "id": 3,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: string;",
+   "why": "Dropping Resolvable prevents promises and resolver functions from being used as defaults.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  },
+  {
+   "id": 4,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Resolvable<number>;",
+   "why": "The default command is typed as a number instead of a command-name string.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  },
+  {
+   "id": 5,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Resolvable<string[]>;",
+   "why": "The default is typed as an array of strings instead of a single default command name.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  default?: Awaitable<string>;",
+   "why": "Using Awaitable instead of Resolvable requires a function and rejects plain or promised string defaults.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  },
+  {
+   "id": 7,
+   "line": 102,
+   "before": "  default?: Resolvable<string>;",
+   "after": "  defaults?: Resolvable<string>;",
+   "why": "Renaming the field to defaults breaks consumers expecting the default property.",
+   "smart": true,
+   "file": "src/types.ts",
+   "module": "src/types.ts",
+   "status": "missed"
+  }
+ ],
+ "status": "completed",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": false,
+  "stage": null
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 0,
+  "verified_tests": 1
+ },
+ "first_verified_ms": 5190,
+ "total_ms": 65592
+}

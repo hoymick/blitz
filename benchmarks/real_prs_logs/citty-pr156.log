@@ -1,0 +1,83 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/citty-pr156 ·
+2 source file(s) · 6 test file(s) · diff vs 
+033daea3c9fb9c1efebf95e95ce694ed8b0ab924 (137 changed lines)
+· Installing dependencies with pnpm@10.33.0 (pnpm-lock.yaml) into cache 
+7c1ca192c665a1be (once)…
+· node_modules ready in 7.8s
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+✓ baseline green: 109 tests in 3.4s
+· Asking Nexus for smart mutants in 2 file(s)…
+  #1 src/command.ts:84 ✅ verified · 1 attempts
+  #4 src/types.ts:102 ✗ no verified test · 3 attempts
+  #6 src/types.ts:102 ✗ no verified test · 3 attempts
+  #5 src/types.ts:102 ✗ no verified test · 3 attempts
+  #7 src/types.ts:102 ✗ no verified test · 3 attempts
+  #2 src/types.ts:102 ✗ no verified test · 3 attempts
+  #3 src/types.ts:102 ✗ no verified test · 3 attempts
+
+                           Mutants your tests missed                            
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ where             ┃ before → after         ┃ status ┃ why / breaking input   ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ src/command.ts:84 │ } else if (!cmd.run) { │ fixed  │ The existing tests     │
+│                   │ } else if (cmd.run) {  │        │ only exercise explicit │
+│                   │                        │        │ subcommands and        │
+│                   │                        │        │ commands without       │
+│                   │                        │        │ subcommands, never a   │
+│                   │                        │        │ parent command that    │
+│                   │                        │        │ has both subcommands   │
+│                   │                        │        │ and its own `run`      │
+│                   │                        │        │ handler with no        │
+│                   │                        │        │ subcommand specified.  │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 Removing the        │
+│                   │ Resolvable<string>;    │        │ optional marker makes  │
+│                   │ default:               │        │ every command require  │
+│                   │ Resolvable<string>;    │        │ a default, breaking    │
+│                   │                        │        │ commands that omit it. │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 Dropping Resolvabl… │
+│                   │ Resolvable<string>;    │        │ prevents promises and  │
+│                   │ default?: string;      │        │ resolver functions     │
+│                   │                        │        │ from being used as     │
+│                   │                        │        │ defaults.              │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 The default comman… │
+│                   │ Resolvable<string>;    │        │ is typed as a number   │
+│                   │ default?:              │        │ instead of a           │
+│                   │ Resolvable<number>;    │        │ command-name string.   │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 The default is      │
+│                   │ Resolvable<string>;    │        │ typed as an array of   │
+│                   │ default?:              │        │ strings instead of a   │
+│                   │ Resolvable<string[]>;  │        │ single default command │
+│                   │                        │        │ name.                  │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 Using Awaitable     │
+│                   │ Resolvable<string>;    │        │ instead of Resolvable  │
+│                   │ default?:              │        │ requires a function    │
+│                   │ Awaitable<string>;     │        │ and rejects plain or   │
+│                   │                        │        │ promised string        │
+│                   │                        │        │ defaults.              │
+│ src/types.ts:102  │ default?:              │ missed │ 🧠 Renaming the field  │
+│                   │ Resolvable<string>;    │        │ to defaults breaks     │
+│                   │ defaults?:             │        │ consumers expecting    │
+│                   │ Resolvable<string>;    │        │ the default property.  │
+└───────────────────┴────────────────────────┴────────┴────────────────────────┘
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 12% → 25%                                                              │
+│ 1 caught · 7 missed · 0 timeout · 8 mutants (6 🧠 AI) · judged in 2.6s       │
+│ first verified test at 5.2s (complete run: 65.6s)                            │
+│ 🐝 swarm 3 × 7 bugs = 21 attempts in 31.2s (parallel fan-out: 282.0s of      │
+│ summed call time in 31.2s) · 1 verified tests · explain 0.4s · re-score 2.8s │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step          ┃ calls ┃ models                     ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ smart mutants │     2 │ deepseek-v4p1-flash-1214-… │   8720 │  13021 │   983 │
+│ regression    │     2 │ deepseek-v4p1-flash-1214-… │   9432 │  10460 │  1106 │
+│ swarm         │    21 │ deepseek-v4p1-flash-1214-… │  12169 │  19785 │   500 │
+│               │       │ glm-5p3                    │        │        │       │
+└───────────────┴───────┴────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out/citty-pr156.json
+done in 65.6s

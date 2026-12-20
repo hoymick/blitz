@@ -178,6 +178,11 @@ comparisons only: Blitz 10/28 case-runs** (4/9 + 2/9 + 4/10), plain AI one call 
 six calls 6/9, plain AI same budget 3/19 (rounds 2 + 3: Blitz 6/19 vs 3/19). Details:
 [docs/results.md](docs/results.md).
 
+**Real-world check — Blitz on 10 recently merged open-source PRs** (frozen list, the PR bot's
+default command): 5 of 10 ran to a result (5 stopped at setup/baseline before any AI call, reasons
+published); of those 5, 4 had at least one mutant the tests missed and 1 was clean; useful hits on
+pathe and citty, weak ones published too: [docs/real-prs.md](docs/real-prs.md).
+
 **Across Python, TypeScript and Rust** (bugs caught, strict):
 
 | Language · run | Blitz | Plain AI, 1 call | Plain AI, 6 calls | Plain AI, same tokens | Blitz wins–losses vs 6 calls |

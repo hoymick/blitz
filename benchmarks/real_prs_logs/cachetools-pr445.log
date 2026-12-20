@@ -1,0 +1,27 @@
+
+--- stderr ---
+📁 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/cachetools-pr445
+· 1 source file(s) · 13 test file(s) · diff vs 
+eba200635273fe45b67e669b84cb45f995b27c24 (36 changed lines)
+· Creating venv 8d6826ebaa45b9a3 and installing 0 deps + pytest…
+· Venv ready in 16.1s
+· Workspace ready: 8 worker copies
+· Running the baseline test suite…
+✓ baseline green: 362 tests in 1.1s
+· Asking Nexus for smart mutants in 1 file(s)…
+
+╭─────────────────────────────────── Blitz ────────────────────────────────────╮
+│ Score 100% → 100%                                                            │
+│ 1 caught · 0 missed · 0 timeout · 1 mutants · judged in 0.8s                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                Nexus Auto calls                                
+┏━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ step       ┃ calls ┃ models                        ┃ p50 ms ┃ p95 ms ┃ tok/s ┃
+┡━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ regression │     2 │ deepseek-v4p1-flash-1214-ult… │  11382 │  12889 │   866 │
+└────────────┴───────┴───────────────────────────────┴────────┴────────┴───────┘
+JSON → 
+/private/tmp/claude-501/s/657434677696/scratchpad/realprs/out/cachetools-pr445.j
+son
+done in 65.9s

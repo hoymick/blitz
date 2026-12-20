@@ -1,0 +1,457 @@
+{
+ "measured_at": "2026-12-20T19:45:40+00:00",
+ "source": "benchmarks/real_prs_cases.json (frozen 2026-12-20, commit a21c6c4)",
+ "command": "blitz run . --diff <base_commit> --swarm 3 --max-files 10 --budget-seconds 120 --fast --regression-pass --smart --fix --json <out> (PR bot defaults, action.yml fix=comment)",
+ "runs": [
+  {
+   "id": "more-itertools-pr1338",
+   "repo": "more-itertools/more-itertools",
+   "pr": 1338,
+   "url": "https://github.com/more-itertools/more-itertools/pull/1338",
+   "title": "Fix replace() leaking a padding value for an empty iterable (#1336)",
+   "merged_at": "2026-12-10T21:51:33Z",
+   "merge_commit": "745d91d9c7f01080a4aa572797846fbdd3aad25c",
+   "base_commit": "a4e162b0ae81863dbd06843d71966ebda6270b89",
+   "language": "python",
+   "source_files": [
+    "more_itertools/more.py"
+   ],
+   "wall_s": 122.0,
+   "exit": 0,
+   "status": "incomplete",
+   "score_before": 90,
+   "tested": 10,
+   "caught": 9,
+   "missed": 1,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 90,
+   "adjusted_after": 90,
+   "likely_equivalent": 0,
+   "first_verified_ms": 19308,
+   "verified_tests": 2,
+   "unique_tests": 1,
+   "regression_pass": true,
+   "rescore_skipped": true,
+   "deferred": 0,
+   "budget_expired": true,
+   "budget_stage": "fix",
+   "ai_error": null,
+   "calls": 3,
+   "tokens": 93027,
+   "est_cost_usd": 0.12,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "more_itertools/more.py",
+     "line": 3512,
+     "before": "    it = chain(iterable, repeat(_marker, window_size - 1))",
+     "after": "    it = chain(iterable, repeat(_marker, window_size + 1))"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 3,
+     "file": "more_itertools/more.py",
+     "line": 3512,
+     "reason": "The existing tests only use ordinary integer window sizes, for which the extra padding markers become all-marker windows that `replace()` silently skips, so they never check the exact number of windows produced."
+    },
+    {
+     "id": "regression",
+     "file": "more_itertools/more.py",
+     "line": 3504,
+     "reason": "one-shot regression test for the changed behaviour"
+    }
+   ]
+  },
+  {
+   "id": "toolz-pr634",
+   "repo": "pytoolz/toolz",
+   "pr": 634,
+   "url": "https://github.com/pytoolz/toolz/pull/634",
+   "title": "Expose combined `__annotations__` on composed functions (#496)",
+   "merged_at": "2026-09-17T17:53:32Z",
+   "merge_commit": "a1e25cbd2c398b534f0736f5838e416202b0cb28",
+   "base_commit": "80ddcb3e104eda18838a2e7f7a10b9dc4e8086a8",
+   "language": "python",
+   "source_files": [
+    "toolz/functoolz.py"
+   ],
+   "wall_s": 4.4,
+   "exit": 2,
+   "status": "failed_setup",
+   "reason": "baseline fail: project version comes from git tags (setuptools-git-versioning); Blitz installs metadata from a temp copy without .git, so toolz.__version__ = 0.0.1 and the project's own test_has_version fails"
+  },
+  {
+   "id": "boltons-pr610",
+   "repo": "mahmoud/boltons",
+   "pr": 610,
+   "url": "https://github.com/mahmoud/boltons/pull/610",
+   "title": "October PR sweep follow-up: #482, #483, #605, #607, #608",
+   "merged_at": "2026-10-25T23:42:41Z",
+   "merge_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+   "base_commit": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "language": "python",
+   "source_files": [
+    "boltons/dictutils.py",
+    "boltons/fileutils.py",
+    "boltons/ioutils.py",
+    "boltons/timeutils.py",
+    "boltons/urlutils.py"
+   ],
+   "wall_s": 118.9,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 64,
+   "tested": 14,
+   "caught": 9,
+   "missed": 3,
+   "skipped": 0,
+   "timeouts": 2,
+   "score_after": 79,
+   "adjusted_after": 79,
+   "likely_equivalent": 0,
+   "first_verified_ms": 4415,
+   "verified_tests": 2,
+   "unique_tests": 2,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 13,
+   "tokens": 136115,
+   "est_cost_usd": 0.18,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "boltons/ioutils.py",
+     "line": 464,
+     "before": "        if length == 0:",
+     "after": "        if length != 0:"
+    },
+    {
+     "file": "boltons/urlutils.py",
+     "line": 1229,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = iter(E.items(multi=False))"
+    },
+    {
+     "file": "boltons/dictutils.py",
+     "line": 325,
+     "before": "            iterator = iter(E.items(multi=True))",
+     "after": "            iterator = E.iteritems(multi=True)"
+    },
+    {
+     "file": "boltons/timeutils.py",
+     "line": 118,
+     "before": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/python-dateutil>`__",
+     "after": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/dateutil>`__"
+    },
+    {
+     "file": "boltons/timeutils.py",
+     "line": 119,
+     "before": "    package for loose parsing and more.",
+     "after": "    package for strict parsing and more."
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 12,
+     "file": "boltons/timeutils.py",
+     "line": 118,
+     "reason": "The existing tests only exercise `isoparse` return values and never check the documentation URL embedded in its docstring."
+    },
+    {
+     "id": 13,
+     "file": "boltons/timeutils.py",
+     "line": 119,
+     "reason": "The existing tests only exercise `isoparse`'s return values and never check its documented guidance, so a docstring-only change goes undetected."
+    }
+   ]
+  },
+  {
+   "id": "click-pr3929",
+   "repo": "pallets/click",
+   "pr": 3929,
+   "url": "https://github.com/pallets/click/pull/3929",
+   "title": "Remove deprecations 9.0",
+   "merged_at": "2026-12-10T00:37:22Z",
+   "merge_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+   "base_commit": "4f776f287abe8ccccad8085ecfd8e1dbf33466f0",
+   "language": "python",
+   "source_files": [
+    "src/click/__init__.py",
+    "src/click/core.py",
+    "src/click/testing.py",
+    "src/click/utils.py"
+   ],
+   "wall_s": 2.3,
+   "exit": 2,
+   "status": "failed_setup",
+   "reason": "no_changes: the PR only deletes deprecated code (230 deleted lines, 0 added/modified source lines) - nothing to mutate on the changed lines"
+  },
+  {
+   "id": "humanize-pr514",
+   "repo": "python-humanize/humanize",
+   "pr": 514,
+   "url": "https://github.com/python-humanize/humanize/pull/514",
+   "title": "Fix untranslated `filesize` units and compile catalogs in tox",
+   "merged_at": "2026-11-12T11:18:13Z",
+   "merge_commit": "874eeb7ae265dc92192e42520940378d3869817c",
+   "base_commit": "2ee2a831701860f8c8bd91e205116d74fb4a37c6",
+   "language": "python",
+   "source_files": [
+    "src/humanize/filesize.py"
+   ],
+   "wall_s": 4.3,
+   "exit": 2,
+   "status": "failed_setup",
+   "reason": "baseline fail: humanize/_version.py is generated at build time (hatch-vcs) in the temp build copy, not in the workspace copy imported at test time (ModuleNotFoundError)"
+  },
+  {
+   "id": "cachetools-pr445",
+   "repo": "tkem/cachetools",
+   "pr": 445,
+   "url": "https://github.com/tkem/cachetools/pull/445",
+   "title": "Restore autospec calls to @cachedmethod decorated methods",
+   "merged_at": "2026-10-19T17:13:58Z",
+   "merge_commit": "95e6addbd82afd75f81cb5650f32f6d74af2f1f9",
+   "base_commit": "eba200635273fe45b67e669b84cb45f995b27c24",
+   "language": "python",
+   "source_files": [
+    "src/cachetools/_descriptor.py"
+   ],
+   "wall_s": 66.5,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 100,
+   "tested": 1,
+   "caught": 1,
+   "missed": 0,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 100,
+   "adjusted_after": null,
+   "likely_equivalent": 0,
+   "first_verified_ms": null,
+   "verified_tests": 0,
+   "unique_tests": null,
+   "regression_pass": false,
+   "rescore_skipped": null,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 2,
+   "tokens": 25510,
+   "est_cost_usd": 0.03,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast"
+   ],
+   "missed_mutants": [],
+   "verified_list": []
+  },
+  {
+   "id": "pathe-pr241",
+   "repo": "unjs/pathe",
+   "pr": 241,
+   "url": "https://github.com/unjs/pathe/pull/241",
+   "title": "fix!: align dirname/parse/extname with node for consecutive & trailing slashes",
+   "merged_at": "2026-07-04T12:33:17Z",
+   "merge_commit": "14928279dca5ff27287086256c361378fc12e429",
+   "base_commit": "a8b484075fed602ac68080e93f253cf0bf30e239",
+   "language": "typescript",
+   "source_files": [
+    "src/_path.ts"
+   ],
+   "wall_s": 60.6,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 93,
+   "tested": 14,
+   "caught": 13,
+   "missed": 1,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 100,
+   "adjusted_after": 100,
+   "likely_equivalent": 0,
+   "first_verified_ms": 5889,
+   "verified_tests": 1,
+   "unique_tests": 1,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 6,
+   "tokens": 76739,
+   "est_cost_usd": 0.1,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/_path.ts",
+     "line": 284,
+     "before": "  if (dir === \".\" && !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {",
+     "after": "  if (dir === \".\" || !normalizeWindowsPath(p).replace(/\\/+$/, \"\").includes(\"/\")) {"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 7,
+     "file": "src/_path.ts",
+     "line": 284,
+     "reason": "Existing tests never check `parse().dir` for a relative path like `\"./myfile.html\"` where `dirname()` returns `\".\"` but the path still contains a slash."
+    }
+   ]
+  },
+  {
+   "id": "citty-pr156",
+   "repo": "unjs/citty",
+   "pr": 156,
+   "url": "https://github.com/unjs/citty/pull/156",
+   "title": "feat(default): support default sub command",
+   "merged_at": "2026-04-01T18:16:23Z",
+   "merge_commit": "f40f1a25dbf269aa827543ae1a958046a98d65a8",
+   "base_commit": "033daea3c9fb9c1efebf95e95ce694ed8b0ab924",
+   "language": "typescript",
+   "source_files": [
+    "src/command.ts",
+    "src/types.ts"
+   ],
+   "wall_s": 66.1,
+   "exit": 0,
+   "status": "completed",
+   "score_before": 12,
+   "tested": 8,
+   "caught": 1,
+   "missed": 7,
+   "skipped": 0,
+   "timeouts": 0,
+   "score_after": 25,
+   "adjusted_after": 25,
+   "likely_equivalent": 0,
+   "first_verified_ms": 5190,
+   "verified_tests": 1,
+   "unique_tests": 1,
+   "regression_pass": false,
+   "rescore_skipped": false,
+   "deferred": 0,
+   "budget_expired": false,
+   "budget_stage": null,
+   "ai_error": null,
+   "calls": 25,
+   "tokens": 245875,
+   "est_cost_usd": 0.28,
+   "models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "glm-5p3"
+   ],
+   "missed_mutants": [
+    {
+     "file": "src/command.ts",
+     "line": 84,
+     "before": "        } else if (!cmd.run) {",
+     "after": "        } else if (cmd.run) {"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default: Resolvable<string>;"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: string;"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Resolvable<number>;"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Resolvable<string[]>;"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  default?: Awaitable<string>;"
+    },
+    {
+     "file": "src/types.ts",
+     "line": 102,
+     "before": "  default?: Resolvable<string>;",
+     "after": "  defaults?: Resolvable<string>;"
+    }
+   ],
+   "verified_list": [
+    {
+     "id": 1,
+     "file": "src/command.ts",
+     "line": 84,
+     "reason": "The existing tests only exercise explicit subcommands and commands without subcommands, never a parent command that has both subcommands and its own `run` handler with no subcommand specified."
+    }
+   ]
+  },
+  {
+   "id": "ohash-pr195",
+   "repo": "unjs/ohash",
+   "pr": 195,
+   "url": "https://github.com/unjs/ohash/pull/195",
+   "title": "perf(diff): fused single-pass traversal",
+   "merged_at": "2026-08-14T12:03:34Z",
+   "merge_commit": "b08d2807224e79876f81f11d7527ad514261d41a",
+   "base_commit": "a9e658cb6f895c83890a4dca4296440773f14dc4",
+   "language": "typescript",
+   "source_files": [
+    "src/utils/diff.ts"
+   ],
+   "wall_s": 3.3,
+   "exit": 2,
+   "status": "failed_setup",
+   "reason": "baseline fail: test/bundle.test.ts builds the package with esbuild and resolves its own name 'ohash/crypto', which needs the package installed/linked in node_modules"
+  },
+  {
+   "id": "rou3-pr246",
+   "repo": "h3js/rou3",
+   "pr": 246,
+   "url": "https://github.com/h3js/rou3/pull/246",
+   "title": "fix(router)!: resolve `.` / `..` segments in patterns like URLPattern",
+   "merged_at": "2026-10-02T19:39:41Z",
+   "merge_commit": "e88eced5184c28d472e0b7bc345ea0067a6dfa7a",
+   "base_commit": "0215ea48790939830454660162a09da88d6b4389",
+   "language": "typescript",
+   "source_files": [
+    "src/_group-delimiters.ts",
+    "src/operations/_utils.ts",
+    "src/operations/add.ts",
+    "src/operations/remove.ts",
+    "src/regexp-to-route.ts",
+    "src/regexp.ts"
+   ],
+   "wall_s": 28.2,
+   "exit": 2,
+   "status": "failed_setup",
+   "reason": "baseline fail: test/find-all.test.ts throws 'toMatchFileSnapshot cannot be used without test context' (unhandled rejection) under Blitz's vitest run"
+  }
+ ]
+}

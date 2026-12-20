@@ -1,0 +1,184 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/cachetools-pr445",
+  "src_roots": [
+   "src"
+  ],
+  "sources": [
+   "src/cachetools/_descriptor.py"
+  ],
+  "tests": [
+   "tests/test_cache.py",
+   "tests/test_cached.py",
+   "tests/test_cachedmethod.py",
+   "tests/test_classmethod.py",
+   "tests/test_fifo.py",
+   "tests/test_func.py",
+   "tests/test_keys.py",
+   "tests/test_lfu.py",
+   "tests/test_lru.py",
+   "tests/test_rr.py",
+   "tests/test_threading.py",
+   "tests/test_tlru.py",
+   "tests/test_ttl.py"
+  ],
+  "conftests": [],
+  "configs": [
+   "pyproject.toml",
+   "tox.ini"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "eba200635273fe45b67e669b84cb45f995b27c24",
+   "lines": {
+    "src/cachetools/_descriptor.py": [
+     99,
+     100,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ],
+    "tests/test_cachedmethod.py": [
+     779,
+     780,
+     781,
+     782,
+     805,
+     806,
+     807,
+     808,
+     809,
+     810,
+     811,
+     812,
+     813,
+     814
+    ]
+   }
+  },
+  "baseline_ms": 1123
+ },
+ "run": {
+  "score": 100,
+  "total": 1,
+  "caught": 1,
+  "missed": 0,
+  "timeouts": 0,
+  "uncompiled": 0,
+  "skipped": 0,
+  "tested": 1,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 0,
+  "run_ms": 817,
+  "by_file": {
+   "src/cachetools/_descriptor.py": {
+    "total": 1,
+    "caught": 1
+   }
+  },
+  "smart_ms": 21964
+ },
+ "fix": {
+  "results": [],
+  "new_test_files": {},
+  "new_tests_text": "",
+  "score_before": 100,
+  "score_after": 100,
+  "swarm": null,
+  "phases": {},
+  "ai_calls": [],
+  "likely_equivalent": 0,
+  "deferred": 0,
+  "status": "completed",
+  "first_verified_ms": null,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test passes on the original code and on every mutant of the changed lines, so it does not pin the changed behaviour.",
+   "ms": 24887
+  },
+  "duplicates_removed": 0
+ },
+ "calls": [
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 13057,
+   "tokens": {
+    "prompt": 2893,
+    "completion": 10812,
+    "total": 13705
+   },
+   "tokens_per_second": 828.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 9707,
+   "tokens": {
+    "prompt": 2893,
+    "completion": 8912,
+    "total": 11805
+   },
+   "tokens_per_second": 918.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 118,
+   "before": "        if not args:",
+   "after": "        if args:",
+   "file": "src/cachetools/_descriptor.py",
+   "module": "cachetools._descriptor",
+   "status": "caught"
+  }
+ ],
+ "status": "completed",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": false,
+  "stage": null
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 0,
+  "verified_tests": 0
+ },
+ "first_verified_ms": null,
+ "total_ms": 65766
+}

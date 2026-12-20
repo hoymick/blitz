@@ -1,0 +1,50 @@
+
+--- stderr ---
+📁 /private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/rou3-pr246 · 
+6 source file(s) · 15 test file(s) · diff vs 
+0215ea48790939830454660162a09da88d6b4389 (318 changed lines)
+· Installing dependencies with pnpm@11.26.0 (pnpm-lock.yaml) into cache 
+854de30e498e366d (once)…
+· node_modules ready in 17.2s
+· Workspace ready: 6 worker copies
+· Running the baseline test suite (vitest)…
+✗ The project's tests don't pass before mutation (baseline fail). Fix them 
+first.
+./../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_modules/vites
+t/dist/chunks/run.C5UmxDPh.js:2783:20
+
+This error originated in "test/find-all.test.ts" test file. It doesn't mean the 
+error was thrown inside the file itself, but while it was running.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: 'toMatchFileSnapshot' cannot be used without test context
+ ❯ getTest 
+../../../../../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_mod
+ules/vitest/dist/chunks/index.m3L2HgmY.js:7710:19
+ ❯ toMatchFileSnapshotImpl 
+../../../../../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_mod
+ules/vitest/dist/chunks/index.m3L2HgmY.js:7848:33
+ ❯ Proxy.<anonymous> 
+../../../../../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_mod
+ules/vitest/dist/chunks/index.m3L2HgmY.js:7730:25
+ ❯ Proxy.methodWrapper 
+../../../../../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_mod
+ules/chai/index.js:1700:25
+ ❯ test/find.test.ts:64:7
+     62|     await expect(
+     63|       (await format("snapshot.mjs", compiledLookup.toString())).code,
+     64|     ).toMatchFileSnapshot(".snapshot/compiled-jit.mjs");
+       |       ^
+     65|
+     66|     await expect(
+ ❯ 
+../../../../../../../../Users/user/.blitz/node_modules/854de30e498e366d/node_mod
+ules/vitest/dist/chunks/run.C5UmxDPh.js:2783:20
+
+This error originated in "test/find.test.ts" test file. It doesn't mean the 
+error was thrown inside the file itself, but while it was running.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+
+done in 27.9s

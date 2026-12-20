@@ -1,0 +1,916 @@
+{
+ "project": {
+  "root": "/private/tmp/claude-501/s/657434677696/scratchpad/realprs/repos/boltons-pr610",
+  "src_roots": [
+   "."
+  ],
+  "sources": [
+   "boltons/dictutils.py",
+   "boltons/fileutils.py",
+   "boltons/ioutils.py",
+   "boltons/timeutils.py",
+   "boltons/urlutils.py"
+  ],
+  "tests": [
+   "tests/test_cacheutils.py",
+   "tests/test_debugutils_trace.py",
+   "tests/test_dictutils.py",
+   "tests/test_ecoutils.py",
+   "tests/test_excutils.py",
+   "tests/test_fileutils.py",
+   "tests/test_formatutils.py",
+   "tests/test_funcutils.py",
+   "tests/test_funcutils_fb.py",
+   "tests/test_funcutils_fb_py3.py",
+   "tests/test_gcutils.py",
+   "tests/test_ioutils.py",
+   "tests/test_iterutils.py",
+   "tests/test_jsonutils.py",
+   "tests/test_listutils.py",
+   "tests/test_mathutils.py",
+   "tests/test_namedutils.py",
+   "tests/test_pathutils.py",
+   "tests/test_queueutils.py",
+   "tests/test_setutils.py",
+   "tests/test_socketutils.py",
+   "tests/test_statsutils.py",
+   "tests/test_statsutils_histogram.py",
+   "tests/test_strutils.py",
+   "tests/test_tableutils.py",
+   "tests/test_tbutils.py",
+   "tests/test_tbutils_parsed_exc.py",
+   "tests/test_timeutils.py",
+   "tests/test_typeutils.py",
+   "tests/test_urlutils.py"
+  ],
+  "conftests": [
+   "tests/conftest.py"
+  ],
+  "configs": [
+   "pyproject.toml",
+   "setup.cfg",
+   "tox.ini"
+  ],
+  "requirements": [],
+  "testpaths": null,
+  "include_matches": null,
+  "diff": {
+   "ref": "fe1ce8bcc4df6f76cba8fbcd1559fa774c34b334",
+   "lines": {
+    "boltons/dictutils.py": [
+     325
+    ],
+    "boltons/fileutils.py": [
+     721,
+     722,
+     723
+    ],
+    "boltons/ioutils.py": [
+     464,
+     465,
+     466
+    ],
+    "boltons/timeutils.py": [
+     118,
+     119
+    ],
+    "boltons/urlutils.py": [
+     1229
+    ],
+    "tests/test_dictutils.py": [
+     225,
+     226,
+     227,
+     228,
+     229,
+     230,
+     231,
+     232,
+     233
+    ],
+    "tests/test_fileutils.py": [
+     144,
+     152,
+     156,
+     161,
+     169,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183
+    ],
+    "tests/test_ioutils.py": [
+     377,
+     378,
+     379,
+     380,
+     381,
+     382,
+     383,
+     384,
+     385,
+     386,
+     387,
+     388
+    ]
+   }
+  },
+  "baseline_ms": 6181
+ },
+ "run": {
+  "score": 64,
+  "total": 14,
+  "caught": 9,
+  "missed": 3,
+  "timeouts": 2,
+  "uncompiled": 0,
+  "skipped": 0,
+  "tested": 14,
+  "deferred": 0,
+  "budget_expired": false,
+  "status": "completed",
+  "smart": 8,
+  "run_ms": 35820,
+  "by_file": {
+   "boltons/dictutils.py": {
+    "total": 7,
+    "caught": 6
+   },
+   "boltons/fileutils.py": {
+    "total": 2,
+    "caught": 2
+   },
+   "boltons/ioutils.py": {
+    "total": 2,
+    "caught": 1
+   },
+   "boltons/urlutils.py": {
+    "total": 1,
+    "caught": 0
+   },
+   "boltons/timeutils.py": {
+    "total": 2,
+    "caught": 0
+   }
+  },
+  "smart_ms": 23829
+ },
+ "fix": {
+  "results": [
+   {
+    "id": 5,
+    "line": 1229,
+    "before": "            iterator = iter(E.items(multi=True))",
+    "after": "            iterator = iter(E.items(multi=False))",
+    "file": "boltons/urlutils.py",
+    "module": "boltons.urlutils",
+    "smart": false,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": false,
+    "test_code": "def test_blitz_5_update_extend_self_keeps_empty_and_repeated_values():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', ''), ('a', '2')])\n    params.update_extend(params)\n\n    assert params.getlist('a') == ['', '2', '', '2']",
+    "reason": "The existing tests never call `update_extend` with the dictionary itself as the argument, so the `E is self` branch (the only code path using `items(multi=True)`) is never executed.",
+    "why_matters": "A user calling `omd.update_extend(omd)` to duplicate all entries would only get one extra value per key (the last one) instead of every value, silently losing the repeated values.",
+    "attempts": 3,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7870,
+    "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 6397,
+      "verified": false,
+      "detail": "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_5_update_extend_self():\n    # update_extend(omd) hits the `E is self` branch, which must iterate\n    # over *all* items (multi=True), not just one per key.\n    omd = QueryParamDict([('a', '1'), ('a', '2'), ('b', '3')])\n    omd.update_extend(omd)\n\n    # every original value must be re-added, including duplicates\n    assert omd.getlist('a') == ['1', '2', '1', '2']\n    assert omd.getlist('b') == ['3', '3']\n    assert len(omd.iteritems(multi=True)) == 6",
+      "calls": 1,
+      "rejections": [
+       "The new test does not pass on the ORIGINAL code (pytest status: fail). pytest output:"
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 1,
+      "angle": "exact equality",
+      "temperature": 0.55,
+      "model": "glm-5p3",
+      "note": null,
+      "ms": 7865,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "from boltons.urlutils import QueryParamDict\n\n\ndef test_blitz_5_update_extend_self_preserves_all_values():\n    omd = QueryParamDict([('a', 1), ('a', 2), ('b', 3)])\n    omd.update_extend(omd)\n    assert omd.getlist('a') == [1, 2, 1, 2]\n    assert omd.getlist('b') == [3, 3]\n    assert len(omd) == 2",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     },
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 6375,
+      "verified": false,
+      "detail": "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently.",
+      "metrics": null,
+      "test_code": "def test_blitz_5_update_extend_self_keeps_empty_and_repeated_values():\n    from boltons.urlutils import QueryParamDict\n\n    params = QueryParamDict([('a', ''), ('a', '2')])\n    params.update_extend(params)\n\n    assert params.getlist('a') == ['', '2', '', '2']",
+      "calls": 1,
+      "rejections": [
+       "The new test still passes on the MUTANT code, so it does not catch the bug. Make sure it checks a value where the original and the mutated line behave differently."
+      ],
+      "compile_retried": false
+     }
+    ],
+    "winner": null,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 12,
+    "line": 118,
+    "before": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/python-dateutil>`__",
+    "after": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/dateutil>`__",
+    "file": "boltons/timeutils.py",
+    "module": "boltons.timeutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_12_isoparse_doc_url():\n    from boltons.timeutils import isoparse\n\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'https://pypi.python.org/pypi/python-dateutil' in doc",
+    "reason": "The existing tests only exercise `isoparse` return values and never check the documentation URL embedded in its docstring.",
+    "why_matters": "Users following the `isoparse` documentation link for `dateutil` would be sent to the wrong PyPI URL instead of the intended `python-dateutil` package.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5446,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 0,
+      "angle": "boundary value",
+      "temperature": 0.2,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 5435,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 5,
+       "asserts": 2,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_12_isoparse_doc_url():\n    from boltons.timeutils import isoparse\n\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'https://pypi.python.org/pypi/python-dateutil' in doc",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 0,
+    "breaking": null,
+    "equivalence": null
+   },
+   {
+    "id": 13,
+    "line": 119,
+    "before": "    package for loose parsing and more.",
+    "after": "    package for strict parsing and more.",
+    "file": "boltons/timeutils.py",
+    "module": "boltons.timeutils",
+    "smart": true,
+    "security": false,
+    "kind": null,
+    "impact": null,
+    "verified": true,
+    "test_code": "def test_blitz_13_isoparse_docstring_loose_parsing():\n    from boltons.timeutils import isoparse\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'loose parsing' in doc\n    assert 'strict parsing' not in doc",
+    "reason": "The existing tests only exercise `isoparse`'s return values and never check its documented guidance, so a docstring-only change goes undetected.",
+    "why_matters": "Users reading the docs would be misled into thinking `dateutil` is recommended for strict parsing when the module actually points them to `dateutil` for loose parsing and `iso8601` for strict parsing.",
+    "attempts": 1,
+    "model_used": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4402,
+    "detail": null,
+    "lanes": [
+     {
+      "lane": 2,
+      "angle": "error case",
+      "temperature": 0.9,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "note": null,
+      "ms": 4393,
+      "verified": true,
+      "detail": null,
+      "metrics": {
+       "lines": 6,
+       "asserts": 3,
+       "nondeterministic": false,
+       "clear_name": true
+      },
+      "test_code": "def test_blitz_13_isoparse_docstring_loose_parsing():\n    from boltons.timeutils import isoparse\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'loose parsing' in doc\n    assert 'strict parsing' not in doc",
+      "calls": 1,
+      "rejections": [],
+      "compile_retried": false
+     }
+    ],
+    "winner": 2,
+    "breaking": null,
+    "equivalence": null
+   }
+  ],
+  "duplicates_removed": 0,
+  "regression_pass": {
+   "verified": false,
+   "detail": "The regression test passes on the original code and on every mutant of the changed lines, so it does not pin the changed behaviour.",
+   "ms": 84699
+  },
+  "new_tests_text": "# ---- tests/test_blitz_boltons_timeutils.py ----\n\"\"\"Tests written by Blitz for `boltons.timeutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_12_isoparse_doc_url():\n    from boltons.timeutils import isoparse\n\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'https://pypi.python.org/pypi/python-dateutil' in doc\n\n\ndef test_blitz_13_isoparse_docstring_loose_parsing():\n    from boltons.timeutils import isoparse\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'loose parsing' in doc\n    assert 'strict parsing' not in doc\n",
+  "score_before": 64,
+  "score_after": 79,
+  "unique_tests": 2,
+  "caught_before": 9,
+  "caught_after": 11,
+  "adjusted_score_before": 64,
+  "adjusted_score_after": 79,
+  "likely_equivalent": 0,
+  "total_mutants": 14,
+  "total_ms": 49468,
+  "swarm": {
+   "agents": 3,
+   "bugs": 3,
+   "attempts": 9,
+   "verified_candidates": 2,
+   "wall_ms": 7872,
+   "sum_call_ms": 50975,
+   "speedup": 6.5,
+   "p50_ms": 5749,
+   "p95_ms": 6926,
+   "ultrafast_requested": false,
+   "fallback_note": null
+  },
+  "phases": {
+   "swarm_ms": 7872,
+   "explain_ms": 44,
+   "rescore_ms": 41544
+  },
+  "deferred": 0,
+  "rescore_skipped": false,
+  "status": "completed",
+  "first_verified_ms": 4415,
+  "ai_calls": [
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 3386,
+    "tokens": {
+     "prompt": 4305,
+     "completion": 1453,
+     "total": 5758
+    },
+    "tokens_per_second": 429.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 4455,
+    "tokens": {
+     "prompt": 4369,
+     "completion": 1660,
+     "total": 6029
+    },
+    "tokens_per_second": 372.6,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5239,
+    "tokens": {
+     "prompt": 3122,
+     "completion": 3123,
+     "total": 6245
+    },
+    "tokens_per_second": 596.1,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 3",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 5502,
+    "tokens": {
+     "prompt": 4378,
+     "completion": 2297,
+     "total": 6675
+    },
+    "tokens_per_second": 417.5,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.9
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 1",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 5749,
+    "tokens": {
+     "prompt": 3007,
+     "completion": 874,
+     "total": 3881
+    },
+    "tokens_per_second": 152.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 1",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6072,
+    "tokens": {
+     "prompt": 4296,
+     "completion": 2805,
+     "total": 7101
+    },
+    "tokens_per_second": 462.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.2
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #13 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 6764,
+    "tokens": {
+     "prompt": 4297,
+     "completion": 3375,
+     "total": 7672
+    },
+    "tokens_per_second": 499.0,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #5 lane 2",
+    "requested_model": "auto",
+    "model": "glm-5p3",
+    "ms": 6794,
+    "tokens": {
+     "prompt": 3008,
+     "completion": 613,
+     "total": 3621
+    },
+    "tokens_per_second": 90.2,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   },
+   {
+    "group": "swarm",
+    "note": null,
+    "step": "swarm #12 lane 2",
+    "requested_model": "auto",
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "ms": 7014,
+    "tokens": {
+     "prompt": 4370,
+     "completion": 3981,
+     "total": 8351
+    },
+    "tokens_per_second": 567.6,
+    "ttft_ms": null,
+    "decode_tps": null,
+    "temperature": 0.55
+   }
+  ],
+  "security": null,
+  "ai_error": null,
+  "new_test_files": {
+   "tests/test_blitz_boltons_timeutils.py": "\"\"\"Tests written by Blitz for `boltons.timeutils`.\n\nEach test was verified: it passes on the current code and fails on the planted bug it targets.\n\"\"\"\n\n\ndef test_blitz_12_isoparse_doc_url():\n    from boltons.timeutils import isoparse\n\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'https://pypi.python.org/pypi/python-dateutil' in doc\n\n\ndef test_blitz_13_isoparse_docstring_loose_parsing():\n    from boltons.timeutils import isoparse\n    doc = isoparse.__doc__\n    assert doc is not None\n    assert 'loose parsing' in doc\n    assert 'strict parsing' not in doc\n"
+  }
+ },
+ "calls": [
+  {
+   "step": "smart mutants \u00b7 boltons/dictutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 11902,
+   "tokens": {
+    "prompt": 10171,
+    "completion": 12128,
+    "total": 22299
+   },
+   "tokens_per_second": 1019.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "step": "smart mutants \u00b7 boltons/timeutils.py",
+   "group": "smart mutants",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 14801,
+   "tokens": {
+    "prompt": 7357,
+    "completion": 13822,
+    "total": 21179
+   },
+   "tokens_per_second": 933.9,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null,
+   "note": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 25543,
+   "tokens": {
+    "prompt": 11505,
+    "completion": 4587,
+    "total": 16092
+   },
+   "tokens_per_second": 179.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "regression",
+   "note": null,
+   "step": "regression pass",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 48919,
+   "tokens": {
+    "prompt": 11505,
+    "completion": 9707,
+    "total": 21212
+   },
+   "tokens_per_second": 198.4,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": null
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 3386,
+   "tokens": {
+    "prompt": 4305,
+    "completion": 1453,
+    "total": 5758
+   },
+   "tokens_per_second": 429.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 4455,
+   "tokens": {
+    "prompt": 4369,
+    "completion": 1660,
+    "total": 6029
+   },
+   "tokens_per_second": 372.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5239,
+   "tokens": {
+    "prompt": 3122,
+    "completion": 3123,
+    "total": 6245
+   },
+   "tokens_per_second": 596.1,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 3",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 5502,
+   "tokens": {
+    "prompt": 4378,
+    "completion": 2297,
+    "total": 6675
+   },
+   "tokens_per_second": 417.5,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.9
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 1",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 5749,
+   "tokens": {
+    "prompt": 3007,
+    "completion": 874,
+    "total": 3881
+   },
+   "tokens_per_second": 152.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 1",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6072,
+   "tokens": {
+    "prompt": 4296,
+    "completion": 2805,
+    "total": 7101
+   },
+   "tokens_per_second": 462.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.2
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #13 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 6764,
+   "tokens": {
+    "prompt": 4297,
+    "completion": 3375,
+    "total": 7672
+   },
+   "tokens_per_second": 499.0,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #5 lane 2",
+   "requested_model": "auto",
+   "model": "glm-5p3",
+   "ms": 6794,
+   "tokens": {
+    "prompt": 3008,
+    "completion": 613,
+    "total": 3621
+   },
+   "tokens_per_second": 90.2,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  },
+  {
+   "group": "swarm",
+   "note": null,
+   "step": "swarm #12 lane 2",
+   "requested_model": "auto",
+   "model": "deepseek-v4p1-flash-1214-ultrafast",
+   "ms": 7014,
+   "tokens": {
+    "prompt": 4370,
+    "completion": 3981,
+    "total": 8351
+   },
+   "tokens_per_second": 567.6,
+   "ttft_ms": null,
+   "decode_tps": null,
+   "temperature": 0.55
+  }
+ ],
+ "mutants": [
+  {
+   "id": 0,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=False))",
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 1,
+   "line": 721,
+   "before": "    if os.path.exists(kept_names[-1]):",
+   "after": "    if os.path.exists(kept_names[-2]):",
+   "file": "boltons/fileutils.py",
+   "module": "boltons.fileutils",
+   "status": "caught"
+  },
+  {
+   "id": 2,
+   "line": 722,
+   "before": "        os.remove(kept_names[-1])",
+   "after": "        os.remove(kept_names[-2])",
+   "file": "boltons/fileutils.py",
+   "module": "boltons.fileutils",
+   "status": "caught"
+  },
+  {
+   "id": 3,
+   "line": 464,
+   "before": "        if length == 0:",
+   "after": "        if length == 1:",
+   "file": "boltons/ioutils.py",
+   "module": "boltons.ioutils",
+   "status": "caught"
+  },
+  {
+   "id": 4,
+   "line": 464,
+   "before": "        if length == 0:",
+   "after": "        if length != 0:",
+   "file": "boltons/ioutils.py",
+   "module": "boltons.ioutils",
+   "status": "timeout"
+  },
+  {
+   "id": 5,
+   "line": 1229,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=False))",
+   "file": "boltons/urlutils.py",
+   "module": "boltons.urlutils",
+   "status": "missed"
+  },
+  {
+   "id": 6,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items())",
+   "why": "Omitting multi=True collapses duplicate values when an OMD is extended with itself.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 7,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = E.iteritems(multi=True)",
+   "why": "Uses a lazy live iterator over self, so adding during iteration can loop indefinitely instead of snapshotting items.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "timeout"
+  },
+  {
+   "id": 8,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = E.iteritems()",
+   "why": "Uses default multi=False, so self-extension only re-adds the latest value per key.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 9,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.keys(multi=True))",
+   "why": "Iterates keys instead of key-value pairs, causing unpacking to fail or misbehave.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 10,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.values(multi=True))",
+   "why": "Iterates values instead of items, so the loop unpacks values rather than key-value pairs.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 11,
+   "line": 325,
+   "before": "            iterator = iter(E.items(multi=True))",
+   "after": "            iterator = iter(E.items(multi=True)[:-1])",
+   "why": "Drops the last item from the snapshot, losing one entry during self-extension.",
+   "smart": true,
+   "file": "boltons/dictutils.py",
+   "module": "boltons.dictutils",
+   "status": "caught"
+  },
+  {
+   "id": 12,
+   "line": 118,
+   "before": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/python-dateutil>`__",
+   "after": "    ISO parsing and `dateutil <https://pypi.python.org/pypi/dateutil>`__",
+   "why": "The documentation link points to the wrong PyPI package name.",
+   "smart": true,
+   "file": "boltons/timeutils.py",
+   "module": "boltons.timeutils",
+   "status": "missed"
+  },
+  {
+   "id": 13,
+   "line": 119,
+   "before": "    package for loose parsing and more.",
+   "after": "    package for strict parsing and more.",
+   "why": "The description incorrectly says dateutil performs strict parsing.",
+   "smart": true,
+   "file": "boltons/timeutils.py",
+   "module": "boltons.timeutils",
+   "status": "missed"
+  }
+ ],
+ "status": "completed",
+ "budget": {
+  "seconds": 120,
+  "fast": true,
+  "expired": false,
+  "stage": null
+ },
+ "diff_fallback": false,
+ "deferred": {
+  "mutants": 0,
+  "bugs": 0,
+  "verified_tests": 2
+ },
+ "first_verified_ms": 4415,
+ "total_ms": 117968
+}
